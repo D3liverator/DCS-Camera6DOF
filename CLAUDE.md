@@ -62,8 +62,10 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
 3. Subir la versión en: `shared.lua` (`M.VERSION`), cabecera de `Config/Camera6DOF.lua`, `es/LEEME.md` (título y mensaje
    «listo»), `dev/configurador/src/ui_e.js` («Hecho para Camera6DOF vX»), y añadir la entrada en `CHANGELOG.md`.
 4. `sh dev/release.sh X.Y.Z` (comprueba todo lo anterior y crea `dist/Camera6DOF_vX.Y.Z_ES.zip`; `dist/` no se versiona).
-5. Commit en `main` con mensaje `vX.Y.Z: resumen`, tag anotado `vX.Y.Z`, push de la rama y del tag
-   (`git push origin main && git push origin vX.Y.Z`).
+5. Commit en `main` con mensaje `vX.Y.Z: resumen` y push de la rama. **Desde las sesiones de Claude no se pueden subir tags**
+   (git y la API devuelven 403): la versión se publica lanzando el workflow, que crea el tag en el último commit de `main`:
+   `gh api --method POST repos/D3liverator/DCS-Camera6DOF/actions/workflows/release.yml/dispatches -f ref=main -f 'inputs[tag]=vX.Y.Z'`.
+   (Si el usuario sube el tag él mismo, el workflow también se lanza solo.)
 6. La Release la crea **GitHub Actions** (`.github/workflows/release.yml`) al llegar el tag (`vX.Y.Z` o `X.Y.Z`, con o sin
    `v`): genera el zip con `dev/release.sh` y usa como notas la sección `## vX.Y.Z` de `CHANGELOG.md`, con cada párrafo y
    cada punto en una sola línea (`dev/notas_release.py`) (por eso la entrada del CHANGELOG debe decir

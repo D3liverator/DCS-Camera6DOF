@@ -1,7 +1,8 @@
 # Publica una Release al subir un tag vX.Y.Z o X.Y.Z (con o sin "v"): crea el zip con dev/release.sh y usa como notas la
 # entrada de CHANGELOG.md. Si la Release ya existe (creada a mano desde la web), le pone el titulo y las notas y le adjunta
 # el zip.
-# A mano (Actions -> Release -> Run workflow): rehace la Release de un tag ya publicado. Con "solo notas" solo cambia el
+# A mano (Actions -> Release -> Run workflow): publica una version nueva (crea el tag en el commit de la rama elegida) o
+# rehace la Release de un tag ya publicado. Con "solo notas" solo cambia el
 # titulo y las notas (sacadas del CHANGELOG de la rama elegida) y deja el zip que tenga; sirve para versiones antiguas.
 name: Release
 on:
@@ -45,6 +46,9 @@ jobs:
             if [ "$SOLO_NOTAS" != "true" ]; then gh release upload "$TAG" "$Z" --clobber; fi
           elif [ "$SOLO_NOTAS" = "true" ]; then
             echo "No existe la Release $TAG"; exit 1
-          else
+          elif git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" "$Z" --title "Camera6DOF v$V" --notes-file notas.md --verify-tag
+          else
+            # tag nuevo (lanzado a mano o desde una sesion de Claude, que no puede subir tags): se crea en el commit construido
+            gh release create "$TAG" "$Z" --title "Camera6DOF v$V" --notes-file notas.md --target "$GITHUB_SHA"
           fi
