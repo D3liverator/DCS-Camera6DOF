@@ -3,6 +3,20 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.3.55
+- **F11 → Ctrl der.+F2 suave, también desde lejos.** DCS solo entra en la vista de objeto desde F11 si hay un avión cerca de la
+  cámara: desde lejos no hacía nada (en el log, Ctrl der.+F2 pulsado once veces sin cambiar de vista). Ahora, con el botón del mod
+  (mando o Touch Portal), si el avión está a más de 150 m la cámara vuela antes, suave y mirándolo, hasta unos 120 m del avión
+  que sigues o del grupo más cercano, y entonces entra; el último tramo es la transición entre vistas. Con la tecla de DCS no hay
+  vuelo.
+- **Avión anterior en F2 mucho más rápido.** Como DCS no tiene «avión anterior», el mod pulsa F2 hasta dar la vuelta. La pausa
+  entre pulsaciones baja de 0,4 s a 0,1 s (`views.aircraft_gap`; ahora se puede bajar hasta 0,05 s en el configurador).
+- **Para instalar:** copia la carpeta `Scripts`. En tu `Config\Camera6DOF.lua` añade `aircraft_gap = 0.1` dentro de `views`:
+  `views = { next_aircraft = { src = 'JOY_BTN2' }, prev_aircraft = { src = 'JOY_BTN1' }, aircraft_gap = 0.1 },`
+  (o con el configurador nuevo). El plugin de Touch Portal no cambia.
+- **Para probar:** en F11 lejos de los aviones pulsa Ctrl der.+F2 en Touch Portal: la cámara debe acercarse volando y entrar en la
+  vista de objeto. En F2, *avión anterior*: debe llegar casi al momento. Si se salta el grupo o se pasa, sube `aircraft_gap` a 0,15.
+
 ## v0.3.54
 - **Mapa (F10): el mod vuelve a no hacer nada** (como en la v0.3.50): ni mueve la cámara, ni cambia el zoom, ni hace transiciones.
 - **Corregido otra vez: la F2 se quedaba lejos del avión** en algunos cambios desde F11 (y al pulsar F2 estando ya en F2). En

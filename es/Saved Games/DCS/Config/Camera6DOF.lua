@@ -1,4 +1,4 @@
--- Camera6DOF v0.3.54 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
+-- Camera6DOF v0.3.55 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Es la configuracion completa del mod: el mod no lleva valores por defecto propios. Pensada para un mando ('Controller'),
 -- pedales Saitek Pro (alabeo y zoom) y una botonera VKB (marcadores); seguimiento, zoom automatico y camara en mano sin boton
@@ -53,7 +53,7 @@ return {
     -- marcadores de camara (F11 y Object local camera): botones y duracion de la transicion (0 = instantanea)
     bookmarks = { save = { src = 'JOY_BTN14', device = 'VKB' }, next = { src = 'JOY_BTN15', device = 'VKB' }, prev = { src = 'JOY_BTN17', device = 'VKB' }, delete = { src = 'JOY_BTN16', device = 'VKB' }, duration = 5, native_gap = 0.2 },
     -- vistas (F2, Ctrl der.+F2, F11) y avion siguiente / anterior por nombre de grupo Prefijo-N; codes fuerza el codigo de comando de DCS
-    views = { next_aircraft = { src = 'JOY_BTN2' }, prev_aircraft = { src = 'JOY_BTN1' } },
+    views = { next_aircraft = { src = 'JOY_BTN2' }, prev_aircraft = { src = 'JOY_BTN1' }, aircraft_gap = 0.1 },
     -- transicion suave al cambiar entre F2, Ctrl der.+F2 y F11 (duration 0 = cambio instantaneo; max_distance = metros;
     -- duration_long = segundos en max_distance: los viajes de mas de 1 km tardan mas, hasta ese valor)
     view_transition = { duration = 0.8, duration_long = 2.5, max_distance = 20000 },

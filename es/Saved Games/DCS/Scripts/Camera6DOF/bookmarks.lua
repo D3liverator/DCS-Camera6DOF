@@ -547,7 +547,7 @@ return function(ctx)
         if not codeN or codeN <= 0 then notifyFn(MSG.navnocmd); log('navegacion: falta el comando "siguiente avion"'); return end
         if not codeP or codeP <= 0 then codeP = nil end
         gap = tonumber(gap); if not gap or not finite(gap) then gap = 0.4 end
-        if gap < 0.1 then gap = 0.1 elseif gap > 3 then gap = 3 end
+        if gap < 0.05 then gap = 0.05 elseif gap > 3 then gap = 3 end
         maxn = math.floor(tonumber(maxn) or 60); if maxn < 1 then maxn = 1 elseif maxn > 500 then maxn = 500 end
         local id, o, d = camNearest()
         if not o then notifyFn(MSG.navnoobj); return end
@@ -965,6 +965,7 @@ return function(ctx)
         for k, o in ipairs(order) do pos[o.i] = k end
         return cl, cur, nxt, prv, pos
     end
+    local OBJ_NEAR = 150          -- metros: desde F11, DCS entra en la vista de objeto si hay un avion asi de cerca
     local function hopGroup(dir, duration)
         local cam, F, U, hand = readCamera()
         if not cam then notifyFn(MSG.nocamera); return end
@@ -1167,6 +1168,17 @@ return function(ctx)
         if not tr then return false end
         local cam, _, _, hand = readCamera()
         if not cam then tr = nil; return false end
+        if tr.follow then
+            -- vuelo hacia un avion (F11 -> vista de objeto): el destino viaja con el avion y mira hacia el
+            local o = getObject(tr.follow)
+            if o and finiteVec(o.Position) then
+                local bp = add(o.Position, tr.off)
+                local Fb = unit(sub(o.Position, bp)) or tr.b.F
+                local Ub = unit(sub({ x = 0, y = 1, z = 0 }, scale(Fb, Fb.y))) or tr.b.U
+                tr.b = { p = bp, F = Fb, U = Ub }
+                tr.qb = toQuat(Fb, Ub)
+            end
+        end
         local t = tr.dur > 0 and (now - tr.t0) / tr.dur or 1
         local done = t >= 1
         if done then t = 1 end
@@ -1201,7 +1213,17 @@ return function(ctx)
         end
         applyPose(cam, hand, p, F, U)
         if done then
-            if tr.settle > 0 and tr.kind == 'object' then tr.settle = tr.settle - 1 else tr = nil; prevLp = nil; return false end
+            if tr.settle > 0 and tr.kind == 'object' then tr.settle = tr.settle - 1
+            else
+                local after = tr.after
+                tr = nil; prevLp = nil
+                if after and ctx.command then
+                    -- ya cerca del avion: la vista de objeto de DCS (la transicion de vista hace el ultimo tramo)
+                    pcall(ctx.command, after)
+                    log('vistas: comando ' .. tostring(after) .. ' (object) tras acercarse al avion')
+                end
+                return false
+            end
         end
         return true
     end
@@ -1234,6 +1256,48 @@ return function(ctx)
         if action == 'view' then
             code = tonumber(code)
             if code and code > 0 and ctx.command then pcall(ctx.command, code); log('vistas: comando ' .. tostring(code) .. ' (' .. kind .. ')') end
+            return 'ok'
+        end
+        if action == 'viewobj' then
+            -- F11 -> vista de objeto (Ctrl der.+F2). DCS solo entra si hay un avion cerca de la camara: si esta lejos, la camara
+            -- vuela antes (suave, mirando al avion) hasta OBJ_NEAR m del avion que se ve (o del objetivo del seguimiento).
+            code = tonumber(code)
+            if not code or code <= 0 or not ctx.command then return 'ok' end
+            local cam, F, U = readCamera()
+            local id, o
+            if cam then
+                if trackWanted and trk.seed then id = trk.seed; o = getObject(id) end
+                if not o then
+                    local cl, cur = hopPlan(cam, F)
+                    if cl and cur then
+                        local bd = 1e30
+                        for _, m in ipairs(cl[cur].members) do
+                            local d = sub(m.p, cam.p); d = dot(d, d)
+                            if d < bd then id, bd = m.id, d end
+                        end
+                        o = id and getObject(id)
+                    end
+                end
+                if not o then id, o = nearest(cam.p) end
+            end
+            local d = (o and finiteVec(o.Position)) and math.sqrt(dot(sub(cam.p, o.Position), sub(cam.p, o.Position))) or 0
+            if not o or d <= OBJ_NEAR then
+                pcall(ctx.command, code); log('vistas: comando ' .. tostring(code) .. ' (object)')
+                return 'ok'
+            end
+            local dir = unit(sub(cam.p, o.Position)) or { x = -1, y = 0, z = 0 }
+            local off = scale(dir, OBJ_NEAR * 0.8)
+            local base, long, maxd = tonumber(duration) or 0.8, tonumber(gap) or 0, tonumber(maxn) or 0
+            local dur = base
+            if long > base and maxd > 1000 then dur = base + (long - base) * math.max(0, math.min(1, (d - 1000) / (maxd - 1000))) end
+            if not finite(dur) or dur < 0.2 then dur = 0.2 elseif dur > 10 then dur = 10 end
+            local bp = add(o.Position, off)
+            local Fb = unit(sub(o.Position, bp)) or F
+            local Ub = unit(sub({ x = 0, y = 1, z = 0 }, scale(Fb, Fb.y))) or U
+            tr = { kind = 'free', a = { p = cam.p, F = F, U = U }, b = { p = bp, F = Fb, U = Ub }, qa = toQuat(F, U), qb = toQuat(Fb, Ub),
+                   t0 = ctx.now(), dur = dur, settle = 0, level = true, follow = id, off = off, after = code }
+            log(string.format('vistas: F11 -> vista de objeto: la camara vuela %.0f m hasta %s (%.1f s) y luego entra', d, tostring(o.Name), dur))
+            M.step(tr.t0)
             return 'ok'
         end
         if action == 'gonext' or action == 'goprev' then

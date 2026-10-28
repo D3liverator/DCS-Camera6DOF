@@ -42,7 +42,7 @@ const DEFAULTS = {
   group_fit: { toggle: true, auto: false },
   shake: { toggle: true, amplitude: 0.1, position: 0, frequency: 0.15, ramp: 2 },
   bookmarks: { save: { src: 'JOY_BTN14', device: 'VKB' }, next: { src: 'JOY_BTN15', device: 'VKB' }, prev: { src: 'JOY_BTN17', device: 'VKB' }, delete: { src: 'JOY_BTN16', device: 'VKB' }, duration: 5, native_gap: 0.2 },
-  views: { next_aircraft: { src: 'JOY_BTN2' }, prev_aircraft: { src: 'JOY_BTN1' } },
+  views: { next_aircraft: { src: 'JOY_BTN2' }, prev_aircraft: { src: 'JOY_BTN1' }, aircraft_gap: 0.1 },
   view_transition: { duration: 0.8, duration_long: 2.5, max_distance: 20000 },
   instance: { switch: { src: 'JOY_BTN10' } },
   debug: { overlay: false }
@@ -204,7 +204,7 @@ function mergeConfig(user){
     const v = cfg.view_transition; v.duration = n(v.duration, 0.8, 0, 5); v.max_distance = n(v.max_distance, 3000, 10, 100000); v.duration_long = n(v.duration_long, v.duration, 0, 10); }
   if(!isObj(cfg.views)) cfg.views = {};
   for(const k of ['f2','object','free','next_aircraft','prev_aircraft']){ const b = cfg.views[k]; if(!isObj(b) || typeof b.src !== 'string' || !b.src) delete cfg.views[k]; }
-  { const g = Number(cfg.views.aircraft_gap); if(cfg.views.aircraft_gap !== undefined){ if(Number.isFinite(g)) cfg.views.aircraft_gap = Math.min(3, Math.max(0.1, g)); else delete cfg.views.aircraft_gap; } }
+  { const g = Number(cfg.views.aircraft_gap); if(cfg.views.aircraft_gap !== undefined){ if(Number.isFinite(g)) cfg.views.aircraft_gap = Math.min(3, Math.max(0.05, g)); else delete cfg.views.aircraft_gap; } }
   { const m = Number(cfg.views.aircraft_max); if(cfg.views.aircraft_max !== undefined){ if(Number.isFinite(m)) cfg.views.aircraft_max = Math.min(500, Math.max(1, Math.round(m))); else delete cfg.views.aircraft_max; } }
   if(isObj(cfg.views.codes)){ for(const k of Object.keys(cfg.views.codes)){ const n = Number(cfg.views.codes[k]); if(!(Number.isFinite(n) && n > 0 && n < 100000) || !['f2','object','free','aircraft_next','aircraft_prev'].includes(k)) delete cfg.views.codes[k]; else cfg.views.codes[k] = Math.round(n); } if(!Object.keys(cfg.views.codes).length) delete cfg.views.codes; } else delete cfg.views.codes;
   if(!isObj(cfg.instance)) cfg.instance = {};

@@ -1,4 +1,4 @@
-# Camera6DOF v0.3.54
+# Camera6DOF v0.3.55
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -83,7 +83,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.54 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.55 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -397,10 +397,14 @@ golpe al terminar, para que el vaivén no se mezcle con el salto.
 Botones nuevos (configurador → *Botones* → «Vistas y cambio de avión», o `views` en `Config\Camera6DOF.lua`):
 
 - `views.f2`, `views.object`, `views.free`: saltan a la vista **F2**, a **Object local camera** (Ctrl der.+F2) y a la **cámara libre** (F11).
+- **De F11 a Ctrl der.+F2 con el botón del mod:** DCS solo entra en la vista de objeto si hay un avión cerca de la cámara (si no,
+  no hace nada). Si el avión está a más de 150 m, el mod **lleva antes la cámara volando** (suave, mirando al avión) hasta unos
+  120 m del avión que sigues o del grupo más cercano, y entonces entra; el último tramo lo hace la transición entre vistas. La
+  duración es la de `view_transition` (más larga cuanto más lejos). Con la tecla de DCS no hay vuelo (DCS no avisa al mod).
 - `views.next_aircraft` / `views.prev_aircraft`: **avión siguiente / anterior** en las vistas F2, Ctrl der.+F2 y Ctrl izq.+F3. Se
   basa en el nombre del **grupo** con patrón `Prefijo-N` (`VTS-1`, `VTS-2`, `Piloto-5`…): se sigue el orden **numérico de N dentro
   del mismo prefijo** (VTS-1 → VTS-2 → VTS-3 → VTS-10 → vuelta a VTS-1), no el orden de DCS. El mod pulsa el comando nativo de DCS
-  «avión siguiente» hasta que la cámara sigue al grupo que toca (pausa `views.aircraft_gap`, 0.4 s; tope `views.aircraft_max`, 60 pulsaciones).
+  «avión siguiente» hasta que la cámara sigue al grupo que toca (pausa `views.aircraft_gap`, 0,1 s en el archivo del paquete, mínimo 0,05; tope `views.aircraft_max`, 60 pulsaciones).
   Si el grupo actual no sigue el patrón, pasa al siguiente en el orden de DCS (una pulsación); si no hay otro grupo con el mismo prefijo, avisa.
 - Si DCS no tiene un comando propio de «avión siguiente» (lo habitual), el mod **repite F2**, que en DCS pasa al siguiente
   avión; «anterior» da la vuelta completa hasta llegar al grupo que toca.

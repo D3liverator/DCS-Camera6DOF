@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.3.54'
+M.VERSION = '0.3.55'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -159,7 +159,7 @@ local function sanitize(cfg)
     do
         local v = cfg.views
         for _, k in ipairs({ 'f2', 'object', 'free', 'next_aircraft', 'prev_aircraft' }) do v[k] = cleanButton(v[k]) end
-        v.aircraft_gap = num(v.aircraft_gap, 0.4, 0.1, 3)
+        v.aircraft_gap = num(v.aircraft_gap, 0.4, 0.05, 3)
         v.aircraft_max = math.floor(num(v.aircraft_max, 60, 1, 500))
         if type(v.codes) ~= 'table' then v.codes = {} end
         for _, k in ipairs({ 'f2', 'object', 'free', 'aircraft_next', 'aircraft_prev' }) do

@@ -1095,7 +1095,14 @@ viewCmd = function(key)
             noteResult('[vista ' .. key .. ': no se encontro el comando de DCS; mira Logs\\Camera6DOF_Commands.log o pon views.codes]')
             return
         end
-        src = string.format('return Camera6DOF_BM(%q,%q,%q,0,0,%d,0)', 'view', key, '', c[key])
+        if key == 'object' and curLayer == 'CameraFree' then
+            -- F11 -> vista de objeto: DCS solo entra con un avion cerca; si esta lejos, Export acerca antes la camara volando
+            local vt = cfg.view_transition
+            src = string.format('return Camera6DOF_BM(%q,%q,%q,0,%.3f,%d,%.3f,0,%d)', 'viewobj', 'free', '', vt.duration, c[key],
+                vt.duration_long or vt.duration, vt.max_distance)
+        else
+            src = string.format('return Camera6DOF_BM(%q,%q,%q,0,0,%d,0)', 'view', key, '', c[key])
+        end
     end
     bmLast = bmRead(); bmPollUntil = DCS.getRealTime() + math.max(2.5, v.aircraft_max * v.aircraft_gap + 1)   -- mensajes de Export en pantalla
     local ok, res = toExport(src)
