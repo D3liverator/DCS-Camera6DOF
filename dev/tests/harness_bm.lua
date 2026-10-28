@@ -103,6 +103,11 @@ function newWorld()
   function W.frame(n) for i=1,n do W.T=W.T+1/60
       local o=W.obj; o.pos={x=o.pos.x+o.vel.x/60,y=o.pos.y+o.vel.y/60,z=o.pos.z+o.vel.z/60}; o.h=o.h+o.dh/60
       if W.att then W.cam=W.fromLocal(W.att) elseif W.rejectFree then W.cam=W.rejectFree end
+      if W.lookAt and W.att then   -- F2 de DCS 2.9.31: acepta la posicion pero apunta siempre al avion
+        local o2=W.obj.pos; local d={x=o2.x-W.cam.p.x,y=o2.y-W.cam.p.y,z=o2.z-W.cam.p.z}; local n=math.sqrt(dot(d,d))
+        if n>1e-6 then local F={x=d.x/n,y=d.y/n,z=d.z/n}; local R=cross(F,{x=0,y=1,z=0}); local rn=math.sqrt(dot(R,R)); R={x=R.x/rn,y=R.y/rn,z=R.z/rn}; local U=cross(R,F)
+          W.cam={p=W.cam.p,x=F,y=U,z=cross(F,U)} end
+      end
       W.cb.onSimulationFrame(); env.LuaExportAfterNextFrame() end end
   function W.objcam() table.insert(W.stack,1,'CameraObject') end
   _G.__Camera6DOF_hook_loaded=nil

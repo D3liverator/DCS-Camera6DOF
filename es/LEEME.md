@@ -1,4 +1,4 @@
-# Camera6DOF v0.3.52
+# Camera6DOF v0.3.53
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -83,7 +83,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.52 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.53 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -438,7 +438,10 @@ donde la puso DCS. Mientras dura no se toca nada más (ejes, seguimiento, nivela
 - El mod detecta el cambio de vista un instante después de que DCS mueva la cámara: si un salto de cámara no va acompañado de
   un cambio de vista en 0,25 s, se deja la vista nueva tal cual.
 - Si DCS no acepta la cámara del mod en una vista (la vuelve a poner en cada fotograma; pasa en algunas vistas desde DCS 2.9.31),
-  la transición se cancela a los 0,2 s y queda la cámara de DCS, sin temblar. Queda en el log («DCS no acepta la camara del mod…»).
+  la transición se cancela a los 0,2 s y la cámara vuelve a la pose que eligió DCS, sin temblar. Queda en el log («DCS no acepta la
+  camara del mod…»).
+- Si DCS acepta la posición pero orienta él la cámara (F2 que siempre mira al avión), la transición mueve solo la posición y DCS
+  la apunta al avión durante el viaje («DCS orienta la camara en esta vista…» en el log).
 - En F2 y en el mapa (F10), si DCS mueve la cámara a saltos por su cuenta (la animación del mapa al abrirse, un cambio de objeto),
   el mod no la toca hasta medio segundo después del último salto («DCS mueve la camara por su cuenta; el mod espera…» en el log).
 

@@ -3,6 +3,18 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.3.53
+- **Corregido: al pasar de F11 a F2 la cámara F2 se quedaba cada vez más lejos del avión** (en el log: 30 m, 2,3 km, 2,6 km,
+  3,1 km…). En DCS 2.9.31 la F2 acepta la posición que le da el mod (la guarda como su distancia al avión) pero apunta ella sola
+  al avión. El mod veía que la orientación no era la suya, lo tomaba por «DCS no acepta la cámara», cancelaba la transición a
+  medias y la F2 se quedaba donde iba el viaje.
+  - Ahora, si DCS solo cambia la orientación, la transición sigue moviendo la posición y deja que DCS apunte al avión: el viaje
+    se ve completo y termina a la distancia de siempre («DCS orienta la camara en esta vista…» en el log).
+  - Si alguna vez hay que cancelar una transición, la cámara vuelve a la posición que eligió DCS.
+- **Para instalar:** copia la carpeta `Scripts`. No cambia la configuración ni el plugin de Touch Portal.
+- **Para probar:** pasa varias veces de F11 a F2 y vuelta: la F2 debe quedar siempre a la misma distancia del avión y el viaje
+  verse suave. Envía `Camera6DOF_Export.log` si ves «transicion cancelada».
+
 ## v0.3.52
 - **Corregido: el mapa (F10) temblaba al empezar la misión.** Al abrirse, DCS anima la cámara del mapa (saltos de kilómetros entre
   fotogramas) y, si el mando tenía un eje un poco movido, el mod escribía la cámara a la vez. Ahora, en F2 y en el mapa, si DCS mueve

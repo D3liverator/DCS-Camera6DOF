@@ -369,17 +369,28 @@ local function vbTick(now)
         --  * si el hook ha avisado de otro cambio de vista despues del salto, es una vista nueva: se empieza otra transicion
         --    desde donde va ahora;
         --  * si no, es DCS que vuelve a poner su propia camara (en algunas vistas no acepta LoSetCameraPosition): seguir
-        --    reiniciando la transicion hace temblar la imagen. Si dura mas de 0.2 s se cancela y queda la camara de DCS.
+        --    reiniciando la transicion hace temblar la imagen. Si dura mas de 0.2 s se cancela y la camara vuelve a la pose
+        --    de DCS (en F2, DCS si guarda la POSICION que se le da: sin devolverla, la F2 se quedaria lejos del avion).
+        --  * si la posicion es la nuestra y solo cambia la orientacion, DCS apunta la camara por su cuenta (F2 que siempre
+        --    mira al avion): la transicion sigue moviendo la posicion y deja que DCS la oriente.
         local d = sub(cam.p, VB.prev.p)
         local dtp = math.max(0, now - (VB.prev.t or now))
-        if math.sqrt(dot(d, d)) > 3 + 700 * dtp or dot(cam.F, VB.prev.F) < 0.995 then
+        local posBad = math.sqrt(dot(d, d)) > 3 + 700 * dtp
+        if not posBad and dot(cam.F, VB.prev.F) < 0.995 and not st.dcsAim then
+            st.dcsAim = true
+            vbLog(string.format('transicion de vista: DCS orienta la camara en esta vista (%s -> %s); la transicion solo mueve la posicion',
+                tostring(st.oldKind), tostring(st.newKind or '?')))
+        end
+        if posBad or (dot(cam.F, VB.prev.F) < 0.995 and not st.dcsAim) then
             if VB.layerT > st.tj then
                 VB.st, st = nil, nil
             else
                 VB.fightT = VB.fightT or now
                 if now - VB.fightT > 0.2 then
                     VB.st, VB.fightT, VB.cool = nil, nil, now + 1.0
-                    cam.t = now; VB.prev = cam
+                    local back = vbSet(vbPos(st.dest, attached(st.newKind or extLayer) and st.dAnchor or nil), cam.F, cam.U, cam.hand)
+                    VB.prev = back or cam
+                    VB.prev.t = now
                     VB.rejects = (VB.rejects or 0) + 1
                     if VB.rejects <= 20 then
                         log(string.format('transicion de vista: DCS no acepta la camara del mod en esta vista (la vuelve a poner en cada fotograma); transicion cancelada (%s -> %s)',
@@ -410,7 +421,9 @@ local function vbTick(now)
                 VB.prev.t = now
                 return false
             else
-                VB.prev = vbSet(vbPos(st.orig, attached(st.oldKind) and st.oAnchor or nil), st.orig.F, st.orig.U, st.orig.hand) or VB.prev
+                local hF, hU = st.orig.F, st.orig.U
+                if st.dcsAim then hF, hU = cam.F, cam.U end
+                VB.prev = vbSet(vbPos(st.orig, attached(st.oldKind) and st.oAnchor or nil), hF, hU, st.orig.hand) or VB.prev
                 return true
             end
         end
@@ -419,7 +432,8 @@ local function vbTick(now)
         local e = u * u * (3 - 2 * u)
         local pa, pb = vbPos(st.orig, st.oA), vbPos(st.dest, st.dA)
         local p = add3(scale(pa, 1 - e), scale(pb, e))
-        local F, U = vbAxes(vbSlerp(st.qa, st.qb, e))
+        local F, U
+        if st.dcsAim then F, U = cam.F, cam.U else F, U = vbAxes(vbSlerp(st.qa, st.qb, e)) end
         VB.prev = vbSet(p, F, U, st.dest.hand) or VB.prev
         return true
     end
