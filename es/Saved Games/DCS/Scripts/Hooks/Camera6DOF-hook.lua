@@ -1887,8 +1887,11 @@ local function tick()
     updateBoost(now)
     local nonZero = computeTargets()
     zoomApply(now, (not implicit) or extActive)
+    if implicit and not extActive then                 -- cabina, mapa (F10) u otra vista: no se manda nada (ni zoom automatico)
+        if AZ.base then azReset() end
+        return
+    end
     azTick(now)
-    if implicit and not extActive then return end      -- cabina u otra vista: no se manda nada
     if nonZero then
         if now - lastSend >= 1 / cfg.send_hz then
             lastSend = now

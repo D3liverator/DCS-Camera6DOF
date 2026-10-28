@@ -3,6 +3,16 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.3.50
+- **El mod no actúa en el mapa (F10)**: ni mueve la cámara, ni cambia el zoom (tampoco el automático), ni hace la transición
+  suave al entrar o salir del mapa. Antes el mapa se tomaba por una vista externa (F2), porque tampoco activa ninguna capa de
+  entrada y su cámara está lejos de los aviones.
+- El mapa se reconoce porque la cámara mira casi en vertical hacia abajo desde más de 1000 m sobre el suelo y a más de 1500 m
+  de cualquier avión. Queda en `Logs\Camera6DOF_Export.log` («mapa (F10): SI / no», con altura, ángulo y distancia).
+- **Para instalar:** copia la carpeta `Scripts` (sin sobrescribir tu `Config\Camera6DOF.lua`). El plugin de Touch Portal no cambia.
+- **Para probar:** entra en F10 con el mando y los pedales tocados y con seguimiento / zoom automático activos: la cámara y el
+  zoom del mapa no deben cambiar. Vuelve a F2 y F11 y comprueba que todo funciona. Si algo no va, envía `Camera6DOF_Export.log`.
+
 ## v0.3.49
 - El destino de Touch Portal sigue a la ventana de DCS activa: al hacer clic con el ratón (o Alt+Tab) en una instancia,
   esa pasa a ser el *destino actual*. Lo detecta el vigilante `Camera6DOF-SwitchHelper.cmd` (`%TEMP%\Camera6DOF_focus.txt`).

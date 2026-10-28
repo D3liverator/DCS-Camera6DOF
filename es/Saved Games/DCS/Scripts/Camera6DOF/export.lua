@@ -119,6 +119,23 @@ end
 -- Vista externa del avion propio (F2, F3...): no activa ninguna capa de entrada, asi que se detecta por la distancia de la camara al
 -- avion propio. El estado se publica en Logs\Camera6DOF_ext.txt ('1' / '0') para que el hook sepa si debe mandar zoom y ordenes.
 local extMode, extState, extT, extLogs, extFirst = 0, false, -1e9, 0, true
+-- Mapa (F10): tampoco activa ninguna capa de entrada, y la camara del mapa esta lejos de cualquier avion, asi que pareceria una
+-- vista externa. Se reconoce porque mira casi en vertical hacia abajo desde muy alto. En el mapa el mod no toca la camara ni
+-- el zoom, ni hace transiciones al entrar o salir.
+local MAP_PITCH, MAP_AGL, MAP_DIST = -0.94, 1000, 1500     -- F.y (~70 grados hacia abajo), metros sobre el suelo, metros al avion
+local mapState, mapLogs = false, 0
+local function mapLike(cam)
+    local X = type(cam) == 'table' and (cam.x or cam.F)          -- camara de DCS (x = adelante) o pose propia (F)
+    if not X or not finiteVec(cam.p) or not finiteVec(X) then return false end
+    local n = math.sqrt(X.x * X.x + X.y * X.y + X.z * X.z)
+    if n < 1e-9 or X.y / n > MAP_PITCH then return false end
+    local agl = cam.p.y
+    if type(LoGetAltitude) == 'function' then
+        local okA, g = pcall(LoGetAltitude, cam.p.x, cam.p.z)
+        if okA and tonumber(g) then agl = cam.p.y - tonumber(g) end
+    end
+    return agl > MAP_AGL, agl, X.y / n
+end
 local extLayer = 'none'        -- capa de camara que avisa el hook ('free' / 'object' / 'none'); solo se vigila con 'none'
 -- Referencia: el avion propio (LoGetSelfData o LoGetPlayerPlaneId + LoGetObjectById). Sin avion propio (espectador,
 -- observador...) no hay cabina: se usa la aeronave mas cercana a la camara, para que F2 sobre cualquier avion funcione.
@@ -173,6 +190,18 @@ local function extPoll(now)
     local thr = cfg.external_min_distance
     local new
     if d then new = d > thr or (extState and d > thr * 0.8) else new = (src == 'ninguna') end   -- sin ninguna aeronave no hay cabina; si no se puede saber, no
+    local isMap, agl, fy = mapLike(cam)
+    isMap = isMap and (not d or d > MAP_DIST)
+    if isMap ~= mapState then
+        mapState = isMap
+        if mapLogs < 60 then
+            mapLogs = mapLogs + 1
+            log(string.format('mapa (F10): %s (camara a %s m sobre el suelo, mirando %.0f grados hacia abajo, aeronave mas cercana a %s m)',
+                isMap and 'SI: el mod no actua' or 'no', agl and string.format('%.0f', agl) or '?', fy and math.deg(math.asin(math.max(-1, math.min(1, -fy)))) or 0,
+                d and string.format('%.0f', d) or '?'))
+        end
+    end
+    if isMap then new = false end
     if new ~= extState or extFirst then
         extFirst = false
         extState = new
@@ -351,8 +380,11 @@ local function vbTick(now)
     end
     local pv = VB.prev
     VB.prev = cam
+    -- mapa (F10): ni transicion al entrar ni al salir (la camara del mapa no es una pose desde la que viajar)
+    if extLayer == 'none' then cam.map = mapLike(cam) or mapState end
     if not pv or now - (pv.t or now) > 0.5 then cam.t = now; return false end
     cam.t = now
+    if cam.map or pv.map then return false end
     -- un salto propio (marcador, salto de grupo, cambio de avion por comandos) no cuenta
     if BM and (BM.active() or (BM.navActive and BM.navActive()) or (BM.ownRecent and BM.ownRecent(now))) then return false end
     local d = sub(cam.p, pv.p)
@@ -1108,7 +1140,7 @@ function LuaExportAfterNextFrame()
     end
     if not VB.st and cfg.view_transition and cfg.view_transition.duration > 0 then   -- pose con la que queda este fotograma
         local c = vbRead()
-        if c then c.t = os.clock(); VB.prev = c end
+        if c then c.t = os.clock(); if extLayer == 'none' then c.map = mapLike(c) or mapState end; VB.prev = c end
     end
 end
 

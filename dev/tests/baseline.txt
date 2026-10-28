@@ -22,6 +22,7 @@ t_dbg.py pass=4 fail=4 err=0
 t_ext.py pass=5 fail=0 err=0
 t_ext_spec.py pass=5 fail=0 err=0
 t_ext_spec2.py pass=5 fail=0 err=0
+t_f10.py pass=7 fail=0 err=0
 t_ff.py pass=2 fail=0 err=0
 t_fov01.py pass=1 fail=1 err=0
 t_fovclamp.py pass=7 fail=0 err=0

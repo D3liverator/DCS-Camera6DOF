@@ -16,7 +16,7 @@ with sync_playwright() as p:
     inp=pg.locator('.field', has_text='acelera poco a poco al empezar').locator('input[type=number]')
     inp.fill('0.8'); inp.dispatch_event('input')
     chk('editar campo cambia el estado', pg.evaluate("()=>__c6.state.level.smoothing")==0.8)
-    pg.screenshot(path='cfg/shot_smooth.png', clip={'x':0,'y':0,'width':1300,'height':1000}) 
+    pg.screenshot(path=OUT+'shot_smooth.png', clip={'x':0,'y':0,'width':1300,'height':1000}) 
     lua=pg.evaluate("()=>__c6.toLua(__c6.state)")
     line=[l for l in lua.split('\n') if 'level =' in l][0]; print(line)
     chk('linea level con smoothing=0.8', 'smoothing = 0.8' in line)
