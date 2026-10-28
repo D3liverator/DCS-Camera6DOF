@@ -1,4 +1,4 @@
-# Camera6DOF v0.3.51
+# Camera6DOF v0.3.52
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -83,7 +83,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.51 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.52 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -424,18 +424,23 @@ Botones nuevos (configurador → *Botones* → «Vistas y cambio de avión», o 
 ### Transición suave entre vistas
 
 Al cambiar entre **F2, Ctrl der.+F2 y F11** (con la tecla de DCS o con los botones del mod), DCS corta de golpe. Con
-`view_transition = { duration = 0.8, max_distance = 3000 }` la cámara **viaja suavemente** de la vista anterior a la nueva durante
+`view_transition = { duration = 0.8, duration_long = 2.5, max_distance = 20000 }` la cámara **viaja suavemente** de la vista anterior a la nueva durante
 `duration` segundos (configurador → *Botones* → «Vistas y cambio de avión»). Las vistas pegadas a un avión (F2, vista de objeto) se
 miden respecto a ese avión, para que el viaje no se quede atrás aunque vuele a 800 km/h; al terminar la cámara queda exactamente
 donde la puso DCS. Mientras dura no se toca nada más (ejes, seguimiento, nivelado, cámara en mano).
 
-- Sin transición: si las dos vistas están a más de `max_distance` metros (un viaje tan largo en menos de un segundo no se ve bien),
-  al ir a la cabina, y en los saltos que no son un cambio de vista (cambiar de avión dentro de F2, marcadores nativos de DCS).
+- Viajes largos: hasta 1 km dura `duration`; a partir de ahí la duración crece poco a poco hasta `duration_long` segundos a
+  `max_distance` metros (en el archivo del paquete: 0,8 s, 2,5 s y 20 km).
+- Sin transición: si las dos vistas están a más de `max_distance` metros, al ir a la cabina, y en los saltos que no son un cambio
+  de vista (cambiar de avión dentro de F2, marcadores nativos de DCS). Una F2 lejos de cualquier avión (vista de otro objeto o
+  cámara alejada) sí tiene transición, pegada al objeto más cercano.
 - `duration = 0` lo desactiva. Traza: líneas `transicion de vista:` en `Logs\Camera6DOF_Export.log`.
 - El mod detecta el cambio de vista un instante después de que DCS mueva la cámara: si un salto de cámara no va acompañado de
   un cambio de vista en 0,25 s, se deja la vista nueva tal cual.
 - Si DCS no acepta la cámara del mod en una vista (la vuelve a poner en cada fotograma; pasa en algunas vistas desde DCS 2.9.31),
   la transición se cancela a los 0,2 s y queda la cámara de DCS, sin temblar. Queda en el log («DCS no acepta la camara del mod…»).
+- En F2 y en el mapa (F10), si DCS mueve la cámara a saltos por su cuenta (la animación del mapa al abrirse, un cambio de objeto),
+  el mod no la toca hasta medio segundo después del último salto («DCS mueve la camara por su cuenta; el mod espera…» en el log).
 
 ## Limitaciones conocidas
 

@@ -73,6 +73,9 @@ local curMode = nil                     -- modo de aplicacion que manda el hook 
 local lastMoveLog, firstCam = -1e9, true
 local lastApplied = nil                -- posicion que fijamos en el paso anterior
 local nSteps, nOver, nOverLogged = 0, 0, 0
+-- F2 y mapa (F10): si DCS mueve la camara a saltos por su cuenta (animacion del mapa al abrirse, cambio de objeto...), el mod no
+-- la escribe hasta 0.5 s despues del ultimo salto: si no, la imagen alterna entre la camara de DCS y la del mod (tiembla)
+local dcsHold, dcsHoldP, dcsHoldLogs = nil, nil, 0
 local seenErrors, nErrors = {}, 0
 local openUdp                       -- (se define mas abajo)
 
@@ -274,20 +277,26 @@ local function vbRead()
     if not F or not U then return nil end
     return { p = { x = cam.p.x, y = cam.p.y, z = cam.p.z }, F = F, U = U, hand = (dot(cam.z, cross(F, U)) >= 0) and 1 or -1 }
 end
--- aeronave mas cercana a un punto (para anclar la pose a ella); nil si no hay ninguna a menos de 'lim' m
-local function vbNearest(p, lim)
+-- aeronave (o, con any, cualquier objeto) mas cercana a un punto, para anclar la pose a ella; nil si no hay ninguna a menos de
+-- 'lim' m. Con any se prefiere una aeronave a menos de 500 m aunque haya otro objeto mas cerca (F2 suele mirar a una aeronave)
+local function vbNearest(p, lim, any)
     if type(LoGetWorldObjects) ~= 'function' then return nil end
     local ok, list = pcall(LoGetWorldObjects)
     if not ok or type(list) ~= 'table' then return nil end
     local bid, bp, bd = nil, nil, lim * lim
+    local oid, op, od = nil, nil, lim * lim
     for k, o in pairs(list) do
         local t = type(o) == 'table' and o.Type
-        if type(t) == 'table' and t.level1 == 1 and finiteVec(o.Position) then
+        if type(t) == 'table' and finiteVec(o.Position) then
             local d = sub(o.Position, p)
             local dd = dot(d, d)
-            if dd < bd then bid, bp, bd = k, o.Position, dd end
+            if t.level1 == 1 then
+                if dd < bd then bid, bp, bd = k, o.Position, dd end
+            end
+            if any and dd < od then oid, op, od = k, o.Position, dd end
         end
     end
+    if any and oid and not (bid and bd <= 250000) then bid, bp, bd = oid, op, od end
     if not bid then return nil end
     return { id = bid, off = sub(p, bp), d = math.sqrt(bd) }
 end
@@ -322,14 +331,24 @@ local function attached(kind) return kind == 'none' or kind == 'object' end
 -- arranca la mezcla con lo que se sabe de la vista nueva
 local function vbBegin(st, now)
     local thr = cfg.external_min_distance
-    if st.newKind == 'none' and not (st.dAnchor and st.dAnchor.d > thr) then
-        vbLog('transicion de vista: la vista nueva es la cabina (o no hay aeronave cerca); sin transicion')
+    -- cabina: la camara nueva esta pegada a una aeronave (a menos de external_min_distance). Una F2 lejos de cualquier aeronave
+    -- (vista de otro objeto, camara alejada) si tiene transicion, anclada al objeto mas cercano.
+    if st.newKind == 'none' and st.dCockpit then
+        vbLog('transicion de vista: la vista nueva es la cabina; sin transicion')
         return false
     end
+    local vt = cfg.view_transition
+    local dur = vt.duration
+    if vt.duration_long and vt.duration_long > dur and vt.max_distance > 1000 then
+        -- viajes largos: la duracion crece con la distancia (duration hasta 1 km, duration_long a max_distance)
+        local k = math.max(0, math.min(1, (st.dist - 1000) / (vt.max_distance - 1000)))
+        dur = dur + (vt.duration_long - dur) * k
+    end
+    st.dur = dur
     st.oA = attached(st.oldKind) and st.oAnchor or nil
     st.dA = attached(st.newKind) and st.dAnchor or nil
     st.phase, st.t0 = 'blend', now
-    vbLog(string.format('transicion de vista: %s -> %s, %.0f m, %.1f s', st.oldKind, st.newKind, st.dist, cfg.view_transition.duration))
+    vbLog(string.format('transicion de vista: %s -> %s, %.0f m, %.1f s', st.oldKind, st.newKind, st.dist, st.dur))
     return true
 end
 local function vbFinish(st)
@@ -395,7 +414,7 @@ local function vbTick(now)
                 return true
             end
         end
-        local u = (now - st.t0) / vt.duration
+        local u = (now - st.t0) / (st.dur or vt.duration)
         if u >= 1 then vbFinish(st); return true end
         local e = u * u * (3 - 2 * u)
         local pa, pb = vbPos(st.orig, st.oA), vbPos(st.dest, st.dA)
@@ -427,8 +446,12 @@ local function vbTick(now)
     end
     -- salto: se guardan las dos poses (y el avion de cada una) y se espera / mira el aviso del cambio de vista
     st = { orig = pv, dest = cam, tj = now, dist = dist, oldKind = extLayer, qa = vbQuat(pv.F, pv.U), qb = vbQuat(cam.F, cam.U) }
-    st.oAnchor = vbNearest(pv.p, 500)
-    st.dAnchor = vbNearest(cam.p, 500)
+    st.oAnchor = vbNearest(pv.p, 3000, true)
+    st.dAnchor = vbNearest(cam.p, 3000, true)
+    do
+        local ac = vbNearest(cam.p, 500)
+        st.dCockpit = ac ~= nil and ac.d <= cfg.external_min_distance
+    end
     if now - VB.layerT <= 0.3 then
         st.oldKind, st.newKind = VB.layerOld, VB.layerNew                   -- el aviso llego antes que el salto
     end
@@ -527,6 +550,8 @@ local function step()
     -- Diagnostico: si DCS recoloca la camara por su cuenta (p. ej. en cabina o en
     -- vistas externas ligadas a un objeto), la posicion leida no coincide con la
     -- que fijamos en el paso anterior.
+    local dcsJump = 25 + 700 * dt
+    local dcsJumped = false
     if lastApplied then
         nSteps = nSteps + 1
         local dx, dy, dz = cam.p.x - lastApplied.x, cam.p.y - lastApplied.y, cam.p.z - lastApplied.z
@@ -538,6 +563,30 @@ local function step()
                 log(string.format('AVISO: DCS movio la camara por su cuenta %.1f m desde nuestra ultima orden (%d de %d pasos)', d, nOver, nSteps))
             end
         end
+        dcsJumped = d > dcsJump
+    elseif dcsHold and dcsHoldP and now < dcsHold then
+        local d = sub(cam.p, dcsHoldP)
+        dcsJumped = math.sqrt(dot(d, d)) > dcsJump
+    end
+    if extLayer == 'none' then
+        if dcsJumped then
+            if not dcsHold and dcsHoldLogs < 20 then
+                dcsHoldLogs = dcsHoldLogs + 1
+                log(string.format('vista externa%s: DCS mueve la camara por su cuenta; el mod espera a que termine', mapState and ' (mapa F10)' or ''))
+            end
+            dcsHold = now + 0.5
+        end
+        if dcsHold then
+            dcsHoldP = { x = cam.p.x, y = cam.p.y, z = cam.p.z }
+            if now < dcsHold then
+                for _, k in ipairs(KEYS) do cur[k] = 0 end
+                lastApplied = nil
+                return 'ok'
+            end
+            dcsHold, dcsHoldP = nil, nil
+        end
+    else
+        dcsHold, dcsHoldP = nil, nil
     end
 
     local F = unit(cam.x)

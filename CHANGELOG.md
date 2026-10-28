@@ -3,6 +3,22 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.3.52
+- **Corregido: el mapa (F10) temblaba al empezar la misión.** Al abrirse, DCS anima la cámara del mapa (saltos de kilómetros entre
+  fotogramas) y, si el mando tenía un eje un poco movido, el mod escribía la cámara a la vez. Ahora, en F2 y en el mapa, si DCS mueve
+  la cámara a saltos por su cuenta, el mod no la toca hasta medio segundo después del último salto («DCS mueve la camara por su
+  cuenta; el mod espera…» en `Camera6DOF_Export.log`).
+- **Transición suave en más casos:**
+  - Viajes largos: la distancia máxima pasa de 3 km a 20 km y los viajes de más de 1 km tardan más, hasta 2,5 s a 20 km
+    (opción nueva `view_transition.duration_long`; configurador → *Botones* → «Vistas y cambio de avión»).
+  - F2 lejos de cualquier avión (vista de otro objeto o cámara alejada): antes se tomaba por la cabina y cortaba; ahora viaja,
+    pegada al objeto más cercano. Solo la cabina de verdad (a menos de `external_min_distance` de un avión) corta.
+- **Para instalar:** copia la carpeta `Scripts`. En tu `Config\Camera6DOF.lua` cambia la línea de `view_transition` por
+  `view_transition = { duration = 0.8, duration_long = 2.5, max_distance = 20000 },` (o hazlo con el configurador nuevo).
+  El plugin de Touch Portal no cambia.
+- **Para probar:** empieza una misión en el mapa con el mando tocado: no debe temblar. Cambia entre F11 y F2 con la cámara lejos
+  (más de 3 km): ahora viaja, algo más despacio. Entra en F2 de un avión lejano o de otro objeto desde F11.
+
 ## v0.3.51
 - **Corregido: la cámara temblaba al cambiar de vista** (F11 ↔ F2 ↔ Ctrl der.+F2). Desde DCS 2.9.31, en algunas vistas DCS vuelve a
   poner su propia cámara en cada fotograma y no acepta la del mod. La transición suave lo tomaba por otro cambio de vista y volvía a

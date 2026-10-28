@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.3.51'
+M.VERSION = '0.3.52'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -192,6 +192,7 @@ local function sanitize(cfg)
         local v = cfg.view_transition
         v.duration = num(v.duration, 0.8, 0, 5)
         v.max_distance = num(v.max_distance, 3000, 10, 100000)
+        v.duration_long = num(v.duration_long, v.duration, 0, 10)      -- duracion en max_distance (los viajes largos tardan mas)
     end
     do
         local a = cfg.autozoom
