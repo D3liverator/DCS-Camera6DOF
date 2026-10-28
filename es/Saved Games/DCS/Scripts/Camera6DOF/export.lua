@@ -539,7 +539,7 @@ local function step()
     if cfg.smoothing > 0 then a = 1 - math.exp(-dt / cfg.smoothing) end
 
     local moving = false
-    local bmHold = BM and BM.active()          -- un marcador mueve la camara: sin velocidad residual que pelee con el
+    local bmHold = BM and (BM.active() or (BM.camHold and BM.camHold()))   -- un marcador mueve la camara (o se espera la vista de objeto): sin velocidad residual
     for _, k in ipairs(KEYS) do
         local t = active and target[k] or 0
         if bmHold then t = 0; cur[k] = 0 end
@@ -552,7 +552,7 @@ local function step()
     -- baja hacia 0 al soltar (frenada progresiva); levelLast recuerda que ejes se nivelaban.
     -- Mientras un marcador mueve la camara el nivelado se suspende (si no, pelea con la transicion);
     -- al terminar vuelve a subir de forma suave.
-    local bmBusy = BM and BM.active()
+    local bmBusy = BM and (BM.active() or (BM.camHold and BM.camHold()))
     if bmBusy then levelW, lastApplied = 0, nil end
     local onMap = mapState and extLayer == 'none'      -- mapa F10: solo ejes y zoom
     local lvlWant = active and levelCode ~= 0 and not bmBusy and not onMap
@@ -571,7 +571,7 @@ local function step()
     local sk = cfg.shake
     -- mientras se cambia de avion o de grupo (transicion o navegacion por comandos de DCS) la camara en mano se corta de golpe
     -- y no se toca la camara en absoluto (la coloca la transicion o DCS); al terminar vuelve de golpe
-    local changing = BM and (BM.active() or (BM.navActive and BM.navActive()))
+    local changing = BM and (BM.active() or (BM.navActive and BM.navActive()) or (BM.camHold and BM.camHold()))
     if changing then
         shakeW, shakeP, shakeRef, shakeClean, shakeHold = 0, nil, nil, nil, true
         if BM.setShakeOffset then BM.setShakeOffset(nil) end

@@ -3,6 +3,17 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.3.56
+- **F11 → Ctrl der.+F2 con Touch Portal:** en la v0.3.55 la cámara se acercaba volando pero DCS casi nunca entraba en la vista de
+  objeto, mientras que con el teclado entra incluso a más de 1 km. En los logs, todos los intentos que funcionaron con el botón
+  fueron con la cámara quieta; tras el vuelo, el mod pulsaba en el mismo fotograma en que colocaba la cámara. Ahora, al llegar,
+  la cámara se queda quieta 0,3 s (ni ejes, ni seguimiento, ni nivelado, ni cámara en mano) y luego pulsa; si DCS no entra en
+  0,6 s, lo reintenta hasta 3 veces. Queda en `Camera6DOF_Export.log` («intento N», «DCS entro en la vista de objeto» o
+  «no entro… tras 3 intentos»).
+- **Para instalar:** copia la carpeta `Scripts`. No cambia la configuración ni el plugin.
+- **Para probar:** en F11 lejos de los aviones, pulsa Ctrl der.+F2 en Touch Portal varias veces y envía `Camera6DOF_Export.log`
+  (con las líneas «intento» se ve si funciona y a la cuántas).
+
 ## v0.3.55
 - **F11 → Ctrl der.+F2 suave, también desde lejos.** DCS solo entra en la vista de objeto desde F11 si hay un avión cerca de la
   cámara: desde lejos no hacía nada (en el log, Ctrl der.+F2 pulsado once veces sin cambiar de vista). Ahora, con el botón del mod

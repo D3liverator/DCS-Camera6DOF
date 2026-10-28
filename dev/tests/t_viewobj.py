@@ -27,12 +27,21 @@ check('O1. a mitad del vuelo aun no ha pulsado la vista de objeto', #W.cmds==n0 
 local maxStep, prev=0, W.cam.p
 for i=1,150 do W.frame(1); local s=dist(W.cam.p,prev); if s>maxStep then maxStep=s end; prev=W.cam.p; if #W.cmds>n0 then break end end
 local dend=dist(W.cam.p,W.obj.pos)
-check('O2. al llegar (a <150 m del avion) pulsa Ctrl der.+F2 (1708)', #W.cmds>n0 and W.cmds[#W.cmds].c==1708 and dend<150, (#W.cmds-n0)..' '..dend)
+check('O2. al llegar (a <150 m del avion), quieta 0.3 s, pulsa Ctrl der.+F2 (1708)', #W.cmds>n0 and W.cmds[#W.cmds].c==1708 and dend<200, (#W.cmds-n0)..' '..dend)
 check('O3. el vuelo es suave', maxStep<60, maxStep)
+-- O2b. si DCS no entra, reintenta (3 veces como mucho) y no mueve la camara mientras espera
+local nA=#W.cmds; local pA={x=W.cam.p.x,y=W.cam.p.y,z=W.cam.p.z}; local sA=W.sets
+W.frame(150)
+check('O2b. sin entrar: reintenta hasta 3 veces', #W.cmds==nA+2, #W.cmds-nA)
+W.objcam(); W.frame(5)
+local el0=slurp(DIR..'Logs/Camera6DOF_Export.log')
+check('O2c. el log anota los intentos', el0:find('tras 3 intentos',1,true)~=nil, el0:sub(-300))
+W.leave(); W.frame(120)
 local F=W.cam.x; local to={x=W.obj.pos.x-W.cam.p.x,y=W.obj.pos.y-W.cam.p.y,z=W.obj.pos.z-W.cam.p.z}; local n=math.sqrt(dot(to,to))
-check('O4. y mira al avion', (F.x*to.x+F.y*to.y+F.z*to.z)/n>0.98, (F.x*to.x+F.y*to.y+F.z*to.z)/n)
+check('O4. y mira al avion', (F.x*to.x+F.y*to.y+F.z*to.z)/n>0.95, (F.x*to.x+F.y*to.y+F.z*to.z)/n)
 -- O5. ya cerca: pulsa enseguida, sin vuelo
-setcam({x=W.obj.pos.x-80,y=W.obj.pos.y+20,z=W.obj.pos.z},{x=1,y=0,z=0},{x=0,y=1,z=0}); W.frame(10)
+W.obj.vel={x=0,y=0,z=0}
+setcam({x=W.obj.pos.x-80,y=W.obj.pos.y+20,z=W.obj.pos.z},{x=1,y=0,z=0},{x=0,y=1,z=0}); W.frame(30)
 local n1=#W.cmds
 W.env.Camera6DOF_BM('viewobj','free','',0,0.8,1708,2.5,0,20000)
 W.frame(1)

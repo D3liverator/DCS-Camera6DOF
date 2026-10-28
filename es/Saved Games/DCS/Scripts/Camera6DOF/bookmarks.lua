@@ -826,8 +826,13 @@ return function(ctx)
     end
     -- Vista actual: 'free' (F11), 'object' (Ctrl der.+F2) o 'ext' (F2 y demas vistas externas). Al cambiar, el objetivo se elige de
     -- nuevo (en F2 / objeto: el grupo del avion que se ve), salvo que haya un objetivo fijo.
+    local objPend = nil    -- { code, t, tries }: vista de objeto pendiente tras el vuelo F11 -> objeto
     function M.setView(kind)
         if kind ~= 'free' and kind ~= 'object' and kind ~= 'ext' then kind = 'free' end
+        if kind ~= 'free' and objPend then
+            if kind == 'object' then log('vistas: DCS entro en la vista de objeto (intento ' .. tostring(objPend.tries) .. ')') end
+            objPend = nil
+        end
         if kind == trk.view then return end
         trk.view = kind
         if not trk.sticky then trk.force, trk.forceUntil = nil, nil end
@@ -1113,6 +1118,19 @@ return function(ctx)
             inRun = false
             if not ok then log('marcadores: error en la orden ' .. tostring(c[1]) .. ': ' .. tostring(e)) end
         end
+        if objPend and now >= objPend.t then
+            if trk.view == 'object' then
+                objPend = nil
+            elseif objPend.tries >= 3 then
+                log('vistas: DCS no entro en la vista de objeto tras 3 intentos (comando ' .. tostring(objPend.code) .. ')')
+                objPend = nil
+            else
+                objPend.tries = objPend.tries + 1
+                if ctx.command then pcall(ctx.command, objPend.code) end
+                log(string.format('vistas: comando %s (object) tras acercarse al avion, intento %d', tostring(objPend.code), objPend.tries))
+                objPend.t = now + 0.6
+            end
+        end
         if nat and now >= nat.nextT then          -- pulsaciones del comando nativo "siguiente marcador" (ciclo de 'prev')
             if ctx.command then M.ownT = ctx.now(); pcall(ctx.command, nat.code) end
             nat.left = nat.left - 1
@@ -1217,10 +1235,10 @@ return function(ctx)
             else
                 local after = tr.after
                 tr = nil; prevLp = nil
-                if after and ctx.command then
-                    -- ya cerca del avion: la vista de objeto de DCS (la transicion de vista hace el ultimo tramo)
-                    pcall(ctx.command, after)
-                    log('vistas: comando ' .. tostring(after) .. ' (object) tras acercarse al avion')
+                if after then
+                    -- ya cerca del avion: se deja la camara quieta un momento (DCS no entra en la vista de objeto si la orden
+                    -- llega mientras el mod mueve la camara) y se pulsa; si no entra, se reintenta
+                    objPend = { code = after, t = now + 0.3, tries = 0 }
                 end
                 return false
             end
@@ -1233,6 +1251,8 @@ return function(ctx)
         trk = { ids = nil, seed = nil, nextT = 0, point = nil, members = nil, name = nil, hist = {}, view = trk.view, seedT = -1e9 }
     end
     function M.active() return tr ~= nil end
+    -- vista de objeto pendiente: el mod no mueve la camara (ejes, seguimiento, nivelado, camara en mano) hasta que DCS entre
+    function M.camHold() return objPend ~= nil end
     function M.navActive() return nav ~= nil end
     -- el modulo pulso hace poco un comando de DCS que mueve la camara (cambio de avion, marcador nativo): ese salto no es un cambio de vista
     function M.ownRecent(now) return M.ownT ~= nil and (now or ctx.now()) - M.ownT < 1.0 end
