@@ -1,0 +1,30 @@
+# Publica una Release al subir un tag vX.Y.Z: crea el zip con dev/release.sh y usa como notas la entrada de CHANGELOG.md.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Crear el paquete
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          sh dev/release.sh "$V" --sin-pruebas
+          # notas: la seccion "## vX.Y.Z" de CHANGELOG.md hasta la siguiente "## "
+          awk -v h="## v$V" '$0==h{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > notas.md
+          printf '\n---\nInstalación: copia la carpeta `Scripts` (sin sobrescribir tu `Config\\Camera6DOF.lua` si ya tienes uno). Detalles en el LEEME.\n' >> notas.md
+      - name: Publicar la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "Camera6DOF v$V" --notes-file notas.md
+            gh release upload "$GITHUB_REF_NAME" "dist/Camera6DOF_v${V}_ES.zip" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "dist/Camera6DOF_v${V}_ES.zip" --title "Camera6DOF v$V" --notes-file notas.md
+          fi

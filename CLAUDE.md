@@ -62,13 +62,16 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
 3. Subir la versión en: `shared.lua` (`M.VERSION`), cabecera de `Config/Camera6DOF.lua`, `es/LEEME.md` (título y mensaje
    «listo»), `dev/configurador/src/ui_e.js` («Hecho para Camera6DOF vX»), y añadir la entrada en `CHANGELOG.md`.
 4. `sh dev/release.sh X.Y.Z` (comprueba todo lo anterior y crea `dist/Camera6DOF_vX.Y.Z_ES.zip`; `dist/` no se versiona).
-5. Commit en `main` con mensaje `vX.Y.Z: resumen`, tag `vX.Y.Z`, push de ambos.
-6. Release en GitHub con el zip adjunto y notas (qué cambia, qué reinstalar o reimportar, qué probar). La CLI `gh` solo
-   funciona por REST (`gh api`), no por GraphQL:
-   - crear: `gh api repos/D3liverator/DCS-Camera6DOF/releases -f tag_name=vX.Y.Z -f name="Camera6DOF vX.Y.Z" -F body=@notas.md`
-     (`-F campo=@archivo` lee el texto del archivo), que devuelve el `id`;
-   - adjuntar: `gh api --method POST -H "Content-Type: application/zip" "https://uploads.github.com/repos/D3liverator/DCS-Camera6DOF/releases/<id>/assets?name=Camera6DOF_vX.Y.Z_ES.zip" --input dist/Camera6DOF_vX.Y.Z_ES.zip`.
-7. Contestar al usuario con el enlace de la Release y un resumen de los cambios y de lo que tiene que probar.
+5. Commit en `main` con mensaje `vX.Y.Z: resumen`, tag anotado `vX.Y.Z`, push de la rama y del tag
+   (`git push origin main && git push origin vX.Y.Z`).
+6. La Release la crea **GitHub Actions** (`.github/workflows/release.yml`) al llegar el tag: genera el zip con
+   `dev/release.sh` y usa como notas la sección `## vX.Y.Z` de `CHANGELOG.md` (por eso la entrada del CHANGELOG debe decir
+   qué cambia, qué reinstalar o reimportar y qué probar). Desde las sesiones de Claude **no se pueden crear ni editar
+   Releases** por la API (HTTP 403) y `gh` solo funciona por REST (`gh api`), no por GraphQL. Para comprobar que se publicó:
+   `gh api repos/D3liverator/DCS-Camera6DOF/releases/tags/vX.Y.Z --jq '.html_url, .assets[].name'` y, si no aparece,
+   `gh api repos/D3liverator/DCS-Camera6DOF/actions/runs --jq '.workflow_runs[0] | .status, .conclusion, .html_url'`.
+7. Contestar al usuario con el enlace de la Release y un resumen de los cambios y de lo que tiene que probar (y mandarle
+   también el zip por el chat).
 
 Nada de valores por defecto nuevos en el código: si el usuario cambia su configuración, se actualiza el `Camera6DOF.lua`
 del paquete y los `DEFAULTS` del configurador (prueba `t_cfgdef2.py`).
