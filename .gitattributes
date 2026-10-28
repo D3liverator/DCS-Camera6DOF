@@ -1,0 +1,7 @@
+# Los .cmd se guardan con finales de línea de Windows (CRLF) tal cual
+*.cmd -text
+*.bat -text
+
+# Paquetes de Touch Portal (zip)
+*.tpp  binary
+*.tpz2 binary
