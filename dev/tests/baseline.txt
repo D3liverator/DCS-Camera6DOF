@@ -54,6 +54,7 @@ t_views_nocode.py pass=2 fail=0 err=0
 t_vt38.py pass=16 fail=0 err=0
 t_vt52.py pass=8 fail=0 err=0
 t_vtaim.py pass=7 fail=0 err=0
+t_vtback.py pass=7 fail=0 err=0
 t_vtf2lag.py pass=4 fail=0 err=0
 t_vtfight.py pass=7 fail=0 err=0
 t_wcache.py pass=2 fail=0 err=0

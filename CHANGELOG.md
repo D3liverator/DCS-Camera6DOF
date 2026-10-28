@@ -3,6 +3,15 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.3.58
+- **De Ctrl der.+F2 a F11, vuelta suave a tu F11 de antes.** Al pasar de F11 a la vista de objeto el mod guarda la posición de
+  F11; al volver a F11 desde la vista de objeto, la cámara viaja suave hasta esa posición (antes se quedaba donde estaba la
+  cámara de objeto). Usa la duración de `view_transition` (más larga cuanto más lejos) y, a más de `max_distance`, va de golpe.
+  Solo al volver desde la vista de objeto; de F2 a F11 no cambia nada.
+- **Para instalar:** copia la carpeta `Scripts`. No cambia la configuración ni el plugin.
+- **Para probar:** coloca la cámara en F11, pasa a Ctrl der.+F2 y vuelve a F11 (con Touch Portal o con el teclado): debe volver
+  volando a donde la tenías. En el log: «vuelta a la camara libre de antes de la vista de objeto».
+
 ## v0.3.57
 - **Corregido de raíz: Ctrl der.+F2 desde Touch Portal en F11.** No era la distancia: en todos los logs, Ctrl der.+F2 con el botón
   entraba 12 de 14 veces cuando se había entrado en F11 con la tecla y 0 de 60 cuando se había entrado con el botón F11 del mod.

@@ -322,10 +322,24 @@ local function vbLog(msg)
 end
 local function vbBusy() return VB.st ~= nil end
 -- la vista que avisa el hook: 'free' / 'object' / 'none' (F2 y demas vistas sin capa de camara, o cabina)
+-- Vuelta a la camara libre: al pasar de F11 a la vista de objeto se guarda la pose de F11; al volver de la vista de objeto a F11
+-- (DCS deja la camara libre donde estaba la de objeto) la camara viaja de vuelta a esa pose.
+local function vbCopy(c) return c and { p = { x = c.p.x, y = c.p.y, z = c.p.z }, F = c.F, U = c.U, hand = c.hand } or nil end
 local function vbLayer(old, new)
-    VB.layerT, VB.layerOld, VB.layerNew = os.clock(), old, new
+    local now = os.clock()
+    VB.layerT, VB.layerOld, VB.layerNew = now, old, new
     local st = VB.st
     if st and st.phase == 'wait' then st.newKind = new end
+    if old == 'free' and new == 'object' then
+        -- la pose de F11 justo antes del salto (si el aviso llega antes que el salto, la ultima pose de F11)
+        local c = (VB.freeCand and now - VB.freeCand.t < 1.0) and VB.freeCand.pose or VB.prev
+        VB.freeBack = vbCopy(c)
+    elseif old == 'object' and new == 'free' and VB.freeBack then
+        VB.retPending, VB.freeBack = { pose = VB.freeBack, t = now }, nil
+    elseif new == 'free' then
+        VB.freeBack = nil
+    end
+    VB.freeCand = nil
 end
 local function attached(kind) return kind == 'none' or kind == 'object' end
 -- arranca la mezcla con lo que se sabe de la vista nueva
@@ -375,6 +389,30 @@ local function vbTick(now)
     if not vt or vt.duration <= 0 or type(LoSetCameraPosition) ~= 'function' then VB.st, VB.prev = nil, nil; return false end
     local cam = vbRead()
     if not cam then VB.st = nil; return false end
+    local RP = VB.retPending
+    if RP then
+        VB.retPending = nil
+        if now - RP.t < 1.0 and not VB.st and not (BM and BM.active()) then
+            local d0 = sub(RP.pose.p, cam.p)
+            local dist = math.sqrt(dot(d0, d0))
+            if dist > vt.max_distance then
+                vbLog(string.format('transicion de vista: vuelta a la camara libre anterior, %.0f m (mas que max_distance); de golpe', dist))
+                VB.prev = vbSet(RP.pose.p, RP.pose.F, RP.pose.U, RP.pose.hand) or cam
+                VB.prev.t = now
+                return true
+            elseif dist > 1 or dot(cam.F, RP.pose.F) < 0.9999 then
+                local stR = { orig = cam, dest = RP.pose, tj = now, dist = dist, oldKind = 'object', newKind = 'free',
+                              qa = vbQuat(cam.F, cam.U), qb = vbQuat(RP.pose.F, RP.pose.U) }
+                stR.oAnchor = vbNearest(cam.p, 3000, true)
+                if vbBegin(stR, now) then
+                    vbLog('transicion de vista: vuelta a la camara libre de antes de la vista de objeto')
+                    VB.st = stR
+                    cam.t = now; VB.prev = cam
+                    return true
+                end
+            end
+        end
+    end
     local R = VB.restore
     if R then
         if now >= R.untilT or VB.layerT > R.t0 or extLayer ~= 'none' then
@@ -488,6 +526,7 @@ local function vbTick(now)
     -- un giro de mas de ~35 grados de un fotograma al siguiente
     local turned = dist > 5 and dot(cam.F, pv.F) < 0.82
     if dist < 25 + 700 * dtp and not turned then return false end
+    if extLayer == 'free' then VB.freeCand = { pose = vbCopy(pv), t = now } end   -- por si es el paso a la vista de objeto
     if dist > vt.max_distance then
         vbLog(string.format('transicion de vista: salto de %.0f m (mas que max_distance = %g m); sin transicion', dist, vt.max_distance))
         return false
