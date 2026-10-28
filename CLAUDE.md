@@ -70,6 +70,9 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
    Releases** por la API (HTTP 403) y `gh` solo funciona por REST (`gh api`), no por GraphQL. Para comprobar que se publicó:
    `gh api repos/D3liverator/DCS-Camera6DOF/releases/tags/vX.Y.Z --jq '.html_url, .assets[].name'` y, si no aparece,
    `gh api repos/D3liverator/DCS-Camera6DOF/actions/runs --jq '.workflow_runs[0] | .status, .conclusion, .html_url'`.
+   Para rehacer la Release de un tag ya publicado (notas o zip): `gh api --method POST
+   repos/D3liverator/DCS-Camera6DOF/actions/workflows/release.yml/dispatches -f ref=main -f 'inputs[tag]=vX.Y.Z'` (se construye
+   desde `main`).
 7. Contestar al usuario con el enlace de la Release y un resumen de los cambios y de lo que tiene que probar (y mandarle
    también el zip por el chat).
 
