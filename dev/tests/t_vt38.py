@@ -77,7 +77,7 @@ W.frame(1); local h1=dist(W.cam.p,Q0)
 W.frame(2); W.leave(); W.frame(1)
 check('V7a. salto antes del aviso: se aguanta la pose anterior hasta el aviso', h1<5, h1)
 W.frame(15); local m7=W.toLocal(W.cam)
-check('V7b. luego viaja (no ha llegado aun)', dist(m7.p,dl.p)>50, dist(m7.p,dl.p))
+check('V7b. hacia F2 desde ~600 m no hay transicion (DCS 2.9.31): ya esta en la F2', dist(m7.p,dl.p)<0.05, dist(m7.p,dl.p))
 W.frame(80); local e7=W.toLocal(W.cam)
 check('V7c. y termina pegada al avion en la pose de F2', dist(e7.p,dl.p)<0.05, dist(e7.p,dl.p))
 

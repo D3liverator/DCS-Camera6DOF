@@ -10,7 +10,7 @@ def pymk(p): os.makedirs(p,exist_ok=True); return True
 lua.globals().PYMK=pymk
 lua.execute(open(os.path.join(os.path.dirname(__file__),'harness_bm.lua')).read())
 lua.execute(r"""
--- v0.3.52: el mapa (F10) no tiembla mientras DCS lo anima; F2 lejos de un avion tiene transicion; viajes largos mas lentos
+-- v0.3.54: en el mapa (F10) el mod no actua; hacia F2 desde lejos no hay transicion (DCS 2.9.31); viajes largos mas lentos
 local CFG = "return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, external_views=true, speed={move=20,turn=40}, axes={ forward={src='JOY_Y',invert=true} }, view_transition={duration=0.8, duration_long=2.5, max_distance=20000} }"
 local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
 writeFile(DIR..'Config/Camera6DOF.lua',CFG)
@@ -26,13 +26,13 @@ local s0=W.sets
 local h=60000
 local wrong=0
 for i=1,30 do h=h-1500; setcam({x=o.x+20000,y=h,z=o.z},{x=0.02,y=-0.9998,z=0},{x=0.9998,y=0.02,z=0}); local want=h; W.frame(1); if math.abs(W.cam.p.y-want)>0.01 or math.abs(W.cam.p.x-(o.x+20000))>0.01 then wrong=wrong+1 end end
-check('A1. mientras DCS anima el mapa, el mod no toca la camara', wrong<=1, wrong)
+check('A1. mientras DCS anima el mapa, el mod no toca la camara', wrong==0, wrong)
 local s1=W.sets
 W.frame(60)
-check('A2. al terminar la animacion el mando vuelve a mover el mapa', W.sets>s1 and math.abs(W.cam.p.y-h)>2, (W.sets-s1)..' '..(W.cam.p.y-h))
+check('A2. en el mapa el mando no mueve la camara', W.sets==s1 and math.abs(W.cam.p.y-h)<0.01, (W.sets-s1)..' '..(W.cam.p.y-h))
 W.axis('JOY_Y',0); W.frame(30)
 local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
-check('A3. el log lo explica', el:find('DCS mueve la camara por su cuenta',1,true)~=nil, el:sub(-300))
+check('A3. el log anota el mapa', el:find('mapa (F10): SI: el mod no actua',1,true)~=nil, el:sub(-300))
 -- B. F11 -> F2 con la camara de F2 a 1000 m del avion: hay transicion (antes se tomaba por la cabina)
 W.freecam(); setcam({x=o.x-2000,y=o.y+300,z=o.z+500},{x=1,y=0,z=0},{x=0,y=1,z=0}); W.frame(30)
 local P0={x=W.cam.p.x,y=W.cam.p.y,z=W.cam.p.z}
@@ -40,9 +40,9 @@ W.leave(); setcam({x=o.x-1000,y=o.y+50,z=o.z},{x=1,y=0,z=0},{x=0,y=1,z=0}); W.at
 W.frame(20)
 local mid=dist(W.toLocal(W.cam).p,dl.p)
 W.frame(120)
-check('B1. F2 a 1 km del avion: viaja suave', mid>100 and dist(W.toLocal(W.cam).p,dl.p)<0.05, mid..' '..dist(W.toLocal(W.cam).p,dl.p))
+check('B1. F11 -> F2 desde ~1 km: sin transicion, queda la F2 de DCS', dist(W.toLocal(W.cam).p,dl.p)<0.05, mid..' '..dist(W.toLocal(W.cam).p,dl.p))
 el=slurp(DIR..'Logs/Camera6DOF_Export.log')
-check('B2. sin la linea de cabina', not el:find('la vista nueva es la cabina',1,true), '')
+check('B2. el log explica por que (y no lo toma por la cabina)', el:find('a F2 desde',1,true)~=nil and not el:find('la vista nueva es la cabina',1,true), '')
 -- C. F2 -> F11 a 10 km: transicion mas larga (~1.7 s)
 W.att=nil; W.freecam()
 local far={x=o.x+9000,y=o.y+2000,z=o.z+3000}

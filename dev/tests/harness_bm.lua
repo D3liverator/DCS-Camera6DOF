@@ -66,7 +66,7 @@ function newWorld()
   local env=setmetatable({},{__index=_G})
   env.os=setmetatable({clock=function() return W.T end},{__index=os})
   env.LoGetCameraPosition=function() return W.cam end
-  env.LoSetCameraPosition=function(c) W.cam=c; W.sets=W.sets+1; if W.att and not W.reject then W.att=W.toLocal(c) end end   -- W.reject: DCS no acepta la pose (la vuelve a poner en cada fotograma)
+  env.LoSetCameraPosition=function(c) W.cam=c; W.sets=W.sets+1; if W.att and W.f2lag then W.attT=W.toLocal(c) elseif W.att and not W.reject then W.att=W.toLocal(c) end end   -- W.reject: DCS no acepta la pose (la vuelve a poner en cada fotograma)
   env.LoGetWorldObjects=function()
     local fr=W.objFrame(); local o=W.obj
     local r={[16777472]={Name=W.objName or 'C-101CC',Type={level1=1,level2=1,level3=6,level4=270},Position=o.pos,Heading=o.h,Pitch=o.p,Bank=o.b,
@@ -102,6 +102,9 @@ function newWorld()
   function W.freecam(on) table.insert(W.stack,1,'CameraFree') end
   function W.frame(n) for i=1,n do W.T=W.T+1/60
       local o=W.obj; o.pos={x=o.pos.x+o.vel.x/60,y=o.pos.y+o.vel.y/60,z=o.pos.z+o.vel.z/60}; o.h=o.h+o.dh/60
+      if W.att and W.f2lag and W.attT then   -- F2 de DCS 2.9.31 (modelo): va hacia la posicion que se le da con retraso y se la queda
+        local a,b=W.att.p,W.attT.p; W.att={p={x=a.x+(b.x-a.x)*0.3,y=a.y+(b.y-a.y)*0.3,z=a.z+(b.z-a.z)*0.3},x=W.att.x,y=W.att.y}
+      end
       if W.att then W.cam=W.fromLocal(W.att) elseif W.rejectFree then W.cam=W.rejectFree end
       if W.lookAt and W.att then   -- F2 de DCS 2.9.31: acepta la posicion pero apunta siempre al avion
         local o2=W.obj.pos; local d={x=o2.x-W.cam.p.x,y=o2.y-W.cam.p.y,z=o2.z-W.cam.p.z}; local n=math.sqrt(dot(d,d))

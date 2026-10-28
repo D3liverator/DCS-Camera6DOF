@@ -1,4 +1,4 @@
-# Camera6DOF v0.3.53
+# Camera6DOF v0.3.54
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -83,7 +83,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.53 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.54 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -250,11 +250,10 @@ level = { button = { src = 'JOY_BTN4', device = 'gamepad' }, toggle = true, roll
   grande se mueve la cámara, sube la distancia; si en F2 muy cerca del avión no responde, bájala. `external_views = false` lo desactiva.
   El cambio queda anotado en `Logs\Camera6DOF_Export.log` («vista externa del avión propio: ACTIVA…»). Si DCS recoloca la cámara F2 en
   cada fotograma y el movimiento no se nota, mira ese log y envíalo.
-- **Mapa (F10):** los ejes y el zoom del mando **mueven el mapa** como en F2. Lo demás no actúa en el mapa: ni seguimiento,
-  ni nivelado, ni cámara en mano, ni zoom automático, ni transiciones al entrar o salir. Como F2, el mapa no activa ninguna capa
-  de entrada; el mod lo reconoce porque su cámara mira casi en vertical hacia abajo (más de ~70°) desde más de 1000 m sobre el
-  suelo y a más de 1500 m de cualquier avión. Queda anotado en `Logs\Camera6DOF_Export.log` («mapa (F10): SI…», con la altura,
-  el ángulo y la distancia).
+- **Mapa (F10):** el mod **no hace nada** en el mapa: ni mueve la cámara, ni cambia el zoom, ni hace transiciones al entrar o
+  salir. Como F2, el mapa no activa ninguna capa de entrada; el mod lo reconoce porque su cámara mira casi en vertical hacia
+  abajo (más de ~70°) desde más de 1000 m sobre el suelo y a más de 1500 m de cualquier avión. Queda anotado en
+  `Logs\Camera6DOF_Export.log` («mapa (F10): SI…», con la altura, el ángulo y la distancia).
 - **Vista de objeto (Object local camera, Ctrl der.+F2 / F4):** añade la capa `CameraObject` **dentro** de la tabla que devuelve el archivo:
 
 ```lua
@@ -432,8 +431,11 @@ donde la puso DCS. Mientras dura no se toca nada más (ejes, seguimiento, nivela
 - Viajes largos: hasta 1 km dura `duration`; a partir de ahí la duración crece poco a poco hasta `duration_long` segundos a
   `max_distance` metros (en el archivo del paquete: 0,8 s, 2,5 s y 20 km).
 - Sin transición: si las dos vistas están a más de `max_distance` metros, al ir a la cabina, y en los saltos que no son un cambio
-  de vista (cambiar de avión dentro de F2, marcadores nativos de DCS). Una F2 lejos de cualquier avión (vista de otro objeto o
-  cámara alejada) sí tiene transición, pegada al objeto más cercano.
+  de vista (cambiar de avión dentro de F2, marcadores nativos de DCS).
+- **Hacia F2 solo desde cerca (200 m como mucho).** En DCS 2.9.31 la F2 se queda con la posición que le da el mod como su
+  distancia al avión, y la sigue con retraso: un viaje largo hacia F2 la dejaría lejos del avión. Desde más lejos, DCS corta como
+  siempre y el mod vuelve a fijar la F2 de DCS medio segundo. Desde F2 hacia F11 o la vista de objeto sí hay transición a cualquier
+  distancia (hasta `max_distance`).
 - `duration = 0` lo desactiva. Traza: líneas `transicion de vista:` en `Logs\Camera6DOF_Export.log`.
 - El mod detecta el cambio de vista un instante después de que DCS mueva la cámara: si un salto de cámara no va acompañado de
   un cambio de vista en 0,25 s, se deja la vista nueva tal cual.
@@ -442,7 +444,7 @@ donde la puso DCS. Mientras dura no se toca nada más (ejes, seguimiento, nivela
   camara del mod…»).
 - Si DCS acepta la posición pero orienta él la cámara (F2 que siempre mira al avión), la transición mueve solo la posición y DCS
   la apunta al avión durante el viaje («DCS orienta la camara en esta vista…» en el log).
-- En F2 y en el mapa (F10), si DCS mueve la cámara a saltos por su cuenta (la animación del mapa al abrirse, un cambio de objeto),
+- En F2, si DCS mueve la cámara a saltos por su cuenta (un cambio de objeto),
   el mod no la toca hasta medio segundo después del último salto («DCS mueve la camara por su cuenta; el mod espera…» en el log).
 
 ## Limitaciones conocidas

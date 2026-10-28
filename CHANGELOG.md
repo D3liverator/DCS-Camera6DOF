@@ -3,6 +3,20 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.3.54
+- **Mapa (F10): el mod vuelve a no hacer nada** (como en la v0.3.50): ni mueve la cámara, ni cambia el zoom, ni hace transiciones.
+- **Corregido otra vez: la F2 se quedaba lejos del avión** en algunos cambios desde F11 (y al pulsar F2 estando ya en F2). En
+  DCS 2.9.31 la F2 se queda con la posición que le da el mod como su distancia al avión y la sigue con retraso. Había tres
+  momentos en que el mod le daba una posición lejana:
+  - mientras espera el aviso del cambio de vista aguantaba la pose anterior;
+  - al llegar el aviso volvía a empezar y tomaba como destino la F2 ya desplazada;
+  - al pulsar F2 en F2 (cambio de avión de DCS) también aguantaba la pose anterior.
+  Ahora: desde F2 no se aguanta nada; hacia F2 solo hay transición desde cerca (200 m como mucho) y, si no la hay, el mod vuelve a
+  fijar la F2 de DCS durante medio segundo. Desde F2 hacia F11 o la vista de objeto la transición sigue igual.
+- **Para instalar:** copia la carpeta `Scripts`. No cambia la configuración ni el plugin de Touch Portal.
+- **Para probar:** pasa muchas veces de F11 (lejos y cerca del avión) a F2, y pulsa F2 estando en F2: la F2 debe quedar siempre a
+  su distancia. En el mapa el mando no debe hacer nada. Si la F2 se aleja, envía `Camera6DOF_Export.log`.
+
 ## v0.3.53
 - **Corregido: al pasar de F11 a F2 la cámara F2 se quedaba cada vez más lejos del avión** (en el log: 30 m, 2,3 km, 2,6 km,
   3,1 km…). En DCS 2.9.31 la F2 acepta la posición que le da el mod (la guarda como su distancia al avión) pero apunta ella sola

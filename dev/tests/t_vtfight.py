@@ -26,7 +26,7 @@ W.leave()
 local fr=W.objFrame(); W.cam={p={x=fr.p.x-25,y=fr.p.y+8,z=fr.p.z+10},x={x=1,y=0,z=0},y={x=0,y=1,z=0}}; W.cam.z=cross(W.cam.x,W.cam.y)
 W.attach(); W.reject=true
 local dl=W.att
-W.frame(30)
+W.frame(40)
 local s0=W.sets
 local maxOff=0
 for i=1,120 do W.frame(1); local d=dist(W.toLocal(W.cam).p,dl.p); if d>maxOff then maxOff=d end end
@@ -34,7 +34,7 @@ check('R1a. tras 0.5 s el mod ya no escribe la camara (no pelea con DCS)', W.set
 check('R1b. la camara queda en la pose de DCS', maxOff<0.05, maxOff)
 local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('R1c. la transicion no se reinicia en bucle', count(el,'transicion de vista: free %-> none')<=2, count(el,'transicion de vista: free %-> none'))
-check('R1d. el log explica que DCS no acepta la camara', el:find('no acepta',1,true)~=nil, el:sub(-500))
+check('R1d. el log explica por que no hay transicion', el:find('no acepta',1,true)~=nil or el:find('a F2 desde',1,true)~=nil, el:sub(-500))
 -- R2: de vuelta a F11 (DCS si acepta): la transicion vuelve a funcionar
 W.reject=false; W.att=nil; W.freecam()
 local F2p={x=W.obj.pos.x+400,y=W.obj.pos.y+200,z=W.obj.pos.z-300}

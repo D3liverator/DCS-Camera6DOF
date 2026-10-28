@@ -122,9 +122,9 @@ end
 -- Vista externa del avion propio (F2, F3...): no activa ninguna capa de entrada, asi que se detecta por la distancia de la camara al
 -- avion propio. El estado se publica en Logs\Camera6DOF_ext.txt ('1' / '0') para que el hook sepa si debe mandar zoom y ordenes.
 local extMode, extState, extT, extLogs, extFirst = 0, false, -1e9, 0, true
--- Mapa (F10): tampoco activa ninguna capa de entrada y su camara esta lejos de cualquier avion, asi que se trata como una vista
--- externa: los ejes y el zoom del mando la mueven. Se reconoce porque mira casi en vertical hacia abajo desde muy alto y en el
--- mapa no hay seguimiento, nivelado, camara en mano, zoom automatico ni transiciones al entrar o salir (Camera6DOF_ext.txt = '2').
+-- Mapa (F10): tampoco activa ninguna capa de entrada y su camara esta lejos de cualquier avion, asi que pareceria una vista
+-- externa. Se reconoce porque mira casi en vertical hacia abajo desde muy alto. En el mapa el mod no hace nada: ni mueve la
+-- camara, ni cambia el zoom, ni hace transiciones al entrar o salir (el estado publicado es '0', como en la cabina).
 local MAP_PITCH, MAP_AGL, MAP_DIST = -0.94, 1000, 1500     -- F.y (~70 grados hacia abajo), metros sobre el suelo, metros al avion
 local mapState, mapLogs = false, 0
 local function mapLike(cam)
@@ -201,11 +201,11 @@ local function extPoll(now)
         if mapLogs < 60 then
             mapLogs = mapLogs + 1
             log(string.format('mapa (F10): %s (camara a %s m sobre el suelo, mirando %.0f grados hacia abajo, aeronave mas cercana a %s m)',
-                isMap and 'SI (solo ejes y zoom; sin seguimiento, nivelado, camara en mano, zoom automatico ni transiciones)' or 'no', agl and string.format('%.0f', agl) or '?', fy and math.deg(math.asin(math.max(-1, math.min(1, -fy)))) or 0,
+                isMap and 'SI: el mod no actua' or 'no', agl and string.format('%.0f', agl) or '?', fy and math.deg(math.asin(math.max(-1, math.min(1, -fy)))) or 0,
                 d and string.format('%.0f', d) or '?'))
         end
     end
-    if isMap then new = true end
+    if isMap then new = false end
     if new ~= extState or extFirst or mapChanged then
         extFirst = false
         extState = new
@@ -214,7 +214,7 @@ local function extPoll(now)
             log(string.format('vista externa: %s (camara a %s m de la referencia: %s; umbral %g m)', new and 'ACTIVA' or 'inactiva', d and string.format('%.1f', d) or '?', src, thr))
         end
         local f = io.open(S.extPath(), 'wb')
-        if f then f:write(new and (isMap and '2\n' or '1\n') or '0\n'); f:close() end
+        if f then f:write(new and '1\n' or '0\n'); f:close() end
     end
 end
 
@@ -329,12 +329,24 @@ local function vbLayer(old, new)
 end
 local function attached(kind) return kind == 'none' or kind == 'object' end
 -- arranca la mezcla con lo que se sabe de la vista nueva
+local VT_F2_MAX = 200          -- metros: transicion hacia F2 solo si el viaje es mas corto
+-- Tras una transicion hacia F2 que no se hace o se cancela, la pose de DCS se vuelve a fijar durante medio segundo: la F2 va con
+-- retraso hacia la ultima posicion que se le dio y, con una sola orden, se quedaria a medio camino.
+local function vbRestore(st, now)
+    VB.restore = { dest = st.dest, anchor = attached(st.newKind or extLayer) and st.dAnchor or nil, untilT = now + 0.5, t0 = now }
+end
 local function vbBegin(st, now)
     local thr = cfg.external_min_distance
     -- cabina: la camara nueva esta pegada a una aeronave (a menos de external_min_distance). Una F2 lejos de cualquier aeronave
     -- (vista de otro objeto, camara alejada) si tiene transicion, anclada al objeto mas cercano.
     if st.newKind == 'none' and st.dCockpit then
         vbLog('transicion de vista: la vista nueva es la cabina; sin transicion')
+        return false
+    end
+    -- F2 (DCS 2.9.31): la F2 se queda con la posicion que le da el mod como su distancia al avion y la sigue con retraso, asi que
+    -- un viaje largo hacia F2 la deja lejos del avion. Hacia F2 solo hay transicion desde cerca (vista de objeto, F11 junto al avion).
+    if st.newKind == 'none' and st.dist > VT_F2_MAX then
+        vbLog(string.format('transicion de vista: a F2 desde %.0f m (mas de %d m); sin transicion (DCS 2.9.31 se quedaria con la distancia del viaje)', st.dist, VT_F2_MAX))
         return false
     end
     local vt = cfg.view_transition
@@ -363,6 +375,16 @@ local function vbTick(now)
     if not vt or vt.duration <= 0 or type(LoSetCameraPosition) ~= 'function' then VB.st, VB.prev = nil, nil; return false end
     local cam = vbRead()
     if not cam then VB.st = nil; return false end
+    local R = VB.restore
+    if R then
+        if now >= R.untilT or VB.layerT > R.t0 or extLayer ~= 'none' then
+            VB.restore = nil                                -- terminado (o el usuario ha cambiado otra vez de vista)
+        else
+            VB.prev = vbSet(vbPos(R.dest, R.anchor), cam.F, cam.U, cam.hand) or cam
+            VB.prev.t = now
+            return true
+        end
+    end
     local st = VB.st
     if st and VB.prev then
         -- La camara no esta donde la dejo la transicion en el fotograma anterior:
@@ -382,7 +404,10 @@ local function vbTick(now)
                 tostring(st.oldKind), tostring(st.newKind or '?')))
         end
         if posBad or (dot(cam.F, VB.prev.F) < 0.995 and not st.dcsAim) then
-            if VB.layerT > st.tj then
+            if st.phase == 'wait' and now - st.tj <= 0.3 then
+                -- aun esperando el aviso de este mismo salto (lo trata la fase 'wait' con la pose de DCS del salto)
+                VB.fightT = nil
+            elseif VB.layerT > st.tj then
                 VB.st, st = nil, nil
             else
                 VB.fightT = VB.fightT or now
@@ -391,6 +416,7 @@ local function vbTick(now)
                     local back = vbSet(vbPos(st.dest, attached(st.newKind or extLayer) and st.dAnchor or nil), cam.F, cam.U, cam.hand)
                     VB.prev = back or cam
                     VB.prev.t = now
+                    if (st.newKind or extLayer) == 'none' and not st.dCockpit then vbRestore(st, now) end
                     VB.rejects = (VB.rejects or 0) + 1
                     if VB.rejects <= 20 then
                         log(string.format('transicion de vista: DCS no acepta la camara del mod en esta vista (la vuelve a poner en cada fotograma); transicion cancelada (%s -> %s)',
@@ -412,15 +438,23 @@ local function vbTick(now)
                 if not vbBegin(st, now) then
                     VB.st = nil
                     VB.prev = vbSet(vbPos(st.dest, attached(st.newKind) and st.dAnchor or nil), st.dest.F, st.dest.U, st.dest.hand) or cam   -- se deja la pose de DCS tal cual
+                    if st.held and st.newKind == 'none' and not st.dCockpit then vbRestore(st, now) end
                     return false
                 end
             elseif now - st.tj > 0.25 then
                 VB.st = nil                                   -- no era un cambio de vista: se deja la pose nueva de DCS
+                if st.oldKind == 'none' then cam.t = now; VB.prev = cam; return false end   -- en F2 no se ha tocado nada
                 local dA = attached(extLayer) and st.dAnchor or nil
                 VB.prev = vbSet(vbPos(st.dest, dA), st.dest.F, st.dest.U, st.dest.hand) or cam
                 VB.prev.t = now
                 return false
+            elseif st.oldKind == 'none' then
+                -- desde F2 / otra vista sin capa no se aguanta la pose anterior: si la vista sigue siendo F2 (cambio de avion de
+                -- DCS), DCS se quedaria con esa posicion. Se espera el aviso sin tocar la camara (puede verse 1-3 fotogramas).
+                cam.t = now; VB.prev = cam
+                return false
             else
+                st.held = true
                 local hF, hU = st.orig.F, st.orig.U
                 if st.dcsAim then hF, hU = cam.F, cam.U end
                 VB.prev = vbSet(vbPos(st.orig, attached(st.oldKind) and st.oAnchor or nil), hF, hU, st.orig.hand) or VB.prev
@@ -474,7 +508,9 @@ local function vbTick(now)
     if st.newKind then
         if not vbBegin(st, now) then VB.st = nil; return false end
     end
-    -- primer fotograma: se vuelve a la pose anterior
+    -- primer fotograma: se vuelve a la pose anterior (salvo desde F2 / vista sin capa: ver la fase 'wait')
+    if st.oldKind == 'none' then cam.t = now; VB.prev = cam; return false end
+    st.held = true
     VB.prev = vbSet(vbPos(pv, attached(st.oldKind) and st.oAnchor or nil), pv.F, pv.U, pv.hand) or VB.prev
     return true
 end

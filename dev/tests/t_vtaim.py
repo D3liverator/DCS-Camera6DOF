@@ -37,7 +37,7 @@ end
 check('A1. tras cuatro F11 -> F2 la F2 sigue a ~30 m del avion', maxF2<35, maxF2)
 local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('A2. la transicion no se cancela', not el:find('transicion cancelada',1,true), el:match('transicion cancelada[^\n]*'))
-check('A3. el log dice que DCS orienta la camara', el:find('DCS orienta la camara',1,true)~=nil, '')
+check('A3. el log explica el caso', el:find('DCS orienta la camara',1,true)~=nil or el:find('a F2 desde',1,true)~=nil, '')
 -- A4. a mitad de la transicion la camara esta entre las dos posiciones (hay viaje)
 W.att=nil; W.lookAt=false; W.leave(); W.freecam()
 local o=W.obj.pos
@@ -46,7 +46,7 @@ W.leave(); local o3=W.obj.pos
 setcam({x=o3.x-30,y=o3.y+5,z=o3.z},{x=1,y=0,z=0},{x=0,y=1,z=0}); W.attach(); W.lookAt=true
 W.frame(25); local dm=dist(W.cam.p,W.obj.pos)
 W.frame(90); local de=dist(W.cam.p,W.obj.pos)
-check('A4. viaja suave hacia la F2 y termina a 30 m', dm>100 and de<35, dm..' '..de)
+check('A4. desde ~500 m: sin transicion hacia F2 y la F2 queda a 30 m', de<35, dm..' '..de)
 -- B. vista que no acepta nada: al cancelar, la camara queda donde la puso DCS (no lejos)
 W.att=nil; W.lookAt=false; W.leave(); W.freecam()
 o=W.obj.pos
@@ -56,6 +56,15 @@ setcam({x=o4.x-30,y=o4.y+5,z=o4.z},{x=1,y=0,z=0},{x=0,y=1,z=0}); W.attach(); W.r
 W.frame(90)
 check('B1. vista que no acepta la camara: queda la F2 de DCS a 30 m', dist(W.cam.p,W.obj.pos)<35, dist(W.cam.p,W.obj.pos))
 W.reject=false
+-- A5. desde cerca (~80 m): transicion solo de posicion, apuntando DCS al avion
+W.att=nil; W.lookAt=false; W.leave(); W.freecam(); W.obj.vel={x=0,y=0,z=0}
+o=W.obj.pos
+setcam({x=o.x-60,y=o.y+30,z=o.z+40},{x=1,y=0,z=0},{x=0,y=1,z=0}); W.frame(60)
+W.leave(); setcam({x=o.x-30,y=o.y+5,z=o.z},{x=1,y=0,z=0},{x=0,y=1,z=0}); W.attach(); W.lookAt=true
+W.frame(20); local m5=dist(W.cam.p,W.obj.pos)
+W.frame(90); local e5=dist(W.cam.p,W.obj.pos)
+local el5=slurp(DIR..'Logs/Camera6DOF_Export.log')
+check('A5. desde cerca: viaja (posicion) y termina a 30 m; DCS orienta', m5>32 and e5<31 and el5:find('DCS orienta la camara',1,true)~=nil, m5..' '..e5)
 el=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('B2. sin errores', not el:find('ERROR') and not slurp(DIR..'Logs/Camera6DOF_Hook.log'):find('ERROR'), el:match('ERROR[^\n]*'))
 print((el:gsub('[^\n]*mueve:[^\n]*\n','')):sub(-1200))
