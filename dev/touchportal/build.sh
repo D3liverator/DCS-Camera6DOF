@@ -1,0 +1,14 @@
+#!/bin/sh
+# Empaqueta el plugin de Touch Portal (carpeta Camera6DOF/) en es/TouchPortal/Camera6DOF.tpp.
+# Ojo con las codificaciones: plugin.ps1 va en UTF-8 CON BOM y finales CRLF (PowerShell 5.1 de Windows); entry.tp en
+# UTF-8 sin BOM, sangrado de 2 espacios. Al cambiar el plugin, sube "version" en entry.tp y el "plugin vN" del log.
+set -e
+cd "$(dirname "$0")"
+OUT=../../es/TouchPortal/Camera6DOF.tpp
+python3 -c "import json;json.load(open('Camera6DOF/entry.tp',encoding='utf-8'))"
+head -c 3 Camera6DOF/plugin.ps1 | od -An -tx1 | grep -q "ef bb bf" || { echo "plugin.ps1 sin BOM UTF-8"; exit 1; }
+# zip reproducible: fechas fijas, asi el .tpp solo cambia en git cuando cambia su contenido
+T=$(mktemp -d); cp -r Camera6DOF "$T/"; find "$T/Camera6DOF" -exec touch -h -t 202601010000 {} +
+rm -f "$OUT"; OUTABS="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
+(cd "$T" && zip -q -X -r "$OUTABS" Camera6DOF/); rm -rf "$T"
+echo "plugin: $(python3 -c "import json;print(json.load(open('Camera6DOF/entry.tp',encoding='utf-8'))['version'])") -> es/TouchPortal/Camera6DOF.tpp"

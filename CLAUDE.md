@@ -1,0 +1,74 @@
+# Camera6DOF — instrucciones para Claude
+
+Mod de DCS World para manejar la cámara libre (F11) y las vistas externas con seis ejes (mando, pedales, SpaceMouse…),
+pensado para **cámara de airshow** (vista de espectador, nunca desde avión propio; nada militar). Autor: **Deliverator**.
+El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configurador y commits en **español**.
+
+## Estructura
+
+- `es/` — **lo que se publica** (el zip de cada Release es esta carpeta). `es/Saved Games/DCS/` se copia en la carpeta
+  Saved Games del usuario.
+  - `Scripts/Hooks/Camera6DOF-hook.lua` — entorno GUI: lee mandos (capa de entrada propia), botones, zoom (`DCS.setCurrentFOV`),
+    control remoto UDP, manda órdenes a Export.
+  - `Scripts/Camera6DOF/export.lua` — entorno Export: mueve la cámara (`LoSetCameraPosition`), seguimiento, transiciones.
+  - `Scripts/Camera6DOF/bookmarks.lua` — marcadores, salto de grupo, elección del objetivo del seguimiento.
+  - `Scripts/Camera6DOF/shared.lua` — carga y saneado de la configuración, logs, `M.VERSION`.
+  - `Scripts/Camera6DOF/switch_instance.ps1` + `Camera6DOF-SwitchHelper.cmd` — vigilante que cambia de ventana de DCS y
+    publica la ventana activa (`%TEMP%\Camera6DOF_focus.txt`).
+  - `Config/Camera6DOF.lua` — configuración COMPLETA del paquete (desde v0.3.45 el mod no lleva valores por defecto).
+    Es la configuración real del usuario; el configurador tiene los mismos valores en `DEFAULTS` (`logic_mod.js`).
+  - `Camera6DOF-Configurador.html` — **generado** desde `dev/configurador/src/` (no editar a mano).
+  - `TouchPortal/Camera6DOF.tpp` — **generado** desde `dev/touchportal/Camera6DOF/`. `Camera6DOF-Airshow.tpz2` = página del
+    usuario (exportada de Touch Portal; ver `dev/README.md`).
+- `dev/` — fuentes, pruebas y scripts (ver `dev/README.md`).
+- `CHANGELOG.md` — una entrada por versión.
+
+## Reglas del código
+
+- **Lua 5.1** (DCS): nada de `goto`, `//`, operadores de bits ni `table.unpack`. Comentarios y textos de log en Lua **sin
+  acentos ni ñ** (ASCII). Todo lo que toque APIs de DCS va en `pcall`; un fallo del mod nunca debe romper DCS.
+- Comprobar sintaxis con Lua 5.1: `python3 -c "from lupa.lua51 import LuaRuntime; ..."` (`loadfile`) o `texluac -p`.
+- Configuración: toda opción nueva va en (1) `sanitize()` de `shared.lua` con límites, (2) `es/Saved Games/DCS/Config/Camera6DOF.lua`,
+  (3) configurador: `DEFAULTS`, normalización, `toLua` y listas de claves en `logic_mod.js` / `ui_a.js`, campo en `ui_*.js`,
+  (4) `es/LEEME.md`. Los límites del configurador y de `sanitize()` deben coincidir.
+- El hook y Export se comunican por `net.dostring_in('export', ...)`; en multijugador no llega y se usa UDP local
+  (`udp_port`) o un archivo en `Logs\`. Las órdenes del puente se analizan con un tokenizador estricto (`parseCall`): si se
+  añade una función o un argumento, revisar `BRIDGE_FN` y el límite de argumentos.
+- Codificaciones que hay que conservar: `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2;
+  `switch_instance.ps1` ASCII; `*.cmd` CRLF (ver `.gitattributes`); `LEEME.md` UTF-8.
+- Plugin de Touch Portal: al cambiarlo, subir `"version"` en `entry.tp` y el `plugin vN` del log de `plugin.ps1`, y decir al
+  usuario que lo reimporte. Un evento de plugin de Touch Portal solo admite **un** desplegable (`$val`).
+- Datos conocidos de DCS: FOV mínimo real 3° (no se puede bajar); en F2 no hay capa de entrada (se detecta por distancia);
+  `Type.level1 == 1` = aeronaves; marcadores F11 en `Config\View\Bookmarks\terrains\CameraBookmarks<Mapa>.lua` (km).
+
+## Entorno del usuario (para diagnosticar logs)
+
+- DCS Stable en `M:\Juegos\DCS World`. Dos instancias: `Saved Games\DCS` (udp_port 47613, remoto 47713) y
+  `Saved Games\DCS.instancia1` (`-w DCS.instancia1`, 47614 / 47714). Comparten por *junction* `Scripts`,
+  `Config\View\Bookmarks` y `Mods`; `Config` (resto) y `Logs` son de cada instancia.
+- Mandos: 8BitDo (`Controller`), pedales Saitek Pro (alabeo y zoom), VKB (marcadores). Touch Portal 4.x en tablet
+  (Windows, PowerShell 5.1). Juega en multijugador como espectador.
+- Logs útiles: `Logs\Camera6DOF_Hook.log` (o `.alt1.log` si estaba bloqueado), `Camera6DOF_Export.log`,
+  `Camera6DOF_Commands.log`, `dcs.log` (en UTC), `%TEMP%\Camera6DOF_TouchPortal.log`, `%TEMP%\Camera6DOF_SwitchHelper.log`,
+  `%TEMP%\Camera6DOF_boot_journal.log`.
+
+## Flujo de cada versión
+
+1. Cambios en `es/` y `dev/`. Configurador: editar `dev/configurador/src/` y ejecutar `sh dev/configurador/build.sh`.
+   Plugin: editar `dev/touchportal/Camera6DOF/` y `sh dev/touchportal/build.sh`.
+2. Pruebas: `python3 dev/tests/run_tests.py -j 4` (no debe empeorar respecto a `baseline.txt`; si un cambio de
+   comportamiento es intencionado, actualizar la prueba o la línea base con `--update-baseline` y decirlo). Añadir pruebas
+   nuevas para lo nuevo (`dev/tests/t_*.py`, con `from c6dpaths import *` y el SRC por `sys.argv[1]`).
+3. Subir la versión en: `shared.lua` (`M.VERSION`), cabecera de `Config/Camera6DOF.lua`, `es/LEEME.md` (título y mensaje
+   «listo»), `dev/configurador/src/ui_e.js` («Hecho para Camera6DOF vX»), y añadir la entrada en `CHANGELOG.md`.
+4. `sh dev/release.sh X.Y.Z` (comprueba todo lo anterior y crea `dist/Camera6DOF_vX.Y.Z_ES.zip`; `dist/` no se versiona).
+5. Commit en `main` con mensaje `vX.Y.Z: resumen`, tag `vX.Y.Z`, push de ambos.
+6. Release en GitHub con el zip adjunto y notas (qué cambia, qué reinstalar o reimportar, qué probar). La CLI `gh` solo
+   funciona por REST (`gh api`), no por GraphQL:
+   - crear: `gh api repos/D3liverator/DCS-Camera6DOF/releases -f tag_name=vX.Y.Z -f name="Camera6DOF vX.Y.Z" -F body=@notas.md`
+     (`-F campo=@archivo` lee el texto del archivo), que devuelve el `id`;
+   - adjuntar: `gh api --method POST -H "Content-Type: application/zip" "https://uploads.github.com/repos/D3liverator/DCS-Camera6DOF/releases/<id>/assets?name=Camera6DOF_vX.Y.Z_ES.zip" --input dist/Camera6DOF_vX.Y.Z_ES.zip`.
+7. Contestar al usuario con el enlace de la Release y un resumen de los cambios y de lo que tiene que probar.
+
+Nada de valores por defecto nuevos en el código: si el usuario cambia su configuración, se actualiza el `Camera6DOF.lua`
+del paquete y los `DEFAULTS` del configurador (prueba `t_cfgdef2.py`).

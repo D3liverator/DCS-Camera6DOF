@@ -5,3 +5,8 @@
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Salidas de dev/release.sh y de las pruebas
+dist/
+__pycache__/
+*.pyc

@@ -1,0 +1,52 @@
+# Historial de cambios
+
+Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
+[Releases](../../releases) con su tag `vX.Y.Z`.
+
+## v0.3.49
+- El destino de Touch Portal sigue a la ventana de DCS activa: al hacer clic con el ratón (o Alt+Tab) en una instancia,
+  esa pasa a ser el *destino actual*. Lo detecta el vigilante `Camera6DOF-SwitchHelper.cmd` (`%TEMP%\Camera6DOF_focus.txt`).
+- Plugin de Touch Portal **v12**: ajuste *Destino = ventana de DCS activa (Sí / No)* y estado *ventana de DCS activa*.
+- Página `Camera6DOF-Airshow.tpz2` (7×6) actualizada: corregido *SMOOTH TRASLACIÓN* de la instancia 1 (mandaba la orden a la
+  instancia 2) y listas de opciones de la acción *Cámara* al día.
+
+## v0.3.48
+- **Encuadre de grupo** (`group_fit`) con interruptor propio, separado del zoom automático: abre el zoom lo justo para que todo
+  el grupo seguido quepa en el `autozoom.fit` % central de la imagen. Sin zoom automático, vuelve al encuadre de referencia.
+- Plugin de Touch Portal **v11**: opción *Encuadre de grupo* en la acción *Cámara*, con estado y evento.
+- Configurador: grupo *Encuadre de grupo*; la etiqueta de las funciones sin botón dice «solo Touch Portal».
+
+## v0.3.47
+- Zoom automático: mantener todo el grupo en cámara (`autozoom.fit`, 75 %).
+
+## v0.3.46
+- Marcadores: nombre por defecto sin repetir tras borrar; escritura segura de los archivos (temporal + sustitución).
+- El log del hook tiene cupo de líneas por misión (antes se quedaba mudo en sesiones largas).
+- Los comandos de las vistas solo se vuelven a buscar si cambia `views.codes`.
+
+## v0.3.45
+- El mod ya no lleva valores por defecto en el código: el paquete trae `Config\Camera6DOF.lua` completo (la configuración
+  real de airshow: mando `Controller`, pedales Saitek Pro, botonera VKB). Si falta, el mod lo avisa y no lo crea.
+- FOV mínimo 3° en mod y configurador (límite del motor de DCS, comprobado: `View.lua`, `DCS.setCurrentFOV`, `LoForceCamera`).
+- La lista de objetos del mundo se pide una vez por fotograma como mucho (menos carga en misiones grandes).
+
+## v0.3.36 – v0.3.44
+- Marcadores de F11 en el archivo nativo de DCS `terrains\CameraBookmarks<Mapa>.lua` (km, sin alabeo), con migración del formato antiguo.
+- Seguimiento fijo (*sticky follow*), elección de objetivo que prefiere los grupos que se acercan, histéresis de grupo.
+- Transición suave entre F2, Ctrl der.+F2 y F11; cambio de instancia que deja la ventana activa (teclado y ratón).
+- Compensación del retraso del seguimiento, encuadre relativo a la imagen (`offset_frame`), salto de grupo izquierda/derecha.
+- Datos del objetivo y de la aeronave en vista para Touch Portal (nombres del editor de misiones).
+- Configurador: guardar `View.lua` / `Server.lua` también en la instalación de DCS.
+
+## v0.3.27 – v0.3.35
+- Control remoto por UDP (órdenes en `udp_port + 100`, estado en 47700) y plugin de Touch Portal con página *Airshow*.
+- Filtro de estabilización del objetivo, cámara en mano compatible con cambios de avión, solo aeronaves en el seguimiento.
+
+## v0.3.0 – v0.3.26
+- Marcadores de cámara (F11 y *Object local camera*), zoom por campo de visión (`DCS.setCurrentFOV`), vistas externas (F2…),
+  cambio de avión por nombre de grupo `Prefijo-N`, seguimiento de objetivo, zoom automático, cámara en mano, varias instancias
+  de DCS con vigilante de cambio de ventana, puente hook → Export por UDP / archivo para multijugador.
+
+## v0.1 – v0.2.x
+- Primeras versiones: seis ejes con suavizado, zona muerta y curva; zoom; botones de boost, nivelado y velocidad base;
+  configurador HTML con perfiles y edición de `View.lua` / `Server.lua`; funcionamiento en multijugador.

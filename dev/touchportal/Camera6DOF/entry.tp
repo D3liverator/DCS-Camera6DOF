@@ -1,0 +1,2118 @@
+{
+  "api": 7,
+  "version": 12,
+  "name": "Camera6DOF",
+  "id": "camera6dof",
+  "configuration": {
+    "colorDark": "#1F3A4D",
+    "colorLight": "#3D7EA6",
+    "parentCategory": "games"
+  },
+  "plugin_start_cmd": "powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File \"%TP_PLUGIN_FOLDER%Camera6DOF\\plugin.ps1\"",
+  "settings": [
+    {
+      "name": "Puerto de órdenes de la instancia 1",
+      "type": "number",
+      "default": "47713",
+      "minValue": 1024,
+      "maxValue": 65535,
+      "readOnly": false
+    },
+    {
+      "name": "Puerto de órdenes de la instancia 2",
+      "type": "number",
+      "default": "47714",
+      "minValue": 1024,
+      "maxValue": 65535,
+      "readOnly": false
+    },
+    {
+      "name": "Puerto de estado",
+      "type": "number",
+      "default": "47700",
+      "minValue": 1024,
+      "maxValue": 65535,
+      "readOnly": false
+    },
+    {
+      "name": "Carpeta de Saved Games de la instancia 1",
+      "type": "text",
+      "default": "DCS",
+      "readOnly": false
+    },
+    {
+      "name": "Carpeta de Saved Games de la instancia 2",
+      "type": "text",
+      "default": "",
+      "readOnly": false
+    },
+    {
+      "name": "Destino = ventana de DCS activa (Sí / No)",
+      "type": "text",
+      "default": "Sí",
+      "readOnly": false
+    },
+    {
+      "name": "Color activo (#RRGGBB)",
+      "type": "text",
+      "default": "#2E9E44",
+      "readOnly": false
+    },
+    {
+      "name": "Color inactivo (#RRGGBB)",
+      "type": "text",
+      "default": "#3A3A3A",
+      "readOnly": false
+    },
+    {
+      "name": "Color sin respuesta (#RRGGBB)",
+      "type": "text",
+      "default": "#C98A00",
+      "readOnly": false
+    },
+    {
+      "name": "Color desconectado (#RRGGBB)",
+      "type": "text",
+      "default": "#A62E2E",
+      "readOnly": false
+    }
+  ],
+  "categories": [
+    {
+      "id": "camera6dof.cat",
+      "name": "Camera6DOF (DCS)",
+      "imagepath": "%TP_PLUGIN_FOLDER%Camera6DOF/camera6dof.png",
+      "actions": [
+        {
+          "id": "camera6dof.act.camera",
+          "name": "Cámara: seguimiento, seguimiento fijo, nivelado, zoom automático, encuadre de grupo, cámara en mano, boost",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Camera6DOF: {$camera6dof.act.camera.op$} {$camera6dof.act.camera.func$} en {$camera6dof.act.camera.inst$}"
+                  }
+                ]
+              }
+            ],
+            "onhold": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Camera6DOF: {$camera6dof.act.camera.func$} activo mientras se mantiene, en {$camera6dof.act.camera.inst$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "camera6dof.act.camera.func",
+              "type": "choice",
+              "default": "Seguimiento",
+              "valueChoices": [
+                "Seguimiento",
+                "Seguimiento fijo",
+                "Nivelado",
+                "Zoom automático",
+                "Encuadre de grupo",
+                "Cámara en mano",
+                "Boost de traslación",
+                "Boost de giro"
+              ]
+            },
+            {
+              "id": "camera6dof.act.camera.op",
+              "type": "choice",
+              "default": "Alternar",
+              "valueChoices": [
+                "Alternar",
+                "Encender",
+                "Apagar"
+              ]
+            },
+            {
+              "id": "camera6dof.act.camera.inst",
+              "type": "choice",
+              "default": "Destino actual",
+              "valueChoices": [
+                "Destino actual",
+                "Instancia 1",
+                "Instancia 2",
+                "Ambas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "camera6dof.act.speed",
+          "name": "Velocidad base: subir, bajar, restablecer",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Camera6DOF: velocidad {$camera6dof.act.speed.func$} en {$camera6dof.act.speed.inst$}"
+                  }
+                ]
+              }
+            ],
+            "onhold": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Camera6DOF: velocidad {$camera6dof.act.speed.func$} repetida mientras se mantiene, en {$camera6dof.act.speed.inst$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "camera6dof.act.speed.func",
+              "type": "choice",
+              "default": "Traslación +",
+              "valueChoices": [
+                "Traslación +",
+                "Traslación -",
+                "Giro +",
+                "Giro -",
+                "Restablecer"
+              ]
+            },
+            {
+              "id": "camera6dof.act.speed.inst",
+              "type": "choice",
+              "default": "Destino actual",
+              "valueChoices": [
+                "Destino actual",
+                "Instancia 1",
+                "Instancia 2",
+                "Ambas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "camera6dof.act.view",
+          "name": "Vista y avión siguiente / anterior",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Camera6DOF: vista {$camera6dof.act.view.func$} en {$camera6dof.act.view.inst$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "camera6dof.act.view.func",
+              "type": "choice",
+              "default": "F2",
+              "valueChoices": [
+                "F2",
+                "Objeto (Ctrl der.+F2)",
+                "Cámara libre (F11)",
+                "Avión siguiente",
+                "Avión anterior"
+              ]
+            },
+            {
+              "id": "camera6dof.act.view.inst",
+              "type": "choice",
+              "default": "Destino actual",
+              "valueChoices": [
+                "Destino actual",
+                "Instancia 1",
+                "Instancia 2",
+                "Ambas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "camera6dof.act.bookmark",
+          "name": "Marcadores de cámara",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Camera6DOF: marcador {$camera6dof.act.bookmark.func$} en {$camera6dof.act.bookmark.inst$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "camera6dof.act.bookmark.func",
+              "type": "choice",
+              "default": "Guardar",
+              "valueChoices": [
+                "Guardar",
+                "Siguiente",
+                "Anterior",
+                "Borrar"
+              ]
+            },
+            {
+              "id": "camera6dof.act.bookmark.inst",
+              "type": "choice",
+              "default": "Destino actual",
+              "valueChoices": [
+                "Destino actual",
+                "Instancia 1",
+                "Instancia 2",
+                "Ambas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "camera6dof.act.target",
+          "name": "Elegir la instancia de destino",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Camera6DOF: instancia de destino {$camera6dof.act.target.choice$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "camera6dof.act.target.choice",
+              "type": "choice",
+              "default": "Alternar",
+              "valueChoices": [
+                "Instancia 1",
+                "Instancia 2",
+                "Alternar"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "camera6dof.act.focusto",
+          "name": "Pasar el foco a una instancia de DCS (y hacerla destino)",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Camera6DOF: pasar el foco de ventana a {$camera6dof.act.focusto.inst$} y hacerla destino"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "camera6dof.act.focusto.inst",
+              "type": "choice",
+              "default": "Instancia 1",
+              "valueChoices": [
+                "Instancia 1",
+                "Instancia 2"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "camera6dof.act.focus",
+          "name": "Pasar el foco de ventana a la otra instancia de DCS",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Camera6DOF: pasar el foco a la otra ventana de DCS y cambiar también el destino: {$camera6dof.act.focus.retarget$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "camera6dof.act.focus.retarget",
+              "type": "choice",
+              "default": "Sí",
+              "valueChoices": [
+                "Sí",
+                "No"
+              ]
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "id": "camera6dof.ev.target",
+          "name": "Cambia la instancia de destino",
+          "format": "Camera6DOF: cuando el destino pasa a $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1",
+            "Instancia 2"
+          ],
+          "valueStateId": "camera6dof.target"
+        },
+        {
+          "id": "camera6dof.ev.status",
+          "name": "Cambia estado",
+          "format": "Camera6DOF: cuando estado pasa a $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: En misión",
+            "Instancia 1: Sin misión",
+            "Instancia 1: Sin respuesta",
+            "Instancia 1: Desconectado",
+            "Instancia 2: En misión",
+            "Instancia 2: Sin misión",
+            "Instancia 2: Sin respuesta",
+            "Instancia 2: Desconectado",
+            "Destino actual: En misión",
+            "Destino actual: Sin misión",
+            "Destino actual: Sin respuesta",
+            "Destino actual: Desconectado"
+          ],
+          "valueStateId": "camera6dof.ev_status"
+        },
+        {
+          "id": "camera6dof.ev.view",
+          "name": "Cambia vista",
+          "format": "Camera6DOF: cuando vista pasa a $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: F11",
+            "Instancia 1: Objeto",
+            "Instancia 1: Externa",
+            "Instancia 1: Otra",
+            "Instancia 1: Ninguna",
+            "Instancia 1: —",
+            "Instancia 2: F11",
+            "Instancia 2: Objeto",
+            "Instancia 2: Externa",
+            "Instancia 2: Otra",
+            "Instancia 2: Ninguna",
+            "Instancia 2: —",
+            "Destino actual: F11",
+            "Destino actual: Objeto",
+            "Destino actual: Externa",
+            "Destino actual: Otra",
+            "Destino actual: Ninguna",
+            "Destino actual: —"
+          ],
+          "valueStateId": "camera6dof.ev_view"
+        },
+        {
+          "id": "camera6dof.ev.track",
+          "name": "Cambia seguimiento",
+          "format": "Camera6DOF: cuando seguimiento pasa a $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "valueStateId": "camera6dof.ev_track"
+        },
+        {
+          "id": "camera6dof.ev.level",
+          "name": "Cambia nivelado",
+          "format": "Camera6DOF: cuando nivelado pasa a $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "valueStateId": "camera6dof.ev_level"
+        },
+        {
+          "id": "camera6dof.ev.boost_move",
+          "name": "Cambia boost de traslación",
+          "format": "Camera6DOF: cuando boost de traslación pasa a $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "valueStateId": "camera6dof.ev_boost_move"
+        },
+        {
+          "id": "camera6dof.ev.boost_turn",
+          "name": "Cambia boost de giro",
+          "format": "Camera6DOF: cuando boost de giro pasa a $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "valueStateId": "camera6dof.ev_boost_turn"
+        },
+        {
+          "id": "camera6dof.ev.autozoom",
+          "name": "Cambia zoom automático",
+          "format": "Camera6DOF: cuando zoom automático pasa a $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "valueStateId": "camera6dof.ev_autozoom"
+        },
+        {
+          "id": "camera6dof.ev.shake",
+          "name": "Cambia cámara en mano",
+          "format": "Camera6DOF: cuando cámara en mano pasa a $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "valueStateId": "camera6dof.ev_shake"
+        },
+        {
+          "id": "camera6dof.ev.group_fit",
+          "name": "Cambia encuadre de grupo",
+          "format": "Camera6DOF: cuando encuadre de grupo pasa a $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "valueStateId": "camera6dof.ev_group_fit"
+        },
+        {
+          "id": "camera6dof.ev.sticky",
+          "name": "Cambia seguimiento fijo",
+          "format": "Camera6DOF: cuando seguimiento fijo pasa a $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "valueStateId": "camera6dof.ev_sticky"
+        },
+        {
+          "id": "camera6dof.ev.view_free",
+          "name": "Cambia vista F11 activa",
+          "format": "Camera6DOF: cuando vista F11 activa pasa a $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "valueStateId": "camera6dof.ev_view_free"
+        },
+        {
+          "id": "camera6dof.ev.view_object",
+          "name": "Cambia vista de objeto (Ctrl der.+F2) activa",
+          "format": "Camera6DOF: cuando vista de objeto (Ctrl der.+F2) activa pasa a $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "valueStateId": "camera6dof.ev_view_object"
+        },
+        {
+          "id": "camera6dof.ev.view_external",
+          "name": "Cambia vista externa (F2…) activa",
+          "format": "Camera6DOF: cuando vista externa (F2…) activa pasa a $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "valueStateId": "camera6dof.ev_view_external"
+        },
+        {
+          "id": "camera6dof.ev.vinfo",
+          "name": "Refrescar texto: cambian los datos de la aeronave en vista / siguiente / anterior",
+          "format": "Camera6DOF: cuando cambian los datos de la aeronave en vista / siguiente / anterior ($val)",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: A",
+            "Instancia 1: B",
+            "Instancia 2: A",
+            "Instancia 2: B",
+            "Destino actual: A",
+            "Destino actual: B"
+          ],
+          "valueStateId": "camera6dof.ev_vinfo"
+        },
+        {
+          "id": "camera6dof.ev.tgtinfo",
+          "name": "Refrescar texto: cambian los datos del objetivo del seguimiento",
+          "format": "Camera6DOF: cuando cambian los datos del objetivo del seguimiento ($val)",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: A",
+            "Instancia 1: B",
+            "Instancia 2: A",
+            "Instancia 2: B",
+            "Destino actual: A",
+            "Destino actual: B"
+          ],
+          "valueStateId": "camera6dof.ev_tgtinfo"
+        }
+      ],
+      "states": [
+        {
+          "id": "camera6dof.target",
+          "type": "choice",
+          "desc": "Camera6DOF: instancia de destino",
+          "default": "Instancia 1",
+          "valueChoices": [
+            "Instancia 1",
+            "Instancia 2"
+          ],
+          "parentGroup": "Camera6DOF"
+        },
+        {
+          "id": "camera6dof.focus",
+          "type": "choice",
+          "desc": "Camera6DOF: ventana de DCS activa (Instancia 1 / Instancia 2 / Otra ventana)",
+          "default": "—",
+          "valueChoices": [
+            "Instancia 1",
+            "Instancia 2",
+            "Otra ventana",
+            "—"
+          ],
+          "parentGroup": "Camera6DOF"
+        },
+        {
+          "id": "camera6dof.cur.status",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): estado",
+          "default": "Desconectado",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "En misión",
+            "Sin misión",
+            "Sin respuesta",
+            "Desconectado"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): carpeta de Saved Games",
+          "default": "—",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.view",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): vista",
+          "default": "—",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "F11",
+            "Objeto",
+            "Externa",
+            "Otra",
+            "Ninguna",
+            "—"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.track",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): seguimiento",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.level",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): nivelado",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.boost_move",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): boost de traslación",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.boost_turn",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): boost de giro",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.autozoom",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): zoom automático",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.shake",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): cámara en mano",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.group_fit",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): encuadre de grupo",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.sticky",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): seguimiento fijo",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.view_free",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): vista F11 activa",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.view_object",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): vista de objeto (Ctrl der.+F2) activa",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.view_external",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): vista externa (F2…) activa",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.speed_move",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): velocidad de traslación (m/s)",
+          "default": "—",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.speed_turn",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): velocidad de giro (grados/s)",
+          "default": "—",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.bm_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): nombre del marcador actual",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.bm_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): posición del marcador (2/5)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.grp_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): grupo de aviones actual (F11)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.grp_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): posición del grupo (2/5)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.msg",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): último aviso en pantalla",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.tgt_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): grupo seguido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.tgt_type",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): tipo de avión seguido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.tgt_n",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): aviones del grupo seguido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.tgt_dist",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): distancia al objetivo",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.tgt_alt",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): altitud del objetivo (sobre el mar)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.tgt_agl",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): altura del objetivo (sobre el suelo)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.tgt_spd",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): velocidad del objetivo",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.status_color",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): color de estado",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Destino actual - colores"
+        },
+        {
+          "id": "camera6dof.cur.track_color",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): color de seguimiento",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Destino actual - colores"
+        },
+        {
+          "id": "camera6dof.cur.level_color",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): color de nivelado",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Destino actual - colores"
+        },
+        {
+          "id": "camera6dof.cur.boost_move_color",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): color de boost de traslación",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Destino actual - colores"
+        },
+        {
+          "id": "camera6dof.cur.boost_turn_color",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): color de boost de giro",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Destino actual - colores"
+        },
+        {
+          "id": "camera6dof.cur.autozoom_color",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): color de zoom automático",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Destino actual - colores"
+        },
+        {
+          "id": "camera6dof.cur.shake_color",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): color de cámara en mano",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Destino actual - colores"
+        },
+        {
+          "id": "camera6dof.cur.group_fit_color",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): color de encuadre de grupo",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Destino actual - colores"
+        },
+        {
+          "id": "camera6dof.cur.sticky_color",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): color de seguimiento fijo",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Destino actual - colores"
+        },
+        {
+          "id": "camera6dof.i1.status",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): estado",
+          "default": "Desconectado",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "En misión",
+            "Sin misión",
+            "Sin respuesta",
+            "Desconectado"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): carpeta de Saved Games",
+          "default": "—",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.view",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): vista",
+          "default": "—",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "F11",
+            "Objeto",
+            "Externa",
+            "Otra",
+            "Ninguna",
+            "—"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.track",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): seguimiento",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.level",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): nivelado",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.boost_move",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): boost de traslación",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.boost_turn",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): boost de giro",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.autozoom",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): zoom automático",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.shake",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): cámara en mano",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.group_fit",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): encuadre de grupo",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.sticky",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): seguimiento fijo",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.view_free",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): vista F11 activa",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.view_object",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): vista de objeto (Ctrl der.+F2) activa",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.view_external",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): vista externa (F2…) activa",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.speed_move",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): velocidad de traslación (m/s)",
+          "default": "—",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.speed_turn",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): velocidad de giro (grados/s)",
+          "default": "—",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.bm_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): nombre del marcador actual",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.bm_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): posición del marcador (2/5)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.grp_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): grupo de aviones actual (F11)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.grp_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): posición del grupo (2/5)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.msg",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): último aviso en pantalla",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.tgt_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): grupo seguido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.tgt_type",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): tipo de avión seguido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.tgt_n",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): aviones del grupo seguido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.tgt_dist",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): distancia al objetivo",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.tgt_alt",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): altitud del objetivo (sobre el mar)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.tgt_agl",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): altura del objetivo (sobre el suelo)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.tgt_spd",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): velocidad del objetivo",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.status_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): color de estado",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 1 - colores"
+        },
+        {
+          "id": "camera6dof.i1.track_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): color de seguimiento",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 1 - colores"
+        },
+        {
+          "id": "camera6dof.i1.level_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): color de nivelado",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 1 - colores"
+        },
+        {
+          "id": "camera6dof.i1.boost_move_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): color de boost de traslación",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 1 - colores"
+        },
+        {
+          "id": "camera6dof.i1.boost_turn_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): color de boost de giro",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 1 - colores"
+        },
+        {
+          "id": "camera6dof.i1.autozoom_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): color de zoom automático",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 1 - colores"
+        },
+        {
+          "id": "camera6dof.i1.shake_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): color de cámara en mano",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 1 - colores"
+        },
+        {
+          "id": "camera6dof.i1.group_fit_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): color de encuadre de grupo",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 1 - colores"
+        },
+        {
+          "id": "camera6dof.i1.sticky_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): color de seguimiento fijo",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 1 - colores"
+        },
+        {
+          "id": "camera6dof.i2.status",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): estado",
+          "default": "Desconectado",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "En misión",
+            "Sin misión",
+            "Sin respuesta",
+            "Desconectado"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): carpeta de Saved Games",
+          "default": "—",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.view",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): vista",
+          "default": "—",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "F11",
+            "Objeto",
+            "Externa",
+            "Otra",
+            "Ninguna",
+            "—"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.track",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): seguimiento",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.level",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): nivelado",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.boost_move",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): boost de traslación",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.boost_turn",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): boost de giro",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.autozoom",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): zoom automático",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.shake",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): cámara en mano",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.group_fit",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): encuadre de grupo",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.sticky",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): seguimiento fijo",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.view_free",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): vista F11 activa",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.view_object",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): vista de objeto (Ctrl der.+F2) activa",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.view_external",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): vista externa (F2…) activa",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.speed_move",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): velocidad de traslación (m/s)",
+          "default": "—",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.speed_turn",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): velocidad de giro (grados/s)",
+          "default": "—",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.bm_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): nombre del marcador actual",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.bm_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): posición del marcador (2/5)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.grp_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): grupo de aviones actual (F11)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.grp_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): posición del grupo (2/5)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.msg",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): último aviso en pantalla",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.tgt_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): grupo seguido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.tgt_type",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): tipo de avión seguido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.tgt_n",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): aviones del grupo seguido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.tgt_dist",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): distancia al objetivo",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.tgt_alt",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): altitud del objetivo (sobre el mar)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.tgt_agl",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): altura del objetivo (sobre el suelo)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.tgt_spd",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): velocidad del objetivo",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.status_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): color de estado",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 2 - colores"
+        },
+        {
+          "id": "camera6dof.i2.track_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): color de seguimiento",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 2 - colores"
+        },
+        {
+          "id": "camera6dof.i2.level_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): color de nivelado",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 2 - colores"
+        },
+        {
+          "id": "camera6dof.i2.boost_move_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): color de boost de traslación",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 2 - colores"
+        },
+        {
+          "id": "camera6dof.i2.boost_turn_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): color de boost de giro",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 2 - colores"
+        },
+        {
+          "id": "camera6dof.i2.autozoom_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): color de zoom automático",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 2 - colores"
+        },
+        {
+          "id": "camera6dof.i2.shake_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): color de cámara en mano",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 2 - colores"
+        },
+        {
+          "id": "camera6dof.i2.group_fit_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): color de encuadre de grupo",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 2 - colores"
+        },
+        {
+          "id": "camera6dof.i2.sticky_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): color de seguimiento fijo",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 2 - colores"
+        },
+        {
+          "id": "camera6dof.ev_status",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): último cambio de estado",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: En misión",
+            "Instancia 1: Sin misión",
+            "Instancia 1: Sin respuesta",
+            "Instancia 1: Desconectado",
+            "Instancia 2: En misión",
+            "Instancia 2: Sin misión",
+            "Instancia 2: Sin respuesta",
+            "Instancia 2: Desconectado",
+            "Destino actual: En misión",
+            "Destino actual: Sin misión",
+            "Destino actual: Sin respuesta",
+            "Destino actual: Desconectado"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.ev_view",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): último cambio de vista",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: F11",
+            "Instancia 1: Objeto",
+            "Instancia 1: Externa",
+            "Instancia 1: Otra",
+            "Instancia 1: Ninguna",
+            "Instancia 1: —",
+            "Instancia 2: F11",
+            "Instancia 2: Objeto",
+            "Instancia 2: Externa",
+            "Instancia 2: Otra",
+            "Instancia 2: Ninguna",
+            "Instancia 2: —",
+            "Destino actual: F11",
+            "Destino actual: Objeto",
+            "Destino actual: Externa",
+            "Destino actual: Otra",
+            "Destino actual: Ninguna",
+            "Destino actual: —"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.ev_track",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): último cambio de seguimiento",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.ev_level",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): último cambio de nivelado",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.ev_boost_move",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): último cambio de boost de traslación",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.ev_boost_turn",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): último cambio de boost de giro",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.ev_autozoom",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): último cambio de zoom automático",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.ev_shake",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): último cambio de cámara en mano",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.ev_group_fit",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): último cambio de encuadre de grupo",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.ev_sticky",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): último cambio de seguimiento fijo",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.ev_view_free",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): último cambio de vista F11 activa",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.ev_view_object",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): último cambio de vista de objeto (Ctrl der.+F2) activa",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.ev_view_external",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): último cambio de vista externa (F2…) activa",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.cur.veh_group",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): grupo en vista (editor de misiones)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.veh_unit",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): unidad en vista (editor de misiones)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.veh_type",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): tipo de la aeronave en vista",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.veh_n",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): aviones del grupo en vista",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.next_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): grupo siguiente (avión siguiente)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.next_n",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): aviones del grupo siguiente",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.prev_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): grupo anterior (avión anterior)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.prev_n",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): aviones del grupo anterior",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.i1.veh_group",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): grupo en vista (editor de misiones)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.veh_unit",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): unidad en vista (editor de misiones)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.veh_type",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): tipo de la aeronave en vista",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.veh_n",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): aviones del grupo en vista",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.next_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): grupo siguiente (avión siguiente)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.next_n",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): aviones del grupo siguiente",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.prev_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): grupo anterior (avión anterior)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.prev_n",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): aviones del grupo anterior",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i2.veh_group",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): grupo en vista (editor de misiones)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.veh_unit",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): unidad en vista (editor de misiones)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.veh_type",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): tipo de la aeronave en vista",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.veh_n",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): aviones del grupo en vista",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.next_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): grupo siguiente (avión siguiente)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.next_n",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): aviones del grupo siguiente",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.prev_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): grupo anterior (avión anterior)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.prev_n",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): aviones del grupo anterior",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.ev_vinfo",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): cambian los datos de la aeronave en vista / siguiente / anterior",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: A",
+            "Instancia 1: B",
+            "Instancia 2: A",
+            "Instancia 2: B",
+            "Destino actual: A",
+            "Destino actual: B"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.ev_tgtinfo",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): cambian los datos del objetivo del seguimiento",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: A",
+            "Instancia 1: B",
+            "Instancia 2: A",
+            "Instancia 2: B",
+            "Destino actual: A",
+            "Destino actual: B"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.cur.bm_next_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): nombre del marcador siguiente",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.bm_next_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): posición del marcador siguiente (2/5)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.bm_prev_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): nombre del marcador anterior",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.bm_prev_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): posición del marcador anterior (2/5)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.i1.bm_next_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): nombre del marcador siguiente",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.bm_next_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): posición del marcador siguiente (2/5)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.bm_prev_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): nombre del marcador anterior",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.bm_prev_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): posición del marcador anterior (2/5)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i2.bm_next_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): nombre del marcador siguiente",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.bm_next_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): posición del marcador siguiente (2/5)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.bm_prev_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): nombre del marcador anterior",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.bm_prev_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): posición del marcador anterior (2/5)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        }
+      ]
+    }
+  ]
+}
