@@ -66,7 +66,7 @@ function newWorld()
   local env=setmetatable({},{__index=_G})
   env.os=setmetatable({clock=function() return W.T end},{__index=os})
   env.LoGetCameraPosition=function() return W.cam end
-  env.LoSetCameraPosition=function(c) W.cam=c; W.sets=W.sets+1; if W.att then W.att=W.toLocal(c) end end
+  env.LoSetCameraPosition=function(c) W.cam=c; W.sets=W.sets+1; if W.att and not W.reject then W.att=W.toLocal(c) end end   -- W.reject: DCS no acepta la pose (la vuelve a poner en cada fotograma)
   env.LoGetWorldObjects=function()
     local fr=W.objFrame(); local o=W.obj
     local r={[16777472]={Name=W.objName or 'C-101CC',Type={level1=1,level2=1,level3=6,level4=270},Position=o.pos,Heading=o.h,Pitch=o.p,Bank=o.b,
@@ -102,7 +102,7 @@ function newWorld()
   function W.freecam(on) table.insert(W.stack,1,'CameraFree') end
   function W.frame(n) for i=1,n do W.T=W.T+1/60
       local o=W.obj; o.pos={x=o.pos.x+o.vel.x/60,y=o.pos.y+o.vel.y/60,z=o.pos.z+o.vel.z/60}; o.h=o.h+o.dh/60
-      if W.att then W.cam=W.fromLocal(W.att) end
+      if W.att then W.cam=W.fromLocal(W.att) elseif W.rejectFree then W.cam=W.rejectFree end
       W.cb.onSimulationFrame(); env.LuaExportAfterNextFrame() end end
   function W.objcam() table.insert(W.stack,1,'CameraObject') end
   _G.__Camera6DOF_hook_loaded=nil

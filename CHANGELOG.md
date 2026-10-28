@@ -3,6 +3,19 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.3.51
+- **Corregido: la cámara temblaba al cambiar de vista** (F11 ↔ F2 ↔ Ctrl der.+F2). Desde DCS 2.9.31, en algunas vistas DCS vuelve a
+  poner su propia cámara en cada fotograma y no acepta la del mod. La transición suave lo tomaba por otro cambio de vista y volvía a
+  empezar sin parar (en el log, decenas de «transicion de vista: free -> none» en el mismo segundo). Ahora solo empieza otra transición
+  si de verdad hay otro cambio de vista; si DCS no acepta la cámara, la transición se cancela a los 0,2 s y queda la cámara de DCS.
+  Queda en `Logs\Camera6DOF_Export.log` («DCS no acepta la camara del mod en esta vista…»).
+- **Mapa (F10): vuelve el mando.** Los ejes y el zoom mueven el mapa como en F2. En el mapa siguen sin actuar el seguimiento, el
+  nivelado, la cámara en mano, el zoom automático y las transiciones al entrar o salir.
+- **Para instalar:** copia la carpeta `Scripts` (sin sobrescribir tu `Config\Camera6DOF.lua`). El plugin de Touch Portal no cambia.
+- **Para probar:** cambia muchas veces entre F11, F2 y Ctrl der.+F2 (teclado y Touch Portal): no debe temblar. Si en alguna vista
+  la transición no se ve, busca en `Camera6DOF_Export.log` la línea «DCS no acepta la camara» y envíamela. En F10, mueve el mapa con
+  el mando y el zoom.
+
 ## v0.3.50
 - **El mod no actúa en el mapa (F10)**: ni mueve la cámara, ni cambia el zoom (tampoco el automático), ni hace la transición
   suave al entrar o salir del mapa. Antes el mapa se tomaba por una vista externa (F2), porque tampoco activa ninguna capa de

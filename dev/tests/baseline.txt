@@ -22,7 +22,7 @@ t_dbg.py pass=4 fail=4 err=0
 t_ext.py pass=5 fail=0 err=0
 t_ext_spec.py pass=5 fail=0 err=0
 t_ext_spec2.py pass=5 fail=0 err=0
-t_f10.py pass=7 fail=0 err=0
+t_f10.py pass=9 fail=0 err=0
 t_ff.py pass=2 fail=0 err=0
 t_fov01.py pass=1 fail=1 err=0
 t_fovclamp.py pass=7 fail=0 err=0
@@ -50,6 +50,7 @@ t_views.py pass=6 fail=0 err=0
 t_views_cfg.py pass=7 fail=3 err=0
 t_views_nocode.py pass=2 fail=0 err=0
 t_vt38.py pass=16 fail=0 err=0
+t_vtfight.py pass=7 fail=0 err=0
 t_wcache.py pass=2 fail=0 err=0
 t_wcache2.py pass=2 fail=0 err=0
 t_zoom_cfg.py pass=6 fail=1 err=0

@@ -1,4 +1,4 @@
-# Camera6DOF v0.3.50
+# Camera6DOF v0.3.51
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -83,7 +83,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.50 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.51 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -250,11 +250,11 @@ level = { button = { src = 'JOY_BTN4', device = 'gamepad' }, toggle = true, roll
   grande se mueve la cámara, sube la distancia; si en F2 muy cerca del avión no responde, bájala. `external_views = false` lo desactiva.
   El cambio queda anotado en `Logs\Camera6DOF_Export.log` («vista externa del avión propio: ACTIVA…»). Si DCS recoloca la cámara F2 en
   cada fotograma y el movimiento no se nota, mira ese log y envíalo.
-- **Mapa (F10):** el mod **no hace nada** en el mapa: ni mueve la cámara, ni cambia el zoom, ni hace transiciones al entrar o
-  salir. Como F2, el mapa no activa ninguna capa de entrada; el mod lo reconoce porque su cámara mira casi en vertical hacia
-  abajo (más de ~70°) desde más de 1000 m sobre el suelo y a más de 1500 m de cualquier avión. Queda anotado en
-  `Logs\Camera6DOF_Export.log` («mapa (F10): SI…», con la altura, el ángulo y la distancia). Si en F10 el mod sigue actuando,
-  o se para en una vista que no es el mapa, envía ese log.
+- **Mapa (F10):** los ejes y el zoom del mando **mueven el mapa** como en F2. Lo demás no actúa en el mapa: ni seguimiento,
+  ni nivelado, ni cámara en mano, ni zoom automático, ni transiciones al entrar o salir. Como F2, el mapa no activa ninguna capa
+  de entrada; el mod lo reconoce porque su cámara mira casi en vertical hacia abajo (más de ~70°) desde más de 1000 m sobre el
+  suelo y a más de 1500 m de cualquier avión. Queda anotado en `Logs\Camera6DOF_Export.log` («mapa (F10): SI…», con la altura,
+  el ángulo y la distancia).
 - **Vista de objeto (Object local camera, Ctrl der.+F2 / F4):** añade la capa `CameraObject` **dentro** de la tabla que devuelve el archivo:
 
 ```lua
@@ -434,6 +434,8 @@ donde la puso DCS. Mientras dura no se toca nada más (ejes, seguimiento, nivela
 - `duration = 0` lo desactiva. Traza: líneas `transicion de vista:` en `Logs\Camera6DOF_Export.log`.
 - El mod detecta el cambio de vista un instante después de que DCS mueva la cámara: si un salto de cámara no va acompañado de
   un cambio de vista en 0,25 s, se deja la vista nueva tal cual.
+- Si DCS no acepta la cámara del mod en una vista (la vuelve a poner en cada fotograma; pasa en algunas vistas desde DCS 2.9.31),
+  la transición se cancela a los 0,2 s y queda la cámara de DCS, sin temblar. Queda en el log («DCS no acepta la camara del mod…»).
 
 ## Limitaciones conocidas
 

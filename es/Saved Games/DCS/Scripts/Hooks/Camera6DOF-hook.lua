@@ -794,14 +794,16 @@ end
 
 -- estado de la vista externa que publica Export (ver extPoll en export.lua)
 local extActive, extPollT = false, -1e9
+local extMap = false                              -- la vista externa es el mapa (F10): ejes y zoom si, zoom automatico no
 local simOn = false                               -- hay una mision en marcha (entre onSimulationStart y onSimulationStop)
 local function extRead(now)
     if now - extPollT < 0.3 then return end
     extPollT = now
     local f = io.open(S.extPath(), 'rb')
-    if not f then extActive = false; return end
+    if not f then extActive, extMap = false, false; return end
     local t = f:read(1); f:close()
-    extActive = (t == '1')
+    extActive = (t == '1' or t == '2')
+    extMap = (t == '2')
 end
 
 local function bmTick(now)
@@ -1887,11 +1889,15 @@ local function tick()
     updateBoost(now)
     local nonZero = computeTargets()
     zoomApply(now, (not implicit) or extActive)
-    if implicit and not extActive then                 -- cabina, mapa (F10) u otra vista: no se manda nada (ni zoom automatico)
+    if implicit and not extActive then                 -- cabina u otra vista: no se manda nada (ni zoom automatico)
         if AZ.base then azReset() end
         return
     end
-    azTick(now)
+    if implicit and extMap then                        -- mapa (F10): sin zoom automatico (los ejes y el zoom manual si)
+        if AZ.base then azReset() end
+    else
+        azTick(now)
+    end
     if nonZero then
         if now - lastSend >= 1 / cfg.send_hz then
             lastSend = now
@@ -2007,7 +2013,7 @@ local ok, err = pcall(function()
         log('puente hook->Export: ' .. bridgeLabel() .. (bridgeMode ~= 'dostring' and (' (ordenes escritas=' .. bridgeSeq .. ')') or ''))
         pcall(sendStop)
         simOn = false                           -- fuera de mision no se manda nada (antes seguia mandando ordenes que fallaban en el menu)
-        extActive = false
+        extActive, extMap = false, false
         pcall(os.remove, S.extPath())           -- el ultimo estado de vista externa era de esta mision
         freecam = false
         zeroTargets()

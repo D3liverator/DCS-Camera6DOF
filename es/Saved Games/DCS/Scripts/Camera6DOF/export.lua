@@ -119,9 +119,9 @@ end
 -- Vista externa del avion propio (F2, F3...): no activa ninguna capa de entrada, asi que se detecta por la distancia de la camara al
 -- avion propio. El estado se publica en Logs\Camera6DOF_ext.txt ('1' / '0') para que el hook sepa si debe mandar zoom y ordenes.
 local extMode, extState, extT, extLogs, extFirst = 0, false, -1e9, 0, true
--- Mapa (F10): tampoco activa ninguna capa de entrada, y la camara del mapa esta lejos de cualquier avion, asi que pareceria una
--- vista externa. Se reconoce porque mira casi en vertical hacia abajo desde muy alto. En el mapa el mod no toca la camara ni
--- el zoom, ni hace transiciones al entrar o salir.
+-- Mapa (F10): tampoco activa ninguna capa de entrada y su camara esta lejos de cualquier avion, asi que se trata como una vista
+-- externa: los ejes y el zoom del mando la mueven. Se reconoce porque mira casi en vertical hacia abajo desde muy alto y en el
+-- mapa no hay seguimiento, nivelado, camara en mano, zoom automatico ni transiciones al entrar o salir (Camera6DOF_ext.txt = '2').
 local MAP_PITCH, MAP_AGL, MAP_DIST = -0.94, 1000, 1500     -- F.y (~70 grados hacia abajo), metros sobre el suelo, metros al avion
 local mapState, mapLogs = false, 0
 local function mapLike(cam)
@@ -192,17 +192,18 @@ local function extPoll(now)
     if d then new = d > thr or (extState and d > thr * 0.8) else new = (src == 'ninguna') end   -- sin ninguna aeronave no hay cabina; si no se puede saber, no
     local isMap, agl, fy = mapLike(cam)
     isMap = isMap and (not d or d > MAP_DIST)
-    if isMap ~= mapState then
+    local mapChanged = isMap ~= mapState
+    if mapChanged then
         mapState = isMap
         if mapLogs < 60 then
             mapLogs = mapLogs + 1
             log(string.format('mapa (F10): %s (camara a %s m sobre el suelo, mirando %.0f grados hacia abajo, aeronave mas cercana a %s m)',
-                isMap and 'SI: el mod no actua' or 'no', agl and string.format('%.0f', agl) or '?', fy and math.deg(math.asin(math.max(-1, math.min(1, -fy)))) or 0,
+                isMap and 'SI (solo ejes y zoom; sin seguimiento, nivelado, camara en mano, zoom automatico ni transiciones)' or 'no', agl and string.format('%.0f', agl) or '?', fy and math.deg(math.asin(math.max(-1, math.min(1, -fy)))) or 0,
                 d and string.format('%.0f', d) or '?'))
         end
     end
-    if isMap then new = false end
-    if new ~= extState or extFirst then
+    if isMap then new = true end
+    if new ~= extState or extFirst or mapChanged then
         extFirst = false
         extState = new
         if extLogs < 60 then
@@ -210,7 +211,7 @@ local function extPoll(now)
             log(string.format('vista externa: %s (camara a %s m de la referencia: %s; umbral %g m)', new and 'ACTIVA' or 'inactiva', d and string.format('%.1f', d) or '?', src, thr))
         end
         local f = io.open(S.extPath(), 'wb')
-        if f then f:write(new and '1\n' or '0\n'); f:close() end
+        if f then f:write(new and (isMap and '2\n' or '1\n') or '0\n'); f:close() end
     end
 end
 
@@ -344,11 +345,36 @@ local function vbTick(now)
     local cam = vbRead()
     if not cam then VB.st = nil; return false end
     local st = VB.st
-    if st and st.phase == 'blend' and VB.prev then
-        -- otro cambio de vista en plena transicion (DCS vuelve a mover la camara): se empieza otra desde donde va ahora
+    if st and VB.prev then
+        -- La camara no esta donde la dejo la transicion en el fotograma anterior:
+        --  * si el hook ha avisado de otro cambio de vista despues del salto, es una vista nueva: se empieza otra transicion
+        --    desde donde va ahora;
+        --  * si no, es DCS que vuelve a poner su propia camara (en algunas vistas no acepta LoSetCameraPosition): seguir
+        --    reiniciando la transicion hace temblar la imagen. Si dura mas de 0.2 s se cancela y queda la camara de DCS.
         local d = sub(cam.p, VB.prev.p)
-        if math.sqrt(dot(d, d)) > 25 + 700 * math.max(0, now - (VB.prev.t or now)) then VB.st, st = nil, nil end
+        local dtp = math.max(0, now - (VB.prev.t or now))
+        if math.sqrt(dot(d, d)) > 3 + 700 * dtp or dot(cam.F, VB.prev.F) < 0.995 then
+            if VB.layerT > st.tj then
+                VB.st, st = nil, nil
+            else
+                VB.fightT = VB.fightT or now
+                if now - VB.fightT > 0.2 then
+                    VB.st, VB.fightT, VB.cool = nil, nil, now + 1.0
+                    cam.t = now; VB.prev = cam
+                    VB.rejects = (VB.rejects or 0) + 1
+                    if VB.rejects <= 20 then
+                        log(string.format('transicion de vista: DCS no acepta la camara del mod en esta vista (la vuelve a poner en cada fotograma); transicion cancelada (%s -> %s)',
+                            tostring(st.oldKind), tostring(st.newKind or '?')))
+                    end
+                    lastApplied = nil
+                    return false
+                end
+            end
+        else
+            VB.fightT = nil
+        end
     end
+    if not st then VB.fightT = nil end
     if st then
         if st.phase == 'wait' then
             -- salto visto, cambio de vista aun sin confirmar (el hook mira la pila cada 0.05 s): se aguanta la pose anterior
@@ -385,6 +411,7 @@ local function vbTick(now)
     if not pv or now - (pv.t or now) > 0.5 then cam.t = now; return false end
     cam.t = now
     if cam.map or pv.map then return false end
+    if VB.cool and now < VB.cool then return false end    -- recien cancelada porque DCS no acepta la camara: no se vuelve a empezar
     -- un salto propio (marcador, salto de grupo, cambio de avion por comandos) no cuenta
     if BM and (BM.active() or (BM.navActive and BM.navActive()) or (BM.ownRecent and BM.ownRecent(now))) then return false end
     local d = sub(cam.p, pv.p)
@@ -454,14 +481,15 @@ local function step()
     -- al terminar vuelve a subir de forma suave.
     local bmBusy = BM and BM.active()
     if bmBusy then levelW, lastApplied = 0, nil end
-    local lvlWant = active and levelCode ~= 0 and not bmBusy
+    local onMap = mapState and extLayer == 'none'      -- mapa F10: solo ejes y zoom
+    local lvlWant = active and levelCode ~= 0 and not bmBusy and not onMap
     if lvlWant then levelLast = levelCode end
     local ls = cfg.level.smoothing
     local aL = ls > 0 and (1 - math.exp(-dt / ls)) or 1
     levelW = levelW + ((lvlWant and 1 or 0) - levelW) * aL
     if not lvlWant and levelW < 0.002 then levelW = 0 end
     local leveling = levelW > 0
-    local tracking = trackOn and active and BM ~= nil and not bmBusy
+    local tracking = trackOn and active and BM ~= nil and not bmBusy and not onMap
     if not trackOn and tgtLive then                 -- sin seguimiento: el control remoto deja de mostrar el objetivo
         tgtLive = false
         local f = io.open(S.tgtPath(), 'wb')
@@ -475,7 +503,7 @@ local function step()
         shakeW, shakeP, shakeRef, shakeClean, shakeHold = 0, nil, nil, nil, true
         if BM.setShakeOffset then BM.setShakeOffset(nil) end
     else
-        local shWant = (shakeOn and active) and 1 or 0
+        local shWant = (shakeOn and active and not onMap) and 1 or 0
         if shakeHold then shakeHold = false; if shWant == 1 then shakeW = 1 end end
         if sk.ramp > 0 then shakeW = shakeW + (shWant - shakeW) * (1 - math.exp(-dt / sk.ramp)) else shakeW = shWant end
         if shWant == 0 and shakeW < 0.002 then shakeW = 0 end
