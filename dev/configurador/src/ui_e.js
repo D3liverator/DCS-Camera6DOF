@@ -10,7 +10,7 @@ function updateCfgBtn(){
 }
 function renderHeader(){
   const b = $('#btnCfg'); b.onclick = () => pfConnect(); updateCfgBtn();
-  $('#tabs').replaceChildren(...[['mod', 'Camera6DOF (mod)'], ['view', 'View.lua / Server.lua de DCS']].map(([id, t]) =>
+  $('#tabs').replaceChildren(...[['mod', 'Camera6DOF (mod)'], ['bm', 'Marcadores'], ['view', 'View.lua / Server.lua de DCS']].map(([id, t]) =>
     h('button', { type:'button', class:'tab', role:'tab', 'aria-selected':String(ui.tab === id), id:'tab-' + id, 'data-tab':id, onclick: () => switchTab(id) }, t)));
   const kbd = h('span', { class:'kbd', 'aria-hidden':'true' }, isMac ? '⌘S' : 'Ctrl S');
   const A = $('#actions');
@@ -20,6 +20,10 @@ function renderHeader(){
       h('button', { type:'button', class:'btn', id:'btnDownload', title:'Descargar una copia como Camera6DOF.lua', onclick:download }, svg('down'), 'Descargar'),
       h('button', { type:'button', class:'btn', id:'btnReset', title:'Volver a los valores por defecto del mod', onclick:resetDefaults }, svg('reset'), 'Valores por defecto'),
       h('button', { type:'button', class:'btn primary', id:'btnSave', title:'Guardar los cambios en el archivo abierto', onclick:saveFile }, svg('save'), 'Guardar', kbd));
+  } else if(ui.tab === 'bm'){
+    A.replaceChildren(
+      h('button', { type:'button', class:'btn', id:'bmExportTop', title:'Descargar todos los archivos de marcadores', onclick:bmExportAll }, svg('down'), 'Exportar todos'),
+      h('button', { type:'button', class:'btn primary', id:'bmSaveAll', title:cfgDir ? 'Guardar todos los archivos de marcadores cambiados' : 'Sin carpeta conectada: descarga los archivos cambiados', onclick:bmSaveAll }, svg('save'), cfgDir ? 'Guardar todo' : 'Guardar (descargar)', kbd));
   } else {
     A.replaceChildren(
       h('button', { type:'button', class:'btn', id:'vwDownload', onclick: () => vwDownload(vwKind) }, svg('down'), 'Descargar'),
@@ -32,10 +36,10 @@ function renderDock(){
     h('span', { class:'pill', id:'dockPill' }, h('i'), h('span', {}, '')),
     h('span', { class:'spacer' }),
     ui.tab === 'mod' ? h('button', { type:'button', class:'btn', id:'btnSheet', 'aria-haspopup':'dialog', onclick: () => openSheet(true) }, svg('curve'), 'Curva y código') : null,
-    h('button', { type:'button', class:'btn primary', id:'dockSave', onclick: () => ui.tab === 'mod' ? saveFile() : vwSave(vwKind) }, svg('save'), ui.tab === 'mod' ? 'Guardar' : vwDest === 'inst' ? 'Guardar en instalación' : 'Guardar copia')].filter(Boolean));
+    h('button', { type:'button', class:'btn primary', id:'dockSave', onclick: () => ui.tab === 'mod' ? saveFile() : ui.tab === 'bm' ? bmSaveAll() : vwSave(vwKind) }, svg('save'), ui.tab === 'mod' ? 'Guardar' : ui.tab === 'bm' ? 'Guardar todo' : vwDest === 'inst' ? 'Guardar en instalación' : 'Guardar copia')].filter(Boolean));
 }
 function switchTab(id){
-  ui.tab = id; ui.q = ''; renderHeader(); renderMain(); $('#shell').classList.toggle('dcs', id === 'view'); openSheet(false); window.scrollTo({ top:0, behavior:'instant' });
+  ui.tab = id; ui.q = ''; renderHeader(); renderMain(); $('#shell').classList.toggle('dcs', id !== 'mod'); openSheet(false); window.scrollTo({ top:0, behavior:'instant' });
 }
 function vwTab(which){ switchTab(which === 'view' ? 'view' : 'mod'); }
 
@@ -47,15 +51,16 @@ function secDirty(id){
   });
 }
 function renderRail(){
-  const items = ui.tab === 'mod' ? MOD_SECS : [['conexion', 'Archivo'], ['parametros', 'Parámetros'], ['cambios', 'Cambios']];
+  const items = ui.tab === 'mod' ? MOD_SECS : ui.tab === 'bm' ? [['bmarchivos', 'Archivos'], ['bmlibre', 'Cámara libre (F11)'], ['bmobjeto', 'Object local camera']] : [['conexion', 'Archivo'], ['parametros', 'Parámetros'], ['cambios', 'Cambios']];
   $('#rail').replaceChildren(...items.map(([id, t]) =>
     h('a', { href:'#sec-' + id, 'data-id':id, onclick: e => { e.preventDefault(); const s = $('#sec-' + id); if(s) s.scrollIntoView({ block:'start' }); } },
-      h('span', {}, t), ui.tab === 'mod' ? h('span', { class:'dot', hidden:true, title:'Cambios sin guardar' }) : h('span', { class:'cnt', hidden:true }))));
+      h('span', {}, t), ui.tab !== 'view' ? h('span', { class:'dot', hidden:true, title:'Cambios sin guardar' }) : h('span', { class:'cnt', hidden:true }))));
 }
 function updateRail(){
   for(const a of $$('#rail a')){
     const id = a.dataset.id, d = a.lastChild;
     if(ui.tab === 'mod'){ const dirty = secDirty(id); d.hidden = !dirty; const s = $('#sec-' + id); if(s) s.classList.toggle('dirty', dirty); }
+    else if(ui.tab === 'bm'){ const k = id === 'bmlibre' ? 'free' : id === 'bmobjeto' ? 'obj' : null; const dirty = !!(k && bmGroups && bmGroups.some(g => g.kind === k && g.dirty)); d.hidden = !dirty; const s = $('#sec-' + id); if(s) s.classList.toggle('dirty', dirty); }
     else if(id === 'cambios'){ const F = VW[vwKind]; const n = F.cur == null ? 0 : vwChangeList(vwKind).length + vwCustom(vwKind).length; d.hidden = !n; d.textContent = n; }
     else d.hidden = true;
   }
@@ -88,13 +93,17 @@ function renderMain(focusId){
       renderPerfiles(), renderMovimiento(), renderEjes(), renderZoom(), renderBotones(), renderMarcadores(), renderDispositivos(), renderAvanzado()].filter(Boolean));
     paintLoadMsg(); paintProfiles(); paintBookmarks();
     $('#shell').classList.remove('dcs');
+  } else if(ui.tab === 'bm'){
+    m.append(...renderBm()); bmPaint();
+    $('#shell').classList.add('dcs');
   } else {
     m.append(...renderDcs()); applyFilter();
     $('#shell').classList.add('dcs');
   }
-  m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.3.59 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
-    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.3.59. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
+  if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'Al guardar un archivo de marcadores, la primera vez que se reescribe uno que no era de Camera6DOF se guarda una copia como .c6d_backup. Sin carpeta conectada, «Guardar» descarga el archivo: cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11) o \\CameraObject (Object local camera). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda todo.')));
+  else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
+    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.3.60 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
+    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.3.60. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });
@@ -222,6 +231,9 @@ function updateStatus(){
   if(ui.tab === 'mod'){
     dirty = modDirty(); label = 'Archivo: ' + (fileName || '(ninguno abierto)');
     txt = dirty ? 'Cambios sin guardar' : loadedFromFile ? 'Guardado' : 'Valores por defecto';
+  } else if(ui.tab === 'bm'){
+    dirty = bmDirty(); label = 'Marcadores: ' + (cfgDir ? cfgDir.name + '\\View\\Bookmarks' : 'sin carpeta conectada');
+    txt = dirty ? 'Cambios sin guardar' : 'Sin cambios';
   } else {
     const F = VW[vwKind]; dirty = F.dirty; label = 'Archivo: ' + VW_FILES[vwKind];
     txt = dirty ? 'Cambios sin guardar' : F.cur == null ? 'Sin cargar' : F.savedText != null ? 'Copia guardada' : 'Original';
@@ -229,7 +241,7 @@ function updateStatus(){
   short = dirty ? 'Sin guardar' : txt;
   st.replaceChildren(h('span', {}, h('b', {}, label)), h('span', { class:'pill' + (dirty ? ' dirty' : '') }, h('i'), txt));
   const dp = $('#dockPill'); if(dp){ dp.className = 'pill' + (dirty ? ' dirty' : ''); dp.lastChild.textContent = short; dp.title = label; }
-  document.title = ((modDirty() || vwAnyDirty()) ? '● ' : '') + 'Camera6DOF · Configurador';
+  document.title = ((modDirty() || vwAnyDirty() || bmDirty()) ? '● ' : '') + 'Camera6DOF · Configurador';
 }
 function updateActions(){
   if(ui.tab !== 'view') return;
@@ -305,14 +317,15 @@ addEventListener('keydown', e => {
   if(e.key === 'Escape' && ui.sheet) openSheet(false);
   if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's'){
     e.preventDefault();
-    if(ui.tab === 'view') vwSave(vwKind); else saveFile();
+    if(ui.tab === 'view') vwSave(vwKind); else if(ui.tab === 'bm') bmSaveAll(); else saveFile();
   }
 });
-addEventListener('beforeunload', e => { if(modDirty() || vwAnyDirty()){ e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if(modDirty() || vwAnyDirty() || bmDirty()){ e.preventDefault(); e.returnValue = ''; } });
 document.body.append(
   h('datalist', { id:'dl-axes' }, AXIS_NAMES.map(v => h('option', { value:v }))),
   h('datalist', { id:'dl-dev' }, DEVICE_HINTS.map(v => h('option', { value:v }))),
   h('datalist', { id:'dl-btn' }, BUTTON_NAMES.map(v => h('option', { value:v }))),
+  h('datalist', { id:'dl-maps' }, BM_MAPS.map(v => h('option', { value:v }))),
   h('input', { type:'file', id:'fileIn', accept:'.lua,text/plain', hidden:true }));
 $('#fileIn').addEventListener('change', async ev => { const f = ev.target.files[0]; if(f) loadText(await f.text(), f.name, null); ev.target.value = ''; });
 
@@ -321,5 +334,5 @@ setTimeout(measure, 150); if(document.fonts) document.fonts.ready.then(measure);
 pfRestore();
 vwRestore();
 
-window.__c6 = { VW, vwApply, vwSaveInst, vwRestoreInst, vwSetDest, get vwDest(){ return vwDest; }, vwSet, vwRenderAll, vwTab, vwChangeList, vwDrift, vwOutText, vwRebuildText, vwRebuild, vwSave, vwLoad, analyze, luaPatch,
+window.__c6 = { bm:{ get groups(){ return bmGroups; }, parse:bmParse, serialize:bmSerialize, edge:bmEdge, angles:bmAngles, dir:bmDir, saveAll:bmSaveAll, refresh:bmRefresh, create:bmCreate, imp:bmImport }, VW, vwApply, vwSaveInst, vwRestoreInst, vwSetDest, get vwDest(){ return vwDest; }, vwSet, vwRenderAll, vwTab, vwChangeList, vwDrift, vwOutText, vwRebuildText, vwRebuild, vwSave, vwLoad, analyze, luaPatch,
   setDirs(i, c){ instDir = i; cfgDir = c; updateCfgBtn(); }, pfConnect, parseLua, mergeConfig, toLua, get state(){ return state; }, loadText, DEFAULTS };

@@ -40,12 +40,15 @@ W.frame(60)
 check('B4. y se queda ahi (F11 no se mueve sola)', dist(W.cam.p,P0)<0.05, dist(W.cam.p,P0))
 local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('B5. el log lo anota', el:find('vuelta a la camara libre de antes',1,true)~=nil, el:sub(-400))
--- B6. F11 -> F2 -> F11: sin vuelta (solo desde la vista de objeto)
+-- B6. v0.3.60: F11 -> F2 -> F11 tambien vuelve a la pose de F11 de antes de F2
 local P1={x=W.cam.p.x,y=W.cam.p.y,z=W.cam.p.z}
 W.leave(); local fr2=W.objFrame(); setcam({x=fr2.p.x-25,y=fr2.p.y+5,z=fr2.p.z},{x=1,y=0,z=0},{x=0,y=1,z=0}); W.attach(); W.frame(90)
 local Pf2={x=W.cam.p.x,y=W.cam.p.y,z=W.cam.p.z}
-W.att=nil; W.freecam(); W.frame(90)
-check('B6. de F2 a F11 no vuelve a la pose vieja', dist(W.cam.p,P1)>100, dist(W.cam.p,P1))
+W.att=nil; W.freecam(); W.frame(15)
+local mid2=dist(W.cam.p,P1)
+W.frame(120)
+el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+check('B6. de F2 a F11 vuelve suave a la pose de F11 de antes de F2', mid2>20 and dist(W.cam.p,P1)<0.05 and el:find('antes de F2',1,true)~=nil, mid2..' '..dist(W.cam.p,P1))
 check('B7. sin errores', not el:find('ERROR') and not slurp(DIR..'Logs/Camera6DOF_Hook.log'):find('ERROR'), el:match('ERROR[^\n]*'))
 """)
 shutil.rmtree(DIR,ignore_errors=True)

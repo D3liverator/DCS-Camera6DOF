@@ -1,4 +1,4 @@
-# Camera6DOF v0.3.59
+# Camera6DOF v0.3.60
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -83,7 +83,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.59 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.60 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -121,6 +121,26 @@ solo funcionan esas dos opciones.
 
 > Al guardar, el archivo se reescribe entero con todos los valores explícitos: **se pierden los comentarios** que
 > hubieras escrito a mano. Las opciones que el configurador no conoce se conservan.
+
+### Pestaña «Marcadores» (editor de marcadores)
+
+Edita los archivos de marcadores de cámara (los mismos que usan DCS y el mod, en `Config\View\Bookmarks`):
+
+- **Cámara libre (F11)**, un archivo por mapa: nombre, **coordenadas en metros** (X hacia el norte, altitud sobre el mar, Z
+  hacia el este), **rumbo** (grados desde el norte, 90 = este), **cabeceo** (negativo = mirando abajo) y **FOV**. El campo
+  *Formato DCS (km)* es la misma posición como la escribe DCS (`-camera x y z -cameradir dx dy dz`): puedes pegar ahí una
+  posición copiada del juego (botón *Pegar*) o copiarla (*Copiar*).
+- **Object local camera**, un archivo por tipo de unidad: lo mismo, respecto al objeto (delante, arriba, derecha).
+- **↑ / ↓** cambian el orden. El número de cada marcador es el de **«Ir a marcador N»** de Touch Portal.
+- **Añadir marcador**, **Duplicar** y **Quitar** (con *Deshacer*).
+- **Nuevo archivo**: crea los marcadores de otro mapa (Caucasus, PersianGulf, Syria…, el nombre que usa DCS) o de otra unidad.
+- **Importar archivo…**: lee un `CameraBookmarks<Mapa>.lua` (o de una unidad); si ese mapa ya está, añade sus marcadores al final.
+- **Exportar** (uno) y **Exportar todos**: descargan los archivos.
+- Los cambios quedan pendientes (marcados en ámbar) hasta **Guardar** del archivo o **Guardar todo** (Ctrl/Cmd+S). Con la carpeta
+  `Config` conectada se escriben en su sitio; sin carpeta (o en Firefox) «Guardar» descarga el archivo y hay que copiarlo a
+  `Saved Games\DCS\Config\View\Bookmarks\terrains\` (F11) o `…\CameraObject\`.
+- El mod vuelve a leer el archivo en cada salto de F11, así que lo guardado vale al momento. DCS lee sus propios marcadores al
+  cargar la misión.
 
 ### Pestaña «View.lua / Server.lua de DCS»
 
@@ -295,7 +315,8 @@ Guarda posiciones de cámara y vuelve a ellas con un botón, con transición sua
     a menos de 1 m de la cámara (el más cercano); si no, avisa y no borra nada. `bookmarks.duration` solo afecta a la cámara libre. `native_next` ya no existe (se ignora).
 - Las órdenes de marcador se ejecutan dentro del fotograma de Export (misma sincronización que las transiciones), para
   que la posición guardada y la de vuelta coincidan aunque el objeto se mueva deprisa.
-- El configurador lista, renombra y borra los marcadores. Los archivos se escriben con una copia `.c6d_backup` la primera vez.
+- El configurador tiene una pestaña **Marcadores** para editarlos (ver «Editor de marcadores», arriba). Los archivos se escriben
+  con una copia `.c6d_backup` la primera vez.
 - **Nivelado con el horizonte:** mientras un marcador mueve la cámara el nivelado se suspende y se retoma suavemente al llegar.
 - En *Object local camera* el mod vigila qué objeto sigue la cámara (si DCS cambia de objeto, lo detecta) y anota en el log
   `bookmarks: guardado en …` con el objeto, la distancia y la posición local de cada marcador guardado. Para vigilarlo usa
@@ -406,8 +427,9 @@ Botones nuevos (configurador → *Botones* → «Vistas y cambio de avión», o 
   tecla F11. «F11 Airport free camera» (la F11 del perfil por defecto de DCS) lleva la cámara a un aeropuerto, pierde el objeto
   de F2 y después Ctrl der.+F2 no entra. `views.codes.free` lo cambia.
 - **Ctrl der.+F2 va siempre al último objeto elegido en F2** (también desde F11).
-- **De vuelta de Ctrl der.+F2 a F11** la cámara viaja suave hasta la posición de F11 que tenías antes de entrar en la vista de
-  objeto (DCS la dejaría donde estaba la de objeto). Solo al volver desde la vista de objeto; de F2 a F11 no.
+- **De vuelta de Ctrl der.+F2 o de F2 a F11** la cámara viaja suave hasta la posición de F11 que tenías antes de salir de F11
+  (DCS la dejaría donde estaba la otra vista). No vuelve si DCS lleva la cámara libre a otro sitio al entrar en F11, ni al
+  volver desde la cabina.
 - `views.next_aircraft` / `views.prev_aircraft`: **avión siguiente / anterior** en las vistas F2, Ctrl der.+F2 y Ctrl izq.+F3. Se
   basa en el nombre del **grupo** con patrón `Prefijo-N` (`VTS-1`, `VTS-2`, `Piloto-5`…): se sigue el orden **numérico de N dentro
   del mismo prefijo** (VTS-1 → VTS-2 → VTS-3 → VTS-10 → vuelta a VTS-1), no el orden de DCS. El mod pulsa el comando nativo de DCS

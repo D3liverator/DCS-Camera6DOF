@@ -86,7 +86,7 @@ async function pfAttach(dir, opts){
   else { cfgDir = dir; pfDir = await dir.getDirectoryHandle(PF_DIR_NAME, { create:true }); }
   pfNeedsPerm = false;
   await pfList();
-  bmGroups = null; if(typeof paintBookmarks === 'function') paintBookmarks();
+  if(typeof bmOnFolder === 'function') bmOnFolder();
   if(typeof vwLoad === 'function') await vwLoad();
   if(opts.autoload && cfgDir && !loadedFromFile && !modDirty()){
     try{ const hd = await cfgDir.getFileHandle('Camera6DOF.lua'); const f = await hd.getFile(); loadText(await f.text(), f.name, hd); }catch(e){ /* aun no existe */ }
@@ -174,123 +174,6 @@ async function pfDelete(){
 }
 async function pfUpdate(){ const n = ui.profile; if(n) await pfStore(n); }
 
-
-/* ---------------------------------------------------------------------
-   Marcadores de camara: archivos en Saved Games\DCS\Config\View\Bookmarks
-     CameraObject\<Unidad>.lua          = Object local camera (formato nativo de DCS)
-     terrains\CameraBookmarks<Mapa>.lua  = camara libre F11 (formato nativo de DCS, km)
-   Se lee, se renombra y se borra aqui; guardar y navegar se hace en el juego.
-   --------------------------------------------------------------------- */
-let bmGroups = null, bmLoading = false, bmErr = '';
-const BM = {offs:'delante {x} m · arriba {y} m · derecha {z} m', world:'x {x} · y {y} · z {z}', invalid:'sin posición', fov:'FOV ', noFS:'Este navegador no permite acceder a carpetas. Usa Chrome o Edge.', needDir:'Conecta la carpeta Saved Games\\DCS\\Config (arriba, en Perfiles) para ver y borrar marcadores.', none:'No hay marcadores guardados todavía. Guárdalos en el juego con el botón «guardar».', refresh:'Actualizar lista', kindFree:'Cámara libre (F11) · mapa ', kindObj:'Object local camera · unidad ', cnt:' marcador(es)', del1:'Borrar', delTip:'Borrar este marcador', nameLbl:'Nombre del marcador', deleted:'Marcador «{n}» borrado', undo:'Deshacer', renamed:'Marcador renombrado', readErr:'No se pudieron leer los marcadores: ', writeErr:'Error con los marcadores: ', hdr:'Marcadores de camara. Escrito por Camera6DOF (Deliverator).'};
-function bmParse(text){
-  const out = []; const re = /\[\s*(\d+)\s*\]\s*=\s*\{([^{}]*)\}/g; let m;
-  while((m = re.exec(text))){
-    const fields = []; const fre = /\[\s*"([^"]+)"\s*\]\s*=\s*("(?:[^"\\]|\\.)*"|-?[\d.]+(?:[eE][-+]?\d+)?)/g; let f;
-    while((f = fre.exec(m[2]))) fields.push([f[1], f[2][0] === '"' ? f[2].slice(1, -1).replace(/\\(.)/g, '$1') : Number(f[2])]);
-    out.push({ idx:+m[1], fields });
-  }
-  out.sort((a, b) => a.idx - b.idx);
-  return out;
-}
-const bmGet = (e, k) => { const f = e.fields.find(x => x[0] === k); return f ? f[1] : undefined; };
-function bmSerialize(entries, header){
-  const q = v => typeof v === 'string' ? '"' + v.replace(/[\r\n]/g, ' ').replace(/[\\"]/g, '\\$&') + '"' : String(v);
-  return '-- ' + header + '\r\nCameraBookmarks = {\r\n' + entries.map((e, i) =>
-    '    [' + (i + 1) + '] = {\r\n' + e.fields.map(([k, v]) => '        ["' + k + '"] = ' + q(v) + ',\r\n').join('') + '    }' + (i < entries.length - 1 ? ',' : '') + '\r\n').join('') + '}\r\n';
-}
-function bmSummary(e, kind){
-  const nums = s => (typeof s === 'string' ? s.trim().split(/\s+/).map(Number) : []);
-  const r = x => String(+x.toFixed(1));
-  let t = '';
-  const ep = bmGet(e, 'edge_pos');
-  if(typeof ep === 'string'){
-    const mm = ep.match(/-camera\s+(\S+)\s+(\S+)\s+(\S+)/); const v = mm ? mm.slice(1, 4).map(Number) : null;
-    if(v && v.every(Number.isFinite)) t = (kind === 'free' ? BM.world : BM.offs).replace('{x}', r(v[0] * 1000)).replace('{y}', r(v[1] * 1000)).replace('{z}', r(v[2] * 1000));
-  } else {
-    const v = nums(bmGet(e, 'c6d_pos'));
-    if(v.length === 3 && v.every(Number.isFinite)) t = BM.world.replace('{x}', r(v[0])).replace('{y}', r(v[1])).replace('{z}', r(v[2]));
-  }
-  if(!t) t = BM.invalid;
-  const fov = bmGet(e, 'fov');
-  return t + (typeof fov === 'number' ? ' · ' + BM.fov + r(fov) + '°' : '');
-}
-async function bmReadText(fh){ return await (await fh.getFile()).text(); }
-async function bmWriteText(dir, name, text){
-  const hd = await dir.getFileHandle(name, { create:true });
-  const w = await hd.createWritable(); await w.write(text); await w.close();
-}
-async function bmScan(){
-  bmErr = ''; bmGroups = [];
-  if(!cfgDir) return;
-  let root;
-  try{ root = await (await cfgDir.getDirectoryHandle('View')).getDirectoryHandle('Bookmarks'); }catch(e){ return; }
-  const add = async (sub, kind, rx) => {
-    let d; try{ d = await root.getDirectoryHandle(sub); }catch(e){ return; }
-    const names = [];
-    for await (const [name, hd] of d.entries()) if(hd.kind === 'file' && rx.test(name)) names.push(name);
-    names.sort((a, b) => a.localeCompare(b));
-    for(const name of names){
-      try{
-        const text = await bmReadText(await d.getFileHandle(name));
-        const label = kind === 'free' ? name.replace(rx, '$1').replace(/_/g, ' ') : name.replace(/\.lua$/i, '');
-        bmGroups.push({ kind, dir:d, name, label, text, entries:bmParse(text) });
-      }catch(e){ bmErr = BM.readErr + name + ' (' + e.message + ')'; }
-    }
-  };
-  await add('CameraObject', 'obj', /^(.+)\.lua$/i);
-  await add('terrains', 'free', /^CameraBookmarks(.+)\.lua$/i);
-  await add('terrains', 'free', /^Camera6DOF_(.+)\.lua$/i);
-}
-async function bmRefresh(){
-  if(bmLoading) return; bmLoading = true;
-  try{ await bmScan(); }catch(e){ bmErr = BM.readErr + e.message; }
-  bmLoading = false; paintBookmarks();
-}
-async function bmSave(g, entries, undoText){
-  try{
-    if(!/Camera6DOF/.test(g.text) && !g.backedUp){          /* copia de seguridad (una vez) de un archivo que no era nuestro */
-      try{ await g.dir.getFileHandle(g.name + '.c6d_backup'); }catch(e){ await bmWriteText(g.dir, g.name + '.c6d_backup', g.text); }
-      g.backedUp = true;
-    }
-    await bmWriteText(g.dir, g.name, bmSerialize(entries, BM.hdr));
-    await bmRefresh();
-  }catch(e){ bmErr = BM.writeErr + e.message; paintBookmarks(); }
-}
-async function bmDelete(g, i){
-  const old = g.text, nm = bmGet(g.entries[i], 'name') || ('#' + (i + 1));
-  const rest = g.entries.filter((_, k) => k !== i);
-  await bmSave(g, rest);
-  toast(BM.deleted.replace('{n}', nm), { label:BM.undo, fn: async () => { try{ await bmWriteText(g.dir, g.name, old); await bmRefresh(); }catch(e){ bmErr = BM.writeErr + e.message; paintBookmarks(); } } });
-}
-async function bmRename(g, i, value){
-  const v = value.trim(); if(!v || v === bmGet(g.entries[i], 'name')) return;
-  const entries = g.entries.map((e, k) => k !== i ? e : { idx:e.idx, fields:e.fields.map(([key, val]) => key === 'name' ? [key, v] : [key, val]) });
-  await bmSave(g, entries);
-  toast(BM.renamed);
-}
-function paintBookmarks(){
-  const host = $('#bmBody'); if(!host) return;
-  if(!hasFS){ host.replaceChildren(note('warn', 'info', BM.noFS)); return; }
-  if(!cfgDir){ host.replaceChildren(note('warn', 'info', BM.needDir)); return; }
-  if(bmGroups === null){ host.replaceChildren(h('p', { class:'hint' }, '…')); bmRefresh(); return; }
-  const kids = [];
-  const bar = h('div', { class:'profrow', style:'padding-top:8px' }, h('button', { type:'button', class:'btn sm', id:'bmRefresh', onclick:bmRefresh }, BM.refresh));
-  if(bmErr) kids.push(note('err', 'warn', bmErr));
-  if(!bmGroups.length) kids.push(h('p', { class:'hint', id:'bmNone' }, BM.none));
-  for(const g of bmGroups){
-    const tag = h('span', { class:'tag ok' }, g.entries.length + BM.cnt);
-    const rows = g.entries.map((e, i) => {
-      const nm = h('input', { type:'text', value:bmGet(e, 'name') || '', 'aria-label':BM.nameLbl + ' ' + (i + 1), autocomplete:'off', spellcheck:'false', class:'bmname' });
-      nm.addEventListener('change', () => bmRename(g, i, nm.value));
-      nm.addEventListener('keydown', ev => { if(ev.key === 'Enter') nm.blur(); });
-      return h('div', { class:'bmrow' }, h('span', { class:'bmn' }, String(i + 1)), nm, h('span', { class:'hint bmsum' }, bmSummary(e, g.kind)),
-        h('button', { type:'button', class:'btn sm danger bmdel', title:BM.delTip, 'aria-label':BM.delTip + ' ' + (i + 1), onclick: () => bmDelete(g, i) }, BM.del1));
-    });
-    kids.push(h('div', { class:'bmgrp' }, h('div', { class:'sub' }, h('h3', {}, (g.kind === 'free' ? BM.kindFree : BM.kindObj) + g.label), tag), rows));
-  }
-  host.replaceChildren(...kids, bar);
-}
 
 function paintProfiles(){
   const host = $('#pfBody'); if(!host) return;

@@ -326,14 +326,34 @@ input.sw:focus-visible{outline-offset:3px}
 @media (max-width:599.98px){.sec-h p{flex-basis:100%}}
 .note .btn svg{color:currentColor;margin:0;width:16px;height:16px}
 
-/* ---------- marcadores ---------- */
-.bmgrp{margin-top:10px}
+/* ---------- marcadores (pestaña Marcadores) ---------- */
+.bmgrp{padding-bottom:10px}
+.bmgrp.dirty{border-color:var(--amber-fill)}
 .bmgrp .sub{margin-top:6px}
-.bmrow{display:grid;grid-template-columns:2em minmax(120px,1fr) auto auto;gap:8px;align-items:center;padding:3px 0}
-.bmrow .bmn{color:var(--muted);font:600 12px var(--fm);text-align:right}
-.bmrow .bmname{min-width:0}
-.bmrow .bmsum{margin:0;max-width:none}
-@media (max-width:700px){.bmrow{grid-template-columns:2em minmax(0,1fr) auto}.bmrow .bmsum{grid-column:2 / 4;order:3}}
+.bmtags{display:inline-flex;gap:6px}
+.bmfile{margin:4px 0 2px;font:12px var(--fm);max-width:none;overflow-wrap:anywhere}
+.bme{border-top:1px solid var(--line2);padding:10px 0 8px}
+.bme-h{display:grid;grid-template-columns:2.2em minmax(120px,1fr) auto;gap:8px;align-items:center}
+.bme-h .bmn{display:inline-grid;place-items:center;height:26px;border-radius:5px;background:var(--accent-soft);color:var(--ink);font:700 13px var(--fm)}
+.bme-h .bmname{min-width:0}
+.bme-b{display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.bme-f{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 10px;margin:8px 0 0 calc(2.2em + 8px)}
+.bmfld{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bmfld label{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bmfld .u{color:var(--muted)}
+.bmnum{width:100%;height:32px;border:1px solid var(--line);background:var(--surface);border-radius:5px;padding:0 6px;text-align:right;font-variant-numeric:tabular-nums;min-width:0}
+.bmnum[aria-invalid=true],.bmedge[aria-invalid=true]{border-color:#B3261E;box-shadow:0 0 0 1px #B3261E}
+.bme-t{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin:6px 0 0 calc(2.2em + 8px)}
+.bme-t .lbl{font-size:12px;color:var(--muted);white-space:nowrap}
+.bme-t .bmedge{font:12px var(--fm);height:30px}
+.bme .bmsum{margin:6px 0 0 calc(2.2em + 8px);max-width:none}
+.bmbar{margin-top:10px;flex-wrap:wrap}
+.bmform{flex-wrap:wrap}
+.bmform select{max-width:300px}
+.bmform input{max-width:280px}
+.bmmodinfo .btn{margin-left:4px}
+@media (max-width:860px){.bme-f{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.bme-h{grid-template-columns:2.2em minmax(0,1fr)}.bme-b{grid-column:1 / -1;justify-content:flex-start}.bme-f,.bme-t,.bme .bmsum{margin-left:0}.bme-f{grid-template-columns:repeat(2,minmax(0,1fr))}.bme-t{grid-template-columns:minmax(0,1fr) auto}.bme-t .lbl{grid-column:1 / -1}}
 .cwarn{margin:4px 0 0;font-size:12.5px;font-weight:600;color:var(--amber);max-width:56ch}
 .field.cw{box-shadow:inset 3px 0 0 var(--amber-fill);padding-left:8px}
 .field.cw input{border-color:var(--amber-fill)}
@@ -1456,15 +1476,15 @@ numField('track.radius', 'Radio del grupo', 20, 2000, 10, 'Dos aviones a menos d
       boolField('instance.autostart', 'Que DCS lance el vigilante (no recomendado)', 'Si lo activas, DCS lanza el vigilante al abrirse, sin necesidad de Camera6DOF-SwitchHelper.cmd. Puede bloquear DCS unos segundos al arrancar y no funciona en todas las instalaciones.', { stack:true, on:'DCS lo lanza', off:'Lo arrancas tú' })));
 }
 function renderMarcadores(){
-  const body = h('div', { id:'bmBody' });
-  return sec('marcadores', 'Marcadores de cámara', 'Guarda posiciones de la cámara y vuelve a ellas con un botón, con transición suave. Funciona en la cámara libre (F11, un archivo por mapa) y en Object local camera (un archivo por tipo de unidad, en el formato nativo de DCS). Estos ajustes van en Camera6DOF.lua; los marcadores guardados son archivos aparte y aquí puedes verlos y borrarlos.',
+  const body = h('div', { id:'bmModInfo', class:'bmmodinfo' });
+  return sec('marcadores', 'Marcadores de cámara', 'Guarda posiciones de la cámara y vuelve a ellas con un botón, con transición suave. Funciona en la cámara libre (F11, un archivo por mapa) y en Object local camera (un archivo por tipo de unidad, en el formato nativo de DCS). Estos ajustes van en Camera6DOF.lua; los marcadores guardados son archivos aparte y se editan en la pestaña «Marcadores».',
     numField('bookmarks.duration', 'Duración de la transición', 0, 5, 0.1, 'Segundos que tarda la cámara en llegar al marcador (también el zoom). 0 = salto instantáneo. Mover un eje durante la transición la cancela. Solo cámara libre: en Object local camera la transición la hace DCS (View.lua, CameraBookmarkAnimationTime).', { unit:'s', hard:[0, 30] }),
     btnAssign('bookmarks', 'Botón «guardar»', 'Guarda la vista actual como marcador nuevo (con su zoom). Necesita estar en F11 u Object local camera.', '.save'),
     btnAssign('bookmarks', 'Botón «siguiente»', 'Va al marcador siguiente (da la vuelta al llegar al final). En Object local camera lo hace DCS con su comando nativo.', '.next'),
     btnAssign('bookmarks', 'Botón «anterior»', 'Va al marcador anterior. En Object local camera DCS solo avanza, así que se pulsa «siguiente» N−1 veces.', '.prev'),
     btnAssign('bookmarks', 'Botón «borrar»', 'Borra el marcador actual (al que acabas de ir con siguiente o anterior).', '.delete'),
     numField('bookmarks.native_gap', 'Pausa entre pulsaciones nativas', 0.02, 0.5, 0.01, 'Solo Object local camera: DCS solo sabe ir al marcador siguiente, así que «anterior» pulsa ese comando (N−1) veces seguidas. Segundos entre pulsaciones; súbelo si DCS se salta alguna.', { unit:'s', hard:[0.02, 1] }),
-    h('div', { class:'grp' }, subHead('Marcadores guardados'), body));
+    h('div', { class:'grp' }, subHead('Marcadores guardados'), note('', 'info', body)));
 }
 function renderDispositivos(){
   return sec('dispositivos', 'Dispositivos y vistas', 'A qué dispositivos hace caso el mod y en qué vistas mueve la cámara.',
@@ -1575,7 +1595,7 @@ async function pfAttach(dir, opts){
   else { cfgDir = dir; pfDir = await dir.getDirectoryHandle(PF_DIR_NAME, { create:true }); }
   pfNeedsPerm = false;
   await pfList();
-  bmGroups = null; if(typeof paintBookmarks === 'function') paintBookmarks();
+  if(typeof bmOnFolder === 'function') bmOnFolder();
   if(typeof vwLoad === 'function') await vwLoad();
   if(opts.autoload && cfgDir && !loadedFromFile && !modDirty()){
     try{ const hd = await cfgDir.getFileHandle('Camera6DOF.lua'); const f = await hd.getFile(); loadText(await f.text(), f.name, hd); }catch(e){ /* aun no existe */ }
@@ -1663,123 +1683,6 @@ async function pfDelete(){
 }
 async function pfUpdate(){ const n = ui.profile; if(n) await pfStore(n); }
 
-
-/* ---------------------------------------------------------------------
-   Marcadores de camara: archivos en Saved Games\DCS\Config\View\Bookmarks
-     CameraObject\<Unidad>.lua          = Object local camera (formato nativo de DCS)
-     terrains\CameraBookmarks<Mapa>.lua  = camara libre F11 (formato nativo de DCS, km)
-   Se lee, se renombra y se borra aqui; guardar y navegar se hace en el juego.
-   --------------------------------------------------------------------- */
-let bmGroups = null, bmLoading = false, bmErr = '';
-const BM = {offs:'delante {x} m · arriba {y} m · derecha {z} m', world:'x {x} · y {y} · z {z}', invalid:'sin posición', fov:'FOV ', noFS:'Este navegador no permite acceder a carpetas. Usa Chrome o Edge.', needDir:'Conecta la carpeta Saved Games\\DCS\\Config (arriba, en Perfiles) para ver y borrar marcadores.', none:'No hay marcadores guardados todavía. Guárdalos en el juego con el botón «guardar».', refresh:'Actualizar lista', kindFree:'Cámara libre (F11) · mapa ', kindObj:'Object local camera · unidad ', cnt:' marcador(es)', del1:'Borrar', delTip:'Borrar este marcador', nameLbl:'Nombre del marcador', deleted:'Marcador «{n}» borrado', undo:'Deshacer', renamed:'Marcador renombrado', readErr:'No se pudieron leer los marcadores: ', writeErr:'Error con los marcadores: ', hdr:'Marcadores de camara. Escrito por Camera6DOF (Deliverator).'};
-function bmParse(text){
-  const out = []; const re = /\[\s*(\d+)\s*\]\s*=\s*\{([^{}]*)\}/g; let m;
-  while((m = re.exec(text))){
-    const fields = []; const fre = /\[\s*"([^"]+)"\s*\]\s*=\s*("(?:[^"\\]|\\.)*"|-?[\d.]+(?:[eE][-+]?\d+)?)/g; let f;
-    while((f = fre.exec(m[2]))) fields.push([f[1], f[2][0] === '"' ? f[2].slice(1, -1).replace(/\\(.)/g, '$1') : Number(f[2])]);
-    out.push({ idx:+m[1], fields });
-  }
-  out.sort((a, b) => a.idx - b.idx);
-  return out;
-}
-const bmGet = (e, k) => { const f = e.fields.find(x => x[0] === k); return f ? f[1] : undefined; };
-function bmSerialize(entries, header){
-  const q = v => typeof v === 'string' ? '"' + v.replace(/[\r\n]/g, ' ').replace(/[\\"]/g, '\\$&') + '"' : String(v);
-  return '-- ' + header + '\r\nCameraBookmarks = {\r\n' + entries.map((e, i) =>
-    '    [' + (i + 1) + '] = {\r\n' + e.fields.map(([k, v]) => '        ["' + k + '"] = ' + q(v) + ',\r\n').join('') + '    }' + (i < entries.length - 1 ? ',' : '') + '\r\n').join('') + '}\r\n';
-}
-function bmSummary(e, kind){
-  const nums = s => (typeof s === 'string' ? s.trim().split(/\s+/).map(Number) : []);
-  const r = x => String(+x.toFixed(1));
-  let t = '';
-  const ep = bmGet(e, 'edge_pos');
-  if(typeof ep === 'string'){
-    const mm = ep.match(/-camera\s+(\S+)\s+(\S+)\s+(\S+)/); const v = mm ? mm.slice(1, 4).map(Number) : null;
-    if(v && v.every(Number.isFinite)) t = (kind === 'free' ? BM.world : BM.offs).replace('{x}', r(v[0] * 1000)).replace('{y}', r(v[1] * 1000)).replace('{z}', r(v[2] * 1000));
-  } else {
-    const v = nums(bmGet(e, 'c6d_pos'));
-    if(v.length === 3 && v.every(Number.isFinite)) t = BM.world.replace('{x}', r(v[0])).replace('{y}', r(v[1])).replace('{z}', r(v[2]));
-  }
-  if(!t) t = BM.invalid;
-  const fov = bmGet(e, 'fov');
-  return t + (typeof fov === 'number' ? ' · ' + BM.fov + r(fov) + '°' : '');
-}
-async function bmReadText(fh){ return await (await fh.getFile()).text(); }
-async function bmWriteText(dir, name, text){
-  const hd = await dir.getFileHandle(name, { create:true });
-  const w = await hd.createWritable(); await w.write(text); await w.close();
-}
-async function bmScan(){
-  bmErr = ''; bmGroups = [];
-  if(!cfgDir) return;
-  let root;
-  try{ root = await (await cfgDir.getDirectoryHandle('View')).getDirectoryHandle('Bookmarks'); }catch(e){ return; }
-  const add = async (sub, kind, rx) => {
-    let d; try{ d = await root.getDirectoryHandle(sub); }catch(e){ return; }
-    const names = [];
-    for await (const [name, hd] of d.entries()) if(hd.kind === 'file' && rx.test(name)) names.push(name);
-    names.sort((a, b) => a.localeCompare(b));
-    for(const name of names){
-      try{
-        const text = await bmReadText(await d.getFileHandle(name));
-        const label = kind === 'free' ? name.replace(rx, '$1').replace(/_/g, ' ') : name.replace(/\.lua$/i, '');
-        bmGroups.push({ kind, dir:d, name, label, text, entries:bmParse(text) });
-      }catch(e){ bmErr = BM.readErr + name + ' (' + e.message + ')'; }
-    }
-  };
-  await add('CameraObject', 'obj', /^(.+)\.lua$/i);
-  await add('terrains', 'free', /^CameraBookmarks(.+)\.lua$/i);
-  await add('terrains', 'free', /^Camera6DOF_(.+)\.lua$/i);
-}
-async function bmRefresh(){
-  if(bmLoading) return; bmLoading = true;
-  try{ await bmScan(); }catch(e){ bmErr = BM.readErr + e.message; }
-  bmLoading = false; paintBookmarks();
-}
-async function bmSave(g, entries, undoText){
-  try{
-    if(!/Camera6DOF/.test(g.text) && !g.backedUp){          /* copia de seguridad (una vez) de un archivo que no era nuestro */
-      try{ await g.dir.getFileHandle(g.name + '.c6d_backup'); }catch(e){ await bmWriteText(g.dir, g.name + '.c6d_backup', g.text); }
-      g.backedUp = true;
-    }
-    await bmWriteText(g.dir, g.name, bmSerialize(entries, BM.hdr));
-    await bmRefresh();
-  }catch(e){ bmErr = BM.writeErr + e.message; paintBookmarks(); }
-}
-async function bmDelete(g, i){
-  const old = g.text, nm = bmGet(g.entries[i], 'name') || ('#' + (i + 1));
-  const rest = g.entries.filter((_, k) => k !== i);
-  await bmSave(g, rest);
-  toast(BM.deleted.replace('{n}', nm), { label:BM.undo, fn: async () => { try{ await bmWriteText(g.dir, g.name, old); await bmRefresh(); }catch(e){ bmErr = BM.writeErr + e.message; paintBookmarks(); } } });
-}
-async function bmRename(g, i, value){
-  const v = value.trim(); if(!v || v === bmGet(g.entries[i], 'name')) return;
-  const entries = g.entries.map((e, k) => k !== i ? e : { idx:e.idx, fields:e.fields.map(([key, val]) => key === 'name' ? [key, v] : [key, val]) });
-  await bmSave(g, entries);
-  toast(BM.renamed);
-}
-function paintBookmarks(){
-  const host = $('#bmBody'); if(!host) return;
-  if(!hasFS){ host.replaceChildren(note('warn', 'info', BM.noFS)); return; }
-  if(!cfgDir){ host.replaceChildren(note('warn', 'info', BM.needDir)); return; }
-  if(bmGroups === null){ host.replaceChildren(h('p', { class:'hint' }, '…')); bmRefresh(); return; }
-  const kids = [];
-  const bar = h('div', { class:'profrow', style:'padding-top:8px' }, h('button', { type:'button', class:'btn sm', id:'bmRefresh', onclick:bmRefresh }, BM.refresh));
-  if(bmErr) kids.push(note('err', 'warn', bmErr));
-  if(!bmGroups.length) kids.push(h('p', { class:'hint', id:'bmNone' }, BM.none));
-  for(const g of bmGroups){
-    const tag = h('span', { class:'tag ok' }, g.entries.length + BM.cnt);
-    const rows = g.entries.map((e, i) => {
-      const nm = h('input', { type:'text', value:bmGet(e, 'name') || '', 'aria-label':BM.nameLbl + ' ' + (i + 1), autocomplete:'off', spellcheck:'false', class:'bmname' });
-      nm.addEventListener('change', () => bmRename(g, i, nm.value));
-      nm.addEventListener('keydown', ev => { if(ev.key === 'Enter') nm.blur(); });
-      return h('div', { class:'bmrow' }, h('span', { class:'bmn' }, String(i + 1)), nm, h('span', { class:'hint bmsum' }, bmSummary(e, g.kind)),
-        h('button', { type:'button', class:'btn sm danger bmdel', title:BM.delTip, 'aria-label':BM.delTip + ' ' + (i + 1), onclick: () => bmDelete(g, i) }, BM.del1));
-    });
-    kids.push(h('div', { class:'bmgrp' }, h('div', { class:'sub' }, h('h3', {}, (g.kind === 'free' ? BM.kindFree : BM.kindObj) + g.label), tag), rows));
-  }
-  host.replaceChildren(...kids, bar);
-}
 
 function paintProfiles(){
   const host = $('#pfBody'); if(!host) return;
@@ -2163,6 +2066,349 @@ function updateDcsMeta(){
 }
 function vwRenderAll(){ if(ui.tab === 'view') renderMain(); else derived(); }
 /* =====================================================================
+   Pestaña «Marcadores»: editor de los archivos de marcadores de cámara
+     Saved Games\DCS\Config\View\Bookmarks\terrains\CameraBookmarks<Mapa>.lua  = cámara libre F11 (formato nativo de DCS)
+     Saved Games\DCS\Config\View\Bookmarks\CameraObject\<Unidad>.lua          = Object local camera (formato nativo de DCS)
+   edge_pos = "-camera x y z -cameradir dx dy dz": posición en KILÓMETROS (F11: x norte, y altitud, z este; Object local
+   camera: x delante, y arriba, z derecha respecto al objeto) y dirección (vector). Aquí se muestran en metros y grados.
+   Los cambios quedan pendientes hasta «Guardar» (carpeta conectada) o se descargan (sin carpeta).
+   ===================================================================== */
+let bmGroups = null, bmLoading = false, bmErr = '', bmForm = null;
+const BM = {
+  hdr:'Marcadores de camara. Escrito por Camera6DOF (Deliverator).',
+  noFS:'Este navegador no permite acceder a carpetas (usa Chrome o Edge para guardar directamente). Puedes importar archivos, editarlos y descargarlos.',
+  needDir:'Conecta la carpeta Saved Games\\DCS\\Config (botón de arriba) para ver y guardar directamente los marcadores de DCS. Sin carpeta puedes importar archivos, crear otros nuevos y descargarlos.',
+  noneFree:'No hay marcadores de cámara libre. Guárdalos en el juego con el botón «guardar», o crea un archivo para un mapa con «Nuevo archivo».',
+  noneObj:'No hay marcadores de Object local camera.',
+  readErr:'No se pudieron leer los marcadores: ', writeErr:'Error con los marcadores: ',
+  kindFree:'Mapa ', kindObj:'Unidad ', cnt:' marcador(es)'
+};
+const BM_MAPS = ['Caucasus','PersianGulf','Syria','MarianaIslands','MarianaIslandsWWII','Nevada','Normandy','TheChannel','SinaiMap','Falklands','Kola','Afghanistan','Iraq','GermanyCW'];
+const BM_SUB = { free:'terrains', obj:'CameraObject' };
+
+/* ---------- lectura y escritura del formato ---------- */
+function bmParse(text){
+  const out = []; const re = /\[\s*(\d+)\s*\]\s*=\s*\{([^{}]*)\}/g; let m;
+  while((m = re.exec(text))){
+    const fields = []; const fre = /\[\s*"([^"]+)"\s*\]\s*=\s*("(?:[^"\\]|\\.)*"|-?[\d.]+(?:[eE][-+]?\d+)?|true|false)/g; let f;
+    while((f = fre.exec(m[2]))) fields.push([f[1], f[2][0] === '"' ? f[2].slice(1, -1).replace(/\\(.)/g, '$1') : f[2] === 'true' ? true : f[2] === 'false' ? false : Number(f[2])]);
+    out.push({ idx:+m[1], fields });
+  }
+  out.sort((a, b) => a.idx - b.idx);
+  return out.map(bmEntry);
+}
+const bmFld = (fields, k) => { const f = fields.find(x => x[0] === k); return f ? f[1] : undefined; };
+function bmParseEdge(s){
+  if(typeof s !== 'string') return null;
+  const m = s.match(/-camera\s+(\S+)\s+(\S+)\s+(\S+)\s+-cameradir\s+(\S+)\s+(\S+)\s+(\S+)/);
+  if(!m) return null;
+  const v = m.slice(1, 7).map(x => Number(String(x).replace(',', '.')));
+  if(!v.every(Number.isFinite)) return null;
+  const d = v.slice(3), n = Math.hypot(...d);
+  if(!(n > 1e-9)) return null;
+  return { pos:v.slice(0, 3), dir:d };
+}
+function bmEntry(raw){
+  const fields = raw.fields;
+  const ep = bmParseEdge(bmFld(fields, 'edge_pos'));
+  const fov = bmFld(fields, 'fov');
+  return { fields, name:String(bmFld(fields, 'name') ?? ''), pos:ep ? ep.pos : null, dir:ep ? ep.dir : null,
+    fov:typeof fov === 'number' && Number.isFinite(fov) ? fov : undefined,
+    legacy:!ep && bmFld(fields, 'c6d_pos') !== undefined, bad:!ep && bmFld(fields, 'c6d_pos') === undefined };
+}
+const bmF6 = v => (Math.abs(v) < 5e-7 ? 0 : v).toFixed(6);
+const bmEdge = e => e.pos && e.dir ? '-camera ' + e.pos.map(bmF6).join(' ') + ' -cameradir ' + e.dir.map(bmF6).join(' ') : '';
+function bmSerialize(entries){
+  const q = v => typeof v === 'string' ? '"' + v.replace(/[\r\n]/g, ' ').replace(/[\\"]/g, '\\$&') + '"' : String(v);
+  return '-- ' + BM.hdr + '\r\nCameraBookmarks = {\r\n' + entries.map((e, i) => {
+    let fl = e.fields.map(([k, v]) => [k, v]);
+    const put = (k, v) => { const j = fl.findIndex(x => x[0] === k); if(v === undefined){ if(j >= 0) fl.splice(j, 1); } else if(j >= 0) fl[j][1] = v; else fl.push([k, v]); };
+    if(!e.legacy && e.pos){ put('edge_pos', bmEdge(e)); put('name', e.name); put('fov', e.fov === undefined ? undefined : +(+e.fov).toFixed(2)); }
+    else put('name', e.name);
+    return '    [' + (i + 1) + '] = {\r\n' + fl.map(([k, v]) => '        ["' + k + '"] = ' + q(v) + ',\r\n').join('') + '    }' + (i < entries.length - 1 ? ',' : '') + '\r\n';
+  }).join('') + '}\r\n';
+}
+/* rumbo (desde x hacia z: en F11, desde el norte hacia el este) y cabeceo en grados <-> vector de dirección */
+const bmD = 180 / Math.PI;
+function bmAngles(d){ const n = Math.hypot(...d); let hd = Math.atan2(d[2], d[0]) * bmD; if(hd < 0) hd += 360; return { hd, pt:Math.asin(Math.max(-1, Math.min(1, d[1] / n))) * bmD }; }
+function bmDir(hd, pt){ const a = hd / bmD, b = pt / bmD; return [Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a)]; }
+const bmKey = (kind, name) => kind + ':' + name.toLowerCase();
+const bmSafe = s => String(s || '').trim().replace(/[^\w\-.]/g, '_') || '_';
+function bmFileOf(kind, label){ return kind === 'free' ? 'CameraBookmarks' + bmSafe(label) + '.lua' : bmSafe(label) + '.lua'; }
+function bmLabelOf(kind, file){
+  if(kind === 'obj') return file.replace(/\.lua$/i, '');
+  const m = file.match(/^CameraBookmarks(.+)\.lua$/i) || file.match(/^Camera6DOF_(.+)\.lua$/i);
+  return (m ? m[1] : file).replace(/_/g, ' ');
+}
+function bmGuessKind(file){ return /^CameraBookmarks.+\.lua$/i.test(file) || /^Camera6DOF_.+\.lua$/i.test(file) ? 'free' : 'obj'; }
+function bmNewGroup(kind, name, text, dir){
+  return { kind, name, label:bmLabelOf(kind, name), dir:dir || null, text:text == null ? null : text, entries:text ? bmParse(text) : [], dirty:false, isNew:text == null, legacyFile:/^Camera6DOF_/i.test(name) };
+}
+const bmDirty = () => !!(bmGroups && bmGroups.some(g => g.dirty));
+
+/* ---------- carpeta ---------- */
+async function bmReadText(fh){ return await (await fh.getFile()).text(); }
+async function bmWriteText(dir, name, text){
+  const hd = await dir.getFileHandle(name, { create:true });
+  const w = await hd.createWritable(); await w.write(text); await w.close();
+}
+async function bmScan(){
+  bmErr = '';
+  const old = bmGroups || [], found = [];
+  if(cfgDir){
+    let root = null;
+    try{ root = await (await cfgDir.getDirectoryHandle('View')).getDirectoryHandle('Bookmarks'); }catch(e){ root = null; }
+    const add = async (sub, kind, rx) => {
+      let d; try{ d = await root.getDirectoryHandle(sub); }catch(e){ return; }
+      const names = [];
+      for await (const [name, hd] of d.entries()) if(hd.kind === 'file' && rx.test(name)) names.push(name);
+      names.sort((a, b) => a.localeCompare(b));
+      for(const name of names){
+        try{ found.push(bmNewGroup(kind, name, await bmReadText(await d.getFileHandle(name)), d)); }
+        catch(e){ bmErr = BM.readErr + name + ' (' + e.message + ')'; }
+      }
+    };
+    if(root){
+      await add('terrains', 'free', /^CameraBookmarks(.+)\.lua$/i);
+      await add('terrains', 'free', /^Camera6DOF_(.+)\.lua$/i);
+      await add('CameraObject', 'obj', /^(.+)\.lua$/i);
+    }
+  }
+  /* lo que se está editando (o aún no está en la carpeta) se conserva */
+  const out = found.map(g => { const o = old.find(x => x.dirty && bmKey(x.kind, x.name) === bmKey(g.kind, g.name)); if(o){ o.dir = g.dir; o.text = g.text; o.isNew = false; return o; } return g; });
+  for(const o of old) if((o.dirty || o.isNew) && !out.includes(o)){ o.dir = null; o.isNew = true; out.push(o); }
+  bmGroups = out;
+}
+async function bmRefresh(){
+  if(bmLoading) return; bmLoading = true;
+  try{ await bmScan(); }catch(e){ bmErr = BM.readErr + e.message; }
+  bmLoading = false; bmPaint(); derived();
+}
+function bmOnFolder(){ if(ui.tab === 'bm' || bmGroups) bmRefresh(); }
+function paintBookmarks(){ /* compatibilidad: el resumen de la pestaña del mod */ const n = $('#bmModInfo'); if(n) n.replaceChildren(bmModInfo()); }
+
+async function bmSave(g, quiet){
+  try{
+    const text = bmSerialize(g.entries);
+    if(cfgDir && hasFS){
+      const root = await (await cfgDir.getDirectoryHandle('View', { create:true })).getDirectoryHandle('Bookmarks', { create:true });
+      const d = g.dir || await root.getDirectoryHandle(BM_SUB[g.kind], { create:true });
+      let prev = null; try{ prev = await bmReadText(await d.getFileHandle(g.name)); }catch(e){ prev = null; }
+      if(prev != null && !/Camera6DOF/.test(prev) && !g.backedUp){          /* copia de seguridad (una vez) de un archivo que no era nuestro */
+        try{ await d.getFileHandle(g.name + '.c6d_backup'); }catch(e){ await bmWriteText(d, g.name + '.c6d_backup', prev); }
+        g.backedUp = true;
+      }
+      await bmWriteText(d, g.name, text);
+      Object.assign(g, { dir:d, text, dirty:false, isNew:false });
+      if(!quiet) toast('Guardado: ' + BM_SUB[g.kind] + '\\' + g.name);
+    } else {
+      triggerDownload(text, g.name);
+      Object.assign(g, { text, dirty:false });
+      if(!quiet) toast('Descargado ' + g.name + '. Cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\' + BM_SUB[g.kind] + '\\');
+    }
+  }catch(e){ bmErr = BM.writeErr + e.message; }
+  bmPaint(); derived();
+}
+async function bmSaveAll(){
+  const list = (bmGroups || []).filter(g => g.dirty);
+  if(!list.length){ toast('No hay cambios en los marcadores'); return; }
+  for(const g of list) await bmSave(g, true);
+  if(!bmErr) toast(cfgDir && hasFS ? list.length + ' archivo(s) de marcadores guardado(s)' : list.length + ' archivo(s) descargado(s): cópialos a Saved Games\\DCS\\Config\\View\\Bookmarks');
+}
+function bmExport(g){ triggerDownload(bmSerialize(g.entries), g.name); toast('Exportado ' + g.name); }
+async function bmExportAll(){
+  const list = bmGroups || []; if(!list.length){ toast('No hay marcadores que exportar'); return; }
+  for(const g of list){ triggerDownload(bmSerialize(g.entries), g.name); await new Promise(r => setTimeout(r, 250)); }
+  toast(list.length + ' archivo(s) exportado(s)');
+}
+function bmDiscard(g){
+  if(g.isNew && g.text == null){ bmGroups = bmGroups.filter(x => x !== g); }
+  else { g.entries = bmParse(g.text || ''); g.dirty = false; }
+  bmPaint(); derived(); toast('Cambios descartados');
+}
+async function bmImport(files){
+  if(!bmGroups) bmGroups = [];
+  for(const f of files){
+    const text = await f.text();
+    if(!/CameraBookmarks\s*=/.test(text)){ toast(f.name + ': no es un archivo de marcadores de DCS (CameraBookmarks = {…})'); continue; }
+    const kind = bmGuessKind(f.name);
+    const ents = bmParse(text);
+    const ex = bmGroups.find(g => bmKey(g.kind, g.name) === bmKey(kind, f.name));
+    if(ex){ ex.entries.push(...ents); ex.dirty = true; toast(ents.length + ' marcador(es) añadido(s) a ' + ex.label + ' (sin guardar)'); }
+    else { const g = bmNewGroup(kind, f.name, null, null); g.entries = ents; g.dirty = true; bmGroups.push(g); toast(f.name + ' importado (' + ents.length + ' marcador(es), sin guardar)'); }
+  }
+  bmPaint(); derived();
+}
+function bmCreate(kind, label){
+  label = String(label || '').trim();
+  if(!label){ toast(kind === 'free' ? 'Escribe el nombre del mapa' : 'Escribe el tipo de unidad'); return false; }
+  if(!bmGroups) bmGroups = [];
+  const name = bmFileOf(kind, label);
+  const ex = bmGroups.find(g => bmKey(g.kind, g.name) === bmKey(kind, name));
+  if(ex){ toast('Ese archivo ya existe: ' + ex.label); return true; }
+  const g = bmNewGroup(kind, name, null, null); g.label = label; g.dirty = true;
+  g.entries.push(bmBlank(g));
+  bmGroups.push(g);
+  return true;
+}
+
+/* ---------- edición ---------- */
+function bmBlank(g){
+  const last = g.entries.filter(e => e.pos).slice(-1)[0];
+  const n = g.entries.length + 1;
+  if(last) return { fields:[['edge_pos', ''], ['name', ''], ['fov', 0]], name:'Marcador ' + n, pos:last.pos.slice(), dir:last.dir.slice(), fov:last.fov ?? 60, legacy:false, bad:false };
+  return { fields:[['edge_pos', ''], ['name', ''], ['fov', 0]], name:'Marcador ' + n, pos:g.kind === 'free' ? [0, 1, 0] : [-0.03, 0.005, 0], dir:[1, 0, 0], fov:60, legacy:false, bad:false };
+}
+function bmTouch(g){ g.dirty = true; bmMarks(); derived(); }
+function bmMove(g, i, d){ const j = i + d; if(j < 0 || j >= g.entries.length) return; const t = g.entries[i]; g.entries[i] = g.entries[j]; g.entries[j] = t; g.dirty = true; bmPaint(); derived(); }
+function bmDup(g, i){ const e = g.entries[i]; const c = { ...e, fields:e.fields.map(x => x.slice()), pos:e.pos && e.pos.slice(), dir:e.dir && e.dir.slice(), name:e.name + ' (copia)' }; g.entries.splice(i + 1, 0, c); g.dirty = true; bmPaint(); derived(); }
+function bmDel(g, i){
+  const e = g.entries[i], wasDirty = g.dirty;
+  g.entries.splice(i, 1); g.dirty = true; bmPaint(); derived();
+  toast('Marcador «' + (e.name || '#' + (i + 1)) + '» quitado (sin guardar)', { label:'Deshacer', fn: () => { g.entries.splice(i, 0, e); g.dirty = wasDirty || g.dirty; bmPaint(); derived(); } });
+}
+function bmAdd(g){ g.entries.push(bmBlank(g)); g.dirty = true; bmPaint(); derived(); const r = $$('#bm-' + bmGroups.indexOf(g) + ' .bme'); const l = r[r.length - 1]; if(l){ const i = $('input', l); if(i){ i.focus(); i.select(); } } }
+
+/* ---------- pintura ---------- */
+let bmMarkFns = [];
+function bmMarks(){ bmMarkFns.forEach(f => f()); }
+function bmNum(label, val, step, onSet, o){
+  o = o || {};
+  const id = uid('bmf');
+  const inp = h('input', { type:'number', id, step:step, value:val, inputmode:'decimal', min:o.min, max:o.max, class:'bmnum' });
+  inp.addEventListener('change', () => {
+    const v = Number(String(inp.value).replace(',', '.'));
+    const ok = inp.value !== '' && Number.isFinite(v) && (o.min == null || v >= o.min) && (o.max == null || v <= o.max);
+    inp.setAttribute('aria-invalid', String(!ok));
+    if(ok) onSet(v);
+  });
+  return h('div', { class:'bmfld' }, h('label', { for:id }, label, o.unit ? h('span', { class:'u' }, ' ' + o.unit) : null), inp);
+}
+function bmEntryView(g, gi, e, i){
+  const free = g.kind === 'free';
+  const r = (v, d) => String(+(+v).toFixed(d));
+  const nm = h('input', { type:'text', value:e.name, 'aria-label':'Nombre del marcador ' + (i + 1), autocomplete:'off', spellcheck:'false', class:'bmname' });
+  nm.addEventListener('input', () => { if(e.name === nm.value) return; e.name = nm.value; bmTouch(g); });
+  const B = (t, tip, fn, cls, dis) => h('button', { type:'button', class:'btn sm' + (cls ? ' ' + cls : ''), title:tip, 'aria-label':tip + ' ' + (i + 1), disabled:dis, onclick:fn }, t);
+  const head = h('div', { class:'bme-h' },
+    h('span', { class:'bmn', title:free ? 'Número para «Ir a marcador N» (Touch Portal)' : 'Posición en la lista' }, String(i + 1)), nm,
+    h('span', { class:'bme-b' },
+      B('↑', 'Subir', () => bmMove(g, i, -1), '', i === 0), B('↓', 'Bajar', () => bmMove(g, i, 1), '', i === g.entries.length - 1),
+      B('Duplicar', 'Duplicar el marcador', () => bmDup(g, i)),
+      e.pos ? B('Copiar', 'Copiar la posición al portapapeles (formato de DCS)', async () => { try{ await navigator.clipboard.writeText(bmEdge(e)); toast('Posición copiada'); }catch(err){ toast('No se pudo copiar: ' + err.message); } }) : null,
+      B('Quitar', 'Quitar el marcador', () => bmDel(g, i), 'danger bmdel')));
+  if(!e.pos){
+    return h('div', { class:'bme' }, head, h('p', { class:'hint bmsum' }, e.legacy
+      ? 'Formato antiguo de Camera6DOF (metros): el mod lo convierte solo al formato de DCS la primera vez que lo usa en el juego. Aquí solo se puede renombrar.'
+      : 'Sin posición válida (edge_pos): se conserva tal cual.'));
+  }
+  const edge = h('input', { type:'text', value:bmEdge(e), class:'bmedge', autocomplete:'off', spellcheck:'false', 'aria-label':'Posición en formato de DCS del marcador ' + (i + 1) });
+  const ang = bmAngles(e.dir);
+  /* solo si cambia de verdad: al repintar tras guardar, el campo con el foco lanza «change» con el mismo valor */
+  const P = k => v => { if(Math.abs(e.pos[k] * 1000 - v) < 1e-6) return; e.pos[k] = v / 1000; edge.value = bmEdge(e); edge.removeAttribute('aria-invalid'); bmTouch(g); };
+  const A = k => v => { const a = bmAngles(e.dir); if(Math.abs(a[k] - v) < 1e-6) return; a[k] = v; e.dir = bmDir(a.hd, a.pt); edge.value = bmEdge(e); bmTouch(g); };
+  const flds = h('div', { class:'bme-f' },
+    bmNum(free ? 'X (norte)' : 'Delante', r(e.pos[0] * 1000, 2), 'any', P(0), { unit:'m' }),
+    bmNum(free ? 'Altitud' : 'Arriba', r(e.pos[1] * 1000, 2), 'any', P(1), { unit:'m' }),
+    bmNum(free ? 'Z (este)' : 'Derecha', r(e.pos[2] * 1000, 2), 'any', P(2), { unit:'m' }),
+    bmNum(free ? 'Rumbo' : 'Rumbo (rel.)', r(ang.hd, 2), 'any', A('hd'), { unit:'°', min:-360, max:360 }),
+    bmNum('Cabeceo', r(ang.pt, 2), 'any', A('pt'), { unit:'°', min:-90, max:90 }),
+    bmNum('FOV', e.fov === undefined ? '' : r(e.fov, 2), 'any', v => { if(e.fov === v) return; e.fov = v; edge.value = bmEdge(e); bmTouch(g); }, { unit:'°', min:1, max:170 }));
+  edge.addEventListener('change', () => {
+    const p = bmParseEdge(edge.value);
+    edge.setAttribute('aria-invalid', String(!p));
+    if(!p){ toast('Formato: -camera x y z -cameradir dx dy dz (posición en km)'); return; }
+    if(bmEdge({ pos:p.pos, dir:p.dir }) === bmEdge(e)) return;
+    e.pos = p.pos; e.dir = p.dir; g.dirty = true; bmPaint(); derived();
+  });
+  const paste = h('button', { type:'button', class:'btn sm', title:'Pegar una posición copiada de DCS', onclick: async () => {
+    try{ const t = await navigator.clipboard.readText(); edge.value = t.trim(); edge.dispatchEvent(new Event('change')); }catch(err){ edge.focus(); edge.select(); toast('Pega la posición en el campo con Ctrl+V'); } } }, 'Pegar');
+  return h('div', { class:'bme' }, head, flds,
+    h('div', { class:'bme-t' }, h('span', { class:'lbl' }, 'Formato DCS (km)'), edge, paste));
+}
+function bmGroupView(g){
+  const gi = bmGroups.indexOf(g);
+  const tag = h('span', { class:'tag ok' }, g.entries.length + BM.cnt);
+  const dirtyTag = h('span', { class:'tag', hidden:!g.dirty }, g.isNew ? 'nuevo, sin guardar' : 'sin guardar');
+  bmMarkFns.push(() => { dirtyTag.hidden = !g.dirty; dirtyTag.textContent = g.isNew ? 'nuevo, sin guardar' : 'sin guardar'; card.classList.toggle('dirty', g.dirty); sv.disabled = !g.dirty; ds.disabled = !g.dirty; });
+  const canDisk = cfgDir && hasFS;
+  const sv = h('button', { type:'button', class:'btn sm primary', disabled:!g.dirty, onclick: () => bmSave(g) }, svg('save'), canDisk ? 'Guardar' : 'Guardar (descargar)');
+  const ds = h('button', { type:'button', class:'btn sm', disabled:!g.dirty, onclick: () => bmDiscard(g) }, 'Descartar cambios');
+  const card = h('div', { class:'bmgrp grp' + (g.dirty ? ' dirty' : ''), id:'bm-' + gi },
+    h('div', { class:'sub' }, h('h3', {}, (g.kind === 'free' ? BM.kindFree : BM.kindObj) + g.label), h('span', { class:'bmtags' }, dirtyTag, tag)),
+    h('p', { class:'hint bmfile' }, BM_SUB[g.kind] + '\\' + g.name + (g.legacyFile ? ' · formato antiguo' : '')),
+    g.entries.length ? g.entries.map((e, i) => bmEntryView(g, gi, e, i)) : h('p', { class:'hint' }, 'Sin marcadores. Al guardar queda la lista vacía.'),
+    h('div', { class:'btnrow bmbar' },
+      h('button', { type:'button', class:'btn sm', onclick: () => bmAdd(g) }, '+ Añadir marcador'), sv, ds,
+      h('button', { type:'button', class:'btn sm', onclick: () => bmExport(g) }, svg('down'), 'Exportar')));
+  return card;
+}
+function bmFiles(){
+  const kids = [];
+  if(!hasFS) kids.push(note('warn', 'info', BM.noFS));
+  else if(!cfgDir) kids.push(note('warn', 'info', h('div', {}, BM.needDir), h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn primary', onclick:pfConnect }, svg('folder'), pfNeedsPerm ? 'Reconectar carpeta (permiso)…' : 'Conectar carpeta Config…'))));
+  else kids.push(h('p', { class:'hint' }, 'Carpeta: ' + cfgDir.name + '\\View\\Bookmarks · ' + (bmGroups ? bmGroups.length : 0) + ' archivo(s).'));
+  if(bmErr) kids.push(note('err', 'warn', bmErr));
+  const inp = h('input', { type:'file', accept:'.lua,text/plain', multiple:true, hidden:true, id:'bmFileIn' });
+  inp.addEventListener('change', async ev => { const fs = [...ev.target.files]; ev.target.value = ''; if(fs.length) await bmImport(fs); });
+  kids.push(h('div', { class:'btnrow' },
+    cfgDir ? h('button', { type:'button', class:'btn sm', id:'bmRefresh', onclick:bmRefresh }, 'Actualizar lista') : null,
+    h('button', { type:'button', class:'btn sm', id:'bmNew', onclick: () => { bmForm = bmForm ? null : { kind:'free', label:'' }; bmPaint(); const f = $('#bmNewName'); if(f) f.focus(); } }, '+ Nuevo archivo (mapa o unidad)…'),
+    h('button', { type:'button', class:'btn sm', id:'bmImport', onclick: () => inp.click() }, svg('open'), 'Importar archivo…'),
+    h('button', { type:'button', class:'btn sm', id:'bmExportAll', onclick:bmExportAll }, svg('down'), 'Exportar todos'), inp));
+  if(bmForm){
+    const kindSel = h('select', { id:'bmNewKind', 'aria-label':'Tipo de archivo' }, h('option', { value:'free' }, 'Cámara libre (F11): un mapa'), h('option', { value:'obj' }, 'Object local camera: un tipo de unidad'));
+    kindSel.value = bmForm.kind;
+    const nm = h('input', { type:'text', id:'bmNewName', value:bmForm.label, list:bmForm.kind === 'free' ? 'dl-maps' : null, autocomplete:'off', spellcheck:'false', placeholder:bmForm.kind === 'free' ? 'Mapa (p. ej. Caucasus)' : 'Unidad (p. ej. F-16C_50)', 'aria-label':'Nombre del mapa o de la unidad' });
+    kindSel.addEventListener('change', () => { bmForm.kind = kindSel.value; bmForm.label = nm.value; bmPaint(); $('#bmNewName').focus(); });
+    const go = () => { if(bmCreate(kindSel.value, nm.value)){ bmForm = null; bmPaint(); derived(); } };
+    nm.addEventListener('keydown', ev => { if(ev.key === 'Enter') go(); if(ev.key === 'Escape'){ bmForm = null; bmPaint(); } });
+    kids.push(h('div', { class:'profrow bmform' }, kindSel, nm,
+      h('button', { type:'button', class:'btn primary', id:'bmNewOk', onclick:go }, 'Crear'),
+      h('button', { type:'button', class:'btn', onclick: () => { bmForm = null; bmPaint(); } }, 'Cancelar')),
+      h('p', { class:'hint' }, bmForm.kind === 'free'
+        ? 'El nombre del mapa tal como lo llama DCS (Caucasus, PersianGulf, Syria, MarianaIslands, Nevada, Normandy, TheChannel, SinaiMap, Falklands, Kola, Afghanistan, Iraq, GermanyCW…). Es el que sale en el nombre de los archivos CameraBookmarks<Mapa>.lua.'
+        : 'El tipo de unidad tal como lo llama DCS (el nombre del archivo en CameraObject, p. ej. F-16C_50 o FA-18C_hornet).'));
+  }
+  return kids;
+}
+let bmPainting = false, bmAgain = false;
+function bmPaint(){
+  if(ui.tab !== 'bm') return;
+  /* al quitar un campo con el foco, el navegador lanza su «change» (y este repintaría dentro del repintado) */
+  if(bmPainting){ bmAgain = true; return; }
+  bmPainting = true;
+  try{ bmPaint1(); }finally{ bmPainting = false; }
+  if(bmAgain){ bmAgain = false; setTimeout(bmPaint, 0); }
+}
+function bmPaint1(){
+  bmMarkFns = [];
+  const F = $('#bmFiles'), L = $('#bmFree'), O = $('#bmObj');
+  if(!F) return;
+  F.replaceChildren(...bmFiles());
+  if(bmGroups === null){
+    if(cfgDir){ L.replaceChildren(h('p', { class:'hint' }, '…')); O.replaceChildren(); bmRefresh(); return; }
+    bmGroups = [];
+  }
+  const fr = bmGroups.filter(g => g.kind === 'free'), ob = bmGroups.filter(g => g.kind === 'obj');
+  L.replaceChildren(...(fr.length ? fr.map(bmGroupView) : [h('p', { class:'hint', id:'bmNone' }, BM.noneFree)]));
+  O.replaceChildren(...(ob.length ? ob.map(bmGroupView) : [h('p', { class:'hint' }, BM.noneObj)]));
+}
+function renderBm(){
+  return [
+    sec('bmarchivos', 'Editor de marcadores de cámara', 'Los marcadores de la cámara libre (F11, un archivo por mapa) y de Object local camera (un archivo por tipo de unidad), en el formato nativo de DCS. Edita nombres, coordenadas, orientación y zoom, cambia el orden (el número es el de «Ir a marcador N» en Touch Portal), añade marcadores y mapas nuevos, impórtalos y expórtalos. Los cambios no se escriben hasta que pulsas «Guardar». El mod vuelve a leer el archivo en cada salto de F11, así que lo guardado vale en cuanto saltas; DCS lee sus propios marcadores al cargar la misión.',
+      h('div', { id:'bmFiles' })),
+    sec('bmlibre', 'Cámara libre (F11)', 'Coordenadas del mundo de DCS en metros: X hacia el norte, altitud sobre el nivel del mar y Z hacia el este. Rumbo en grados desde el norte (90 = este) y cabeceo (negativo = mirando hacia abajo). Sin alabeo: la cámara llega nivelada. «Formato DCS» es la misma posición en kilómetros, como la escribe DCS: puedes pegar ahí una posición copiada del juego.',
+      h('div', { id:'bmFree' })),
+    sec('bmobjeto', 'Object local camera (Ctrl der.+F2)', 'Posición respecto al objeto, en metros (delante, arriba, derecha) y orientación respecto a él. En esta vista los saltos los hace DCS con sus propios marcadores.',
+      h('div', { id:'bmObj' }))];
+}
+function bmModInfo(){
+  const n = bmGroups ? bmGroups.reduce((a, g) => a + g.entries.length, 0) : null;
+  return h('div', {}, 'Los marcadores guardados se editan en la pestaña ', h('b', {}, 'Marcadores'), ': nombres, coordenadas, orden, mapas nuevos, importar y exportar' + (n != null ? ' (' + n + ' marcador(es) en ' + bmGroups.length + ' archivo(s))' : '') + '. ',
+    h('button', { type:'button', class:'btn sm', id:'bmGoTab', onclick: () => switchTab('bm') }, 'Abrir el editor de marcadores'));
+}
+/* =====================================================================
    Cabecera, raíl, cajón, panel de curva y código, render principal
    ===================================================================== */
 function updateCfgBtn(){
@@ -2174,7 +2420,7 @@ function updateCfgBtn(){
 }
 function renderHeader(){
   const b = $('#btnCfg'); b.onclick = () => pfConnect(); updateCfgBtn();
-  $('#tabs').replaceChildren(...[['mod', 'Camera6DOF (mod)'], ['view', 'View.lua / Server.lua de DCS']].map(([id, t]) =>
+  $('#tabs').replaceChildren(...[['mod', 'Camera6DOF (mod)'], ['bm', 'Marcadores'], ['view', 'View.lua / Server.lua de DCS']].map(([id, t]) =>
     h('button', { type:'button', class:'tab', role:'tab', 'aria-selected':String(ui.tab === id), id:'tab-' + id, 'data-tab':id, onclick: () => switchTab(id) }, t)));
   const kbd = h('span', { class:'kbd', 'aria-hidden':'true' }, isMac ? '⌘S' : 'Ctrl S');
   const A = $('#actions');
@@ -2184,6 +2430,10 @@ function renderHeader(){
       h('button', { type:'button', class:'btn', id:'btnDownload', title:'Descargar una copia como Camera6DOF.lua', onclick:download }, svg('down'), 'Descargar'),
       h('button', { type:'button', class:'btn', id:'btnReset', title:'Volver a los valores por defecto del mod', onclick:resetDefaults }, svg('reset'), 'Valores por defecto'),
       h('button', { type:'button', class:'btn primary', id:'btnSave', title:'Guardar los cambios en el archivo abierto', onclick:saveFile }, svg('save'), 'Guardar', kbd));
+  } else if(ui.tab === 'bm'){
+    A.replaceChildren(
+      h('button', { type:'button', class:'btn', id:'bmExportTop', title:'Descargar todos los archivos de marcadores', onclick:bmExportAll }, svg('down'), 'Exportar todos'),
+      h('button', { type:'button', class:'btn primary', id:'bmSaveAll', title:cfgDir ? 'Guardar todos los archivos de marcadores cambiados' : 'Sin carpeta conectada: descarga los archivos cambiados', onclick:bmSaveAll }, svg('save'), cfgDir ? 'Guardar todo' : 'Guardar (descargar)', kbd));
   } else {
     A.replaceChildren(
       h('button', { type:'button', class:'btn', id:'vwDownload', onclick: () => vwDownload(vwKind) }, svg('down'), 'Descargar'),
@@ -2196,10 +2446,10 @@ function renderDock(){
     h('span', { class:'pill', id:'dockPill' }, h('i'), h('span', {}, '')),
     h('span', { class:'spacer' }),
     ui.tab === 'mod' ? h('button', { type:'button', class:'btn', id:'btnSheet', 'aria-haspopup':'dialog', onclick: () => openSheet(true) }, svg('curve'), 'Curva y código') : null,
-    h('button', { type:'button', class:'btn primary', id:'dockSave', onclick: () => ui.tab === 'mod' ? saveFile() : vwSave(vwKind) }, svg('save'), ui.tab === 'mod' ? 'Guardar' : vwDest === 'inst' ? 'Guardar en instalación' : 'Guardar copia')].filter(Boolean));
+    h('button', { type:'button', class:'btn primary', id:'dockSave', onclick: () => ui.tab === 'mod' ? saveFile() : ui.tab === 'bm' ? bmSaveAll() : vwSave(vwKind) }, svg('save'), ui.tab === 'mod' ? 'Guardar' : ui.tab === 'bm' ? 'Guardar todo' : vwDest === 'inst' ? 'Guardar en instalación' : 'Guardar copia')].filter(Boolean));
 }
 function switchTab(id){
-  ui.tab = id; ui.q = ''; renderHeader(); renderMain(); $('#shell').classList.toggle('dcs', id === 'view'); openSheet(false); window.scrollTo({ top:0, behavior:'instant' });
+  ui.tab = id; ui.q = ''; renderHeader(); renderMain(); $('#shell').classList.toggle('dcs', id !== 'mod'); openSheet(false); window.scrollTo({ top:0, behavior:'instant' });
 }
 function vwTab(which){ switchTab(which === 'view' ? 'view' : 'mod'); }
 
@@ -2211,15 +2461,16 @@ function secDirty(id){
   });
 }
 function renderRail(){
-  const items = ui.tab === 'mod' ? MOD_SECS : [['conexion', 'Archivo'], ['parametros', 'Parámetros'], ['cambios', 'Cambios']];
+  const items = ui.tab === 'mod' ? MOD_SECS : ui.tab === 'bm' ? [['bmarchivos', 'Archivos'], ['bmlibre', 'Cámara libre (F11)'], ['bmobjeto', 'Object local camera']] : [['conexion', 'Archivo'], ['parametros', 'Parámetros'], ['cambios', 'Cambios']];
   $('#rail').replaceChildren(...items.map(([id, t]) =>
     h('a', { href:'#sec-' + id, 'data-id':id, onclick: e => { e.preventDefault(); const s = $('#sec-' + id); if(s) s.scrollIntoView({ block:'start' }); } },
-      h('span', {}, t), ui.tab === 'mod' ? h('span', { class:'dot', hidden:true, title:'Cambios sin guardar' }) : h('span', { class:'cnt', hidden:true }))));
+      h('span', {}, t), ui.tab !== 'view' ? h('span', { class:'dot', hidden:true, title:'Cambios sin guardar' }) : h('span', { class:'cnt', hidden:true }))));
 }
 function updateRail(){
   for(const a of $$('#rail a')){
     const id = a.dataset.id, d = a.lastChild;
     if(ui.tab === 'mod'){ const dirty = secDirty(id); d.hidden = !dirty; const s = $('#sec-' + id); if(s) s.classList.toggle('dirty', dirty); }
+    else if(ui.tab === 'bm'){ const k = id === 'bmlibre' ? 'free' : id === 'bmobjeto' ? 'obj' : null; const dirty = !!(k && bmGroups && bmGroups.some(g => g.kind === k && g.dirty)); d.hidden = !dirty; const s = $('#sec-' + id); if(s) s.classList.toggle('dirty', dirty); }
     else if(id === 'cambios'){ const F = VW[vwKind]; const n = F.cur == null ? 0 : vwChangeList(vwKind).length + vwCustom(vwKind).length; d.hidden = !n; d.textContent = n; }
     else d.hidden = true;
   }
@@ -2252,13 +2503,17 @@ function renderMain(focusId){
       renderPerfiles(), renderMovimiento(), renderEjes(), renderZoom(), renderBotones(), renderMarcadores(), renderDispositivos(), renderAvanzado()].filter(Boolean));
     paintLoadMsg(); paintProfiles(); paintBookmarks();
     $('#shell').classList.remove('dcs');
+  } else if(ui.tab === 'bm'){
+    m.append(...renderBm()); bmPaint();
+    $('#shell').classList.add('dcs');
   } else {
     m.append(...renderDcs()); applyFilter();
     $('#shell').classList.add('dcs');
   }
-  m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.3.59 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
-    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.3.59. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
+  if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'Al guardar un archivo de marcadores, la primera vez que se reescribe uno que no era de Camera6DOF se guarda una copia como .c6d_backup. Sin carpeta conectada, «Guardar» descarga el archivo: cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11) o \\CameraObject (Object local camera). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda todo.')));
+  else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
+    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.3.60 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
+    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.3.60. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });
@@ -2386,6 +2641,9 @@ function updateStatus(){
   if(ui.tab === 'mod'){
     dirty = modDirty(); label = 'Archivo: ' + (fileName || '(ninguno abierto)');
     txt = dirty ? 'Cambios sin guardar' : loadedFromFile ? 'Guardado' : 'Valores por defecto';
+  } else if(ui.tab === 'bm'){
+    dirty = bmDirty(); label = 'Marcadores: ' + (cfgDir ? cfgDir.name + '\\View\\Bookmarks' : 'sin carpeta conectada');
+    txt = dirty ? 'Cambios sin guardar' : 'Sin cambios';
   } else {
     const F = VW[vwKind]; dirty = F.dirty; label = 'Archivo: ' + VW_FILES[vwKind];
     txt = dirty ? 'Cambios sin guardar' : F.cur == null ? 'Sin cargar' : F.savedText != null ? 'Copia guardada' : 'Original';
@@ -2393,7 +2651,7 @@ function updateStatus(){
   short = dirty ? 'Sin guardar' : txt;
   st.replaceChildren(h('span', {}, h('b', {}, label)), h('span', { class:'pill' + (dirty ? ' dirty' : '') }, h('i'), txt));
   const dp = $('#dockPill'); if(dp){ dp.className = 'pill' + (dirty ? ' dirty' : ''); dp.lastChild.textContent = short; dp.title = label; }
-  document.title = ((modDirty() || vwAnyDirty()) ? '● ' : '') + 'Camera6DOF · Configurador';
+  document.title = ((modDirty() || vwAnyDirty() || bmDirty()) ? '● ' : '') + 'Camera6DOF · Configurador';
 }
 function updateActions(){
   if(ui.tab !== 'view') return;
@@ -2469,14 +2727,15 @@ addEventListener('keydown', e => {
   if(e.key === 'Escape' && ui.sheet) openSheet(false);
   if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's'){
     e.preventDefault();
-    if(ui.tab === 'view') vwSave(vwKind); else saveFile();
+    if(ui.tab === 'view') vwSave(vwKind); else if(ui.tab === 'bm') bmSaveAll(); else saveFile();
   }
 });
-addEventListener('beforeunload', e => { if(modDirty() || vwAnyDirty()){ e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if(modDirty() || vwAnyDirty() || bmDirty()){ e.preventDefault(); e.returnValue = ''; } });
 document.body.append(
   h('datalist', { id:'dl-axes' }, AXIS_NAMES.map(v => h('option', { value:v }))),
   h('datalist', { id:'dl-dev' }, DEVICE_HINTS.map(v => h('option', { value:v }))),
   h('datalist', { id:'dl-btn' }, BUTTON_NAMES.map(v => h('option', { value:v }))),
+  h('datalist', { id:'dl-maps' }, BM_MAPS.map(v => h('option', { value:v }))),
   h('input', { type:'file', id:'fileIn', accept:'.lua,text/plain', hidden:true }));
 $('#fileIn').addEventListener('change', async ev => { const f = ev.target.files[0]; if(f) loadText(await f.text(), f.name, null); ev.target.value = ''; });
 
@@ -2485,7 +2744,7 @@ setTimeout(measure, 150); if(document.fonts) document.fonts.ready.then(measure);
 pfRestore();
 vwRestore();
 
-window.__c6 = { VW, vwApply, vwSaveInst, vwRestoreInst, vwSetDest, get vwDest(){ return vwDest; }, vwSet, vwRenderAll, vwTab, vwChangeList, vwDrift, vwOutText, vwRebuildText, vwRebuild, vwSave, vwLoad, analyze, luaPatch,
+window.__c6 = { bm:{ get groups(){ return bmGroups; }, parse:bmParse, serialize:bmSerialize, edge:bmEdge, angles:bmAngles, dir:bmDir, saveAll:bmSaveAll, refresh:bmRefresh, create:bmCreate, imp:bmImport }, VW, vwApply, vwSaveInst, vwRestoreInst, vwSetDest, get vwDest(){ return vwDest; }, vwSet, vwRenderAll, vwTab, vwChangeList, vwDrift, vwOutText, vwRebuildText, vwRebuild, vwSave, vwLoad, analyze, luaPatch,
   setDirs(i, c){ instDir = i; cfgDir = c; updateCfgBtn(); }, pfConnect, parseLua, mergeConfig, toLua, get state(){ return state; }, loadText, DEFAULTS };
 </script>
 </body>

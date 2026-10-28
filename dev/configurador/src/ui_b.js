@@ -246,15 +246,15 @@ numField('track.radius', 'Radio del grupo', 20, 2000, 10, 'Dos aviones a menos d
       boolField('instance.autostart', 'Que DCS lance el vigilante (no recomendado)', 'Si lo activas, DCS lanza el vigilante al abrirse, sin necesidad de Camera6DOF-SwitchHelper.cmd. Puede bloquear DCS unos segundos al arrancar y no funciona en todas las instalaciones.', { stack:true, on:'DCS lo lanza', off:'Lo arrancas tú' })));
 }
 function renderMarcadores(){
-  const body = h('div', { id:'bmBody' });
-  return sec('marcadores', 'Marcadores de cámara', 'Guarda posiciones de la cámara y vuelve a ellas con un botón, con transición suave. Funciona en la cámara libre (F11, un archivo por mapa) y en Object local camera (un archivo por tipo de unidad, en el formato nativo de DCS). Estos ajustes van en Camera6DOF.lua; los marcadores guardados son archivos aparte y aquí puedes verlos y borrarlos.',
+  const body = h('div', { id:'bmModInfo', class:'bmmodinfo' });
+  return sec('marcadores', 'Marcadores de cámara', 'Guarda posiciones de la cámara y vuelve a ellas con un botón, con transición suave. Funciona en la cámara libre (F11, un archivo por mapa) y en Object local camera (un archivo por tipo de unidad, en el formato nativo de DCS). Estos ajustes van en Camera6DOF.lua; los marcadores guardados son archivos aparte y se editan en la pestaña «Marcadores».',
     numField('bookmarks.duration', 'Duración de la transición', 0, 5, 0.1, 'Segundos que tarda la cámara en llegar al marcador (también el zoom). 0 = salto instantáneo. Mover un eje durante la transición la cancela. Solo cámara libre: en Object local camera la transición la hace DCS (View.lua, CameraBookmarkAnimationTime).', { unit:'s', hard:[0, 30] }),
     btnAssign('bookmarks', 'Botón «guardar»', 'Guarda la vista actual como marcador nuevo (con su zoom). Necesita estar en F11 u Object local camera.', '.save'),
     btnAssign('bookmarks', 'Botón «siguiente»', 'Va al marcador siguiente (da la vuelta al llegar al final). En Object local camera lo hace DCS con su comando nativo.', '.next'),
     btnAssign('bookmarks', 'Botón «anterior»', 'Va al marcador anterior. En Object local camera DCS solo avanza, así que se pulsa «siguiente» N−1 veces.', '.prev'),
     btnAssign('bookmarks', 'Botón «borrar»', 'Borra el marcador actual (al que acabas de ir con siguiente o anterior).', '.delete'),
     numField('bookmarks.native_gap', 'Pausa entre pulsaciones nativas', 0.02, 0.5, 0.01, 'Solo Object local camera: DCS solo sabe ir al marcador siguiente, así que «anterior» pulsa ese comando (N−1) veces seguidas. Segundos entre pulsaciones; súbelo si DCS se salta alguna.', { unit:'s', hard:[0.02, 1] }),
-    h('div', { class:'grp' }, subHead('Marcadores guardados'), body));
+    h('div', { class:'grp' }, subHead('Marcadores guardados'), note('', 'info', body)));
 }
 function renderDispositivos(){
   return sec('dispositivos', 'Dispositivos y vistas', 'A qué dispositivos hace caso el mod y en qué vistas mueve la cámara.',

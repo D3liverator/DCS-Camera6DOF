@@ -3,6 +3,20 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.3.60
+- **De F2 a F11, vuelta suave a tu F11 de antes.** Igual que desde Ctrl der.+F2: al pasar de F11 a F2 el mod guarda la posición
+  de F11 y, al volver a F11, la cámara viaja suave hasta ella. No vuelve si DCS lleva la cámara libre a otro sitio al entrar en
+  F11, ni al volver desde la cabina.
+- **Configurador: nueva pestaña «Marcadores» (editor de marcadores).** La lista de marcadores guardados sale de la pestaña del
+  mod y pasa aquí, con edición a mano de coordenadas (metros), rumbo, cabeceo y FOV; el campo «Formato DCS (km)» para pegar o
+  copiar posiciones del juego; orden con ↑/↓ (el número es el de «Ir a marcador N»); añadir, duplicar y quitar marcadores;
+  archivos nuevos para otros mapas o unidades; importar y exportar. Los cambios no se escriben hasta «Guardar» / «Guardar todo»
+  (Ctrl+S); sin carpeta conectada, «Guardar» descarga el archivo.
+- **Para instalar:** copia la carpeta `Scripts` y el nuevo `Camera6DOF-Configurador.html`. No cambia la configuración ni el plugin.
+- **Para probar:** F11 → F2 → F11 (con Touch Portal o teclado): la cámara debe volver volando a donde la tenías (en el log:
+  «vuelta a la camara libre de antes de F2»). En el configurador, pestaña Marcadores: cambia la altitud o el orden de un
+  marcador, guarda y salta a él en F11 con «Ir a marcador N»; crea un mapa nuevo y expórtalo.
+
 ## v0.3.59
 - **Nuevo: Ir a marcador N.** Nueva acción de Touch Portal «Ir a marcador N (cámara libre F11)»: salta directamente al marcador
   que elijas por su número (el de la lista: `2/5` en pantalla, o el orden del configurador), sin pasar por los demás. Así puedes
