@@ -64,15 +64,17 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
 4. `sh dev/release.sh X.Y.Z` (comprueba todo lo anterior y crea `dist/Camera6DOF_vX.Y.Z_ES.zip`; `dist/` no se versiona).
 5. Commit en `main` con mensaje `vX.Y.Z: resumen`, tag anotado `vX.Y.Z`, push de la rama y del tag
    (`git push origin main && git push origin vX.Y.Z`).
-6. La Release la crea **GitHub Actions** (`.github/workflows/release.yml`) al llegar el tag: genera el zip con
-   `dev/release.sh` y usa como notas la sección `## vX.Y.Z` de `CHANGELOG.md` (por eso la entrada del CHANGELOG debe decir
+6. La Release la crea **GitHub Actions** (`.github/workflows/release.yml`) al llegar el tag (`vX.Y.Z` o `X.Y.Z`, con o sin
+   `v`): genera el zip con `dev/release.sh` y usa como notas la sección `## vX.Y.Z` de `CHANGELOG.md`, con cada párrafo y
+   cada punto en una sola línea (`dev/notas_release.py`) (por eso la entrada del CHANGELOG debe decir
    qué cambia, qué reinstalar o reimportar y qué probar). Desde las sesiones de Claude **no se pueden crear ni editar
    Releases** por la API (HTTP 403) y `gh` solo funciona por REST (`gh api`), no por GraphQL. Para comprobar que se publicó:
    `gh api repos/D3liverator/DCS-Camera6DOF/releases/tags/vX.Y.Z --jq '.html_url, .assets[].name'` y, si no aparece,
    `gh api repos/D3liverator/DCS-Camera6DOF/actions/runs --jq '.workflow_runs[0] | .status, .conclusion, .html_url'`.
    Para rehacer la Release de un tag ya publicado (notas o zip): `gh api --method POST
    repos/D3liverator/DCS-Camera6DOF/actions/workflows/release.yml/dispatches -f ref=main -f 'inputs[tag]=vX.Y.Z'` (se construye
-   desde `main`).
+   desde `main`). Con `-f 'inputs[solo_notas]=true'` solo cambia el título y las notas y deja el zip que tenga (sirve para
+   versiones antiguas).
 7. Contestar al usuario con el enlace de la Release y un resumen de los cambios y de lo que tiene que probar (y mandarle
    también el zip por el chat).
 

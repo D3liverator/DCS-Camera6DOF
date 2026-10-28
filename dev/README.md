@@ -8,6 +8,7 @@ Todo lo que se publica está en `es/`. Aquí están las fuentes de lo que se gen
 | `touchportal/Camera6DOF/` | plugin de Touch Portal (`entry.tp`, `plugin.ps1`, icono) | `es/TouchPortal/Camera6DOF.tpp` con `touchportal/build.sh` |
 | `tests/` | pruebas del mod (Lua 5.1 simulado con `lupa`) y del configurador (Playwright) | — |
 | `release.sh` | comprueba la versión, regenera, pasa las pruebas y crea `dist/Camera6DOF_v<versión>_ES.zip` | — |
+| `notas_release.py` | notas de una Release: la sección `## vX.Y.Z` de `CHANGELOG.md` con cada párrafo en una línea (lo usa el workflow) | — |
 
 La página `es/TouchPortal/Camera6DOF-Airshow.tpz2` no tiene fuente: es una exportación de Touch Portal (zip con
 `data.json`, que lleva cada página como JSON dentro de una cadena). Se edita con un script que la abre, cambia y vuelve a
