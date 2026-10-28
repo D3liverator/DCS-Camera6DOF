@@ -25,7 +25,7 @@ W.frame(30)
 local function press(ev) W.button(true,ev); W.frame(2); W.button(false,ev); W.frame(2) end
 local function codes() local r={} for _,c in ipairs(W.cmds) do r[#r+1]=c.c end return table.concat(r,',') end
 W.cmds={}; press(5006); check('V1. boton F2 -> comando 11', codes():find('11',1,true)~=nil, codes())
-W.cmds={}; press(5007); W.frame(400); check('V2. boton Ctrl der+F2 -> comando 12 (desde F11 lejos, tras acercarse volando; reintenta si DCS no entra)', codes():match('^12[,12]*$')~=nil, codes())
+W.cmds={}; press(5007); check('V2. boton Ctrl der+F2 -> comando 12', codes()=='12', codes())
 W.cmds={}; press(5008); check('V3. boton F11 -> comando 13', codes()=='13', codes())
 local cl=slurp(DIR..'Logs/Camera6DOF_Commands.log')
 check('V4. log de comandos con resolucion', cl:find('vistas resueltas: f2=11 object=12 free=13 aircraft_next=300 aircraft_prev=301',1,true)~=nil, cl:sub(-400))

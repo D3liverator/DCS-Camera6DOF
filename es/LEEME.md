@@ -1,4 +1,4 @@
-# Camera6DOF v0.3.56
+# Camera6DOF v0.3.57
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -83,7 +83,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.56 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.57 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -397,11 +397,10 @@ golpe al terminar, para que el vaivén no se mezcle con el salto.
 Botones nuevos (configurador → *Botones* → «Vistas y cambio de avión», o `views` en `Config\Camera6DOF.lua`):
 
 - `views.f2`, `views.object`, `views.free`: saltan a la vista **F2**, a **Object local camera** (Ctrl der.+F2) y a la **cámara libre** (F11).
-- **De F11 a Ctrl der.+F2 con el botón del mod:** DCS solo entra en la vista de objeto si hay un avión cerca de la cámara (si no,
-  no hace nada). Si el avión está a más de 150 m, el mod **lleva antes la cámara volando** (suave, mirando al avión) hasta unos
-  120 m del avión que sigues o del grupo más cercano, deja la cámara quieta 0,3 s y entonces entra (si DCS no entra, lo reintenta
-  hasta 3 veces); el último tramo lo hace la transición entre vistas. La duración es la de `view_transition` (más larga cuanto
-  más lejos). Con la tecla de DCS no hay vuelo (DCS no avisa al mod), pero desde el teclado DCS sí entra también desde lejos.
+- **F11 del mod = «F11 Jump to free camera»** (`iCommandViewFreeJump`): entra en la cámara libre desde la vista actual, como la
+  tecla F11. «F11 Airport free camera» (la F11 del perfil por defecto de DCS) lleva la cámara a un aeropuerto, pierde el objeto
+  de F2 y después Ctrl der.+F2 no entra. `views.codes.free` lo cambia.
+- **Ctrl der.+F2 va siempre al último objeto elegido en F2** (también desde F11).
 - `views.next_aircraft` / `views.prev_aircraft`: **avión siguiente / anterior** en las vistas F2, Ctrl der.+F2 y Ctrl izq.+F3. Se
   basa en el nombre del **grupo** con patrón `Prefijo-N` (`VTS-1`, `VTS-2`, `Piloto-5`…): se sigue el orden **numérico de N dentro
   del mismo prefijo** (VTS-1 → VTS-2 → VTS-3 → VTS-10 → vuelta a VTS-1), no el orden de DCS. El mod pulsa el comando nativo de DCS

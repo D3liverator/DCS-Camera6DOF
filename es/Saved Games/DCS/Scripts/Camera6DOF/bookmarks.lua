@@ -826,13 +826,8 @@ return function(ctx)
     end
     -- Vista actual: 'free' (F11), 'object' (Ctrl der.+F2) o 'ext' (F2 y demas vistas externas). Al cambiar, el objetivo se elige de
     -- nuevo (en F2 / objeto: el grupo del avion que se ve), salvo que haya un objetivo fijo.
-    local objPend = nil    -- { code, t, tries }: vista de objeto pendiente tras el vuelo F11 -> objeto
     function M.setView(kind)
         if kind ~= 'free' and kind ~= 'object' and kind ~= 'ext' then kind = 'free' end
-        if kind ~= 'free' and objPend then
-            if kind == 'object' then log('vistas: DCS entro en la vista de objeto (intento ' .. tostring(objPend.tries) .. ')') end
-            objPend = nil
-        end
         if kind == trk.view then return end
         trk.view = kind
         if not trk.sticky then trk.force, trk.forceUntil = nil, nil end
@@ -970,7 +965,6 @@ return function(ctx)
         for k, o in ipairs(order) do pos[o.i] = k end
         return cl, cur, nxt, prv, pos
     end
-    local OBJ_NEAR = 150          -- metros: desde F11, DCS entra en la vista de objeto si hay un avion asi de cerca
     local function hopGroup(dir, duration)
         local cam, F, U, hand = readCamera()
         if not cam then notifyFn(MSG.nocamera); return end
@@ -1118,19 +1112,6 @@ return function(ctx)
             inRun = false
             if not ok then log('marcadores: error en la orden ' .. tostring(c[1]) .. ': ' .. tostring(e)) end
         end
-        if objPend and now >= objPend.t then
-            if trk.view == 'object' then
-                objPend = nil
-            elseif objPend.tries >= 3 then
-                log('vistas: DCS no entro en la vista de objeto tras 3 intentos (comando ' .. tostring(objPend.code) .. ')')
-                objPend = nil
-            else
-                objPend.tries = objPend.tries + 1
-                if ctx.command then pcall(ctx.command, objPend.code) end
-                log(string.format('vistas: comando %s (object) tras acercarse al avion, intento %d', tostring(objPend.code), objPend.tries))
-                objPend.t = now + 0.6
-            end
-        end
         if nat and now >= nat.nextT then          -- pulsaciones del comando nativo "siguiente marcador" (ciclo de 'prev')
             if ctx.command then M.ownT = ctx.now(); pcall(ctx.command, nat.code) end
             nat.left = nat.left - 1
@@ -1186,17 +1167,6 @@ return function(ctx)
         if not tr then return false end
         local cam, _, _, hand = readCamera()
         if not cam then tr = nil; return false end
-        if tr.follow then
-            -- vuelo hacia un avion (F11 -> vista de objeto): el destino viaja con el avion y mira hacia el
-            local o = getObject(tr.follow)
-            if o and finiteVec(o.Position) then
-                local bp = add(o.Position, tr.off)
-                local Fb = unit(sub(o.Position, bp)) or tr.b.F
-                local Ub = unit(sub({ x = 0, y = 1, z = 0 }, scale(Fb, Fb.y))) or tr.b.U
-                tr.b = { p = bp, F = Fb, U = Ub }
-                tr.qb = toQuat(Fb, Ub)
-            end
-        end
         local t = tr.dur > 0 and (now - tr.t0) / tr.dur or 1
         local done = t >= 1
         if done then t = 1 end
@@ -1231,17 +1201,7 @@ return function(ctx)
         end
         applyPose(cam, hand, p, F, U)
         if done then
-            if tr.settle > 0 and tr.kind == 'object' then tr.settle = tr.settle - 1
-            else
-                local after = tr.after
-                tr = nil; prevLp = nil
-                if after then
-                    -- ya cerca del avion: se deja la camara quieta un momento (DCS no entra en la vista de objeto si la orden
-                    -- llega mientras el mod mueve la camara) y se pulsa; si no entra, se reintenta
-                    objPend = { code = after, t = now + 0.3, tries = 0 }
-                end
-                return false
-            end
+            if tr.settle > 0 and tr.kind == 'object' then tr.settle = tr.settle - 1 else tr = nil; prevLp = nil; return false end
         end
         return true
     end
@@ -1251,8 +1211,6 @@ return function(ctx)
         trk = { ids = nil, seed = nil, nextT = 0, point = nil, members = nil, name = nil, hist = {}, view = trk.view, seedT = -1e9 }
     end
     function M.active() return tr ~= nil end
-    -- vista de objeto pendiente: el mod no mueve la camara (ejes, seguimiento, nivelado, camara en mano) hasta que DCS entre
-    function M.camHold() return objPend ~= nil end
     function M.navActive() return nav ~= nil end
     -- el modulo pulso hace poco un comando de DCS que mueve la camara (cambio de avion, marcador nativo): ese salto no es un cambio de vista
     function M.ownRecent(now) return M.ownT ~= nil and (now or ctx.now()) - M.ownT < 1.0 end
@@ -1276,48 +1234,6 @@ return function(ctx)
         if action == 'view' then
             code = tonumber(code)
             if code and code > 0 and ctx.command then pcall(ctx.command, code); log('vistas: comando ' .. tostring(code) .. ' (' .. kind .. ')') end
-            return 'ok'
-        end
-        if action == 'viewobj' then
-            -- F11 -> vista de objeto (Ctrl der.+F2). DCS solo entra si hay un avion cerca de la camara: si esta lejos, la camara
-            -- vuela antes (suave, mirando al avion) hasta OBJ_NEAR m del avion que se ve (o del objetivo del seguimiento).
-            code = tonumber(code)
-            if not code or code <= 0 or not ctx.command then return 'ok' end
-            local cam, F, U = readCamera()
-            local id, o
-            if cam then
-                if trackWanted and trk.seed then id = trk.seed; o = getObject(id) end
-                if not o then
-                    local cl, cur = hopPlan(cam, F)
-                    if cl and cur then
-                        local bd = 1e30
-                        for _, m in ipairs(cl[cur].members) do
-                            local d = sub(m.p, cam.p); d = dot(d, d)
-                            if d < bd then id, bd = m.id, d end
-                        end
-                        o = id and getObject(id)
-                    end
-                end
-                if not o then id, o = nearest(cam.p) end
-            end
-            local d = (o and finiteVec(o.Position)) and math.sqrt(dot(sub(cam.p, o.Position), sub(cam.p, o.Position))) or 0
-            if not o or d <= OBJ_NEAR then
-                pcall(ctx.command, code); log('vistas: comando ' .. tostring(code) .. ' (object)')
-                return 'ok'
-            end
-            local dir = unit(sub(cam.p, o.Position)) or { x = -1, y = 0, z = 0 }
-            local off = scale(dir, OBJ_NEAR * 0.8)
-            local base, long, maxd = tonumber(duration) or 0.8, tonumber(gap) or 0, tonumber(maxn) or 0
-            local dur = base
-            if long > base and maxd > 1000 then dur = base + (long - base) * math.max(0, math.min(1, (d - 1000) / (maxd - 1000))) end
-            if not finite(dur) or dur < 0.2 then dur = 0.2 elseif dur > 10 then dur = 10 end
-            local bp = add(o.Position, off)
-            local Fb = unit(sub(o.Position, bp)) or F
-            local Ub = unit(sub({ x = 0, y = 1, z = 0 }, scale(Fb, Fb.y))) or U
-            tr = { kind = 'free', a = { p = cam.p, F = F, U = U }, b = { p = bp, F = Fb, U = Ub }, qa = toQuat(F, U), qb = toQuat(Fb, Ub),
-                   t0 = ctx.now(), dur = dur, settle = 0, level = true, follow = id, off = off, after = code }
-            log(string.format('vistas: F11 -> vista de objeto: la camara vuela %.0f m hasta %s (%.1f s) y luego entra', d, tostring(o.Name), dur))
-            M.step(tr.t0)
             return 'ok'
         end
         if action == 'gonext' or action == 'goprev' then

@@ -46,6 +46,7 @@ t_track13.py pass=7 fail=1 err=0
 t_track2.py pass=8 fail=0 err=0
 t_track8.py pass=6 fail=0 err=0
 t_trk38.py pass=15 fail=0 err=0
+t_viewfree.py pass=5 fail=0 err=0
 t_viewobj.py pass=9 fail=0 err=0
 t_views.py pass=6 fail=0 err=0
 t_views_cfg.py pass=7 fail=3 err=0

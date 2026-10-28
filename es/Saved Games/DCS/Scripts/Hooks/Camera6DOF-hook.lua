@@ -991,7 +991,7 @@ end
 local VW = { codes = nil, keys = { f2 = { 'F2', '' }, object = { 'F2', 'rctrl' }, free = { 'F11', '' } } }
 local function vwMods(t)
     local r = {}
-    for _, m in ipairs(type(t) == 'table' and t or {}) do r[#r + 1] = (tostring(m):lower():gsub('%s', '')) end
+    for _, m in ipairs(type(t) == 'table' and t or {}) do r[#r + 1] = (tostring(m):lower():gsub('%s', '')) end   -- 'RCtrl' -> 'rctrl'
     table.sort(r)
     return table.concat(r, '+')
 end
@@ -1002,6 +1002,14 @@ local function vwResolve()
     local vc = cfg.views.codes or {}
     for k, v in pairs(vc) do codes[k] = v end
     logCmd('Camera6DOF v' .. S.VERSION .. ' - vistas y cambio de avion: busqueda de comandos')
+    -- F11: "F11 Jump to free camera" (iCommandViewFreeJump) entra en la camara libre DESDE LA VISTA ACTUAL, como la tecla F11 del
+    -- usuario. "F11 Airport free camera" (iCommandViewFree, la F11 del perfil por defecto) la lleva a un aeropuerto: se pierde el
+    -- objeto de F2 y luego Ctrl der.+F2 no entra (en los logs: 0 de 60 desde F11 con el boton, 12 de 14 entrando con la tecla).
+    if not codes.free then
+        local A0 = getActions()
+        local okJ, j = pcall(function() return A0 and A0.iCommandViewFreeJump end)
+        if okJ and tonumber(j) then codes.free = tonumber(j); logCmd('vista free: iCommandViewFreeJump = ' .. codes.free .. ' (F11 desde la vista actual)') end
+    end
     -- 1) perfiles de teclado de DCS: la combinacion de teclas dice que comando es
     local okD, InputData = pcall(require, 'Input.Data')
     if okD and type(InputData) == 'table' and not (codes.f2 and codes.object and codes.free) then
@@ -1010,7 +1018,7 @@ local function vwResolve()
         for _, c in ipairs(keys) do
             for _, cb in ipairs(type(c.combos) == 'table' and c.combos or {}) do
                 if type(cb) == 'table' then
-                    local key, mods = tostring(cb.key or ''):upper(), vwMods(cb.reqModifiers)
+                    local key, mods = tostring(cb.key or ''):upper(), vwMods(cb.reformers or cb.reqModifiers)   -- DCS: 'reformers'
                     for name, spec in pairs(VW.keys) do
                         if key == spec[1] and mods == spec[2] and not codes[name] and tonumber(c.down) then
                             codes[name] = tonumber(c.down)
@@ -1095,14 +1103,7 @@ viewCmd = function(key)
             noteResult('[vista ' .. key .. ': no se encontro el comando de DCS; mira Logs\\Camera6DOF_Commands.log o pon views.codes]')
             return
         end
-        if key == 'object' and curLayer == 'CameraFree' then
-            -- F11 -> vista de objeto: DCS solo entra con un avion cerca; si esta lejos, Export acerca antes la camara volando
-            local vt = cfg.view_transition
-            src = string.format('return Camera6DOF_BM(%q,%q,%q,0,%.3f,%d,%.3f,0,%d)', 'viewobj', 'free', '', vt.duration, c[key],
-                vt.duration_long or vt.duration, vt.max_distance)
-        else
-            src = string.format('return Camera6DOF_BM(%q,%q,%q,0,0,%d,0)', 'view', key, '', c[key])
-        end
+        src = string.format('return Camera6DOF_BM(%q,%q,%q,0,0,%d,0)', 'view', key, '', c[key])
     end
     bmLast = bmRead(); bmPollUntil = DCS.getRealTime() + math.max(2.5, v.aircraft_max * v.aircraft_gap + 1)   -- mensajes de Export en pantalla
     local ok, res = toExport(src)

@@ -3,6 +3,21 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.3.57
+- **Corregido de raíz: Ctrl der.+F2 desde Touch Portal en F11.** No era la distancia: en todos los logs, Ctrl der.+F2 con el botón
+  entraba 12 de 14 veces cuando se había entrado en F11 con la tecla y 0 de 60 cuando se había entrado con el botón F11 del mod.
+  El mod usaba «F11 Airport free camera» (la F11 del perfil por defecto de DCS), que lleva la cámara a un aeropuerto (los saltos
+  de 126 km) y pierde el objeto de F2. Ahora la vista F11 del mod es «F11 Jump to free camera» (`iCommandViewFreeJump`): entra
+  desde la vista actual, como tu tecla F11. `views.codes.free` lo puede cambiar.
+- **Quitado el vuelo F11 → objeto** de la v0.3.55/0.3.56: Ctrl der.+F2 va siempre al último objeto elegido en F2, así que no hacía
+  falta y volaba hacia un avión que podía no ser ese.
+- La búsqueda de comandos por tecla ahora lee los modificadores (Ctrl, Alt…; en DCS se llaman *reformers*). Antes los ignoraba y
+  se quedaba con el primer comando de cada tecla.
+- **Para instalar:** copia la carpeta `Scripts`. No cambia la configuración ni el plugin.
+- **Para probar:** con Touch Portal, pasa de F2 a F11 (no debe saltar a un aeropuerto, sino viajar desde donde estás) y de F11 a
+  Ctrl der.+F2 (debe entrar en el último avión de F2, con transición). En `Camera6DOF_Commands.log` debe salir
+  «vista free: iCommandViewFreeJump = 158».
+
 ## v0.3.56
 - **F11 → Ctrl der.+F2 con Touch Portal:** en la v0.3.55 la cámara se acercaba volando pero DCS casi nunca entraba en la vista de
   objeto, mientras que con el teclado entra incluso a más de 1 km. En los logs, todos los intentos que funcionaron con el botón
