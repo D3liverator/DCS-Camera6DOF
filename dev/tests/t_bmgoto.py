@@ -1,0 +1,70 @@
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from c6dpaths import *
+import shutil, tempfile
+from lupa.lua51 import LuaRuntime
+SRC=sys.argv[1] if len(sys.argv)>1 else MOD
+DIR=tempfile.mkdtemp(prefix='dcs_bm_')+'/'
+for sub in ('Scripts/Hooks','Scripts/Camera6DOF','Logs','Config','Config/View/Bookmarks/terrains'): os.makedirs(DIR+sub,exist_ok=True)
+for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/bookmarks.lua','Scripts/Camera6DOF/switch_instance.ps1'): shutil.copy(SRC+rel,DIR+rel)
+lua=LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR=DIR
+def pymk(p): os.makedirs(p,exist_ok=True); return True
+lua.globals().PYMK=pymk
+lua.execute(r"""
+-- socket UDP simulado: el control remoto lee de RQ (cola de mensajes de Touch Portal)
+RQ={}
+local function mk()
+  local s={}
+  function s:setsockname() return 1 end
+  function s:settimeout() end
+  function s:setoption() return 1 end
+  function s:close() end
+  function s:sendto() return 1 end
+  function s:receive() return nil,'timeout' end
+  function s:receivefrom() local m=table.remove(RQ,1); if m then return m,'127.0.0.1',5555 end return nil,'timeout' end
+  return s
+end
+package.loaded['socket']={ udp=mk }
+""")
+lua.execute(open(os.path.join(os.path.dirname(__file__),'harness_bm.lua')).read())
+lua.execute(r"""
+-- v0.3.59: 'bm_goto N' (Touch Portal: Ir a marcador N) salta directamente al marcador N de la camara libre
+local CFG = "return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, external_views=true, bookmarks={ duration=1 }, views={ free={src='JOY_BTN8'}, codes={free=158} }, view_transition={duration=0.8, duration_long=2.5, max_distance=20000} }"
+local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
+writeFile(DIR..'Config/Camera6DOF.lua',CFG)
+local W=newWorld(); W.freecam(); W.obj.vel={x=0,y=0,z=0}; W.obj.dh=0
+local function dist(a,b) local d={x=a.x-b.x,y=a.y-b.y,z=a.z-b.z}; return math.sqrt(dot(d,d)) end
+local function setcam(p,F,U) W.cam={p=p,x=F,y=U}; W.cam.z=cross(F,U) end
+local function send(cmd) RQ[#RQ+1]=string.format('C6R1 %d %s', os.time()*1000, cmd) end
+W.frame(20)
+-- tres marcadores guardados con el boton remoto de guardar
+local P={}
+local o=W.obj.pos
+for i=1,3 do
+  P[i]={x=o.x+500*i,y=o.y+100+20*i,z=o.z-300*i}
+  setcam(P[i],{x=1,y=0,z=0},{x=0,y=1,z=0}); W.frame(30)
+  send('bm_save tap'); W.frame(10)
+end
+setcam({x=o.x-1000,y=o.y+300,z=o.z},{x=1,y=0,z=0},{x=0,y=1,z=0}); W.frame(30)
+send('bm_goto 2'); W.frame(30)
+local mid=dist(W.cam.p,P[2])
+W.frame(60)
+check('G1. bm_goto 2: viaja (suave) al marcador 2', mid>50 and dist(W.cam.p,P[2])<0.5, mid..' '..dist(W.cam.p,P[2]))
+send('bm_goto 3'); W.frame(90)
+check('G2. bm_goto 3: al marcador 3', dist(W.cam.p,P[3])<0.5, dist(W.cam.p,P[3]))
+send('bm_goto 1'); W.frame(90)
+check('G3. bm_goto 1: al marcador 1 (sin pasar por los demas en orden)', dist(W.cam.p,P[1])<0.5, dist(W.cam.p,P[1]))
+local before={x=W.cam.p.x,y=W.cam.p.y,z=W.cam.p.z}
+send('bm_goto 7'); W.frame(60)
+check('G4. bm_goto 7 (no existe): la camara no se mueve', dist(W.cam.p,before)<0.01, dist(W.cam.p,before))
+-- G5. desde F2: entra en F11 (comando de la vista libre) y salta al llegar
+W.leave(); W.frame(20)
+W.cmds={}
+send('bm_goto 2'); W.frame(5)
+local pressedFree=(W.cmds[1] and W.cmds[1].c==158)
+W.freecam(); W.frame(120)
+check('G5. desde fuera de F11: pulsa la vista libre y luego va al marcador 2', pressedFree and dist(W.cam.p,P[2])<0.5, tostring(pressedFree)..' '..dist(W.cam.p,P[2]))
+local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log')
+local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+check('G6. el log anota las ordenes', hl:find('ir a marcador 2',1,true)~=nil and el:find('no existe el marcador 7',1,true)~=nil, hl:sub(-300))
+check('G7. sin errores', not el:find('ERROR') and not hl:find('ERROR'), (el..hl):match('ERROR[^\n]*'))
+""")
+shutil.rmtree(DIR,ignore_errors=True)

@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 12,
+  "version": 13,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -272,6 +272,44 @@
             },
             {
               "id": "camera6dof.act.bookmark.inst",
+              "type": "choice",
+              "default": "Destino actual",
+              "valueChoices": [
+                "Destino actual",
+                "Instancia 1",
+                "Instancia 2",
+                "Ambas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "camera6dof.act.bmgoto",
+          "name": "Ir a marcador N (cámara libre F11)",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Camera6DOF: ir al marcador {$camera6dof.act.bmgoto.num$} en {$camera6dof.act.bmgoto.inst$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "camera6dof.act.bmgoto.num",
+              "type": "number",
+              "default": 1,
+              "allowDecimals": false,
+              "minValue": 1,
+              "maxValue": 999
+            },
+            {
+              "id": "camera6dof.act.bmgoto.inst",
               "type": "choice",
               "default": "Destino actual",
               "valueChoices": [

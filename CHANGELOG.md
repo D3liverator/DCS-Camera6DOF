@@ -3,6 +3,18 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.3.59
+- **Nuevo: Ir a marcador N.** Nueva acción de Touch Portal «Ir a marcador N (cámara libre F11)»: salta directamente al marcador
+  que elijas por su número (el de la lista: `2/5` en pantalla, o el orden del configurador), sin pasar por los demás. Así puedes
+  tener un botón por cada vista guardada. Si no estás en F11, entra antes en F11 y luego viaja al marcador con la transición de
+  `bookmarks.duration`. Si el marcador no existe, avisa («No existe el marcador 7 (hay 5)») y no mueve la cámara. Solo para la
+  cámara libre: en la vista de objeto los saltos los hace DCS. Orden remota nueva: `C6R1 <ms> bm_goto <N>`.
+- **Para instalar:** copia la carpeta `Scripts` y **reimporta el plugin de Touch Portal** (`TouchPortal\Camera6DOF.tpp`, v13). No
+  cambia la configuración.
+- **Para probar:** guarda varios marcadores en F11 y crea un botón por marcador con la acción «Ir a marcador N» (campo número:
+  1, 2, 3…). Púlsalos en cualquier orden: la cámara debe viajar a cada uno. Desde F2 o Ctrl der.+F2, el botón debe entrar en F11
+  y luego ir al marcador. En `Camera6DOF_Hook.log`: «boton remoto: ir a marcador N».
+
 ## v0.3.58
 - **De Ctrl der.+F2 a F11, vuelta suave a tu F11 de antes.** Al pasar de F11 a la vista de objeto el mod guarda la posición de
   F11; al volver a F11 desde la vista de objeto, la cámara viaja suave hasta esa posición (antes se quedaba donde estaba la

@@ -389,6 +389,7 @@ local function vbTick(now)
     if not vt or vt.duration <= 0 or type(LoSetCameraPosition) ~= 'function' then VB.st, VB.prev = nil, nil; return false end
     local cam = vbRead()
     if not cam then VB.st = nil; return false end
+    if VB.st and BM and BM.active() then VB.st = nil end    -- un marcador (p. ej. ir a marcador N al entrar en F11) manda sobre la transicion
     local RP = VB.retPending
     if RP then
         VB.retPending = nil

@@ -683,23 +683,49 @@ local function nativeNext()
     nativeNextCode = code or 1895          -- 1895 = iCommandViewNextBookmark en DCS 2.9
     return nativeNextCode
 end
-local function bmSendRaw(action, kind)
+local function bmSendRaw(action, kind, index)
     local okF, fov = pcall(DCS.getCurrentFOV)
-    -- en Object local camera, Export pulsa el comando nativo de DCS (codigo y pausa entre pulsaciones van en la orden)
-    local code = string.format('return Camera6DOF_BM(%q,%q,%q,%.3f,%.3f,%d,%.3f)', action, kind, mapName(),
-        (okF and tonumber(fov)) or 0, cfg.bookmarks.duration, nativeNext(), cfg.bookmarks.native_gap)
+    -- en Object local camera, Export pulsa el comando nativo de DCS (codigo y pausa entre pulsaciones van en la orden);
+    -- 'goto' lleva el numero de marcador
+    local code = string.format('return Camera6DOF_BM(%q,%q,%q,%.3f,%.3f,%d,%.3f,%d)', action, kind, mapName(),
+        (okF and tonumber(fov)) or 0, cfg.bookmarks.duration, nativeNext(), cfg.bookmarks.native_gap, tonumber(index) or 0)
     local ok, res = toExport(code)
     if not ok or (res ~= nil and tostring(res) ~= 'ok') then noteResult('[marcadores ' .. tostring(res) .. ']') end
 end
-bookmarkCmd = function(action)
+bookmarkCmd = function(action, index)
     local kind = bmKind()
     if not kind then
         return          -- fuera de F11 / Object local camera el boton no hace nada (y no se avisa en cada pulsacion)
     end
     bmLast = bmRead()
     fovT = nil
-    bmSendRaw(action, kind)
+    bmSendRaw(action, kind, index)
     bmPollUntil = DCS.getRealTime() + 2.5
+end
+-- Ir a marcador N (control remoto 'bm_goto N'): en F11 salta ya; desde otra vista entra antes en F11 y salta al llegar
+local BMG = nil          -- { n, t0, at }: salto pendiente hasta que la capa CameraFree este activa
+local function bookmarkGoto(n)
+    n = math.floor(tonumber(n) or 0)
+    if n < 1 then return end
+    if curLayer == 'CameraFree' then
+        BMG = nil
+        log(string.format('boton remoto: ir a marcador %d', n))
+        bookmarkCmd('goto', n)
+    else
+        log(string.format('boton remoto: ir a marcador %d (antes se entra en F11)', n))
+        BMG = { n = n, t0 = DCS.getRealTime() }
+        viewCmd('free')
+    end
+end
+local function bmGotoTick(now)
+    if not BMG then return end
+    if curLayer == 'CameraFree' then
+        BMG.at = BMG.at or (now + 0.15)          -- deja que Export reciba antes el cambio de vista
+        if now >= BMG.at then local n = BMG.n; BMG = nil; bookmarkCmd('goto', n) end
+    elseif now - BMG.t0 > 3 then
+        log('ir a marcador: no se entro en F11 en 3 s; se cancela')
+        BMG = nil
+    end
 end
 -- Varias instancias de DCS: solo la ventana con el foco recibe el mando. El boton escribe una senal en un archivo y un
 -- vigilante de PowerShell (switch_instance.ps1) pasa el foco a la siguiente ventana de DCS (en orden de proceso, dando
@@ -1606,6 +1632,7 @@ end
 --         (asi no se ejecutan ordenes que llegaron mientras DCS estaba en el menu).
 --   funcion = boost_move, boost_turn, level, track, sticky, autozoom, group_fit, shake, move_up, move_down, turn_up, turn_down,
 --         bm_save, bm_next, bm_prev, bm_delete, view_f2, view_object, view_free, aircraft_next, aircraft_prev,
+--         bm_goto (con un numero en lugar de op: 'C6R1 <ms> bm_goto 3' = ir al marcador 3 de la camara libre),
 --         instance_switch, speed_reset (velocidades base al valor del archivo) o ping (pide el estado ya).
 --   op  = tap (pulsar y soltar; en las funciones de interruptor = alternar), toggle, on, off,
 --         down / up (mantener pulsado y soltar). Mientras se mantiene, el remitente repite 'down' (cada 0.5 s);
@@ -1687,6 +1714,19 @@ local function latched(f)
 end
 
 local function remoteCmd(data, now)
+    do  -- 'bm_goto N': ir directamente al marcador N
+        local msG, nG = data:match('^C6R1%s+(%d+)%s+bm_goto%s+(%d+)')
+        if msG then
+            local ageG = os.time() - tonumber(msG) / 1000
+            if ageG > 5 or ageG < -5 then
+                if RM.bad < 5 then RM.bad = RM.bad + 1; log(string.format('control remoto: orden bm_goto %s descartada (enviada hace %.1f s)', nG, ageG)) end
+                return
+            end
+            RM.lastState = nil
+            bookmarkGoto(nG)
+            return
+        end
+    end
     local ms, name, op = data:match('^C6R1%s+(%d+)%s+([%w_]+)%s+(%a+)')
     if not ms then
         if RM.bad < 5 then RM.bad = RM.bad + 1; log('control remoto: mensaje no valido: ' .. data:sub(1, 80)) end
@@ -1844,6 +1884,7 @@ local function tick()
     end
 
     poll()
+    bmGotoTick(now)
 
     if readyAt and now >= readyAt then
         readyAt = nil

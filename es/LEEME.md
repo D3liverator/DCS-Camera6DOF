@@ -1,4 +1,4 @@
-# Camera6DOF v0.3.58
+# Camera6DOF v0.3.59
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -83,7 +83,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.58 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.59 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -271,6 +271,11 @@ Guarda posiciones de cámara y vuelve a ellas con un botón, con transición sua
 
 - Botones (configurador → *Marcadores*, o `bookmarks.save/next/prev/delete` en `Config\Camera6DOF.lua`): **guardar**
   el marcador actual, **siguiente**, **anterior** y **borrar** el actual. Siguiente/anterior dan la vuelta al llegar al final.
+- **Ir a marcador N** (solo con Touch Portal o el control remoto, orden `bm_goto N`): salta directamente al marcador N de la
+  cámara libre, sin pasar por los demás. El número es la posición en la lista (la que sale en pantalla, `2/5`, y en el
+  configurador). Si no estás en F11, el mod entra antes en F11 (como el botón de vista libre) y luego viaja al marcador. Usa la
+  misma transición que siguiente/anterior (`bookmarks.duration`). Si el marcador no existe, avisa y no mueve la cámara. En la
+  vista de objeto no funciona (allí los saltos los hace DCS y solo sabe ir al siguiente).
 - `bookmarks.duration`: segundos de la transición en la cámara libre (0 = salto instantáneo; 5 en el archivo del paquete). Mover un eje la cancela.
 - Se guarda también el **FOV**. Funcionan en la vista libre (F11) y en la *Object local camera* (RCtrl+F2); los botones
   funcionan en ambas aunque `active_layers` no incluya `CameraObject` (para *mover* en esa vista sí debe incluirla).
@@ -554,9 +559,10 @@ Formato, por si quieres usarlo desde otro programa (texto ASCII, un mensaje por 
 orden:  C6R1 <ms> <funcion> <op>
         ms      = hora de envío en milisegundos desde 1970 (UTC); se descartan las de más de 5 s
         funcion = boost_move boost_turn level track sticky autozoom group_fit shake move_up move_down turn_up turn_down
-                  bm_save bm_next bm_prev bm_delete view_f2 view_object view_free aircraft_next aircraft_prev
+                  bm_save bm_next bm_prev bm_delete bm_goto view_f2 view_object view_free aircraft_next aircraft_prev
                   instance_switch speed_reset ping
         op      = tap | toggle | on | off | down | up   (down se repite cada 0,5 s mientras se mantiene)
+                  bm_goto lleva el número del marcador en lugar de op: C6R1 <ms> bm_goto 3
 estado: C6S1 <puerto de órdenes> inst=<carpeta> mission=0|1 view=free|object|external|other|none track=0|1 sticky=0|1 level=0|1
         boost_move=0|1 boost_turn=0|1 autozoom=0|1 group_fit=0|1 shake=0|1 speed_move=<m/s> speed_turn=<grados/s> ver=<versión>
         bm=<i>/<n> bm_name=<texto> grp=<i>/<n> grp_name=<texto> msg=<último aviso en pantalla>
@@ -588,6 +594,7 @@ la instancia en la que haces clic con el ratón pase a ser el destino de los bot
 | Velocidad base | Traslación + / −, Giro + / −, Restablecer | se repite mientras se pulsa |
 | Vista | F2, Objeto (Ctrl der.+F2), Cámara libre (F11), Avión siguiente, Avión anterior | — |
 | Marcadores | Guardar, Siguiente, Anterior, Borrar | — |
+| Ir a marcador N (cámara libre F11) | número del marcador (1, 2, 3…). Entra en F11 si hace falta | — |
 | Instancia de destino | Instancia 1, Instancia 2, Alternar | — |
 | Pasar el foco a una instancia de DCS | Instancia 1 / Instancia 2: trae al frente esa ventana (si no lo está ya) y la hace destino. Necesita `Camera6DOF-SwitchHelper.cmd` en marcha | — |
 | Pasar el foco a la otra ventana de DCS | cambiar también el destino: Sí / No (necesita `Camera6DOF-SwitchHelper.cmd` en marcha) | — |

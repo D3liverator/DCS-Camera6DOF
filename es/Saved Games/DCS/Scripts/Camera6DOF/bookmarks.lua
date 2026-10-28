@@ -38,6 +38,8 @@ return function(ctx)
     MSG.navbusy = 'Cambio de avion en curso'
     MSG.navnoobj = 'No encuentro el avion que sigue la camara'
     MSG.hop = 'Grupo %d/%d: %s (%d)'
+    MSG.gotobad = 'No existe el marcador %d (hay %d)'
+    MSG.gotoobj = 'Ir a marcador N solo funciona en la camara libre (F11)'
     MSG.hopone = 'No hay otro grupo de aviones'
     M.MSG = MSG
 
@@ -1340,6 +1342,7 @@ return function(ctx)
             return 'ok'
         end
 
+        if action == 'goto' and kind == 'object' then notifyFn(MSG.gotoobj); return 'ok' end
         if (action == 'next' or action == 'prev') and kind == 'object' then
             -- Object local camera: el salto lo hace DCS (su comando nativo solo va hacia delante; 'prev' = N-1 veces)
             if n == 0 then notifyFn(MSG.none, nil, nil, 'bm 0 0 '); return 'ok' end
@@ -1366,10 +1369,14 @@ return function(ctx)
             return 'ok'
         end
 
-        if action == 'next' or action == 'prev' then
+        if action == 'next' or action == 'prev' or action == 'goto' then
             if n == 0 then notifyFn(MSG.none, nil, nil, 'bm 0 0 '); return 'ok' end
             local i
-            if action == 'next' then i = cur and (cur % n + 1) or 1
+            if action == 'goto' then
+                -- ir directamente al marcador N (1 = el primero guardado)
+                i = math.floor(tonumber(code2) or 0)
+                if i < 1 or i > n then notifyFn(string.format(MSG.gotobad, i, n)); log(string.format('marcadores: no existe el marcador %d (hay %d)', i, n)); return 'ok' end
+            elseif action == 'next' then i = cur and (cur % n + 1) or 1
             else i = cur and ((cur - 2) % n + 1) or n end
             local e = list[i]
             local target = (kind == 'object') and poseFromObjectEntry(e) or poseFromFreeEntry(e)

@@ -292,6 +292,13 @@ function On-Action($m, [string]$kind) {
             $cmd = $BM[(Fold $d['func'])]; if ($null -eq $cmd) { Log ('marcador desconocido: ' + $d['func']); return }
             foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p $cmd 'tap' }
         }
+        'bmgoto' {
+            if ($kind -eq 'up') { return }
+            # ir directamente al marcador N de la camara libre: el numero va en el lugar de la operacion ('bm_goto 3')
+            $x = 0.0; $ok = [double]::TryParse(([string]$d['num']).Trim().Replace(',', '.'), [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$x)
+            $n = [int][math]::Floor($x); if (-not $ok -or $n -lt 1) { Log ('ir a marcador: numero no valido: ' + $d['num']); return }
+            foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p 'bm_goto' ([string]$n) }
+        }
         'target' {
             if ($kind -eq 'up') { return }
             switch (Fold $d['choice']) { 'instancia 1' { Set-Target 0 } 'instancia 2' { Set-Target 1 } default { Set-Target (1 - $Target) } }
@@ -447,7 +454,7 @@ function Update-States {
 }
 
 # ---------------------------------------------------------------------------- arranque y bucle principal
-Log ('plugin v12 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
+Log ('plugin v13 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
 $deadline = (Get-Date).AddSeconds(60)
 while ($true) {
     try { $tcp = New-Object System.Net.Sockets.TcpClient; $tcp.Connect($TpHost, $TpPort); break }
