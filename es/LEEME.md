@@ -1,4 +1,4 @@
-# Camera6DOF v0.3.61
+# Camera6DOF v0.3.62
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -83,7 +83,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.61 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.62 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -456,7 +456,7 @@ Botones nuevos (configurador → *Botones* → «Vistas y cambio de avión», o 
 ### Transición suave entre vistas
 
 Al cambiar entre **F2, Ctrl der.+F2 y F11** (con la tecla de DCS o con los botones del mod), DCS corta de golpe. Con
-`view_transition = { duration = 0.8, duration_long = 2.5, max_distance = 20000, look_origin = true }` la cámara **viaja suavemente** de la vista anterior a la nueva durante
+`view_transition = { duration = 0.8, duration_long = 2.5, max_distance = 20000, look_origin = true, track_origin = true }` la cámara **viaja suavemente** de la vista anterior a la nueva durante
 `duration` segundos (configurador → *Botones* → «Vistas y cambio de avión»). Las vistas pegadas a un avión (F2, vista de objeto) se
 miden respecto a ese avión, para que el viaje no se quede atrás aunque vuele a 800 km/h; al terminar la cámara queda exactamente
 donde la puso DCS. Mientras dura no se toca nada más (ejes, seguimiento, nivelado, cámara en mano).
@@ -464,10 +464,14 @@ donde la puso DCS. Mientras dura no se toca nada más (ejes, seguimiento, nivela
 - Viajes largos: hasta 1 km dura `duration`; a partir de ahí la duración crece poco a poco hasta `duration_long` segundos a
   `max_distance` metros (en el archivo del paquete: 0,8 s, 2,5 s y 20 km). Si subes `duration`, deja `duration_long` igual o
   mayor (si es menor, todas las transiciones duran `duration`).
-- **`look_origin = true`: de F2 o Ctrl der.+F2 a F11, mirando al avión de partida.** Durante el viaje la cámara mira al avión que
-  estabas viendo (al centro de su grupo, si el grupo tiene varios aviones), como si la recolocaras sin perderlo de vista, y en el
-  último 30 % del viaje gira hacia la orientación de F11. `false` = giro directo de una orientación a otra. En el log:
+- **`look_origin = true`: de F2 o Ctrl der.+F2 a F11, mirando al avión de partida.** La cámara viaja a la posición de F11 mirando
+  al avión que estabas viendo (al centro de su grupo, si el grupo tiene varios aviones), como si la recolocaras sin perderlo de
+  vista, y llega mirándolo: no recupera la orientación de F11 de antes. `false` = giro directo a la orientación de F11. En el log:
   «(mirando al grupo …)». No se aplica al salir de la cabina.
+- **`track_origin = true`: y al llegar, seguimiento de ese grupo.** Al terminar el viaje se activa el seguimiento de objetivo
+  con el grupo de partida, como si pulsaras el botón de seguimiento (se apaga con el mismo botón). Ese grupo se mantiene
+  `track.hop_hold` segundos y después vuelve la elección automática, salvo con seguimiento fijo. En los logs: «al llegar se activa
+  el seguimiento…» (Export) y «seguimiento ACTIVADO (grupo de partida)» (Hook).
 - Sin transición: si las dos vistas están a más de `max_distance` metros, al ir a la cabina, y en los saltos que no son un cambio
   de vista (cambiar de avión dentro de F2, marcadores nativos de DCS).
 - **Hacia F2 solo desde cerca (200 m como mucho).** En DCS 2.9.31 la F2 se queda con la posición que le da el mod como su

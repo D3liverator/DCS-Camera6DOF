@@ -1,4 +1,4 @@
--- Camera6DOF v0.3.61 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
+-- Camera6DOF v0.3.62 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Es la configuracion completa del mod: el mod no lleva valores por defecto propios. Pensada para un mando ('Controller'),
 -- pedales Saitek Pro (alabeo y zoom) y una botonera VKB (marcadores); seguimiento, zoom automatico y camara en mano sin boton
@@ -56,8 +56,9 @@ return {
     views = { next_aircraft = { src = 'JOY_BTN2' }, prev_aircraft = { src = 'JOY_BTN1' }, aircraft_gap = 0.1 },
     -- transicion suave al cambiar entre F2, Ctrl der.+F2 y F11 (duration 0 = cambio instantaneo; max_distance = metros;
     -- duration_long = segundos en max_distance: los viajes de mas de 1 km tardan mas, hasta ese valor;
-    -- look_origin = de F2 o Ctrl der.+F2 a F11, la camara mira al avion o grupo de partida durante el viaje)
-    view_transition = { duration = 0.8, duration_long = 2.5, max_distance = 20000, look_origin = true },
+    -- look_origin = de F2 o Ctrl der.+F2 a F11, la camara viaja y llega mirando al avion o grupo de partida;
+    -- track_origin = y al llegar activa el seguimiento de ese grupo)
+    view_transition = { duration = 0.8, duration_long = 2.5, max_distance = 20000, look_origin = true, track_origin = true },
     -- varias instancias de DCS: boton que pasa el foco a la siguiente instancia (hace falta Camera6DOF-SwitchHelper.cmd en marcha; autostart = que lo lance DCS)
     instance = { switch = { src = 'JOY_BTN10' } },
 

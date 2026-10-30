@@ -437,7 +437,7 @@ const DEFAULTS = {
   shake: { toggle: true, amplitude: 0.1, position: 0, frequency: 0.15, ramp: 2 },
   bookmarks: { save: { src: 'JOY_BTN14', device: 'VKB' }, next: { src: 'JOY_BTN15', device: 'VKB' }, prev: { src: 'JOY_BTN17', device: 'VKB' }, delete: { src: 'JOY_BTN16', device: 'VKB' }, duration: 5, native_gap: 0.2 },
   views: { next_aircraft: { src: 'JOY_BTN2' }, prev_aircraft: { src: 'JOY_BTN1' }, aircraft_gap: 0.1 },
-  view_transition: { duration: 0.8, duration_long: 2.5, max_distance: 20000, look_origin: true },
+  view_transition: { duration: 0.8, duration_long: 2.5, max_distance: 20000, look_origin: true, track_origin: true },
   instance: { switch: { src: 'JOY_BTN10' } },
   debug: { overlay: false }
 };
@@ -595,7 +595,7 @@ function mergeConfig(user){
     if(!isObj(cfg.sticky)) cfg.sticky = { toggle: true };
     const k = cfg.sticky; k.toggle = k.toggle !== false; if(!isObj(k.button) || typeof k.button.src !== 'string' || !k.button.src) delete k.button;
     if(!isObj(cfg.view_transition)) cfg.view_transition = {};
-    const v = cfg.view_transition; v.duration = n(v.duration, 0.8, 0, 5); v.max_distance = n(v.max_distance, 3000, 10, 100000); v.duration_long = n(v.duration_long, v.duration, 0, 10); v.look_origin = v.look_origin === true; }
+    const v = cfg.view_transition; v.duration = n(v.duration, 0.8, 0, 5); v.max_distance = n(v.max_distance, 3000, 10, 100000); v.duration_long = n(v.duration_long, v.duration, 0, 10); v.look_origin = v.look_origin === true; v.track_origin = v.track_origin === true; }
   if(!isObj(cfg.views)) cfg.views = {};
   for(const k of ['f2','object','free','next_aircraft','prev_aircraft']){ const b = cfg.views[k]; if(!isObj(b) || typeof b.src !== 'string' || !b.src) delete cfg.views[k]; }
   { const g = Number(cfg.views.aircraft_gap); if(cfg.views.aircraft_gap !== undefined){ if(Number.isFinite(g)) cfg.views.aircraft_gap = Math.min(3, Math.max(0.05, g)); else delete cfg.views.aircraft_gap; } }
@@ -698,7 +698,7 @@ function toLua(cfg){
   L.push('    views = ' + inl(cfg.views, ['f2','object','free','next_aircraft','prev_aircraft','aircraft_gap','aircraft_max','codes']) + ',');
   L.push('    -- transicion suave al cambiar entre F2, Ctrl der.+F2 y F11 (duration 0 = cambio instantaneo; max_distance = metros;');
   L.push('    -- duration_long = segundos en max_distance: los viajes de mas de 1 km tardan mas, hasta ese valor)');
-  L.push('    view_transition = ' + inl(cfg.view_transition, ['duration','duration_long','max_distance','look_origin']) + ',');
+  L.push('    view_transition = ' + inl(cfg.view_transition, ['duration','duration_long','max_distance','look_origin','track_origin']) + ',');
   L.push('    -- varias instancias de DCS: boton que pasa el foco a la siguiente instancia (hace falta Camera6DOF-SwitchHelper.cmd en marcha; autostart = que lo lance DCS)');
   L.push('    instance = ' + inl(cfg.instance, ['switch','autostart']) + ',');
   L.push('');
@@ -1471,7 +1471,8 @@ numField('track.radius', 'Radio del grupo', 20, 2000, 10, 'Dos aviones a menos d
       numField('view_transition.duration', 'Transición entre vistas', 0, 3, 0.1, 'Al cambiar entre F2, Ctrl der.+F2 y F11 (con tecla o con botón), la cámara viaja suavemente de la vista anterior a la nueva durante estos segundos, en lugar del corte de DCS. 0 = corte instantáneo.', { unit:'s', hard:[0, 5] }),
       numField('view_transition.duration_long', 'Transición en viajes largos', 0, 6, 0.1, 'Duración cuando las dos vistas están a la distancia máxima. Entre 1 km y la distancia máxima la duración crece poco a poco desde la de arriba hasta esta, para que los viajes largos no vayan disparados. Igual que la de arriba = siempre la misma duración.', { unit:'s', hard:[0, 10] }),
       numField('view_transition.max_distance', 'Distancia máxima de la transición', 100, 50000, 100, 'Si las dos vistas están más lejos que esto, se cambia de golpe.', { unit:'m', hard:[10, 100000] }),
-      boolField('view_transition.look_origin', 'Hacia F11, mirar al avión de partida', 'De F2 o Ctrl der.+F2 a F11, la cámara viaja mirando al avión (o al centro de su grupo) que estabas viendo, como si la recolocaras, y al final gira hacia la orientación de F11.', { on:'Mirando al avión', off:'Giro directo' })),
+      boolField('view_transition.look_origin', 'Hacia F11, mirar al avión de partida', 'De F2 o Ctrl der.+F2 a F11, la cámara viaja a la posición de F11 mirando al avión (o al centro de su grupo) que estabas viendo, como si la recolocaras, y llega mirándolo (no recupera la orientación de F11 de antes). Desactivado: gira directamente a la orientación de F11.', { on:'Mirando al avión', off:'Giro directo' }),
+      boolField('view_transition.track_origin', 'Y al llegar, seguir ese grupo', 'Con lo anterior activado: al terminar el viaje se activa el seguimiento de objetivo con el grupo de partida (como el botón de seguimiento; se apaga igual). Tras track.hop_hold segundos vuelve la elección automática, salvo con seguimiento fijo.', { on:'Activa el seguimiento', off:'Sin seguimiento' })),
     h('div', { class:'grp' }, subHead('Varias instancias de DCS'),
       btnAssign('instance', 'Botón «pasar a la otra instancia»', 'Solo la ventana de DCS con el foco recibe el mando, así que este botón pasa el foco a la siguiente instancia (el botón solo escribe una señal; quien cambia de ventana es un vigilante de PowerShell que arrancas tú una vez con Scripts\\Camera6DOF\\Camera6DOF-SwitchHelper.cmd). Asígnalo igual en la configuración de cada instancia. Con una sola instancia no hace nada. El diagnóstico queda en Logs\\Camera6DOF_Switch.log.', '.switch'),
       boolField('instance.autostart', 'Que DCS lance el vigilante (no recomendado)', 'Si lo activas, DCS lanza el vigilante al abrirse, sin necesidad de Camera6DOF-SwitchHelper.cmd. Puede bloquear DCS unos segundos al arrancar y no funciona en todas las instalaciones.', { stack:true, on:'DCS lo lanza', off:'Lo arrancas tú' })));
@@ -2513,8 +2514,8 @@ function renderMain(focusId){
   }
   if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'Al guardar un archivo de marcadores, la primera vez que se reescribe uno que no era de Camera6DOF se guarda una copia como .c6d_backup. Sin carpeta conectada, «Guardar» descarga el archivo: cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11) o \\CameraObject (Object local camera). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda todo.')));
   else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.3.61 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
-    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.3.61. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
+    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.3.62 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
+    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.3.62. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });

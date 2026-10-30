@@ -354,7 +354,7 @@ local function vbRestore(st, now, settle)
                    t0 = now, settle = settle, dist = st.dist }
 end
 -- Mirar al avion (o grupo) de partida durante la transicion hacia F11 (view_transition.look_origin): la camara se "recoloca"
--- sin perderlo de vista y al final gira hacia la orientacion de F11.
+-- sin perderlo de vista y llega mirandolo; con track_origin, al llegar se activa el seguimiento de ese grupo.
 local function vbLookSetup(st)
     local a = st.oA
     if not a or type(LoGetObjectById) ~= 'function' then return nil end
@@ -417,10 +417,26 @@ local function vbBegin(st, now)
         st.look and string.format(' (mirando %s, %d avion(es))', st.look.name and ('al grupo ' .. tostring(st.look.name)) or 'al avion de partida', #st.look.ids) or ''))
     return true
 end
+local reqN = 0
 local function vbFinish(st, now)
     VB.st = nil
     local p = vbPos(st.dest, st.dA)
-    VB.prev = vbSet(p, st.dest.F, st.dest.U, st.dest.hand) or VB.prev
+    local F, U = st.dest.F, st.dest.U
+    if st.look then
+        -- llega a la posicion de F11 mirando al avion / grupo de partida (no a la orientacion de F11 de antes)
+        local T = vbLookPoint(st.look, st.oA)
+        local Fl = T and unit(sub(T, p))
+        local Ul = Fl and math.abs(Fl.y) < 0.995 and unit(sub({ x = 0, y = 1, z = 0 }, scale(Fl, Fl.y))) or nil
+        if Fl and Ul then F, U = Fl, Ul elseif st.lookF then F, U = st.lookF, st.lookU end
+        if cfg.view_transition.track_origin and BM and BM.forceTarget then
+            pcall(BM.forceTarget, st.look.ids[1])
+            reqN = reqN + 1
+            local f = io.open(S.reqPath(), 'wb')
+            if f then f:write(string.format('%d-%d track\n', math.floor(os.time()), reqN)); f:close() end
+            vbLog(string.format('transicion de vista: al llegar se activa el seguimiento de %s', st.look.name and ('el grupo ' .. tostring(st.look.name)) or 'el avion de partida'))
+        end
+    end
+    VB.prev = vbSet(p, F, U, st.dest.hand) or VB.prev
     lastApplied = nil
     -- hacia F2: DCS se queda con la posicion que se le da y la sigue con retraso; se le vuelve a dar la suya hasta que llega
     if st.newKind == 'none' and not st.dCockpit then vbRestore(st, now, true) end
@@ -574,14 +590,14 @@ local function vbTick(now)
         local F, U
         if st.dcsAim then F, U = cam.F, cam.U
         elseif st.look then
-            -- mirando al avion / grupo de partida: entra en el primer cuarto y sale hacia la orientacion de F11 en el ultimo 30 %
+            -- mirando al avion / grupo de partida: la mirada entra en el primer cuarto del viaje y se mantiene hasta el final
             local T = vbLookPoint(st.look, st.oA)
             local Fl = T and unit(sub(T, p))
             local Ul = Fl and math.abs(Fl.y) < 0.995 and unit(sub({ x = 0, y = 1, z = 0 }, scale(Fl, Fl.y))) or nil
             if Fl and Ul then
-                local function sm(x) x = math.max(0, math.min(1, x)); return x * x * (3 - 2 * x) end
-                local q = vbSlerp(st.qa, vbQuat(Fl, Ul), sm(u / 0.25))
-                F, U = vbAxes(vbSlerp(q, st.qb, sm((u - 0.7) / 0.3)))
+                local x = math.max(0, math.min(1, u / 0.25))
+                F, U = vbAxes(vbSlerp(st.qa, vbQuat(Fl, Ul), x * x * (3 - 2 * x)))
+                st.lookF, st.lookU = F, U
             else F, U = vbAxes(vbSlerp(st.qa, st.qb, e)) end
         else F, U = vbAxes(vbSlerp(st.qa, st.qb, e)) end
         VB.prev = vbSet(p, F, U, st.dest.hand) or VB.prev

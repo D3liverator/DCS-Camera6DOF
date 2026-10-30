@@ -822,6 +822,27 @@ end
 local extActive, extPollT = false, -1e9
 local extMap = false                              -- la vista externa es el mapa (F10): ejes y zoom si, zoom automatico no
 local simOn = false                               -- hay una mision en marcha (entre onSimulationStart y onSimulationStop)
+local reqLast, reqPollT = nil, -1e9
+local function reqRead(now)
+    if now - reqPollT < 0.25 then return end
+    reqPollT = now
+    -- peticion de Export: activar el seguimiento al terminar una transicion hacia F11 mirando al avion de partida
+    local f = io.open(S.reqPath(), 'rb')
+    if not f then return end
+    local t = f:read('*l'); f:close()
+    if not t or t == reqLast then return end
+    reqLast = t
+    local ts, what = t:match('^(%d+)%-%d+%s+(%a+)')
+    if not ts or math.abs(os.time() - tonumber(ts)) > 5 then return end      -- peticion vieja (de otra mision)
+    if what == 'track' and simOn then
+        local ft = FEATS.track
+        if not ft then log('transicion de vista: no se puede activar el seguimiento (no hay funcion de seguimiento)'); return end
+        if not (ft.toggle and ft.on or ft.held) then
+            if ft.toggle then ft.on = true else ft.held = true end
+            log('transicion de vista: seguimiento ACTIVADO (grupo de partida)')
+        end
+    end
+end
 local function extRead(now)
     if now - extPollT < 0.3 then return end
     extPollT = now
@@ -1927,6 +1948,7 @@ local function tick()
     bmTick(now)
     remoteTick(now)
     if not simOn then return end                -- en el menu (entre misiones) no hay Export: no se envian ordenes
+    reqRead(now)
     local implicit = false                      -- vista externa del avion propio (F2...): sin capa propia, la detecta Export
     if not freecam then
         if not cfg.external_views or bmLayerNow then return end   -- con F11 / vista de objeto fuera de active_layers no se actua

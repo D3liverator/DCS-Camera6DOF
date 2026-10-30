@@ -3,6 +3,19 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.3.62
+- **De F2 o Ctrl der.+F2 a F11: llega mirando al avión de partida y lo sigue.** Con `view_transition.look_origin` la cámara ya no
+  gira al final hacia la orientación de tu F11 de antes: viaja a la posición de F11 mirando al avión (o al centro de su grupo) y
+  llega mirándolo. Nueva opción `view_transition.track_origin` (activada en el archivo del paquete): al terminar el viaje se activa
+  el seguimiento de objetivo con ese grupo, como si pulsaras el botón de seguimiento (se apaga con el mismo botón; el grupo se
+  mantiene `track.hop_hold` segundos y después vuelve la elección automática, salvo con seguimiento fijo).
+- **Para instalar:** copia la carpeta `Scripts` y el nuevo `Camera6DOF-Configurador.html`, y añade `track_origin = true` a
+  `view_transition` en tu `Config\Camera6DOF.lua` (o en el configurador: *Botones* → «Y al llegar, seguir ese grupo»). No cambia
+  el plugin.
+- **Para probar:** con un avión en F2 o Ctrl der.+F2, vuelve a F11: la cámara debe viajar mirando al avión, llegar mirándolo y
+  seguir siguiéndolo (Touch Portal debe mostrar el seguimiento activo). En los logs: «al llegar se activa el seguimiento…»
+  (Export) y «seguimiento ACTIVADO (grupo de partida)» (Hook).
+
 ## v0.3.61
 - **De F2 o Ctrl der.+F2 a F11, la cámara viaja mirando al avión de partida** (nueva opción `view_transition.look_origin`,
   activada en el archivo del paquete). Durante el viaje mira al avión que estabas viendo (al centro de su grupo si tiene varios

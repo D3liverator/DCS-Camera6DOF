@@ -836,6 +836,13 @@ return function(ctx)
         trk.ids, trk.members, trk.seed, trk.point, trk.nextT, trk.flt, trk.sig, trk.pend, trk.hist = nil, nil, nil, nil, 0, nil, nil, nil, {}
     end
     function M.trackSeed() return trk.seed end
+    -- objetivo elegido desde fuera (transicion hacia F11 mirando al avion de partida): como el salto de grupo, se mantiene
+    -- track.hop_hold segundos (o siempre, con seguimiento fijo) antes de volver a la eleccion automatica
+    function M.forceTarget(id)
+        if id == nil then return end
+        trk.force, trk.ids, trk.nextT = id, nil, 0
+        trk.forceUntil = (not trk.sticky and trackHopHold > 0) and (ctx.now() + trackHopHold) or nil
+    end
     -- Datos del objetivo para el control remoto: nombre de grupo y tipo del avion de referencia, aviones del grupo, centro y velocidad
     function M.trackInfo()
         if not trk.seed or not trk.ids then return nil end

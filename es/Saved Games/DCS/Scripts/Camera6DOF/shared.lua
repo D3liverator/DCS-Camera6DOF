@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.3.61'
+M.VERSION = '0.3.62'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -193,7 +193,8 @@ local function sanitize(cfg)
         v.duration = num(v.duration, 0.8, 0, 5)
         v.max_distance = num(v.max_distance, 3000, 10, 100000)
         v.duration_long = num(v.duration_long, v.duration, 0, 10)      -- duracion en max_distance (los viajes largos tardan mas)
-        v.look_origin = v.look_origin == true                           -- hacia F11: mirar al avion / grupo de partida durante el viaje
+        v.look_origin = v.look_origin == true                           -- hacia F11: mirar al avion / grupo de partida durante el viaje y al llegar
+        v.track_origin = v.track_origin == true                         -- y activar el seguimiento de ese grupo al llegar
     end
     do
         local a = cfg.autozoom
@@ -344,6 +345,8 @@ function M.tgtPath() return lfs.writedir() .. 'Logs/Camera6DOF_tgt.txt' end
 function M.viewPath() return lfs.writedir() .. 'Logs/Camera6DOF_view.txt' end
 function M.extPath() return lfs.writedir() .. 'Logs/Camera6DOF_ext.txt' end
 function M.bmNotifyPath() return lfs.writedir() .. 'Logs/Camera6DOF_bm.txt' end
+-- peticiones de Export al hook ('<n> track': activar el seguimiento al terminar una transicion hacia F11)
+function M.reqPath() return lfs.writedir() .. 'Logs/Camera6DOF_req.txt' end
 function M.bridgeAckPath() return lfs.writedir() .. 'Logs/Camera6DOF_udp_ack.txt' end
 
 -- Diario de arranque compartido por todas las instancias de DCS: %TEMP%\Camera6DOF_boot_journal.log (si no hay TEMP, Logs\).
