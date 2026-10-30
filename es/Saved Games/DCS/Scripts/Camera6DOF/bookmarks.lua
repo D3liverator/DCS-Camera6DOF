@@ -1410,5 +1410,25 @@ return function(ctx)
         return 'err:accion'
     end
 
+    -- Marcador N de la camara libre como destino de una transicion entre vistas (ir a marcador N desde F2 o Ctrl der.+F2):
+    -- devuelve pose, fov o nil. Lo marca como actual y lo avisa como si se hubiera saltado a el.
+    function M.freeTarget(map, i)
+        if map ~= nil and tostring(map) ~= '' then curMap = tostring(map) end
+        local path, header, key = M.freePath(curMap), 'camara libre, ' .. tostring(curMap), 'f:' .. tostring(curMap)
+        pcall(migrateFree, curMap, path, header)
+        local list = loadList(path)
+        if not list then notifyFn(MSG.fileerr); return nil end
+        local n = #list
+        i = math.floor(tonumber(i) or 0)
+        if n == 0 then notifyFn(MSG.none, nil, nil, 'bm 0 0 '); return nil end
+        if i < 1 or i > n then notifyFn(string.format(MSG.gotobad, i, n)); log(string.format('marcadores: no existe el marcador %d (hay %d)', i, n)); return nil end
+        local e = list[i]
+        local target = poseFromFreeEntry(e)
+        if not target then log(string.format('marcadores: el marcador %d de %s no es valido', i, path)); return nil end
+        idx[key] = i
+        notifyFn(string.format(MSG.goto_, i, n, tostring(e.name)), nil, nil, string.format('bm %d %d %s', i, n, tostring(e.name)))
+        return target, tonumber(e.fov)
+    end
+
     return M
 end

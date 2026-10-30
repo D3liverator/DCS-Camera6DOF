@@ -10,13 +10,15 @@ Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde l
 - **De F11 a Ctrl der.+F2, mirando al avión durante el viaje.** La cámara gira hacia el avión de destino en el primer cuarto del
   viaje, lo sigue mirando y, ya muy cerca del final (último 20 %), gira al encuadre de la vista de objeto. De Ctrl der.+F2 a F11
   es lo mismo al revés (ya lo hacía desde la v0.3.62). Va con `view_transition.look_origin`.
-- **Ir a marcador N desde F2 o Ctrl der.+F2: salto directo.** El botón de Touch Portal entra en F11 y salta al marcador sin
-  viaje, sin la vuelta a tu F11 de antes y sin seguimiento automático.
+- **Ir a marcador N desde F2 o Ctrl der.+F2, con las reglas de las transiciones a F11.** El botón de Touch Portal entra en F11
+  y la cámara viaja desde donde estás hasta el marcador (en lugar de volver a tu F11 de antes): mirando al avión que estabas
+  viendo, con el FOV yendo suave hasta el del marcador y, al llegar, con el seguimiento de ese grupo activado (`look_origin`,
+  `track_origin`). Si la transición no se puede hacer (desde la cabina, a más de `max_distance`…), salta al marcador como en F11.
 - **Para instalar:** copia la carpeta `Scripts` y el nuevo `Camera6DOF-Configurador.html`. Tu `Camera6DOF.lua` no cambia.
 - **Para probar:** con zoom en F11 (p. ej. 20°), pasa a Ctrl der.+F2 y vuelve: el FOV debe ir y volver suave, la ida debe
   mirar al avión todo el viaje y girar al final, y la vuelta debe dejarte en tu F11 con su FOV. Desde F2 o Ctrl der.+F2, un
-  botón de «Ir a marcador N» debe dejarte directamente en ese marcador. En los logs: «transicion de vista: FOV … -> …» (Hook),
-  «(mirando al objeto de destino)» y «entrada en F11 para ir a un marcador; sin transicion» (Export).
+  botón de «Ir a marcador N» debe llevarte volando a ese marcador mirando al avión y seguirlo al llegar. En los logs: «transicion
+  de vista: FOV … -> …» (Hook), «(mirando al objeto de destino)» y «hacia el marcador elegido (ir a marcador N)» (Export).
 
 ## v0.4.1
 - **Corregido: el zoom se quedaba sin poder bajar de un FOV (78° en tu log).** Si hacías zoom justo mientras cambiabas de vista

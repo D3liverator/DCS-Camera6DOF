@@ -294,9 +294,12 @@ Guarda posiciones de cámara y vuelve a ellas con un botón, con transición sua
   el marcador actual, **siguiente**, **anterior** y **borrar** el actual. Siguiente/anterior dan la vuelta al llegar al final.
 - **Ir a marcador N** (solo con Touch Portal o el control remoto, orden `bm_goto N`): salta directamente al marcador N de la
   cámara libre, sin pasar por los demás. El número es la posición en la lista (la que sale en pantalla, `2/5`, y en el
-  configurador). En F11 viaja al marcador con la transición de siguiente/anterior (`bookmarks.duration`). Desde otra vista (F2,
-  Ctrl der.+F2) entra en F11 y **salta directamente** al marcador, sin viaje ni transición de vista. Si el marcador no existe, avisa y no mueve la cámara. En la
-  vista de objeto no funciona (allí los saltos los hace DCS y solo sabe ir al siguiente).
+  configurador). En F11 viaja al marcador con la transición de siguiente/anterior (`bookmarks.duration`). **Desde F2 o Ctrl
+  der.+F2** entra en F11 y viaja al marcador con las reglas de las transiciones hacia F11: duración de `view_transition`, mirando
+  al avión de partida (`look_origin`), FOV suave hasta el del marcador y, al llegar, seguimiento de ese grupo (`track_origin`).
+  Si esa transición no se puede hacer (desde la cabina, a más de `max_distance`…), salta al marcador como en F11. Desde otras
+  vistas entra en F11 y salta directamente. Si el marcador no existe, avisa y no mueve la cámara. Los marcadores de la vista de
+  objeto no se pueden elegir por número (allí los saltos los hace DCS y solo sabe ir al siguiente).
 - `bookmarks.duration`: segundos de la transición en la cámara libre (0 = salto instantáneo; 2 en el archivo del paquete). Mover un eje la cancela.
 - Se guarda también el **FOV**. Funcionan en la vista libre (F11) y en la *Object local camera* (RCtrl+F2); los botones
   funcionan en ambas aunque `active_layers` no incluya `CameraObject` (para *mover* en esa vista sí debe incluirla).

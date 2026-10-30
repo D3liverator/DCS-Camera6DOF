@@ -378,9 +378,11 @@ local function vbLayer(old, new)
         local c = (VB.freeCand and now - VB.freeCand.t < 1.0) and VB.freeCand.pose or VB.prev
         VB.freeBack = vbCopy(c)
     elseif (old == 'object' or old == 'none') and new == 'free' and VB.freeBack then
-        VB.retPending, VB.freeBack = { pose = VB.freeBack, t = now, from = old }, nil
+        local G = VB.freeGoto
+        if G and now - G.t > 5 then G = nil end
+        VB.retPending, VB.freeBack, VB.freeGoto = { pose = VB.freeBack, t = now, from = old, go = G }, nil, nil
     elseif new == 'free' then
-        VB.freeBack = nil
+        VB.freeBack, VB.freeGoto = nil, nil
     end
     VB.freeCand = nil
 end
@@ -469,7 +471,7 @@ local function vbBegin(st, now)
         st.look and string.format(' (mirando %s, %d avion(es))', st.look.name and ('al grupo ' .. tostring(st.look.name)) or 'al avion de partida', #st.look.ids)
         or (st.lookDest and ' (mirando al objeto de destino)' or '')))
     -- el hook lleva el FOV de la vista anterior al de la nueva (o al de la F11 de antes, en la vuelta) en el mismo tiempo
-    hookSend('vt', string.format('%.2f %d', dur, st.ret and 1 or 0))
+    hookSend('vt', string.format('%.2f %d %.3f', dur, st.ret and 1 or 0, tonumber(st.fov) or 0))
     return true
 end
 local reqN = 0
@@ -506,6 +508,7 @@ local function vbTick(now)
     local RP = VB.retPending
     if RP then
         VB.retPending = nil
+        local started = false
         -- solo si DCS deja la camara libre donde estaba la vista anterior (si la ha llevado a otro sitio, manda la camara de DCS)
         -- y, desde una vista sin capa, si era la F2 (no la cabina: camara a menos de external_min_distance de una aeronave)
         local pv0 = VB.prev
@@ -523,7 +526,10 @@ local function vbTick(now)
         elseif now - RP.t < 1.0 and not VB.st and not (BM and BM.active()) then
             local d0 = sub(RP.pose.p, cam.p)
             local dist = math.sqrt(dot(d0, d0))
-            if dist > vt.max_distance then
+            if dist > vt.max_distance and RP.go then
+                -- ir a marcador demasiado lejos para la transicion entre vistas: salto de marcador normal (abajo)
+            elseif dist > vt.max_distance then
+                started = true
                 vbLog(string.format('transicion de vista: vuelta a la camara libre anterior, %.0f m (mas que max_distance); de golpe', dist))
                 VB.prev = vbSet(RP.pose.p, RP.pose.F, RP.pose.U, RP.pose.hand) or cam
                 VB.prev.t = now
@@ -533,14 +539,23 @@ local function vbTick(now)
                               qa = vbQuat(cam.F, cam.U), qb = vbQuat(RP.pose.F, RP.pose.U) }
                 stR.oAnchor = vbNearest(cam.p, 3000, true)
                 stR.ret = true
+                stR.fov = RP.go and RP.go.fov or nil
                 if vbBegin(stR, now) then
-                    vbLog(RP.from == 'none' and 'transicion de vista: vuelta a la camara libre de antes de F2'
-                          or 'transicion de vista: vuelta a la camara libre de antes de la vista de objeto')
+                    started = true
+                    vbLog(RP.go and 'transicion de vista: hacia el marcador elegido (ir a marcador N)'
+                          or (RP.from == 'none' and 'transicion de vista: vuelta a la camara libre de antes de F2'
+                          or 'transicion de vista: vuelta a la camara libre de antes de la vista de objeto'))
                     VB.st = stR
                     cam.t = now; VB.prev = cam
                     return true
                 end
             end
+        end
+        if RP.go and not started and BM then
+            -- la transicion entre vistas no se ha podido hacer (DCS puso la camara en otro sitio, cabina, demasiado lejos...):
+            -- se salta al marcador como siempre
+            vbLog('transicion de vista: ir a marcador N con el salto normal de marcador')
+            pcall(BM.command, unpack(RP.go.args))
         end
     end
     local R = VB.restore
@@ -1228,6 +1243,17 @@ end
 ---------------------------------------------------------------------------
 function Camera6DOF_BM(action, kind, map, fov, duration, code, gap, code2, maxn, after)
     if not cfg.enabled or not BM then return 'ok' end
+    if action == 'gotoview' then
+        -- ir a marcador N desde F2 o Ctrl der.+F2: el marcador es el destino de la transicion hacia F11 (mismas reglas que la
+        -- vuelta a la F11 de antes: mirando al avion de partida, FOV suave, seguimiento al llegar). El hook pulsa F11 despues.
+        local okT, pose, bfov = pcall(BM.freeTarget, map, code2)
+        if okT and pose then
+            VB.freeBack = { p = pose.p, F = pose.F, U = pose.U, hand = 1 }
+            VB.freeGoto = { fov = bfov, args = { 'goto', 'free', map, fov, duration, code, gap, code2 }, t = os.clock() }
+            log(string.format('transicion de vista: ir al marcador %s al entrar en F11', tostring(code2)))
+        end
+        return 'ok'
+    end
     if action == 'goto_pending' then
         -- ir a marcador N desde otra vista: la entrada en F11 que viene no lleva transicion de vista (el marcador manda)
         VB.skipUntil = os.clock() + 3

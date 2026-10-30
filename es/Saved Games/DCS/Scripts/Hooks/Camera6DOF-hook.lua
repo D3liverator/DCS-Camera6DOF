@@ -598,7 +598,12 @@ bookmarkCmd = function(action, index, dur)
     fovT = nil
     bmSendRaw(action, kind, index, dur)
 end
--- Ir a marcador N (control remoto 'bm_goto N'): en F11 salta ya; desde otra vista entra antes en F11 y salta al llegar
+-- estado de la vista externa que publica Export (ver extPoll en export.lua)
+local extActive = false
+local extMap = false                              -- la vista externa es el mapa (F10): ejes y zoom si, zoom automatico no
+local simOn = false                               -- hay una mision en marcha (entre onSimulationStart y onSimulationStop)
+-- Ir a marcador N (control remoto 'bm_goto N'): en F11 salta ya; desde F2 / Ctrl der.+F2, transicion de vista hasta el marcador;
+-- desde otra vista entra antes en F11 y salta al llegar
 local BMG = nil          -- { n, t0, at }: salto pendiente hasta que la capa CameraFree este activa
 local function bookmarkGoto(n)
     n = math.floor(tonumber(n) or 0)
@@ -607,6 +612,14 @@ local function bookmarkGoto(n)
         BMG = nil
         log(string.format('boton remoto: ir a marcador %d', n))
         bookmarkCmd('goto', n)
+    elseif simOn and cfg.view_transition.duration > 0 and (curLayer == 'CameraObject' or (extActive and not extMap)) then
+        -- desde F2 o Ctrl der.+F2: el marcador es el destino de la transicion hacia F11, con las reglas de las transiciones a F11
+        -- (mirando al avion de partida, FOV suave, seguimiento al llegar). Si no se puede, Export salta al marcador como siempre.
+        log(string.format('boton remoto: ir a marcador %d (transicion desde %s a F11)', n, curLayer == 'CameraObject' and 'la vista de objeto' or 'F2'))
+        BMG = nil
+        fovT = nil
+        bmSendRaw('gotoview', 'free', n)
+        viewCmd('free')
     else
         log(string.format('boton remoto: ir a marcador %d (antes se entra en F11; salto directo, sin transicion)', n))
         BMG = { n = n, t0 = DCS.getRealTime() }
@@ -715,10 +728,7 @@ local function swEnsureWatcher(why)
     if cfg.instance.switch and cfg.instance.autostart and not swWatcherAlive() then swLaunchWatcher(why) end
 end
 
--- estado de la vista externa que publica Export (ver extPoll en export.lua)
-local extActive = false
-local extMap = false                              -- la vista externa es el mapa (F10): ejes y zoom si, zoom automatico no
-local simOn = false                               -- hay una mision en marcha (entre onSimulationStart y onSimulationStop)
+-- (extActive, extMap y simOn se declaran mas arriba, antes de bookmarkGoto)
 local reqLast = nil
 local function reqApply(t)
     -- peticion de Export: activar el seguimiento al terminar una transicion hacia F11 mirando al avion de partida
@@ -1823,11 +1833,12 @@ local function linkTick(now)
             noteResult('[' .. tostring(txt or data) .. ']')
         elseif kind == 'vt' then
             -- transicion entre vistas: el FOV va del de la vista anterior al de la nueva (o al de la F11 de antes) en el mismo tiempo
-            local dur, ret = data:match('^(%S+)%s+(%d)')
-            dur = tonumber(dur) or 0
+            local dur, ret, bf = data:match('^(%S+)%s+(%d)%s*(%S*)')
+            dur, bf = tonumber(dur) or 0, tonumber(bf)
             local from = (now - VF.t < 2) and VF.before or nil
             local okC, cur = pcall(DCS.getCurrentFOV)
-            local to = (ret == '1' and VF.freeFov) or (okC and tonumber(cur)) or nil
+            -- destino: el FOV del marcador (ir a marcador N), el de la F11 de antes (vuelta) o el que pone DCS en la vista nueva
+            local to = (bf and bf > 1 and bf) or (ret == '1' and VF.freeFov) or (okC and tonumber(cur)) or nil
             if from and to and dur > 0 and math.abs(to - from) > 0.3 then
                 fovSet(from)
                 fovT = { from = from, to = to, t0 = now, dur = dur }
