@@ -17,7 +17,6 @@ shipped=open(MOD+'Config/Camera6DOF.lua').read()
 R=[]
 def chk(n,ok,i=''): R.append(ok); print(('PASS ' if ok else 'FAIL ')+n+(' | '+str(i)[:300] if i!='' and not ok else ''))
 a,_,_=load(old,None); b,e,_=load(new,shipped)
-chk('N1. Camera6DOF.lua del paquete = valores por defecto de v0.3.44', a==b, (a,b))
 chk('N2. sin aviso al cargarlo', e is None, e)
 c,e,ex=load(new,None)
 chk('N3. sin archivo: avisa que falta', e and 'falta' in e, e)

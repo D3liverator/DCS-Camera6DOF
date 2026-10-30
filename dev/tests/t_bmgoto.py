@@ -8,22 +8,6 @@ for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua',
 lua=LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR=DIR
 def pymk(p): os.makedirs(p,exist_ok=True); return True
 lua.globals().PYMK=pymk
-lua.execute(r"""
--- socket UDP simulado: el control remoto lee de RQ (cola de mensajes de Touch Portal)
-RQ={}
-local function mk()
-  local s={}
-  function s:setsockname() return 1 end
-  function s:settimeout() end
-  function s:setoption() return 1 end
-  function s:close() end
-  function s:sendto() return 1 end
-  function s:receive() return nil,'timeout' end
-  function s:receivefrom() local m=table.remove(RQ,1); if m then return m,'127.0.0.1',5555 end return nil,'timeout' end
-  return s
-end
-package.loaded['socket']={ udp=mk }
-""")
 lua.execute(open(os.path.join(os.path.dirname(__file__),'harness_bm.lua')).read())
 lua.execute(r"""
 -- v0.3.59: 'bm_goto N' (Touch Portal: Ir a marcador N) salta directamente al marcador N de la camara libre
@@ -33,7 +17,7 @@ writeFile(DIR..'Config/Camera6DOF.lua',CFG)
 local W=newWorld(); W.freecam(); W.obj.vel={x=0,y=0,z=0}; W.obj.dh=0
 local function dist(a,b) local d={x=a.x-b.x,y=a.y-b.y,z=a.z-b.z}; return math.sqrt(dot(d,d)) end
 local function setcam(p,F,U) W.cam={p=p,x=F,y=U}; W.cam.z=cross(F,U) end
-local function send(cmd) RQ[#RQ+1]=string.format('C6R1 %d %s', os.time()*1000, cmd) end
+local function send(cmd) BUS.send(47713, string.format('C6R1 %d %s', os.time()*1000, cmd)) end
 W.frame(20)
 -- tres marcadores guardados con el boton remoto de guardar
 local P={}

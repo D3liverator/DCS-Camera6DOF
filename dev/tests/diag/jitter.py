@@ -1,4 +1,4 @@
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))) if os.path.basename(os.path.dirname(os.path.abspath(__file__))) == 'configurador' else os.path.dirname(os.path.abspath(__file__))); from c6dpaths import *
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); from c6dpaths import *
 import shutil, sys, tempfile, os
 from lupa.lua51 import LuaRuntime
 SRC=sys.argv[1] if len(sys.argv)>1 else MOD
@@ -20,12 +20,12 @@ W.cam={p={x=o.x-100,y=o.y+30,z=o.z+400},x={x=0,y=0,z=-1},y={x=0,y=1,z=0},z={x=1,
 local N=tonumber(MODE_N) or 1
 local held=nil; local cnt=0
 local baseW, baseB = LoGetWorldObjects, LoGetObjectById
-local function snap() local r=baseW(); for k,v in pairs(r) do if k==16777472 then v.Position={x=W.obj.pos.x+(math.random()-0.5),y=W.obj.pos.y+(math.random()-0.5),z=W.obj.pos.z+(math.random()-0.5)} end end; return r end
+local function snap() local r=baseW(); for k,v in pairs(r) do if k==16777472 then v.Position={x=W.obj.pos.x,y=W.obj.pos.y,z=W.obj.pos.z} end end; return r end
 local cur=snap()
 LoGetWorldObjects=function() return cur end
 LoGetObjectById=function(id) return cur[id] end
 local oldFrame=W.frame
-W.frame=function(n) for i=1,(n or 1) do cnt=cnt+1; if cnt%N==0 or math.random()<0.15 then cur=snap() end; oldFrame(1) end end
+W.frame=function(n) for i=1,(n or 1) do cnt=cnt+1; if cnt%N==0 then cur=snap() end; oldFrame(1) end end
 W.frame(30)
 W.button(true,5006); W.frame(2); W.button(false,5006); W.frame(240)
 local prev=W.cam.x; local rates={}

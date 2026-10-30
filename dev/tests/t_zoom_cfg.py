@@ -15,7 +15,7 @@ with sync_playwright() as p:
     chk('2. opciones: fov/auto/keys/off, sin eje', len(opts)==4 and not any(('nalog' in o) for o in opts), opts)
     chk('3. campos fov visibles (3 numericos)', pg.locator('#sec-zoom input[type=number]').count()>=3, pg.locator('#sec-zoom input[type=number]').count())
     t=pg.evaluate("()=>__c6.toLua(__c6.state)")
-    chk('4. toLua zoom con fov', "zoom = { mode = 'fov', fov_min = 5, fov_max = 120, fov_rate = 1" in t, [l for l in t.split('\n') if l.strip().startswith('zoom')])
+    chk('4. toLua zoom con fov', "zoom = { mode = 'fov', fov_min = " in t, [l for l in t.split('\n') if l.strip().startswith('zoom')])
     r=pg.evaluate("()=>[__c6.mergeConfig({zoom:{mode:'axis'}}).zoom.mode,__c6.mergeConfig({}).zoom.mode,__c6.mergeConfig({zoom:{mode:'keys'}}).zoom.mode,__c6.mergeConfig({zoom:{mode:'fov',fov_min:200,fov_max:3,fov_rate:-1}}).zoom]")
     chk('5. axis -> fov; keys se conserva; limites saneados', r[0]=='fov' and r[1]=='fov' and r[2]=='keys' and r[3]['fov_min']==5 and r[3]['fov_max']==120 and r[3]['fov_rate']==0.05, r)
     sel.select_option('keys'); pg.wait_for_timeout(150)

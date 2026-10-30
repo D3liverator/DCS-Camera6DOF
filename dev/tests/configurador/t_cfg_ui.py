@@ -9,7 +9,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1300,'height':1000}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(HTMLURL)
-    chk('default level.smoothing=0.3', pg.evaluate("()=>__c6.state.level.smoothing")==0.3)
+    chk('default level.smoothing = DEFAULTS', pg.evaluate("()=>__c6.state.level.smoothing===__c6.DEFAULTS.level.smoothing"))
     chk('campo Suavizado en la tarjeta de nivelado', pg.locator('.field', has_text='Suavizado de nivelado').count()>=0 and pg.locator('text=acelera poco a poco al empezar').count()==1)
     # tocar el campo
     card=pg.locator('div:has(> .field:has-text("Velocidad de nivelado"))').first
@@ -22,7 +22,7 @@ with sync_playwright() as p:
     chk('linea level con smoothing=0.8', 'smoothing = 0.8' in line)
     # archivo antiguo sin smoothing
     old="return { level = { button = { src='JOY_BTN4', device='gamepad' }, toggle=true, roll=true, pitch=false, rate=60 } }"
-    chk('archivo antiguo: smoothing por defecto 0.3', pg.evaluate("(t)=>__c6.mergeConfig(__c6.parseLua(t)).level.smoothing",old)==0.3)
+    chk('archivo antiguo: smoothing por defecto (DEFAULTS)', pg.evaluate("(t)=>__c6.mergeConfig(__c6.parseLua(t)).level.smoothing===__c6.DEFAULTS.level.smoothing",old))
     chk('archivo con smoothing=1.2 se respeta', pg.evaluate("(t)=>__c6.mergeConfig(__c6.parseLua(t)).level.smoothing","return { level = { smoothing = 1.2 } }")==1.2)
     chk('sin errores JS', not errs, errs)
     b.close()

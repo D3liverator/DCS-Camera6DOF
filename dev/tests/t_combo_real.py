@@ -66,7 +66,7 @@ hop(5005,'H3 anterior (Viper)', vcen)
 hop(5005,'H4 anterior (C-101)', function() return W.obj.pos end)
 press(5008); W.frame(200)
 local d={x=W.cam.p.x-P0.x,y=W.cam.p.y-P0.y,z=W.cam.p.z-P0.z}
-check('C5. sin camara en mano vuelve a la posicion inicial', math.sqrt(dot(d,d))<0.02, string.format('%.4f m',math.sqrt(dot(d,d))))
+check('C5. sin camara en mano vuelve a la posicion inicial (con la posicion leida a saltos de 6 cm)', math.sqrt(dot(d,d))<0.1, string.format('%.4f m',math.sqrt(dot(d,d))))
 check('C6. nivelado al final', rollErr()<0.2, rollErr())
 
 -- E1: durante el salto la camara en mano se apaga y vuelve sola despues

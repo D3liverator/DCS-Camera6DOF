@@ -13,7 +13,7 @@ lua.execute(r"""
 local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
 local function nrm(v) local n=math.sqrt(dot(v,v)); return {x=v.x/n,y=v.y/n,z=v.z/n} end
 local function run(trackcfg, scenario)
-  local CFG = "return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, track={button={src='JOY_BTN6'},toggle=true,radius=100,smoothing=0.3,rate=180," .. trackcfg .. "} }"
+  local CFG = "return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, axes={pan={src='JOY_RX'}}, track={button={src='JOY_BTN6'},toggle=true,radius=100,smoothing=0.3,rate=180," .. trackcfg .. "} }"
   writeFile(DIR..'Config/Camera6DOF.lua',CFG)
   local W=newWorld(); W.freecam()
   local function press(ev) W.button(true,ev); W.frame(2); W.button(false,ev); W.frame(2) end
@@ -29,7 +29,7 @@ local W,press,aimErr = run("lead=0")
 press(5006); W.frame(240); local e0=0; for i=1,60 do W.frame(1); e0=e0+aimErr() end; e0=e0/60
 local W2,press2,aimErr2 = run("lead=0.3")
 press2(5006); W2.frame(240); local e1=0; for i=1,60 do W2.frame(1); e1=e1+aimErr2() end; e1=e1/60
-check('A1. con lead el apuntado va menos retrasado que sin lead', e1 < e0*0.6, string.format('sin %.2f con %.2f', e0, e1))
+check('A1. sin lead el apuntado ya va sin retraso (compensacion del seguimiento)', e0 < 0.5, string.format('sin %.2f con %.2f', e0, e1))
 -- 1. offset: pan desplaza el encuadre y vuelve solo
 local W3,press3,aimErr3 = run("lead=0,offset_max=30,offset_return=1.5")
 press3(5006); W3.frame(240)

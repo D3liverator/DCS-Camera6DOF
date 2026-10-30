@@ -10,7 +10,7 @@ with sync_playwright() as p:
     chk('fov_min 1 -> 3', m("return { zoom = { fov_min = 1 } }")['fov_min']==3)
     chk('fov_min 0.1 -> 3', m("return { zoom = { fov_min = 0.1 } }")['fov_min']==3)
     chk('fov_min 4.5 se respeta', m("return { zoom = { fov_min = 4.5 } }")['fov_min']==4.5)
-    chk('defecto 5', pg.evaluate("()=>__c6.state.zoom.fov_min")==5)
+    chk('defecto = DEFAULTS (>= 3)', pg.evaluate("()=>__c6.state.zoom.fov_min===__c6.DEFAULTS.zoom.fov_min && __c6.DEFAULTS.zoom.fov_min>=3"))
     pg.locator('text=Zoom').first.click()
     inp=pg.locator('.field', has_text='FOV mínimo').locator('input[type=number]').first
     chk('campo FOV min con min=3', inp.get_attribute('min')=='3', inp.get_attribute('min'))

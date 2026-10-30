@@ -82,7 +82,7 @@ SC=[
   local c=S.load()
   check('defaults: roll = true y pitch = false', c.level.roll==true and c.level.pitch==false, tostring(c.level.roll)..'/'..tostring(c.level.pitch))
   check('default level.smoothing = 0.3', c.level.smoothing==0.3, c.level.smoothing)
-  check('la plantilla del mod no activa el boton y se lee sin aviso', c.level.button==nil and S.lastError==nil)
+  check('sin archivo (el mod no lleva valores por defecto): sin boton de nivelado', c.level.button==nil)
   cfgfile("return { level = { button = { src = 'JOY_BTN4' } } }")
   c=S.load(); check('solo con el boton configurado: roll por defecto', c.level.roll and not c.level.pitch)
   cfgfile("return { level = { button = { src = 'JOY_BTN4' }, roll = false, pitch = false } }")
@@ -91,7 +91,7 @@ SC=[
   c=S.load(); check('config explicita antigua (pitch=true, roll=false) se respeta', c.level.pitch and not c.level.roll)
 """),
 ('2. el boton nivela el alabeo y deja el cabeceo y el giro intactos', r"""
-  cfgfile("return { smoothing = 0, deadzone = 0, expo = 0, level = { smoothing = 0, button = { src = 'JOY_BTN4', device = 'spacemouse' }, rate = 90 } }")
+  cfgfile("return { smoothing = 0, deadzone = 0, expo = 0, axes = { tilt = { src = 'JOY_RX' }, roll = { src = 'JOY_RY' }, pan = { src = 'JOY_RZ' } }, level = { smoothing = 0, button = { src = 'JOY_BTN4', device = 'spacemouse' }, rate = 90 } }")
   local W=newWorld(); W.freecam(); W.cam=tilted(35,25); W.frame(5)
   check('sin pulsar nada no se toca la camara', math.abs(rollOf(W.cam)-25)<0.5 and math.abs(pitchOf(W.cam)-35)<0.5, string.format('roll %.2f pitch %.2f',rollOf(W.cam),pitchOf(W.cam)))
   W.button(true); W.button(false); W.frame(12)

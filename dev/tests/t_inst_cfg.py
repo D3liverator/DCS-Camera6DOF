@@ -12,7 +12,8 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m: errs.append(m.text) if m.type=='error' else None)
     pg.goto(U); pg.wait_for_timeout(300)
     d=pg.evaluate("()=>__c6.toLua(__c6.mergeConfig(__c6.parseLua('return {}')))")
-    chk('1. por defecto: instance = {}', 'instance = {}' in d, [l for l in d.split('\n') if 'instance' in l])
+    di=[l for l in pg.evaluate("()=>__c6.toLua(__c6.DEFAULTS)").split('\n') if l.strip().startswith('instance =')]
+    chk('1. por defecto: instance = los DEFAULTS', di and di[0] in d, [l for l in d.split('\n') if 'instance' in l])
     rt=pg.evaluate("""()=>{const t=__c6.toLua(__c6.mergeConfig(__c6.parseLua('return { instance={ switch={src="JOY_BTN3",device="gamepad"} } }'))); const c=__c6.mergeConfig(__c6.parseLua(t)); return [t, c.instance.switch]}""")
     chk('2. ida y vuelta conserva el boton', rt[1]=={'src':'JOY_BTN3','device':'gamepad'} and 'JOY_BTN3' in rt[0], rt[1])
     bad=pg.evaluate("""()=>{const c=__c6.mergeConfig(__c6.parseLua('return { instance={ switch=7 } }')); return JSON.stringify(c.instance)}""")

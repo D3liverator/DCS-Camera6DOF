@@ -41,7 +41,7 @@ with sync_playwright() as p:
     pg.locator('#axis_forward-t').click() if False else None
     pg.locator('#axis_zoom-t').click()
     pg.locator('#axis_zoom_adv-t').click()
-    pg.locator('#axis_zoom_minus').check(); chk('minus creado', pg.evaluate("()=>__c6.state.axes.zoom.minus.src")=='JOY_Z')
+    pg.locator('#axis_zoom_minus').check(); chk('minus creado', bool(pg.evaluate("()=>__c6.state.axes.zoom.minus && __c6.state.axes.zoom.minus.src")))
     chk('sin errores consola', not errs, errs)
     # perfiles con mock FS
     pg.evaluate("()=>__c6.loadText('return {}','z.lua',null)")

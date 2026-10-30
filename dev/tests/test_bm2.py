@@ -113,7 +113,7 @@ local function runMode(mode)
   return W, lg
 end
 local W,lg=runMode(nil)
-check('B1. valido: se usa ById y casi no se pide la lista completa', W.byIdCalls>=30 and W.worldCalls<=2, W.byIdCalls..' / '..W.worldCalls)
+check('B1. valido: se usa ById y la lista completa solo para el control remoto (2 veces/s)', W.byIdCalls>=30 and W.worldCalls<=22, W.byIdCalls..' / '..W.worldCalls)
 check('B2. el log dice que es valido y da los campos y costes', lg:find('LoGetObjectById VALIDO',1,true) and lg:find('campos:',1,true) and lg:find('coste por llamada',1,true), lg:match('marcadores: LoGetObjectById[^\n]*'))
 press(W,SAVE)
 check('B3. guardar funciona con ById', exists(OBJF), slurp(OBJF):sub(1,80))
