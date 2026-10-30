@@ -6,7 +6,7 @@ configurador/t_own.py pass=32 fail=0 err=0
 configurador/t_vwinst.py pass=17 fail=0 err=0
 t_az.py pass=10 fail=0 err=0
 t_bm_cfg.py pass=31 fail=0 err=0
-t_bmgoto.py pass=7 fail=0 err=0
+t_bmgoto.py pass=9 fail=0 err=0
 t_bmnames.py pass=4 fail=0 err=0
 t_canal.py pass=18 fail=0 err=0
 t_cfg38.py pass=12 fail=0 err=0
@@ -52,6 +52,7 @@ t_vtaim.py pass=7 fail=0 err=0
 t_vtback.py pass=7 fail=0 err=0
 t_vtf2lag.py pass=4 fail=0 err=0
 t_vtfight.py pass=7 fail=0 err=0
+t_vtfov.py pass=8 fail=0 err=0
 t_wcache.py pass=2 fail=0 err=0
 t_wcache2.py pass=2 fail=0 err=0
 t_zoom_cfg.py pass=7 fail=0 err=0

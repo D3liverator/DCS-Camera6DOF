@@ -11,7 +11,7 @@ lua.globals().PYMK=pymk
 lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'harness_net.lua')).read()); lua.execute(open(os.path.join(os.path.dirname(__file__),'harness_bm.lua')).read())
 lua.execute(r"""
 -- v0.3.59: 'bm_goto N' (Touch Portal: Ir a marcador N) salta directamente al marcador N de la camara libre
-local CFG = "return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, external_views=true, bookmarks={ duration=1 }, views={ free={src='JOY_BTN8'}, codes={free=158} }, view_transition={duration=0.8, duration_long=2.5, max_distance=20000} }"
+local CFG = "return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, external_views=true, bookmarks={ duration=1 }, views={ free={src='JOY_BTN8'}, codes={free=158} }, view_transition={duration=0.8, duration_long=2.5, max_distance=20000, look_origin=true, track_origin=true} }"
 local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
 writeFile(DIR..'Config/Camera6DOF.lua',CFG)
 local W=newWorld(); W.freecam(); W.obj.vel={x=0,y=0,z=0}; W.obj.dh=0
@@ -44,11 +44,15 @@ W.leave(); W.frame(20)
 W.cmds={}
 send('bm_goto 2'); W.frame(5)
 local pressedFree=(W.cmds[1] and W.cmds[1].c==158)
-W.freecam(); W.frame(120)
+W.freecam(); W.frame(20)
+local quick=dist(W.cam.p,P[2])
+W.frame(100)
+check('G8. desde F2: salto directo al marcador (en 1/3 s), sin viaje', quick<0.5, quick)
 check('G5. desde fuera de F11: pulsa la vista libre y luego va al marcador 2', pressedFree and dist(W.cam.p,P[2])<0.5, tostring(pressedFree)..' '..dist(W.cam.p,P[2]))
 local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log')
 local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('G6. el log anota las ordenes', hl:find('ir a marcador 2',1,true)~=nil and el:find('no existe el marcador 7',1,true)~=nil, hl:sub(-300))
+check('G9. sin vuelta a la F11 anterior ni transicion de vista al entrar para ir al marcador', el:find('entrada en F11 para ir a un marcador',1,true)~=nil and not el:find('vuelta a la camara libre',1,true), el:match('[^\n]*entrada en F11[^\n]*'))
 check('G7. sin errores', not el:find('ERROR') and not hl:find('ERROR'), (el..hl):match('ERROR[^\n]*'))
 """)
 shutil.rmtree(DIR,ignore_errors=True)

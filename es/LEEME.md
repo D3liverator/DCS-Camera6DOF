@@ -1,4 +1,4 @@
-# Camera6DOF v0.4.1
+# Camera6DOF v0.4.2
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -84,7 +84,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.4.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.4.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -294,8 +294,8 @@ Guarda posiciones de cámara y vuelve a ellas con un botón, con transición sua
   el marcador actual, **siguiente**, **anterior** y **borrar** el actual. Siguiente/anterior dan la vuelta al llegar al final.
 - **Ir a marcador N** (solo con Touch Portal o el control remoto, orden `bm_goto N`): salta directamente al marcador N de la
   cámara libre, sin pasar por los demás. El número es la posición en la lista (la que sale en pantalla, `2/5`, y en el
-  configurador). Si no estás en F11, el mod entra antes en F11 (como el botón de vista libre) y luego viaja al marcador. Usa la
-  misma transición que siguiente/anterior (`bookmarks.duration`). Si el marcador no existe, avisa y no mueve la cámara. En la
+  configurador). En F11 viaja al marcador con la transición de siguiente/anterior (`bookmarks.duration`). Desde otra vista (F2,
+  Ctrl der.+F2) entra en F11 y **salta directamente** al marcador, sin viaje ni transición de vista. Si el marcador no existe, avisa y no mueve la cámara. En la
   vista de objeto no funciona (allí los saltos los hace DCS y solo sabe ir al siguiente).
 - `bookmarks.duration`: segundos de la transición en la cámara libre (0 = salto instantáneo; 2 en el archivo del paquete). Mover un eje la cancela.
 - Se guarda también el **FOV**. Funcionan en la vista libre (F11) y en la *Object local camera* (RCtrl+F2); los botones
@@ -468,7 +468,12 @@ donde la puso DCS. Mientras dura no se toca nada más (ejes, seguimiento, nivela
 - **`look_origin = true`: de F2 o Ctrl der.+F2 a F11, mirando al avión de partida.** La cámara viaja a la posición de F11 mirando
   al avión que estabas viendo (al centro de su grupo, si el grupo tiene varios aviones), como si la recolocaras sin perderlo de
   vista, y llega mirándolo: no recupera la orientación de F11 de antes. `false` = giro directo a la orientación de F11. En el log:
-  «(mirando al grupo …)». No se aplica al salir de la cabina.
+  «(mirando al grupo …)». No se aplica al salir de la cabina. **De F11 a Ctrl der.+F2** es lo mismo al revés: la cámara gira
+  hacia el avión de destino en el primer cuarto del viaje, lo sigue mirando y en el último 20 % gira al encuadre de la vista de
+  objeto («(mirando al objeto de destino)» en el log).
+- **El FOV también va suave.** DCS pone el FOV de la vista nueva de golpe; durante la transición el mod lo lleva del FOV de la
+  vista anterior al de la nueva en el mismo tiempo. Al volver a tu F11 de antes, vuelve también al FOV que tenías en ella. En el
+  log del hook: «transicion de vista: FOV 20.0 -> 78.0 grados…». Mover el eje de zoom durante la transición la corta.
 - **`track_origin = true`: y al llegar, seguimiento de ese grupo.** Al terminar el viaje se activa el seguimiento de objetivo
   con el grupo de partida, como si pulsaras el botón de seguimiento (se apaga con el mismo botón). Ese grupo se mantiene
   `track.hop_hold` segundos y después vuelve la elección automática, salvo con seguimiento fijo. En los logs: «al llegar se activa

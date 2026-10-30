@@ -581,22 +581,22 @@ local function nativeNext()
     nativeNextCode = code or 1895          -- 1895 = iCommandViewNextBookmark en DCS 2.9
     return nativeNextCode
 end
-local function bmSendRaw(action, kind, index)
+local function bmSendRaw(action, kind, index, dur)
     local okF, fov = pcall(DCS.getCurrentFOV)
     -- en Object local camera, Export pulsa el comando nativo de DCS (codigo y pausa entre pulsaciones van en la orden);
     -- 'goto' lleva el numero de marcador
     local code = string.format('return Camera6DOF_BM(%q,%q,%q,%.3f,%.3f,%d,%.3f,%d)', action, kind, mapName(),
-        (okF and tonumber(fov)) or 0, cfg.bookmarks.duration, nativeNext(), cfg.bookmarks.native_gap, tonumber(index) or 0)
+        (okF and tonumber(fov)) or 0, dur or cfg.bookmarks.duration, nativeNext(), cfg.bookmarks.native_gap, tonumber(index) or 0)
     local ok, res = toExport(code)
     if not ok or (res ~= nil and tostring(res) ~= 'ok') then noteResult('[marcadores ' .. tostring(res) .. ']') end
 end
-bookmarkCmd = function(action, index)
+bookmarkCmd = function(action, index, dur)
     local kind = bmKind()
     if not kind then
         return          -- fuera de F11 / Object local camera el boton no hace nada (y no se avisa en cada pulsacion)
     end
     fovT = nil
-    bmSendRaw(action, kind, index)
+    bmSendRaw(action, kind, index, dur)
 end
 -- Ir a marcador N (control remoto 'bm_goto N'): en F11 salta ya; desde otra vista entra antes en F11 y salta al llegar
 local BMG = nil          -- { n, t0, at }: salto pendiente hasta que la capa CameraFree este activa
@@ -608,8 +608,9 @@ local function bookmarkGoto(n)
         log(string.format('boton remoto: ir a marcador %d', n))
         bookmarkCmd('goto', n)
     else
-        log(string.format('boton remoto: ir a marcador %d (antes se entra en F11)', n))
+        log(string.format('boton remoto: ir a marcador %d (antes se entra en F11; salto directo, sin transicion)', n))
         BMG = { n = n, t0 = DCS.getRealTime() }
+        bmSendRaw('goto_pending', 'free', n)          -- Export: la entrada en F11 que viene no lleva transicion de vista
         viewCmd('free')
     end
 end
@@ -617,7 +618,7 @@ local function bmGotoTick(now)
     if not BMG then return end
     if curLayer == 'CameraFree' then
         BMG.at = BMG.at or (now + 0.15)          -- deja que Export reciba antes el cambio de vista
-        if now >= BMG.at then local n = BMG.n; BMG = nil; bookmarkCmd('goto', n) end
+        if now >= BMG.at then local n = BMG.n; BMG = nil; bookmarkCmd('goto', n, 0) end   -- desde otra vista: salto directo
     elseif now - BMG.t0 > 3 then
         log('ir a marcador: no se entro en F11 en 3 s; se cancela')
         BMG = nil
@@ -765,7 +766,7 @@ local function bmApply(t, now)
     if fv and fv > 1 and fv < 170 then
         local okC, cur = pcall(DCS.getCurrentFOV)
         cur = okC and tonumber(cur)
-        if cur and du > 0 then fovT = { from = cur, to = fv, t0 = now, dur = du } else fovSet(fv) end
+        if cur and du > 0 then fovT = { from = cur, to = fv, t0 = now, dur = du } else fovT = nil; fovSet(fv) end
     end
 end
 
@@ -1306,8 +1307,27 @@ end
 -- que cruza el cambio parece "atascado". Se termina el movimiento (el siguiente parte del FOV de la vista nueva), se olvidan
 -- los limites aprendidos (vuelven los de View.lua) y durante 1.5 s no se aprende ninguno.
 local zoomViewT = -1e9
-local function zoomViewChanged(now)
+-- FOV de las ultimas fracciones de segundo (para saber el de la vista anterior al cambiar de vista: DCS pone el de la nueva al
+-- instante) y el de la ultima F11, al que se vuelve con la camara.
+local VF = { hist = {}, before = nil, t = -1e9, freeFov = nil }
+local function vfSample(now)
+    local ok, f = pcall(DCS.getCurrentFOV)
+    f = ok and tonumber(f) or nil
+    if not f or f <= 0 then return end
+    local h = VF.hist
+    h[#h + 1] = { t = now, f = f }
+    if #h > 40 then table.remove(h, 1) end
+end
+local function vfBefore(now)
+    -- el FOV de hace 0.1 s (el aviso del cambio de vista llega hasta 0.05 s despues del salto de DCS)
+    local best
+    for i = #VF.hist, 1, -1 do if VF.hist[i].t <= now - 0.1 then best = VF.hist[i].f; break end end
+    return best or (VF.hist[1] and VF.hist[1].f)
+end
+local function zoomViewChanged(now, oldLayer)
     zoomViewT = now
+    VF.before, VF.t = vfBefore(now), now
+    if oldLayer == 'CameraFree' and VF.before then VF.freeFov = VF.before end
     if FZ.on then
         FZ.on = false
         log('zoom fov: movimiento cortado por el cambio de vista; sigue desde el FOV de la vista nueva')
@@ -1801,6 +1821,20 @@ local function linkTick(now)
         elseif kind == 'res' then
             local _, txt = data:match('^(%d+)\t(.*)$')
             noteResult('[' .. tostring(txt or data) .. ']')
+        elseif kind == 'vt' then
+            -- transicion entre vistas: el FOV va del de la vista anterior al de la nueva (o al de la F11 de antes) en el mismo tiempo
+            local dur, ret = data:match('^(%S+)%s+(%d)')
+            dur = tonumber(dur) or 0
+            local from = (now - VF.t < 2) and VF.before or nil
+            local okC, cur = pcall(DCS.getCurrentFOV)
+            local to = (ret == '1' and VF.freeFov) or (okC and tonumber(cur)) or nil
+            if from and to and dur > 0 and math.abs(to - from) > 0.3 then
+                fovSet(from)
+                fovT = { from = from, to = to, t0 = now, dur = dur }
+                log(string.format('transicion de vista: FOV %.1f -> %.1f grados en %.1f s%s', from, to, dur, ret == '1' and ' (el de la F11 de antes)' or ''))
+            elseif ret == '1' and to and okC and tonumber(cur) and math.abs(to - tonumber(cur)) > 0.3 then
+                fovT = { from = tonumber(cur), to = to, t0 = now, dur = dur }
+            end
         elseif kind == 'bm' then bmApply(data, now)
         elseif kind == 'req' then reqApply(data)
         elseif kind == 'ext' or kind == 'tgt' or kind == 'view' or kind == 'az' then
@@ -1822,6 +1856,7 @@ end
 
 local function tick()
     linkTick(DCS.getRealTime())
+    if simOn then vfSample(DCS.getRealTime()) end
     if not Input or not cfg.enabled then return end
     local now = DCS.getRealTime()
 
@@ -1852,9 +1887,10 @@ local function tick()
         lastStackCheck = now
         local fc, layerHit = isFreeCam()
         if bmLayerNow ~= curLayer then
+            local oldLayer = curLayer
             curLayer = bmLayerNow
             noteReset(false)
-            zoomViewChanged(now)
+            zoomViewChanged(now, oldLayer)
             if curLayer == 'CameraObject' then          -- al entrar en la vista de objeto: nivelado y seguimiento desactivados (salvo in_object)
                 for _, k in ipairs({ 'level', 'track' }) do
                     if FEATS[k] and cfg[k].in_object ~= true then FEATS[k].on = false end

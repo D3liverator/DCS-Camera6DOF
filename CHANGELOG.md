@@ -3,6 +3,21 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.4.2
+- **Transiciones entre vistas con FOV suave.** DCS pone el FOV de la vista nueva de golpe; ahora, durante la transición, el mod
+  lo lleva del FOV de la vista anterior al de la nueva en el mismo tiempo. Al volver a tu F11 de antes (desde F2 o Ctrl der.+F2)
+  vuelve también al FOV que tenías en ella.
+- **De F11 a Ctrl der.+F2, mirando al avión durante el viaje.** La cámara gira hacia el avión de destino en el primer cuarto del
+  viaje, lo sigue mirando y, ya muy cerca del final (último 20 %), gira al encuadre de la vista de objeto. De Ctrl der.+F2 a F11
+  es lo mismo al revés (ya lo hacía desde la v0.3.62). Va con `view_transition.look_origin`.
+- **Ir a marcador N desde F2 o Ctrl der.+F2: salto directo.** El botón de Touch Portal entra en F11 y salta al marcador sin
+  viaje, sin la vuelta a tu F11 de antes y sin seguimiento automático.
+- **Para instalar:** copia la carpeta `Scripts` y el nuevo `Camera6DOF-Configurador.html`. Tu `Camera6DOF.lua` no cambia.
+- **Para probar:** con zoom en F11 (p. ej. 20°), pasa a Ctrl der.+F2 y vuelve: el FOV debe ir y volver suave, la ida debe
+  mirar al avión todo el viaje y girar al final, y la vuelta debe dejarte en tu F11 con su FOV. Desde F2 o Ctrl der.+F2, un
+  botón de «Ir a marcador N» debe dejarte directamente en ese marcador. En los logs: «transicion de vista: FOV … -> …» (Hook),
+  «(mirando al objeto de destino)» y «entrada en F11 para ir a un marcador; sin transicion» (Export).
+
 ## v0.4.1
 - **Corregido: el zoom se quedaba sin poder bajar de un FOV (78° en tu log).** Si hacías zoom justo mientras cambiabas de vista
   (en tu caso, de F11 a Ctrl der.+F2), DCS ponía el FOV de la vista nueva y durante un momento no aceptaba otro; el mod lo tomaba

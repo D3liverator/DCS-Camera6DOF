@@ -367,6 +367,12 @@ local function vbLayer(old, new)
     VB.layerT, VB.layerOld, VB.layerNew = now, old, new
     local st = VB.st
     if st and st.phase == 'wait' then st.newKind = new end
+    if new == 'free' and VB.skipUntil and now < VB.skipUntil then
+        -- se entra en F11 para ir a un marcador: ni vuelta a la F11 de antes ni transicion
+        VB.skipUntil, VB.freeBack, VB.freeCand, VB.st, VB.cool = nil, nil, nil, nil, now + 1.5
+        vbLog('transicion de vista: entrada en F11 para ir a un marcador; sin transicion')
+        return
+    end
     if old == 'free' and (new == 'object' or new == 'none') then
         -- la pose de F11 justo antes del salto (si el aviso llega antes que el salto, la ultima pose de F11)
         local c = (VB.freeCand and now - VB.freeCand.t < 1.0) and VB.freeCand.pose or VB.prev
@@ -414,6 +420,13 @@ local function vbLookSetup(st)
     end
     return { ids = ids, name = gname }
 end
+local function vbObjPos(a)                -- posicion del objeto de un ancla (no la de la pose anclada)
+    if type(LoGetObjectById) == 'function' then
+        local ok, o = pcall(LoGetObjectById, a.id)
+        if ok and type(o) == 'table' and finiteVec(o.Position) then return o.Position end
+    end
+    return a.last
+end
 local function vbLookPoint(L, anchor)
     local sx, sy, sz, n = 0, 0, 0, 0
     for _, id in ipairs(L.ids) do
@@ -448,10 +461,15 @@ local function vbBegin(st, now)
     st.oA = attached(st.oldKind) and st.oAnchor or nil
     st.dA = attached(st.newKind) and st.dAnchor or nil
     st.phase, st.t0 = 'blend', now
-    st.look = nil
+    st.look, st.lookDest = nil, nil
     if vt.look_origin and st.newKind == 'free' and (st.oldKind == 'object' or st.oldKind == 'none') then st.look = vbLookSetup(st) end
+    -- de F11 a la vista de objeto: el viaje mira al objeto de destino y al final gira al encuadre de la vista de objeto
+    if vt.look_origin and st.newKind == 'object' and st.oldKind == 'free' and st.dA then st.lookDest = st.dA end
     vbLog(string.format('transicion de vista: %s -> %s, %.0f m, %.1f s%s', st.oldKind, st.newKind, st.dist, st.dur,
-        st.look and string.format(' (mirando %s, %d avion(es))', st.look.name and ('al grupo ' .. tostring(st.look.name)) or 'al avion de partida', #st.look.ids) or ''))
+        st.look and string.format(' (mirando %s, %d avion(es))', st.look.name and ('al grupo ' .. tostring(st.look.name)) or 'al avion de partida', #st.look.ids)
+        or (st.lookDest and ' (mirando al objeto de destino)' or '')))
+    -- el hook lleva el FOV de la vista anterior al de la nueva (o al de la F11 de antes, en la vuelta) en el mismo tiempo
+    hookSend('vt', string.format('%.2f %d', dur, st.ret and 1 or 0))
     return true
 end
 local reqN = 0
@@ -514,6 +532,7 @@ local function vbTick(now)
                 local stR = { orig = cam, dest = RP.pose, tj = now, dist = dist, oldKind = RP.from or 'object', newKind = 'free',
                               qa = vbQuat(cam.F, cam.U), qb = vbQuat(RP.pose.F, RP.pose.U) }
                 stR.oAnchor = vbNearest(cam.p, 3000, true)
+                stR.ret = true
                 if vbBegin(stR, now) then
                     vbLog(RP.from == 'none' and 'transicion de vista: vuelta a la camara libre de antes de F2'
                           or 'transicion de vista: vuelta a la camara libre de antes de la vista de objeto')
@@ -635,6 +654,16 @@ local function vbTick(now)
                 local x = math.max(0, math.min(1, u / 0.25))
                 F, U = vbAxes(vbSlerp(st.qa, vbQuat(Fl, Ul), x * x * (3 - 2 * x)))
                 st.lookF, st.lookU = F, U
+            else F, U = vbAxes(vbSlerp(st.qa, st.qb, e)) end
+        elseif st.lookDest then
+            -- mirando al objeto de destino: la mirada entra en el primer cuarto y en el ultimo 20 % gira al encuadre final
+            local T = vbObjPos(st.lookDest)
+            local Fl = T and unit(sub(T, p))
+            local Ul = Fl and math.abs(Fl.y) < 0.995 and unit(sub({ x = 0, y = 1, z = 0 }, scale(Fl, Fl.y))) or nil
+            if Fl and Ul then
+                local function sm(x) x = math.max(0, math.min(1, x)); return x * x * (3 - 2 * x) end
+                local q = vbSlerp(st.qa, vbQuat(Fl, Ul), sm(u / 0.25))
+                F, U = vbAxes(vbSlerp(q, st.qb, sm((u - 0.8) / 0.2)))
             else F, U = vbAxes(vbSlerp(st.qa, st.qb, e)) end
         else F, U = vbAxes(vbSlerp(st.qa, st.qb, e)) end
         VB.prev = vbSet(p, F, U, st.dest.hand) or VB.prev
@@ -1199,6 +1228,12 @@ end
 ---------------------------------------------------------------------------
 function Camera6DOF_BM(action, kind, map, fov, duration, code, gap, code2, maxn, after)
     if not cfg.enabled or not BM then return 'ok' end
+    if action == 'goto_pending' then
+        -- ir a marcador N desde otra vista: la entrada en F11 que viene no lleva transicion de vista (el marcador manda)
+        VB.skipUntil = os.clock() + 3
+        return 'ok'
+    end
+    if action == 'goto' then VB.st, VB.retPending, VB.restore = nil, nil, nil end
     if action == 'enter' then
         local k = (kind == 'free' or kind == 'object') and kind or 'none'
         if k ~= 'none' then extMode = 0 end
