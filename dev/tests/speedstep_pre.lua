@@ -62,7 +62,12 @@ function newWorld()
   function W.axis(name,v) for e,n in pairs(ev) do if n==name then table.insert(W.queue,{hasValue=true,action=e+99999,value=v,deviceId=3}) end end end
   function W.button(down,e) e=e or 5004; table.insert(W.queue,{hasValue=false,action=down and (e+99999) or -(e+99999),deviceId=3}) end
   function W.freecam(on) table.insert(W.stack,1,'CameraFree') end
-  function W.frame(n) for i=1,n do W.T=W.T+1/60; W.cb.onSimulationFrame(); env.LuaExportAfterNextFrame() end end
+  local seen=#BUS.log
+  local function spy()   -- multiplicadores de velocidad de la ultima orden Camera6DOF_Set que el hook mando por el canal
+    for i=seen+1,#BUS.log do local m,t=BUS.log[i].data:match('Camera6DOF_Set%(.-,"[%w_]+",([%d%.%-]+),([%d%.%-]+),'); if m then W.mm,W.tm=tonumber(m),tonumber(t) end end
+    seen=#BUS.log
+  end
+  function W.frame(n) for i=1,n do W.T=W.T+1/60; W.cb.onSimulationFrame(); spy(); env.LuaExportAfterNextFrame() end end
   _G.__Camera6DOF_hook_loaded=nil
   dofile(DIR..'Scripts/Hooks/Camera6DOF-hook.lua')
   W.cb.onSimulationStart()

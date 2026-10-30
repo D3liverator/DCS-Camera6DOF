@@ -4,8 +4,9 @@ from lupa.lua51 import LuaRuntime
 SRC=sys.argv[1] if len(sys.argv)>1 else MOD
 DIR=tempfile.mkdtemp(prefix='dcs_lv_')+'/'
 for sub in ('Scripts/Hooks','Scripts/Camera6DOF','Logs','Config'): os.makedirs(DIR+sub,exist_ok=True)
-for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua'): shutil.copy(SRC+rel,DIR+rel)
+for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/link.lua'): shutil.copy(SRC+rel,DIR+rel)
 lua=LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR=DIR
+lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'harness_net.lua')).read())
 PRE=r'''
 package.preload['lfs']=function() return {writedir=function() return DIR end} end
 function check(n,c,i) print((c and 'PASS ' or 'FAIL ')..n..(i~=nil and ('   ['..tostring(i)..']') or '')) end
@@ -56,7 +57,7 @@ function newWorld()
   env.LoSetCameraPosition=function(c) W.cam=c end
   env.LoSetCommand=function() end
   W.env=env
-  local f=assert(loadfile(DIR..'Scripts/Camera6DOF/export.lua')); setfenv(f,env); f()
+  local f=assert(loadfile(DIR..'Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/link.lua')); setfenv(f,env); f()
   net={}
   function net.dostring_in(state,code)
     if state=='export' then

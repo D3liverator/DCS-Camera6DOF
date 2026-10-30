@@ -4,11 +4,11 @@ from lupa.lua51 import LuaRuntime
 SRC=sys.argv[1] if len(sys.argv)>1 else MOD
 DIR=tempfile.mkdtemp(prefix='dcs_bm_')+'/'
 for sub in ('Scripts/Hooks','Scripts/Camera6DOF','Logs','Config'): os.makedirs(DIR+sub,exist_ok=True)
-for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/bookmarks.lua','Scripts/Camera6DOF/switch_instance.ps1'): shutil.copy(SRC+rel,DIR+rel)
+for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/bookmarks.lua','Scripts/Camera6DOF/switch_instance.ps1'): shutil.copy(SRC+rel,DIR+rel)
 lua=LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR=DIR
 def pymk(p): os.makedirs(p,exist_ok=True); return True
 lua.globals().PYMK=pymk
-lua.execute(open(os.path.join(os.path.dirname(__file__),'harness_bm.lua')).read())
+lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'harness_net.lua')).read()); lua.execute(open(os.path.join(os.path.dirname(__file__),'harness_bm.lua')).read())
 lua.execute(r"""
 local CFG = "return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, bookmarks={duration=1}, track={button={src='JOY_BTN6'},toggle=true,radius=100,smoothing=0.2,rate=180}, views={ next_aircraft={src='JOY_BTN4'}, prev_aircraft={src='JOY_BTN5'} } }"
 local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end

@@ -1,8 +1,9 @@
 -- Camera6DOF - export.lua   (entorno Export / simulacion)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Se carga desde Saved Games\DCS\Scripts\Export.lua (ver LEEME).
--- Define Camera6DOF_Set() / _Cmd() / _BM() / _Reload(), que el hook llama con net.dostring_in('export', ...) (o por el puente
--- UDP / archivo en multijugador), y mueve la camara con LoGetCameraPosition / LoSetCameraPosition.
+-- Define Camera6DOF_Set() / _Cmd() / _BM() / _Reload(), que el hook llama por el canal UDP local (link.lua), y mueve la camara
+-- con LoGetCameraPosition / LoSetCameraPosition. Lo que el hook necesita saber (vista externa, avisos, objetivo...) va por el
+-- mismo canal.
 --
 -- Convenciones (comprobadas en el autotest: la camara avanza por cam.x):
 --   cam.x = hacia donde mira, cam.y = arriba, cam.p = posicion.
@@ -16,6 +17,46 @@ local cfg = S.load()
 S.setJournal(cfg.debug.journal)
 local log = S.logger('Camera6DOF_Export.log', 1500)
 
+-- Canal con el hook (link.lua): Export escucha en cfg.udp_port y envia al hook en udp_port + 200.
+local LINKMOD = dofile(lfs.writedir() .. 'Scripts/Camera6DOF/link.lua')
+local LINK = nil
+local linkSess = string.format('%x-%x', os.time() % 16777216, math.floor((os.clock() * 1000) % 65536))
+local function hookSend(kind, data) if LINK then return LINK:send(kind, data) end return false end
+-- los datos que antes iban a archivos de Logs\: se escriben igual (write / close) y salen como un mensaje al cerrar
+local function hookFile(kind)
+    local b = {}
+    return { write = function(_, x) b[#b + 1] = tostring(x) end,
+             close = function() hookSend(kind, (table.concat(b):gsub('[\r\n]+$', ''))) end }
+end
+S.hookFile = hookFile      -- por S (ya visible en todas las funciones): step() no admite mas upvalues (limite de Lua 5.1)
+local function openLink()
+    -- En el entorno Export, require('socket') encuentra bin\lua-socket.dll (que no es el modulo 'socket') y falla con
+    -- "No se encontro el proceso especificado". Hay que anadir antes la carpeta LuaSocket de DCS (lo mismo que hacen SRS o Tacview).
+    if not _G.__Camera6DOF_luasocket then
+        _G.__Camera6DOF_luasocket = true
+        local okD, dir = pcall(lfs.currentdir)
+        dir = (okD and type(dir) == 'string' and dir ~= '') and dir:gsub('[\\/]$', '') or '.'
+        package.path = dir .. '/LuaSocket/?.lua;' .. package.path
+        package.cpath = package.cpath .. ';' .. dir .. '/LuaSocket/?.dll'
+    end
+    local peer = LINKMOD.hookPort(cfg.udp_port)
+    if LINK and LINK:isOpen() and LINK.port == cfg.udp_port then LINK.peer = peer; return true end
+    if _G.__Camera6DOF_link then pcall(function() _G.__Camera6DOF_link:close() end); _G.__Camera6DOF_link = nil end   -- Export recargado
+    local ok, socket = pcall(require, 'socket')
+    if not ok or type(socket) ~= 'table' then log('ERROR canal: no se pudo cargar socket: ' .. tostring(socket)); return false end
+    LINK = LINK or LINKMOD.new(socket, S.instanceKey(), log)
+    local okO, why = LINK:open(cfg.udp_port, peer)
+    if not okO then
+        log('ERROR canal: no se pudo abrir 127.0.0.1:' .. cfg.udp_port .. ' (' .. tostring(why) .. '). ?Otra instancia de DCS usa el mismo ' ..
+            'udp_port? Pon uno distinto en el Config\\Camera6DOF.lua de cada instancia.')
+        return false
+    end
+    _G.__Camera6DOF_link = LINK
+    log(string.format('canal: escuchando al hook en 127.0.0.1:%d; envio al hook en 127.0.0.1:%d', cfg.udp_port, peer))
+    LINK:send('hello', linkSess .. ' ' .. S.VERSION)
+    return true
+end
+
 -- Marcadores de camara (bookmarks.lua). Export avisa al hook por archivo (texto y FOV del marcador).
 local BM, bmRun, bmN = nil, string.format('%x', os.time() % 1000000), 0
 do
@@ -28,7 +69,7 @@ do
             if BM.setTrackParams then BM.setTrackParams(cfg.track.approach, cfg.track.switch_margin / 100, cfg.track.hop_hold) end
             BM.setNotify(function(text, fov, dur, label)
                 bmN = bmN + 1
-                local f = io.open(S.bmNotifyPath(), 'wb')
+                local f = S.hookFile('bm')
                 if f then
                     -- quinto campo: etiqueta para el control remoto ("bm i n nombre" o "grp i n nombre"), vacia si no hay
                     f:write(string.format('%s-%d\t%s\t%s\t%s\t%s\n', bmRun, bmN, fov and string.format('%.3f', fov) or '-',
@@ -60,11 +101,8 @@ local shakeRef = nil                    -- posicion y direccion en que se dejo l
 local shakeW, shakeP = 0, nil           -- intensidad 0..1 y ultimo desplazamiento aplicado
 local azT, azSeq = -1e9, 0
 local AZ_PAD = 10                       -- metros: medio tamano de un avion (para que no quede cortado en el borde)
-local tgtT, tgtLive = -1e9, false        -- datos del objetivo (Logs\Camera6DOF_tgt.txt) para el control remoto
-pcall(os.remove, S.tgtPath())
-pcall(os.remove, S.viewPath())
-local viewT = -1e9              -- datos de la vista (Logs\Camera6DOF_view.txt) para el control remoto
-pcall(os.remove, S.azPath())
+local tgtT, tgtLive = -1e9, false        -- datos del objetivo para el control remoto
+local viewT = -1e9              -- datos de la vista (aeronave en vista, marcadores) para el control remoto
 local trackOn = false                    -- seguimiento de objetivo pedido por el hook
 local trkCam, trkCamV, trkW, trkSeed = nil, nil, nil, nil   -- posicion / velocidad de la camara y giro propio filtrado (compensacion del retraso)
 local levelW, levelLast = 0, 0              -- fuerza del nivelado (0..1, suavizada) y ultimo codigo pedido
@@ -77,7 +115,6 @@ local nSteps, nOver, nOverLogged = 0, 0, 0
 -- la escribe hasta 0.5 s despues del ultimo salto: si no, la imagen alterna entre la camara de DCS y la del mod (tiembla)
 local dcsHold, dcsHoldP, dcsHoldLogs = nil, nil, 0
 local seenErrors, nErrors = {}, 0
-local openUdp                       -- (se define mas abajo)
 
 local function finite(x) return type(x) == 'number' and x == x and x ~= math.huge and x ~= -math.huge end
 local function finiteVec(v) return type(v) == 'table' and finite(v.x) and finite(v.y) and finite(v.z) end
@@ -120,7 +157,7 @@ end
 -- Un paso de integracion: suaviza las ordenes y mueve la camara
 ---------------------------------------------------------------------------
 -- Vista externa del avion propio (F2, F3...): no activa ninguna capa de entrada, asi que se detecta por la distancia de la camara al
--- avion propio. El estado se publica en Logs\Camera6DOF_ext.txt ('1' / '0') para que el hook sepa si debe mandar zoom y ordenes.
+-- avion propio. El estado se publica por el canal ('ext': '1' / '0') para que el hook sepa si debe mandar zoom y ordenes.
 local extMode, extState, extT, extLogs, extFirst = 0, false, -1e9, 0, true
 -- Mapa (F10): tampoco activa ninguna capa de entrada y su camara esta lejos de cualquier avion, asi que pareceria una vista
 -- externa. Se reconoce porque mira casi en vertical hacia abajo desde muy alto. En el mapa el mod no hace nada: ni mueve la
@@ -213,7 +250,7 @@ local function extPoll(now)
             extLogs = extLogs + 1
             log(string.format('vista externa: %s (camara a %s m de la referencia: %s; umbral %g m)', new and 'ACTIVA' or 'inactiva', d and string.format('%.1f', d) or '?', src, thr))
         end
-        local f = io.open(S.extPath(), 'wb')
+        local f = S.hookFile('ext')
         if f then f:write(new and '1\n' or '0\n'); f:close() end
     end
 end
@@ -431,7 +468,7 @@ local function vbFinish(st, now)
         if cfg.view_transition.track_origin and BM and BM.forceTarget then
             pcall(BM.forceTarget, st.look.ids[1])
             reqN = reqN + 1
-            local f = io.open(S.reqPath(), 'wb')
+            local f = S.hookFile('req')
             if f then f:write(string.format('%d-%d track\n', math.floor(os.time()), reqN)); f:close() end
             vbLog(string.format('transicion de vista: al llegar se activa el seguimiento de %s', st.look.name and ('el grupo ' .. tostring(st.look.name)) or 'el avion de partida'))
         end
@@ -698,7 +735,7 @@ local function step()
     local tracking = trackOn and active and BM ~= nil and not bmBusy and not onMap
     if not trackOn and tgtLive then                 -- sin seguimiento: el control remoto deja de mostrar el objetivo
         tgtLive = false
-        local f = io.open(S.tgtPath(), 'wb')
+        local f = S.hookFile('tgt')
         if f then f:write('-\n'); f:close() end
     end
     local sk = cfg.shake
@@ -879,7 +916,7 @@ local function step()
             -- datos del objetivo para el plugin de Touch Portal (el hook los lee y los publica con el estado)
             tgtT = now
             local ti = BM.trackInfo()
-            local f = io.open(S.tgtPath(), 'wb')
+            local f = S.hookFile('tgt')
             if f then
                 if ti and ti.p and finiteVec(ti.p) then
                     local d = sub(ti.p, cam.p)
@@ -923,7 +960,7 @@ local function step()
                     if t > 0 then need = math.deg(2 * math.atan(t)) end
                 end
             end
-            local f = io.open(S.azPath(), 'wb')
+            local f = S.hookFile('az')
             if f then f:write(string.format('%d %s %.2f %.3f\n', azSeq, tostring(BM.trackSeed and BM.trackSeed() or '-'), math.sqrt(dot(dd, dd)), need)); f:close() end
         end
         if Tp then
@@ -1124,7 +1161,7 @@ function Camera6DOF_Reload()
     if BM then pcall(BM.reset) end
     VB.st, VB.prev = nil, nil
     if BM and BM.setTrackParams then pcall(BM.setTrackParams, cfg.track.approach, cfg.track.switch_margin / 100, cfg.track.hop_hold) end
-    if openUdp then pcall(openUdp) end
+    pcall(openLink)
     log(string.format('configuracion recargada (velocidad=%g m/s y %g grad/s)%s', cfg.speed.move, cfg.speed.turn,
         S.lastError and ('  AVISO: ' .. S.lastError) or ''))
     return 'ok'
@@ -1171,7 +1208,7 @@ function Camera6DOF_BM(action, kind, map, fov, duration, code, gap, code2, maxn,
             extLayer = k
             if k == 'none' and extState then            -- al salir de F11 / vista de objeto: se vuelve a medir desde cero
                 extState, extT = false, -1e9
-                local f = io.open(S.extPath(), 'wb')
+                local f = S.hookFile('ext')
                 if f then f:write('0\n'); f:close() end
             end
         end
@@ -1185,18 +1222,12 @@ function Camera6DOF_BM(action, kind, map, fov, duration, code, gap, code2, maxn,
 end
 
 ---------------------------------------------------------------------------
--- Puentes alternativos hook -> Export (multijugador). net.dostring_in no llega aqui en
--- multijugador, asi que el hook usa UDP local (127.0.0.1:cfg.udp_port) y, si hace falta, el
--- archivo Logs\Camera6DOF_bridge.txt. Cada orden es "id<TAB>orden"; solo se ejecutan las de id
--- nuevo (da igual por que via lleguen) y solo si son llamadas exactas a Camera6DOF_Set/Cmd/Reload.
+-- Ordenes del hook por el canal (link.lua): 'call <sesion> <n>\t<llamada>'. Solo se ejecutan las de numero nuevo de cada sesion
+-- del hook y solo si son llamadas exactas a Camera6DOF_Set/Cmd/BM/Reload. Si la llamada no devuelve 'ok', se le contesta
+-- 'res <n>\t<resultado>' para que lo anote.
 ---------------------------------------------------------------------------
-local bridgePath = S.bridgePath()
-local bridgeLastId, bridgeNextPoll, bridgeRuns, bridgeBad = 0, 0, 0, 0
-local fileSeen, nUdp, udp, udpPort = false, 0, nil, nil
-local stalePurged = false
--- Las ordenes del puente NO se pasan a loadstring: se analizan con un tokenizador estricto (solo
--- numeros y cadenas simples entre comillas) y se llama a la funcion directamente. Asi no cabe
--- ninguna otra sintaxis (p. ej. f"cadena" o f{...}), aunque otro proceso escriba en el archivo / puerto.
+-- Las ordenes NO se pasan a loadstring: se analizan con un tokenizador estricto (solo numeros y cadenas simples entre
+-- comillas) y se llama a la funcion directamente. Asi no cabe ninguna otra sintaxis aunque otro proceso escriba en el puerto.
 local ENV = (getfenv and getfenv(1)) or _G      -- entorno donde se definen las funciones Camera6DOF_*
 local BRIDGE_FN = { Camera6DOF_Set = true, Camera6DOF_Cmd = true, Camera6DOF_BM = true }
 local function parseCall(src)
@@ -1226,121 +1257,41 @@ local function parseCall(src)
         pos = pos + 1
     end
 end
-local function runItems(items, via)
-    table.sort(items, function(a, b) return a.id < b.id end)
-    for _, it in ipairs(items) do
-        if it.id > bridgeLastId and it.id >= bridgeLastId + 1e9 then      -- id absurdo: no bloquea el puente
-            bridgeBad = bridgeBad + 1
-            noteError('puente: id fuera de rango ignorado')
-        elseif it.id > bridgeLastId then
-            bridgeLastId = it.id
-            local name, args = parseCall(it.src)
-            local fn = name and ENV[name]
-            if fn then
-                local ok, res
-                if name == 'Camera6DOF_Reload' then ok, res = pcall(fn) else ok, res = pcall(fn, unpack(args)) end
-                if not ok then noteError('puente: ' .. tostring(res)) end
-                bridgeRuns = bridgeRuns + 1
-                if bridgeRuns == 1 then
-                    log('PUENTE (' .. via .. '): primera orden recibida del hook (net.dostring_in no llega a Export en este entorno)')
-                end
-            else
-                bridgeBad = bridgeBad + 1
-                noteError('puente: orden rechazada: ' .. it.src:sub(1, 60))
-            end
-        end
-    end
-end
-
-local function pollFile()
-    local now = os.clock()
-    if now < bridgeNextPoll then return end
-    local f = io.open(bridgePath, 'rb')
-    if not f then bridgeNextPoll = now + 0.05; return end
-    bridgeNextPoll = now + 0.03          -- como mucho ~30 lecturas/s aunque el archivo viejo siga ahi (UDP activo)
-    fileSeen = true
-    local txt = f:read('*a')
-    f:close()
-    if not txt or not txt:find('#end%s*$') then return end      -- escritura a medias: se lee en el siguiente fotograma
-    local items = {}
-    for id, src in txt:gmatch('(%d+)\t([^\r\n]+)') do
-        id = tonumber(id)
-        if id and id > bridgeLastId then items[#items + 1] = { id = id, src = src } end
-    end
-    if not stalePurged then
-        -- primera lectura tras cargar Export: si el archivo ya era viejo, es de una mision anterior
-        stalePurged = true
-        local okA, mt = pcall(function() return lfs.attributes(bridgePath, 'modification') end)
-        if okA and type(mt) == 'number' and os.time() - mt > 2 then      -- archivo viejo = de otra mision
-            for _, it in ipairs(items) do if it.id > bridgeLastId then bridgeLastId = it.id end end
-            if #items > 0 then log(string.format('puente: %d ordenes antiguas del archivo ignoradas', #items)) end
-            return
-        end
-    end
-    if #items > 0 then runItems(items, 'archivo') end
-end
-
-local function closeUdp()
-    if udp then pcall(function() udp:close() end) end
-    if _G.__Camera6DOF_udp and _G.__Camera6DOF_udp ~= udp then pcall(function() _G.__Camera6DOF_udp:close() end) end
-    udp, udpPort, _G.__Camera6DOF_udp = nil, nil, nil
-end
-openUdp = function()
-    if cfg.bridge == 'dostring' or cfg.bridge == 'file' then closeUdp(); return end
-    if udp and udpPort == cfg.udp_port then return end
-    closeUdp()
-    -- En el entorno Export, require('socket') encuentra bin\lua-socket.dll (que no es el modulo 'socket') y falla con
-    -- "No se encontro el proceso especificado". Hay que anadir antes la carpeta LuaSocket de DCS (lo mismo que hacen SRS o Tacview).
-    if not _G.__Camera6DOF_luasocket then
-        _G.__Camera6DOF_luasocket = true
-        local okD, dir = pcall(lfs.currentdir)
-        dir = (okD and type(dir) == 'string' and dir ~= '') and dir:gsub('[\\/]$', '') or '.'
-        package.path = dir .. '/LuaSocket/?.lua;' .. package.path
-        package.cpath = package.cpath .. ';' .. dir .. '/LuaSocket/?.dll'
-    end
-    local ok, socket = pcall(require, 'socket')
-    if not ok or type(socket) ~= 'table' then log('UDP: no se pudo cargar socket: ' .. tostring(socket)); return end
-    local ok2, s = pcall(socket.udp)
-    if not ok2 or not s then log('UDP: socket.udp() fallo: ' .. tostring(s)); return end
-    local okb, eb = s:setsockname('127.0.0.1', cfg.udp_port)
-    if not okb then
-        log('UDP: no se pudo abrir 127.0.0.1:' .. cfg.udp_port .. ' (' .. tostring(eb) .. '). ?Otra instancia de DCS usa el mismo puerto? ' ..
-            'Pon un udp_port distinto en el Config\\Camera6DOF.lua de cada instancia. Se usara el archivo.')
-        pcall(function() s:close() end)
+local callSess, callLast, callRuns, callBad = nil, 0, 0, 0
+local function onCall(data)
+    local sess, n, src = data:match('^(%S+) (%d+)\t([^\r\n]+)$')
+    n = tonumber(n)
+    if not n then callBad = callBad + 1; return end
+    if sess ~= callSess then callSess, callLast = sess, 0 end          -- hook nuevo (DCS reiniciado): se empieza de cero
+    if n <= callLast then return end                                   -- repetida o atrasada
+    callLast = n
+    local name, args = parseCall(src)
+    local fn = name and ENV[name]
+    if not fn then
+        callBad = callBad + 1
+        noteError('canal: orden rechazada: ' .. src:sub(1, 60))
         return
     end
-    s:settimeout(0)
-    udp, udpPort, _G.__Camera6DOF_udp = s, cfg.udp_port, s
-    log('UDP: escuchando en 127.0.0.1:' .. cfg.udp_port)
+    local ok, res
+    if name == 'Camera6DOF_Reload' then ok, res = pcall(fn) else ok, res = pcall(fn, unpack(args)) end
+    callRuns = callRuns + 1
+    if callRuns == 1 then log('canal: primera orden del hook recibida') end
+    if not ok then res = 'err:' .. tostring(res); noteError('canal: ' .. tostring(res)) end
+    if res ~= 'ok' then hookSend('res', n .. '\t' .. tostring(res):gsub('[\r\n]', ' ')) end
 end
-local myKey, nForeign = S.instanceKey(), 0
-local function pollUdp()
-    if not udp then return end
-    for _ = 1, 64 do
-        local data = udp:receive()
-        if not data then break end
-        local k, rest = data:match('^(%x+)\t(.*)$')
-        if k ~= myKey then
-            nForeign = nForeign + 1
-            if nForeign == 1 then log('UDP: mensaje de otra instancia de DCS ignorado (comparte puerto?)') end
-            rest = nil
-        end
-        data = rest or ''
-        local key = data:match('^#hello\t([%w%-_]+)$')
-        if key then
-            local f = io.open(S.bridgeAckPath(), 'wb')
-            if f then f:write(key); f:close() end
-            nUdp = nUdp + 1
-            if nUdp == 1 then log('UDP: primer mensaje del hook recibido; confirmacion escrita') end
-        else
-            local id, src = data:match('^(%d+)\t([^\r\n]+)$')
-            id = tonumber(id)
-            if id and id > bridgeLastId then runItems({ { id = id, src = src } }, 'UDP') end
-        end
+local aliveT = -1e9
+local function linkTick(now)
+    if not LINK or not LINK:isOpen() then
+        if now >= (_G.__Camera6DOF_linkRetry or 0) then _G.__Camera6DOF_linkRetry = now + 5; pcall(openLink) end
+        if not LINK or not LINK:isOpen() then return end
     end
+    LINK:poll(function(kind, data)
+        if kind == 'call' then onCall(data)
+        elseif kind == 'hi' then LINK:send('hello', linkSess .. ' ' .. S.VERSION) end   -- el hook pregunta si hay Export
+    end)
+    if now - aliveT >= 1 then aliveT = now; LINK:send('alive', linkSess) end
 end
-local function pollBridge() pollUdp(); pollFile() end
-pcall(openUdp)
+pcall(openLink)
 
 ---------------------------------------------------------------------------
 -- Encadenado con otras funciones LuaExport* (SRS, Tacview, DCS-BIOS...)
@@ -1356,7 +1307,7 @@ local function viewWrite(now)
     viewT = now
     local mode = (extLayer == 'free' and 'free') or ((extLayer == 'object' or (extLayer == 'none' and extState)) and 'ext') or nil
     local vi = (mode and BM and BM.viewInfo) and BM.viewInfo(mode) or nil
-    local f = io.open(S.viewPath(), 'wb')
+    local f = S.hookFile('view')
     if not f then return end
     if vi then
         local function c(x) return (tostring(x or ''):gsub('[\t\r\n]', ' ')) end
@@ -1378,8 +1329,8 @@ function LuaExportAfterNextFrame()
     if not okE then noteError('extPoll: ' .. tostring(errE)) end
     local okW, errW = pcall(viewWrite, os.clock())
     if not okW then noteError('datos de vista: ' .. tostring(errW)) end
-    local okB, errB = pcall(pollBridge)
-    if not okB then noteError('bridge poll: ' .. tostring(errB)) end
+    local okB, errB = pcall(linkTick, os.clock())
+    if not okB then noteError('canal: ' .. tostring(errB)) end
     if BM then
         local okM, errM = pcall(BM.step, os.clock())
         if not okM then noteError('marcadores (paso): ' .. tostring(errM)) end
@@ -1405,12 +1356,14 @@ function LuaExportAfterNextFrame()
 end
 
 function LuaExportStop()
-    pcall(closeUdp)
+    if LINK then pcall(function() LINK:close() end) end
+    _G.__Camera6DOF_link = nil
     if prevStop then
         local okP, errP = pcall(prevStop)
         if not okP then noteError('LuaExportStop encadenado: ' .. tostring(errP)) end
     end
-    log(string.format('puente por archivo: ordenes ejecutadas=%d rechazadas=%d', bridgeRuns, bridgeBad))
+    log(string.format('canal: ordenes del hook ejecutadas=%d rechazadas=%d; mensajes enviados=%d recibidos=%d', callRuns, callBad,
+        LINK and LINK.sent or 0, LINK and LINK.recv or 0))
     log(string.format('LuaExportStop (pasos con movimiento=%d, camara recolocada por DCS=%d)', nSteps, nOver))
 end
 

@@ -14,9 +14,9 @@ const ui = {
 const MOD_SECS = [['perfiles','Perfiles'],['movimiento','Movimiento'],['ejes','Ejes'],['zoom','Zoom'],['botones','Botones'],['marcadores','Marcadores'],['dispositivos','Dispositivos'],['avanzado','Avanzado']];
 const SEC_KEYS = {
   perfiles:[], movimiento:['speed','smoothing','deadzone','expo'], ejes:['axes'], zoom:['zoom'], botones:['boost','speed_step','level','track','sticky','autozoom','group_fit','shake','views','view_transition','instance'], marcadores:['bookmarks'],
-  dispositivos:['device_patterns','active_layers','external_views','external_min_distance'], avanzado:['enabled','debug','apply_mode','bridge','udp_port','send_hz','watchdog','*']
+  dispositivos:['device_patterns','active_layers','external_views','external_min_distance'], avanzado:['enabled','debug','apply_mode','udp_port','send_hz','watchdog','*']
 };
-const KNOWN_KEYS = ['enabled','device_patterns','active_layers','external_views','external_min_distance','apply_mode','bridge','udp_port','send_hz','watchdog','smoothing','deadzone','expo','speed','axes','zoom','boost','speed_step','level','track','sticky','autozoom','group_fit','shake','bookmarks','views','view_transition','instance','debug'];
+const KNOWN_KEYS = ['enabled','device_patterns','active_layers','external_views','external_min_distance','apply_mode','udp_port','send_hz','watchdog','smoothing','deadzone','expo','speed','axes','zoom','boost','speed_step','level','track','sticky','autozoom','group_fit','shake','bookmarks','views','view_transition','instance','debug'];
 
 /* ---------- utilidades ---------- */
 let _id = 0; const uid = p => p + (++_id);

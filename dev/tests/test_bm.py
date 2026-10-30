@@ -4,11 +4,11 @@ from lupa.lua51 import LuaRuntime
 SRC=sys.argv[1] if len(sys.argv)>1 else MOD
 DIR=tempfile.mkdtemp(prefix='dcs_bm_')+'/'
 for sub in ('Scripts/Hooks','Scripts/Camera6DOF','Logs','Config'): os.makedirs(DIR+sub,exist_ok=True)
-for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/bookmarks.lua'): shutil.copy(SRC+rel,DIR+rel)
+for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/bookmarks.lua'): shutil.copy(SRC+rel,DIR+rel)
 lua=LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR=DIR
 def pymk(p): os.makedirs(p,exist_ok=True); return True
 lua.globals().PYMK=pymk
-lua.execute(open(os.path.join(os.path.dirname(__file__),'harness_bm.lua')).read())
+lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'harness_net.lua')).read()); lua.execute(open(os.path.join(os.path.dirname(__file__),'harness_bm.lua')).read())
 lua.execute(r'''
 local CFG = "return { view_transition={duration=0}, smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, bookmarks={ duration=%s, save={src='JOY_BTN4'}, next={src='JOY_BTN5'}, prev={src='JOY_BTN6'}, delete={src='JOY_BTN7'} } }"
 local BMDIR=DIR..'Config/View/Bookmarks/'
@@ -156,7 +156,7 @@ W=setup(0,'object',true); press(W,SAVE)
 check('40. MP: guardar llega a Export por el archivo', exists(OBJF), slurp(DIR..'Logs/Camera6DOF_Export.log'):sub(-200))
 setLocal(W,{x=40,y=0,z=0},nrm({x=0,y=0,z=1}),{x=0,y=1,z=0}); W.frame(3); press(W,NEXT)
 check('41. MP: siguiente lanza el comando nativo', #W.cmds>=1 and W.cmds[#W.cmds].c==1895, #W.cmds)
-check('42. Export dejo el aviso en Logs\\Camera6DOF_bm.txt', slurp(DIR..'Logs/Camera6DOF_bm.txt'):find('Marcador siguiente (DCS)',1,true))
+check('42. Export mando el aviso al hook por el canal', table.concat(BUS.msgs('bm'),'\n'):find('Marcador siguiente (DCS)',1,true))
 local lg=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('43. sin errores en el log de Export', not lg:find('ERROR'), lg:match('ERROR[^\n]*'))
 ''')

@@ -7,12 +7,12 @@ SRC=sys.argv[1] if len(sys.argv)>1 else MOD
 for MP in (False, True):
     DIR=tempfile.mkdtemp(prefix='dcs_canal_')+'/'
     for sub in ('Scripts/Hooks','Scripts/Camera6DOF','Logs','Config'): os.makedirs(DIR+sub,exist_ok=True)
-    for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/bookmarks.lua','Scripts/Camera6DOF/switch_instance.ps1'): shutil.copy(SRC+rel,DIR+rel)
+    for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/bookmarks.lua','Scripts/Camera6DOF/switch_instance.ps1'): shutil.copy(SRC+rel,DIR+rel)
     for rel in os.listdir(SRC+'Scripts/Camera6DOF'):
         if rel.endswith('.lua') and not os.path.exists(DIR+'Scripts/Camera6DOF/'+rel): shutil.copy(SRC+'Scripts/Camera6DOF/'+rel, DIR+'Scripts/Camera6DOF/'+rel)
     lua=LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR=DIR; lua.globals().MP=MP
     lua.globals().PYMK=lambda p: (os.makedirs(p,exist_ok=True), True)[1]
-    lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'harness_bm.lua')).read())
+    lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'harness_net.lua')).read()); lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'harness_bm.lua')).read())
     lua.globals().TAG='MP' if MP else 'SP'
     lua.execute(r"""
 local CFG = "return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, external_views=true, axes={forward={src='JOY_Y'}}, speed={move=50,turn=40}, track={toggle=true}, bookmarks={duration=0.5}, view_transition={duration=0.8, duration_long=2.5, max_distance=20000} }"

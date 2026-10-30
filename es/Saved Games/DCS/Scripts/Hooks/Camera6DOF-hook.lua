@@ -2,8 +2,8 @@
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Lee los ejes y botones de los dispositivos configurados (mando, pedales, SpaceMouse...) creando una capa de entrada
 -- propia, como hace el visualizador de dispositivos de DCS, y mueve la camara (F11, vista de objeto y vistas externas)
--- enviando las ordenes al script de Export con net.dostring_in('export', ...) o, si no llega (multijugador), por UDP local
--- o por un archivo (ver cfg.bridge). Cada eje puede venir de un dispositivo distinto.
+-- enviando las ordenes al script de Export por el canal UDP local (link.lua), igual en un jugador y en multijugador.
+-- Cada eje puede venir de un dispositivo distinto.
 -- El zoom cambia el campo de vision con DCS.setCurrentFOV (modo 'fov'); los modos 'keys' / 'axis' usan comandos de DCS.
 
 if _G.__Camera6DOF_hook_loaded then return end
@@ -496,153 +496,57 @@ local function zeroTargets()
     levelCode = 0
 end
 
--- Puente hook -> Export. 1) net.dostring_in('export', ...). 2) Si no llega (en multijugador devuelve
--- nil y no ejecuta nada): UDP local a 127.0.0.1:cfg.udp_port; Export confirma escribiendo la clave
--- recibida en Logs\Camera6DOF_udp_ack.txt (mientras no confirma, las ordenes van tambien por archivo).
--- 3) Si Export no confirma en 5 s: solo archivo Logs\Camera6DOF_bridge.txt ("id<TAB>orden" + "#end").
--- Export solo ejecuta las ordenes con id nuevo y de una lista cerrada de funciones Camera6DOF_*.
-local bridgeMode = (cfg.bridge == 'file') and 'file' or ((cfg.bridge == 'udp') and 'udp' or 'dostring')
-local bridgeNil, bridgeSeq, bridgeSet, bridgeCmds = 0, 0, nil, {}
-local udpFailAt = nil       -- cuando se abandono UDP por el archivo (en modo 'auto' se reintenta a los 30 s, luego mas espaciado)
-local udpRetries = 0        -- reintentos UDP fallidos seguidos
-local bridgePath, ackPath = S.bridgePath(), S.bridgeAckPath()
-pcall(os.remove, bridgePath)
-pcall(os.remove, ackPath)
-local udpSock, udpPortUsed, udpState, udpSince, udpLastHello, udpProbes, token = nil, nil, nil, 0, -1e9, 0, ''
-local instKey = S.instanceKey()
-local udpRecheckAt, udpCheckStart = 0, nil
+-- Canal con Export (link.lua): el hook escucha en udp_port + 200 y manda a Export en udp_port. Es el unico camino, igual en un
+-- jugador y en multijugador. Ordenes: 'call <sesion> <n>\t<llamada>' (Export solo ejecuta las de numero nuevo y de una lista
+-- cerrada de funciones Camera6DOF_*); Export solo contesta si algo falla ('res'). Lo que Export publica (vista externa, avisos,
+-- objetivo, aeronave en vista, zoom automatico, peticiones) llega por el mismo canal y se guarda en LK.last.
+local LINKMOD = dofile(lfs.writedir() .. 'Scripts/Camera6DOF/link.lua')
+local LINK, linkSeq = nil, 0
+local linkSess = string.format('%x%x', os.time() % 16777216, math.floor((os.clock() * 1000) % 4096))
+local LK = { heard = -1e9, exportSess = nil, failAt = -1e9, warned = false, last = {}, lastT = {}, since = -1e9 }
 local RELOAD_SRC = 'return Camera6DOF_Reload and Camera6DOF_Reload()'
-
-local function bridgeLabel() return bridgeMode .. (udpState and (bridgeMode == 'udp' and ('/' .. udpState) or '') or '') end
-
-local function udpReprobe()     -- nueva clave: la confirmacion tiene que ser de ESTA comprobacion
-    udpProbes = udpProbes + 1
-    token = string.format('%d-%d-%d', os.time(), math.floor((os.clock() * 1e6) % 1e6), udpProbes)
-    udpState, udpSince, udpLastHello, udpCheckStart = 'probation', DCS.getRealTime(), -1e9, nil
-end
-local function udpClose()
-    if udpSock then pcall(function() udpSock:close() end) end
-    udpSock, udpPortUsed, udpState = nil, nil, nil
-end
-local function udpStart()
-    if udpSock and udpPortUsed == cfg.udp_port then return true end
-    udpClose()
+local function linkOpen(now)
+    local port = LINKMOD.hookPort(cfg.udp_port)
+    if LINK and LINK:isOpen() and LINK.port == port then LINK.peer = cfg.udp_port; return true end
+    if now - LK.failAt < 5 then return false end
     local ok, socket = pcall(require, 'socket')
-    if not ok or type(socket) ~= 'table' then log('UDP: no se pudo cargar socket: ' .. tostring(socket)); return false end
-    local ok2, s = pcall(socket.udp)
-    if not ok2 or not s then log('UDP: socket.udp() fallo: ' .. tostring(s)); return false end
-    udpSock, udpPortUsed = s, cfg.udp_port
-    udpReprobe()
-    if udpRetries <= 3 then log('UDP: probando 127.0.0.1:' .. cfg.udp_port .. ' (espero confirmacion de Export)') end
+    if not ok or type(socket) ~= 'table' then
+        LK.failAt = now
+        log('ERROR canal: no se pudo cargar socket: ' .. tostring(socket))
+        return false
+    end
+    if not LINK and _G.__Camera6DOF_hooklink then pcall(function() _G.__Camera6DOF_hooklink:close() end) end   -- hook recargado
+    LINK = LINK or LINKMOD.new(socket, S.instanceKey(), log)
+    _G.__Camera6DOF_hooklink = LINK
+    local okO, why = LINK:open(port, cfg.udp_port)
+    if not okO then
+        LK.failAt = now
+        log(string.format('ERROR canal: no se pudo abrir 127.0.0.1:%d (%s). ?Otra instancia de DCS usa el mismo udp_port? Pon uno ' ..
+            'distinto en el Config\\Camera6DOF.lua de cada instancia. Se reintenta cada 5 s', port, tostring(why)))
+        return false
+    end
+    LK.since = now
+    log(string.format('canal: escuchando a Export en 127.0.0.1:%d; ordenes a Export en 127.0.0.1:%d', port, cfg.udp_port))
+    LINK:send('hi')
     return true
 end
-local function udpSend(data)
-    pcall(function() return udpSock:sendto(instKey .. '\t' .. data, '127.0.0.1', udpPortUsed) end)
-end
-
-local function bridgeWrite(src)
-    bridgeSeq = bridgeSeq + 1
-    local line = bridgeSeq .. '\t' .. src
-    if src:find('^return Camera6DOF_Set%(') then
-        bridgeSet = line
-    else
-        bridgeCmds[#bridgeCmds + 1] = line
-        if #bridgeCmds > 24 then table.remove(bridgeCmds, 1) end
-    end
-    if udpSock then udpSend(line) end
-    if udpState == 'active' then return true end        -- UDP confirmado: no hace falta el archivo
-    local f = io.open(bridgePath, 'wb')
-    if not f then return false end
-    local parts = {}
-    if bridgeSet then parts[1] = bridgeSet end
-    for _, l in ipairs(bridgeCmds) do parts[#parts + 1] = l end
-    parts[#parts + 1] = '#end'
-    f:write(table.concat(parts, '\n'))
-    f:close()
-    return true
-end
-
--- Cada ciclo: durante la comprobacion UDP, envia "hola" y mira si Export ha confirmado
-local function bridgeTick(now)
-    -- reintentos cada vez mas espaciados (30 s, 60 s, 2 min... hasta 10 min); solo los 3 primeros van al log
-    local wait = math.min(30 * 2 ^ math.min(udpRetries, 5), 600)
-    if bridgeMode == 'file' and (cfg.bridge == 'auto' or cfg.bridge == 'udp') and udpFailAt and now - udpFailAt >= wait then
-        udpFailAt = nil; bridgeMode = 'udp'          -- el siguiente envio reabre el socket y vuelve a comprobar
-        udpRetries = udpRetries + 1
-        if udpRetries <= 3 then
-            log(string.format('UDP: reintento tras %d s en modo archivo%s', wait, udpRetries == 3 and ' (los siguientes, cada vez mas espaciados, ya no se anotan)' or ''))
-        end
-    end
-    if udpState == 'active' then
-        -- cada 10 s se vuelve a comprobar que Export sigue recibiendo (reabrio el puerto, otro proceso, etc.)
-        if not udpCheckStart then
-            if now >= udpRecheckAt then
-                token = token:gsub('%-[%w]*$', '') .. '-' .. tostring(math.floor(now * 1000))
-                udpCheckStart, udpLastHello = now, -1e9
-            else return end
-        end
-        if now - udpLastHello >= 0.25 then
-            udpLastHello = now
-            udpSend('#hello\t' .. token)
-            local f = io.open(ackPath, 'rb')
-            if f then
-                local s = f:read('*a'); f:close()
-                if s == token then udpCheckStart, udpRecheckAt = nil, now + 10; return end
-            end
-        end
-        if now - udpCheckStart > 3 then
-            log('UDP: Export dejo de confirmar; vuelvo al archivo ' .. bridgePath)
-            udpClose(); bridgeMode = 'file'; udpFailAt = now
-        end
-        return
-    end
-    if udpState ~= 'probation' then return end
-    if now - udpLastHello >= 0.25 then
-        udpLastHello = now
-        udpSend('#hello\t' .. token)
-        local f = io.open(ackPath, 'rb')
-        if f then
-            local s = f:read('*a'); f:close()
-            if s == token then
-                udpState, udpCheckStart, udpRecheckAt, udpRetries = 'active', nil, now + 10, 0
-                log('UDP: confirmado por Export en 127.0.0.1:' .. udpPortUsed .. ' -> puente UDP activo (ya no se escribe el archivo)')
-                return
-            end
-        end
-    end
-    if now - udpSince > 5 then
-        if udpRetries <= 3 then log('UDP: Export no ha confirmado en 5 s (puerto ' .. tostring(udpPortUsed) .. ' ocupado por otra instancia, o sin socket); uso el archivo ' .. bridgePath) end
-        udpClose()
-        bridgeMode = 'file'; udpFailAt = now
-    end
-end
-
--- Devuelve ok, respuesta (como pcall(net.dostring_in, 'export', src))
+-- Devuelve ok, respuesta. La respuesta de Export no se espera: si algo falla, llega luego como 'res'.
 local function toExport(src)
-    if bridgeMode == 'dostring' then
-        local ok, res = pcall(net.dostring_in, 'export', src)
-        if ok and res ~= nil then bridgeNil = 0; return true, res end
-        if cfg.bridge == 'dostring' then return ok, res end
-        bridgeNil = bridgeNil + 1
-        if bridgeNil < 3 then return ok, res end
-        bridgeMode = 'udp'
-        log('PUENTE: net.dostring_in(\'export\') no devuelve respuesta (normal en multijugador); paso a UDP local con archivo de respaldo')
-        bridgeWrite(RELOAD_SRC)
-    end
-    if bridgeMode == 'udp' then
-        if udpSock and udpPortUsed ~= cfg.udp_port then udpClose() end
-        if not udpSock and not udpStart() then bridgeMode = 'file'; udpFailAt = DCS.getRealTime() end
-    end
-    if bridgeWrite(src) then return true, 'ok' end
-    return false, 'no se pudo escribir ' .. bridgePath
+    if not linkOpen(DCS.getRealTime()) then return false, 'canal cerrado' end
+    linkSeq = linkSeq + 1
+    if LINK:send('call', linkSess .. ' ' .. linkSeq .. '\t' .. src) then return true, 'ok' end
+    return false, 'no se pudo enviar por el canal'
 end
-
+local function linkLabel(now)
+    if not LINK or not LINK:isOpen() then return 'canal cerrado' end
+    return (now - LK.heard < 3) and 'canal OK' or 'canal sin respuesta de Export'
+end
 ---------------------------------------------------------------------------
 -- Marcadores de camara. El trabajo (leer/escribir archivos, transicion de la camara) lo hace Export;
 -- aqui se mandan las ordenes y se aplica el campo de vision (DCS.setCurrentFOV solo existe en el hook).
--- Export avisa en Logs\Camera6DOF_bm.txt: "id<TAB>fov<TAB>duracion<TAB>texto".
+-- Export avisa por el canal ('bm'): "id<TAB>fov<TAB>duracion<TAB>texto<TAB>etiqueta".
 ---------------------------------------------------------------------------
-local bmPollUntil, bmLastPoll, bmLast = 0, -1e9, nil
+local bmLast = nil
 -- ultimo aviso de Export y ultimo marcador / grupo (para el control remoto)
 local NOTE = { msg = '', bm_i = 0, bm_n = 0, bm_name = '', grp_i = 0, grp_n = 0, grp_name = '' }
 local function noteReset(all)
@@ -650,12 +554,6 @@ local function noteReset(all)
     if all then NOTE.msg, NOTE.grp_i, NOTE.grp_n, NOTE.grp_name = '', 0, 0, '' end
 end
 local fovT = nil                             -- transicion del FOV { from, to, t0, dur }
-local function bmRead()
-    local f = io.open(S.bmNotifyPath(), 'rb')
-    if not f then return nil end
-    local t = f:read('*a'); f:close()
-    return t
-end
 local function fovSet(v)
     local ok, e = pcall(DCS.setCurrentFOV, v)
     if not ok then log('setCurrentFOV fallo: ' .. tostring(e)) end
@@ -697,10 +595,8 @@ bookmarkCmd = function(action, index)
     if not kind then
         return          -- fuera de F11 / Object local camera el boton no hace nada (y no se avisa en cada pulsacion)
     end
-    bmLast = bmRead()
     fovT = nil
     bmSendRaw(action, kind, index)
-    bmPollUntil = DCS.getRealTime() + 2.5
 end
 -- Ir a marcador N (control remoto 'bm_goto N'): en F11 salta ya; desde otra vista entra antes en F11 y salta al llegar
 local BMG = nil          -- { n, t0, at }: salto pendiente hasta que la capa CameraFree este activa
@@ -819,17 +715,12 @@ local function swEnsureWatcher(why)
 end
 
 -- estado de la vista externa que publica Export (ver extPoll en export.lua)
-local extActive, extPollT = false, -1e9
+local extActive = false
 local extMap = false                              -- la vista externa es el mapa (F10): ejes y zoom si, zoom automatico no
 local simOn = false                               -- hay una mision en marcha (entre onSimulationStart y onSimulationStop)
-local reqLast, reqPollT = nil, -1e9
-local function reqRead(now)
-    if now - reqPollT < 0.25 then return end
-    reqPollT = now
+local reqLast = nil
+local function reqApply(t)
     -- peticion de Export: activar el seguimiento al terminar una transicion hacia F11 mirando al avion de partida
-    local f = io.open(S.reqPath(), 'rb')
-    if not f then return end
-    local t = f:read('*l'); f:close()
     if not t or t == reqLast then return end
     reqLast = t
     local ts, what = t:match('^(%d+)%-%d+%s+(%a+)')
@@ -844,11 +735,7 @@ local function reqRead(now)
     end
 end
 local function extRead(now)
-    if now - extPollT < 0.3 then return end
-    extPollT = now
-    local f = io.open(S.extPath(), 'rb')
-    if not f then extActive, extMap = false, false; return end
-    local t = f:read(1); f:close()
+    local t = LK.last.ext
     extActive = (t == '1' or t == '2')
     extMap = (t == '2')
 end
@@ -863,25 +750,22 @@ local function bmTick(now)
             else fovSet(fovT.from + (fovT.to - fovT.from) * t * t * (3 - 2 * t)) end
         end
     end
-    if now < bmPollUntil and now - bmLastPoll >= 0.05 then
-        bmLastPoll = now
-        local t = bmRead()
-        if t and t ~= bmLast then
-            bmLast = t
-            local id, fov, dur, text, label = t:match('^(%S+)\t(%S+)\t(%S+)\t([^\t\r\n]*)\t?([^\r\n]*)')
-            if id then
-                if text and text ~= '' then overlay(text, 2.5, true); NOTE.msg = text end
-                local kind, li, ln, lname = (label or ''):match('^(%a+) (%d+) (%d+) ?(.*)$')
-                if kind == 'bm' then NOTE.bm_i, NOTE.bm_n, NOTE.bm_name = tonumber(li), tonumber(ln), lname
-                elseif kind == 'grp' then NOTE.grp_i, NOTE.grp_n, NOTE.grp_name = tonumber(li), tonumber(ln), lname end
-                local fv, du = tonumber(fov), tonumber(dur) or 0
-                if fv and fv > 1 and fv < 170 then
-                    local okC, cur = pcall(DCS.getCurrentFOV)
-                    cur = okC and tonumber(cur)
-                    if cur and du > 0 then fovT = { from = cur, to = fv, t0 = now, dur = du } else fovSet(fv) end
-                end
-            end
-        end
+end
+-- aviso de Export (marcador, salto de grupo, cambio de avion): texto en pantalla, estado para el control remoto y FOV
+local function bmApply(t, now)
+    if not t or t == bmLast then return end
+    bmLast = t
+    local id, fov, dur, text, label = t:match('^(%S+)\t(%S+)\t(%S+)\t([^\t\r\n]*)\t?([^\r\n]*)')
+    if not id then return end
+    if text and text ~= '' then overlay(text, 2.5, true); NOTE.msg = text end
+    local kind, li, ln, lname = (label or ''):match('^(%a+) (%d+) (%d+) ?(.*)$')
+    if kind == 'bm' then NOTE.bm_i, NOTE.bm_n, NOTE.bm_name = tonumber(li), tonumber(ln), lname
+    elseif kind == 'grp' then NOTE.grp_i, NOTE.grp_n, NOTE.grp_name = tonumber(li), tonumber(ln), lname end
+    local fv, du = tonumber(fov), tonumber(dur) or 0
+    if fv and fv > 1 and fv < 170 then
+        local okC, cur = pcall(DCS.getCurrentFOV)
+        cur = okC and tonumber(cur)
+        if cur and du > 0 then fovT = { from = cur, to = fv, t0 = now, dur = du } else fovSet(fv) end
     end
 end
 
@@ -1152,7 +1036,6 @@ viewCmd = function(key)
         end
         src = string.format('return Camera6DOF_BM(%q,%q,%q,0,0,%d,0)', 'view', key, '', c[key])
     end
-    bmLast = bmRead(); bmPollUntil = DCS.getRealTime() + math.max(2.5, v.aircraft_max * v.aircraft_gap + 1)   -- mensajes de Export en pantalla
     local ok, res = toExport(src)
     if not ok or (res ~= nil and tostring(res) ~= 'ok') then noteResult('[vistas ' .. tostring(res) .. ']') end
 end
@@ -1594,7 +1477,7 @@ local function zoomApply(now, active)
     end
 end
 
--- Zoom automatico: Export publica en Logs\\Camera6DOF_az.txt 'contador objetivo distancia' (10 veces/s) mientras sigue un objetivo;
+-- Zoom automatico: Export publica por el canal ('az') 'contador objetivo distancia' (10 veces/s) mientras sigue un objetivo;
 -- aqui se convierte en FOV: tan(fov/2) = tan(fov0/2) * (d0/d)^k, con k = strength/100 (referencia fov0, d0 al empezar).
 local AZ = { readT = -1e9, seq = nil, seqT = -1e9, seed = nil, d = nil, need = nil, base = nil, fov = nil, want = nil, lastT = nil, lastSet = nil }
 local function azReset() AZ.base, AZ.fov, AZ.want, AZ.lastSet, AZ.lastT = nil, nil, nil, nil, nil end
@@ -1604,9 +1487,8 @@ local function azTick(now)
     if mode ~= AZ.mode then AZ.mode = mode; azReset() end           -- se enciende / apaga una parte: nueva referencia
     if now - AZ.readT >= 0.1 then
         AZ.readT = now
-        local f = io.open(S.azPath(), 'rb')
-        if f then
-            local t = f:read('*l'); f:close()
+        local t = LK.last.az                       -- lo publica Export por el canal ('az')
+        if t then
             local q, seed, dist, need = tostring(t or ''):match('^(%S+)%s+(%S+)%s+(%S+)%s*(%S*)')
             dist = tonumber(dist)
             need = tonumber(need)
@@ -1805,14 +1687,14 @@ local function remoteView()
     if cfg.external_views and extActive then return 'external' end
     return 'none'
 end
--- objetivo del seguimiento (lo escribe Export en Logs\Camera6DOF_tgt.txt dos veces por segundo): se lee como mucho cada 0.5 s
+-- datos que Export publica por el canal dos veces por segundo; si dejan de llegar (mas de 3 s), se dan por vacios
+local function linkLine(kind, now) if RM.mission and LK.last[kind] and now - (LK.lastT[kind] or -1e9) < 3 then return LK.last[kind] end return nil end
+-- objetivo del seguimiento ('tgt'): se lee como mucho cada 0.5 s
 local TGT = { t = -1e9, s = '' }
 local function tgtRead(now, enc)
     if now - TGT.t < 0.5 then return TGT.s end
     TGT.t = now
-    local line
-    local f = RM.mission and io.open(S.tgtPath(), 'rb')
-    if f then line = f:read('*l'); f:close() end
+    local line = linkLine('tgt', now)
     local g, ty, n, d, alt, agl, spd = (line or ''):match('^([^\t]*)\t([^\t]*)\t(%d+)\t([%-%d%.]+)\t([%-%d%.]+)\t([%-%d%.]+)\t([%-%d%.]+)')
     if g then
         TGT.s = string.format(' tgt=%s tgt_type=%s tgt_n=%s tgt_dist=%s tgt_alt=%s tgt_agl=%s tgt_spd=%s', enc(g), enc(ty), n, d, alt, agl, spd)
@@ -1821,14 +1703,12 @@ local function tgtRead(now, enc)
     end
     return TGT.s
 end
--- aeronave / grupo en vista y siguiente / anterior (Logs\Camera6DOF_view.txt, de Export): se lee como mucho cada 0.5 s
+-- aeronave / grupo en vista y siguiente / anterior ('view'): se lee como mucho cada 0.5 s
 local VINFO = { t = -1e9, s = '' }
 local function viewRead(now, enc)
     if now - VINFO.t < 0.5 then return VINFO.s end
     VINFO.t = now
-    local line
-    local f = RM.mission and io.open(S.viewPath(), 'rb')
-    if f then line = f:read('*l'); f:close() end
+    local line = linkLine('view', now)
     local m, g, u, ty, n, nx, nxn, pv, pvn, rest = (line or ''):match('^(%a+)\t([^\t]*)\t([^\t]*)\t([^\t]*)\t(%d+)\t([^\t]*)\t(%d+)\t([^\t]*)\t(%d+)(.*)$')
     if m then
         -- marcadores: total, actual, siguiente (indice y nombre) y anterior (indice y nombre)
@@ -1884,13 +1764,47 @@ local function overlayText()
         feats = string.format('\nvel x%.1f giro x%.1f%s', BOOST.move * ADJ.move, BOOST.turn * ADJ.turn, (levelCode ~= 0 and ' | NIVELADO' or '') .. (trackFlag == 1 and (stickyFlag == 1 and ' | SEGUIMIENTO FIJO' or ' | SEGUIMIENTO') or '') .. (azDist and ' | ZOOM AUTO' or '') .. (azFit and ' | ENCUADRE' or '') .. (shakeFlag == 1 and ' | EN MANO' or ''))
     end
     return string.format(
-        'Camera6DOF [camara libre ACTIVA]\nfwd %+.2f  right %+.2f  up %+.2f | tilt %+.2f  roll %+.2f  pan %+.2f%s\nentrada %s | env %d err %d zoomerr %d | puente %s%s',
+        'Camera6DOF [camara libre ACTIVA]\nfwd %+.2f  right %+.2f  up %+.2f | tilt %+.2f  roll %+.2f  pan %+.2f%s\nentrada %s | env %d err %d zoomerr %d | %s%s',
         targets.forward, targets.right, targets.up, targets.tilt, targets.roll, targets.pan, zoomTxt,
-        table.concat(ins, '  '), sentCount, sendFail, Z.fail, bridgeLabel(), feats)
+        table.concat(ins, '  '), sentCount, sendFail, Z.fail, linkLabel(DCS.getRealTime()), feats)
+end
+
+-- Mensajes de Export por el canal
+local function linkTick(now)
+    if not linkOpen(now) then return end
+    LINK:poll(function(kind, data)
+        LK.heard = now
+        if kind == 'hello' then
+            local sess, ver = data:match('^(%S+)%s*(%S*)')
+            if sess ~= LK.exportSess then
+                LK.exportSess = sess
+                log(string.format('canal: Export conectado (v%s)%s', tostring(ver ~= '' and ver or '?'),
+                    (ver ~= '' and ver ~= S.VERSION) and ('  AVISO: el hook es v' .. S.VERSION .. '; copia la carpeta Scripts entera') or ''))
+                lastCode = nil                                 -- Export nuevo (ya ha leido la configuracion): se le manda el estado completo
+            end
+        elseif kind == 'alive' then
+            if LK.exportSess == nil then LK.exportSess = data; log('canal: Export conectado') end
+        elseif kind == 'res' then
+            local _, txt = data:match('^(%d+)\t(.*)$')
+            noteResult('[' .. tostring(txt or data) .. ']')
+        elseif kind == 'bm' then bmApply(data, now)
+        elseif kind == 'req' then reqApply(data)
+        elseif kind == 'ext' or kind == 'tgt' or kind == 'view' or kind == 'az' then
+            LK.last[kind], LK.lastT[kind] = data, now
+        end
+    end)
+    if LK.heard > LK.since and now - LK.heard < 3 then
+        if LK.warned then LK.warned = false; log('canal: Export vuelve a responder') end
+    elseif simOn and not LK.warned and now - math.max(LK.since, LK.simT or -1e9) > 6 then
+        LK.warned = true
+        log(string.format('AVISO canal: Export no responde en 127.0.0.1:%d (sin mensajes en 6 s). ?Falta la linea de Camera6DOF en ' ..
+            'Scripts\\Export.lua, u otra instancia usa el mismo udp_port?', cfg.udp_port))
+        overlay('Camera6DOF: sin conexion con Export (mira Logs\\Camera6DOF_Hook.log)', 6)
+    end
 end
 
 local function tick()
-    bridgeTick(DCS.getRealTime())
+    linkTick(DCS.getRealTime())
     if not Input or not cfg.enabled then return end
     local now = DCS.getRealTime()
 
@@ -1948,7 +1862,6 @@ local function tick()
     bmTick(now)
     remoteTick(now)
     if not simOn then return end                -- en el menu (entre misiones) no hay Export: no se envian ordenes
-    reqRead(now)
     local implicit = false                      -- vista externa del avion propio (F2...): sin capa propia, la detecta Export
     if not freecam then
         if not cfg.external_views or bmLayerNow then return end   -- con F11 / vista de objeto fuera de active_layers no se actua
@@ -2042,22 +1955,16 @@ local ok, err = pcall(function()
         pcall(swEnsureWatcher, 'inicio de simulacion')
         ADJ.move, ADJ.turn = 1, 1
         defOkCache = {}
-        if bridgeMode == 'dostring' then bridgeNil = math.max(bridgeNil, 2) end   -- una respuesta nil al empezar la mision = multijugador: cambia ya
-        bridgeSet, bridgeCmds = nil, {}              -- ordenes de la mision anterior: no se reenvian
-        pcall(os.remove, bridgePath)                 -- antes de la recarga, que tambien viaja por el archivo
-        pcall(toExport, 'return Camera6DOF_Reload and Camera6DOF_Reload() or "sin Export"')
+        LK.simT, LK.warned = DCS.getRealTime(), false
+        pcall(toExport, RELOAD_SRC)            -- si Export aun no escucha, se repite cuando avise ('hello')
         log('onSimulationStart: configuracion recargada' ..
             (S.lastError and ('  AVISO: ' .. S.lastError) or ''))
-        if udpSock then udpReprobe() end        -- Export pudo reabrir su puerto: se vuelve a confirmar
         simOn = true
         pcall(dzRefresh)
-        udpRetries = 0                          -- mision nueva = Export nuevo: si el puente esta en archivo, se reintenta UDP enseguida
-        if bridgeMode == 'file' and udpFailAt then udpFailAt = DCS.getRealTime() - 25 end
         zeroTargets()
         freecam, lastSentZero, curLayer, fovT = false, true, nil, nil
         rebuilds = 0
         seenResults, nResults, stackLogs, lastStackSig = {}, 0, 0, nil
-        bmLast = bmRead()
         FEATS = {}                              -- los interruptores (toggle) no pasan de una mision a otra
         if Input then buildLayer('inicio de simulacion') end
         Z.tried, Z.cur, Z.pos, Z.lastSent, Z.dir, Z.req, Z.cycleEnd, Z.carry = 0, 0, 0, 0, 0, 0, 0, 0
@@ -2081,11 +1988,11 @@ local ok, err = pcall(function()
             b.t, b.on = 0, 0
         end
         if #parts > 0 then log('zoom proporcional (tiempo con la tecla pulsada por tramo de deflexion): ' .. table.concat(parts, ' | ')) end
-        log('puente hook->Export: ' .. bridgeLabel() .. (bridgeMode ~= 'dostring' and (' (ordenes escritas=' .. bridgeSeq .. ')') or ''))
+        log(string.format('canal: %s (ordenes enviadas=%d; mensajes de Export=%d)', linkLabel(DCS.getRealTime()), linkSeq, LINK and LINK.recv or 0))
         pcall(sendStop)
         simOn = false                           -- fuera de mision no se manda nada (antes seguia mandando ordenes que fallaban en el menu)
         extActive, extMap = false, false
-        pcall(os.remove, S.extPath())           -- el ultimo estado de vista externa era de esta mision
+        LK.last, LK.lastT = {}, {}              -- lo ultimo que publico Export era de esta mision
         freecam = false
         zeroTargets()
         pcall(zoomRelease)

@@ -4,11 +4,11 @@ from lupa.lua51 import LuaRuntime
 SRC=sys.argv[1] if len(sys.argv)>1 else MOD
 DIR=tempfile.mkdtemp(prefix='dcs_bm_')+'/'
 for sub in ('Scripts/Hooks','Scripts/Camera6DOF','Logs','Config'): os.makedirs(DIR+sub,exist_ok=True)
-for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/bookmarks.lua','Scripts/Camera6DOF/switch_instance.ps1'): shutil.copy(SRC+rel,DIR+rel)
+for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/bookmarks.lua','Scripts/Camera6DOF/switch_instance.ps1'): shutil.copy(SRC+rel,DIR+rel)
 lua=LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR=DIR
 def pymk(p): os.makedirs(p,exist_ok=True); return True
 lua.globals().PYMK=pymk
-lua.execute(open(os.path.join(os.path.dirname(__file__),'harness_bm.lua')).read())
+lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'harness_net.lua')).read()); lua.execute(open(os.path.join(os.path.dirname(__file__),'harness_bm.lua')).read())
 lua.execute(r"""
 -- Mapa F10: sin capa de entrada (como F2), camara muy alta mirando hacia abajo y lejos de los aviones -> el mod no actua
 local CFG = "return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, speed={move=20,turn=40}, axes={ forward={src='JOY_Y',invert=true}, zoom={src='JOY_Z'} }, zoom={mode='fov',fov_min=3,fov_max=140,fov_rate=1}, view_transition={duration=0.8, max_distance=100000} }"

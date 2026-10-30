@@ -7,7 +7,6 @@ const DEFAULTS = {
   device_patterns: ['Controller'],
   active_layers: ['CameraFree', 'CameraObject'],
   apply_mode: 'export_frame',
-  bridge: 'auto',
   external_views: true,
   external_min_distance: 12,
   udp_port: 47613,
@@ -188,7 +187,7 @@ function mergeConfig(user){
   if(!['fov','auto','keys','off'].includes(cfg.zoom.mode)) cfg.zoom.mode = 'fov';   // 'axis' ya no se ofrece
   { const z = cfg.zoom, n = (v, d, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
     z.fov_min = n(z.fov_min, 5, 3, 139); z.fov_max = n(z.fov_max, 120, 4, 140); if(z.fov_max <= z.fov_min){ z.fov_min = 5; z.fov_max = 120; } z.fov_rate = n(z.fov_rate, 1, 0.05, 10); }
-  if(cfg.bridge!=='dostring' && cfg.bridge!=='file' && cfg.bridge!=='udp') cfg.bridge = 'auto';
+  delete cfg.bridge;   /* opción antigua (v0.3.x): desde v0.4.0 el canal hook ↔ Export es siempre UDP local */
   { const n = (v, d, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
     const a = cfg.autozoom; a.toggle = a.toggle !== false; a.auto = a.auto === true; a.strength = n(a.strength, 50, 0, 100); a.smoothing = n(a.smoothing, 1.0, 0, 10); a.fit = n(a.fit, 75, 0, 100);
     if(!isObj(a.button) || typeof a.button.src !== 'string' || !a.button.src) delete a.button;
@@ -257,7 +256,7 @@ function toLua(cfg){
   L.push('-- Camera6DOF - configuracion de usuario (generada por el configurador)');
   L.push('-- Se vuelve a leer al iniciar cada mision (no hace falta reiniciar DCS).');
   L.push('return {');
-  const known = ['enabled','device_patterns','active_layers','external_views','external_min_distance','apply_mode','bridge','udp_port','send_hz','watchdog','smoothing','deadzone','expo','speed','axes','zoom','boost','speed_step','level','track','sticky','autozoom','group_fit','shake','bookmarks','views','view_transition','instance','debug'];
+  const known = ['enabled','device_patterns','active_layers','external_views','external_min_distance','apply_mode','udp_port','send_hz','watchdog','smoothing','deadzone','expo','speed','axes','zoom','boost','speed_step','level','track','sticky','autozoom','group_fit','shake','bookmarks','views','view_transition','instance','debug'];
   L.push('    enabled = ' + val(cfg.enabled) + ',');
   L.push('    device_patterns = ' + val(cfg.device_patterns) + ',   -- dispositivos usados por los ejes sin "device"');
   L.push('    active_layers = ' + val(cfg.active_layers) + ',   -- capas de entrada en las que se mueve la camara');
@@ -311,7 +310,6 @@ function toLua(cfg){
   L.push('    debug = ' + inl(cfg.debug, ['overlay']) + ',');
   L.push('');
   L.push('    apply_mode = ' + val(cfg.apply_mode) + ',');
-  L.push('    bridge = ' + val(cfg.bridge) + ',');
   L.push('    udp_port = ' + val(cfg.udp_port) + ',');
   L.push('    send_hz = ' + val(cfg.send_hz) + ',');
   L.push('    watchdog = ' + val(cfg.watchdog) + ',');

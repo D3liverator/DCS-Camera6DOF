@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.3.62'
+M.VERSION = '0.4.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -82,7 +82,7 @@ local function sanitize(cfg)
     cfg.speed.move = num(cfg.speed.move, 20, 0, 100000)
     cfg.speed.turn = num(cfg.speed.turn, 40, 0, 3600)
     if cfg.apply_mode ~= 'direct' then cfg.apply_mode = 'export_frame' end
-    if cfg.bridge ~= 'dostring' and cfg.bridge ~= 'file' and cfg.bridge ~= 'udp' then cfg.bridge = 'auto' end
+    cfg.bridge = nil                     -- opcion antigua (v0.3.x): desde v0.4.0 el canal es siempre UDP local
     cfg.udp_port = math.floor(num(cfg.udp_port, 47613, 1024, 65535))
     cfg.debug.overlay        = (cfg.debug.overlay == true)
     cfg.debug.journal        = (cfg.debug.journal ~= false)
@@ -336,18 +336,6 @@ function M.instanceKey()
     for i = 1, #s do h = (h * 33 + s:byte(i)) % 4294967291 end
     return string.format('%x', h)
 end
-function M.bridgePath() return lfs.writedir() .. 'Logs/Camera6DOF_bridge.txt' end
--- Confirmacion de Export al puente UDP (contiene la clave que envio el hook)
--- Aviso de Export al hook (texto en pantalla y campo de vision del marcador al que se va)
-function M.azPath() return lfs.writedir() .. 'Logs/Camera6DOF_az.txt' end
-function M.tgtPath() return lfs.writedir() .. 'Logs/Camera6DOF_tgt.txt' end
--- aeronave / grupo en vista y siguiente / anterior (lo escribe Export dos veces por segundo para el control remoto)
-function M.viewPath() return lfs.writedir() .. 'Logs/Camera6DOF_view.txt' end
-function M.extPath() return lfs.writedir() .. 'Logs/Camera6DOF_ext.txt' end
-function M.bmNotifyPath() return lfs.writedir() .. 'Logs/Camera6DOF_bm.txt' end
--- peticiones de Export al hook ('<n> track': activar el seguimiento al terminar una transicion hacia F11)
-function M.reqPath() return lfs.writedir() .. 'Logs/Camera6DOF_req.txt' end
-function M.bridgeAckPath() return lfs.writedir() .. 'Logs/Camera6DOF_udp_ack.txt' end
 
 -- Diario de arranque compartido por todas las instancias de DCS: %TEMP%\Camera6DOF_boot_journal.log (si no hay TEMP, Logs\).
 -- Una linea por suceso (carga del hook y de Export, inicio y fin de mision, fallos al escribir logs) con la hora, la

@@ -3,6 +3,25 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.4.0
+Primera versión de la refactorización (fase 1: canal único entre el hook y Export). **No cambia nada de lo que hace el mod**;
+cambia cómo se hablan sus dos partes.
+- **Un solo canal, UDP local, en un jugador y en multijugador.** El hook (lee los mandos) y Export (mueve la cámara) se hablan
+  siempre por `127.0.0.1`: Export escucha en `udp_port` (47613) y el hook en `udp_port` + 200 (47813). Desaparecen
+  `net.dostring_in`, el archivo puente, la confirmación por archivo y los seis archivos de estado de `Logs\` (`ext`, `bm`, `tgt`,
+  `view`, `az`, `req`): todo va por el mismo canal (`Scripts\Camera6DOF\link.lua`). Así un jugador y multijugador funcionan
+  exactamente igual y desaparecen los fallos de leer un archivo a destiempo.
+- Si Export no contesta en 6 s durante una misión, el hook lo anota (`AVISO canal: Export no responde…`) y lo muestra en pantalla.
+- La opción `bridge` ya no existe (se ignora si sigue en tu archivo; el configurador la quita al guardar).
+- Cada instancia de DCS usa ahora tres puertos: `udp_port`, +100 (Touch Portal) y +200 (canal). Con tus instancias: 47613/47713/47813
+  y 47614/47714/47814.
+- Pruebas: el simulador de DCS lleva una red UDP simulada y todas las pruebas pasan sin fallos conocidos.
+- **Para instalar:** copia la carpeta `Scripts` **entera** (hay un archivo nuevo, `Camera6DOF\link.lua`) y el nuevo
+  `Camera6DOF-Configurador.html`. Si quieres, quita la línea `bridge = 'auto',` de tu `Config\Camera6DOF.lua`. No cambia el plugin.
+- **Para probar:** las dos instancias, en un jugador y en multijugador. Todo debe funcionar como en la v0.3.62: mando, marcadores,
+  Touch Portal (estado, objetivo, aeronave en vista), transiciones, seguimiento y zoom automático. En `Camera6DOF_Hook.log` debe
+  salir «canal: Export conectado (v0.4.0)» al empezar cada misión, y no debe salir «Export no responde».
+
 ## v0.3.62
 - **De F2 o Ctrl der.+F2 a F11: llega mirando al avión de partida y lo sigue.** Con `view_transition.look_origin` la cámara ya no
   gira al final hacia la orientación de tu F11 de antes: viaja a la posición de F11 mirando al avión (o al centro de su grupo) y

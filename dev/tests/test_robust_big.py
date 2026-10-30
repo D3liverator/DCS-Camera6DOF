@@ -7,9 +7,10 @@ PRE=open(SP+'harness_pre2.lua').read()
 def session(scenario, cfg_text=None, src=NEW, pre_globals=''):
     DIR=tempfile.mkdtemp(prefix='dcs_rb_')+'/'
     for sub in ('Scripts/Hooks','Scripts/Camera6DOF','Logs','Config'): os.makedirs(DIR+sub,exist_ok=True)
-    for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua'): shutil.copy(src+rel,DIR+rel)
+    for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/link.lua'): shutil.copy(src+rel,DIR+rel)
     if cfg_text is not None: open(DIR+'Config/Camera6DOF.lua','w').write(cfg_text)
     lua=LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR=DIR
+    lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'harness_net.lua')).read())
     lua.execute(PRE)
     if pre_globals: lua.execute(pre_globals)
     return lua.eval("function() "+scenario+" end")(), DIR

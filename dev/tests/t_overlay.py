@@ -7,9 +7,9 @@ PRE=open(SP+'harness_pre2.lua').read()
 def session(sc,cfg):
     D=tempfile.mkdtemp()+'/'
     for sub in ('Scripts/Hooks','Scripts/Camera6DOF','Logs','Config'): os.makedirs(D+sub)
-    for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua'): shutil.copy(NEW+rel,D+rel)
+    for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/link.lua'): shutil.copy(NEW+rel,D+rel)
     if cfg is not None: open(D+'Config/Camera6DOF.lua','w').write(cfg)
-    L=LuaRuntime(unpack_returned_tuples=True); L.globals().DIR=D; L.execute(PRE)
+    L=LuaRuntime(unpack_returned_tuples=True); L.globals().DIR=D; L.execute(open(SP+'harness_net.lua').read()); L.execute(PRE)
     return L.eval("function() "+sc+" end")()
 SC=r'''
   local W=newWorld(); local M,txt=0,{}

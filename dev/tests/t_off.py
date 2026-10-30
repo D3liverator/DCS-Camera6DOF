@@ -4,11 +4,11 @@ from lupa.lua51 import LuaRuntime
 SRC=sys.argv[1] if len(sys.argv)>1 else MOD
 DIR=tempfile.mkdtemp(prefix='dcs_bm_')+'/'
 for sub in ('Scripts/Hooks','Scripts/Camera6DOF','Logs','Config'): os.makedirs(DIR+sub,exist_ok=True)
-for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/bookmarks.lua','Scripts/Camera6DOF/switch_instance.ps1'): shutil.copy(SRC+rel,DIR+rel)
+for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/bookmarks.lua','Scripts/Camera6DOF/switch_instance.ps1'): shutil.copy(SRC+rel,DIR+rel)
 lua=LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR=DIR
 def pymk(p): os.makedirs(p,exist_ok=True); return True
 lua.globals().PYMK=pymk
-lua.execute(open(os.path.join(os.path.dirname(__file__),'harness_bm.lua')).read())
+lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'harness_net.lua')).read()); lua.execute(open(os.path.join(os.path.dirname(__file__),'harness_bm.lua')).read())
 lua.execute(r"""
 local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
 local function run(of)
@@ -21,7 +21,7 @@ local function run(of)
   local q=W.obj.pos; local d={x=q.x-W.cam.p.x,y=q.y-W.cam.p.y,z=q.z-W.cam.p.z}; local n=math.sqrt(dot(d,d))
   local ang=math.deg(math.acos(math.max(-1,math.min(1,dot(d,W.cam.x)/n))))
   W.axis('JOY_RX',0); W.frame(10)
-  return ang, slurp(DIR..'Logs/Camera6DOF_tgt.txt'), W
+  return ang, (BUS.msg('tgt') or ''), W
 end
 local a1,t1,W=run(60)
 local ep=math.deg(math.atan(0.6*math.tan(math.rad(1)))); local et=math.deg(math.atan(0.6*math.tan(math.rad(1))*9/16))
@@ -30,6 +30,6 @@ check('O2. archivo del objetivo con grupo, distancia y altitud', t1:match('^.-\t
 local a2; a2,_,W=run(0)
 check('O3. modo antiguo (offset_frame = 0): hasta offset_max grados (pan y tilt)', math.abs(a2-14.1)<0.2, a2)
 W.button(true,5006); W.frame(2); W.button(false,5006); W.frame(10)
-check('O4. al apagar el seguimiento el archivo queda vacio', slurp(DIR..'Logs/Camera6DOF_tgt.txt')=='-\n', slurp(DIR..'Logs/Camera6DOF_tgt.txt'))
+check('O4. al apagar el seguimiento el archivo queda vacio', (BUS.msg('tgt') or '')=='-', (BUS.msg('tgt') or ''))
 """)
 shutil.rmtree(DIR,ignore_errors=True)

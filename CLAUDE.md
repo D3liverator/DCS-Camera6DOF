@@ -31,9 +31,12 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
 - Configuración: toda opción nueva va en (1) `sanitize()` de `shared.lua` con límites, (2) `es/Saved Games/DCS/Config/Camera6DOF.lua`,
   (3) configurador: `DEFAULTS`, normalización, `toLua` y listas de claves en `logic_mod.js` / `ui_a.js`, campo en `ui_*.js`,
   (4) `es/LEEME.md`. Los límites del configurador y de `sanitize()` deben coincidir.
-- El hook y Export se comunican por `net.dostring_in('export', ...)`; en multijugador no llega y se usa UDP local
-  (`udp_port`) o un archivo en `Logs\`. Las órdenes del puente se analizan con un tokenizador estricto (`parseCall`): si se
-  añade una función o un argumento, revisar `BRIDGE_FN` y el límite de argumentos.
+- El hook y Export se comunican SOLO por el canal UDP local de `Scripts/Camera6DOF/link.lua` (desde v0.4.0; nada de
+  `net.dostring_in('export')` ni archivos en `Logs\`): Export escucha en `udp_port`, el hook en `udp_port + 200`. Hook → Export:
+  mensajes `call` con la llamada `return Camera6DOF_X(...)`, que Export analiza con un tokenizador estricto (`parseCall`): si se
+  añade una función o un argumento, revisar `BRIDGE_FN` y el límite de argumentos. Export → hook: `hello`, `alive`, `res`,
+  `ext`, `bm`, `tgt`, `view`, `az`, `req` (en Export, `hookSend(tipo, datos)` o `S.hookFile(tipo)`; en el hook, `linkTick` y
+  `LK.last`). Lua 5.1 admite como mucho 60 upvalues por función: `step()` de export.lua está al límite.
 - Codificaciones que hay que conservar: `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2;
   `switch_instance.ps1` ASCII; `*.cmd` CRLF (ver `.gitattributes`); `LEEME.md` UTF-8.
 - Plugin de Touch Portal: al cambiarlo, subir `"version"` en `entry.tp` y el `plugin vN` del log de `plugin.ps1`, y decir al

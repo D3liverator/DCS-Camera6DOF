@@ -23,8 +23,11 @@ python3 dev/tests/run_tests.py t_groupfit test_bm   # solo las que contengan eso
 python3 dev/tests/run_tests.py --update-baseline    # tras un cambio de comportamiento aceptado
 ```
 
-Las pruebas del mod usan `tests/harness_*.lua`, que imitan las API de DCS (`Input`, `DCS.*`, `net.dostring_in`,
-`LoGetCameraPosition`, `LoGetWorldObjects`…). Cada prueba recibe una copia de `es/Saved Games/DCS/` cuyo `shared.lua` carga
+Las pruebas del mod usan `tests/harness_*.lua`, que imitan las API de DCS (`Input`, `DCS.*`, `LoGetCameraPosition`,
+`LoGetWorldObjects`…), y `tests/harness_net.lua`, una red UDP local simulada (`BUS`) por la que van el canal hook ↔ Export y el
+control remoto: `BUS.send(puerto, texto)` manda un datagrama y `BUS.msgs('tgt')` da los mensajes de ese tipo que envió Export.
+`t_canal.py` es el contrato de la fase 1 de la refactorización (lo que tiene que seguir funcionando en un jugador y en
+multijugador) y `diag/` guarda scripts de medida que no se ejecutan solos. Cada prueba recibe una copia de `es/Saved Games/DCS/` cuyo `shared.lua` carga
 antes `tests/fixtures/test_base.lua` (los valores por defecto de la v0.3.44), de modo que solo fija lo que le importa.
-`baseline.txt` guarda el resultado esperado: algunas comprobaciones fallan a propósito porque cubren comportamientos que
-se cambiaron después (valores por defecto, zoom por debajo de 3°…). Lo que cuenta es no empeorar.
+`baseline.txt` guarda el resultado esperado de cada prueba (desde la fase 0 de la refactorización no hay fallos conocidos).
+Lo que cuenta es no empeorar.

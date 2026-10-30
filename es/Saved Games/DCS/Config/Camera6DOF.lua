@@ -1,11 +1,12 @@
--- Camera6DOF v0.3.62 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
+-- Camera6DOF v0.4.0 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Es la configuracion completa del mod: el mod no lleva valores por defecto propios. Pensada para un mando ('Controller'),
 -- pedales Saitek Pro (alabeo y zoom) y una botonera VKB (marcadores); seguimiento, zoom automatico y camara en mano sin boton
 -- (se manejan desde Touch Portal). Editala con Camera6DOF-Configurador.html; todas las opciones se explican en el LEEME.
 -- Se vuelve a leer al iniciar cada mision (no hace falta reiniciar DCS).
--- Varias instancias de DCS a la vez: cada una necesita su propio udp_port (p. ej. 47613 en la primera y 47614 en la
--- segunda); el control remoto de Touch Portal usa udp_port + 100 (47713 / 47714, los puertos por defecto del plugin).
+-- Puertos UDP locales: Export escucha en udp_port, el hook en udp_port + 200 y el control remoto de Touch Portal en
+-- udp_port + 100. Varias instancias de DCS a la vez: cada una necesita su propio udp_port (p. ej. 47613 en la primera y
+-- 47614 en la segunda: 47613/47713/47813 y 47614/47714/47814; 47713 / 47714 son los puertos por defecto del plugin).
 return {
     enabled = true,
     device_patterns = { 'Controller' },   -- dispositivos usados por los ejes sin "device"
@@ -65,7 +66,6 @@ return {
     debug = { overlay = false },
 
     apply_mode = 'export_frame',
-    bridge = 'auto',
     udp_port = 47613,
     send_hz = 120,
     watchdog = 1,

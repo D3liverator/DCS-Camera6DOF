@@ -1,4 +1,4 @@
-# Camera6DOF v0.3.62
+# Camera6DOF v0.4.0
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -43,6 +43,7 @@ Saved Games/DCS/Scripts/
     Hooks/Camera6DOF-hook.lua     lee el dispositivo y envía las órdenes (entorno GUI)
     Camera6DOF/shared.lua         carga de la configuración y utilidades comunes
     Camera6DOF/export.lua         mueve la cámara (entorno Export)
+    Camera6DOF/link.lua           canal UDP local entre el hook y Export
     Camera6DOF/switch_instance.ps1  vigilante que pasa el foco a otra instancia de DCS (solo si configuras el botón)
     Camera6DOF/Camera6DOF-SwitchHelper.cmd  lanzador del vigilante (lo ejecutas tú, una vez)
     Camera6DOF/bookmarks.lua      marcadores de cámara (entorno Export)
@@ -83,7 +84,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.3.62 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.4.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -501,38 +502,31 @@ donde la puso DCS. Mientras dura no se toca nada más (ejes, seguimiento, nivela
 
 ## Multijugador
 
-En multijugador DCS no ejecuta `net.dostring_in('export', …)`, la llamada con la que el hook habla con el script de Export
-(se ha comprobado con una sonda: no devuelve nada ni ejecuta nada en ningún estado). Desde la v0.2.19 el mod lo detecta y
-cambia solo a un **puente por UDP local** (`127.0.0.1`, sin salir de tu PC):
+El hook (que lee los mandos) y el script de Export (que mueve la cámara) se hablan siempre por **UDP local** (`127.0.0.1`,
+sin salir de tu PC), en un jugador y en multijugador por igual. Desde la v0.4.0 es el único camino: ya no se usa
+`net.dostring_in` (que en multijugador no llega) ni los archivos de `Logs\` que hacían de puente.
 
-1. Mientras Export no confirma que recibe, el hook envía cada orden por UDP **y** por un archivo
-   (`Logs\Camera6DOF_bridge.txt`).
-2. En cuanto Export confirma, solo se usa UDP y el archivo deja de escribirse. Cada 10 s se vuelve a comprobar.
-3. Si Export no confirma (módulo `socket` ausente, puerto ocupado…), se queda con el archivo y, en modo `auto`,
-   reintenta UDP a los 30 s.
-4. Al cargar una misión, Export ignora las órdenes de un archivo de puente antiguo (de una misión anterior).
-5. Desde la v0.3.7 Export no ejecuta las órdenes como código Lua: las analiza (solo números y textos simples), llama
-   directamente a la función y acota los valores. Un proceso ajeno que escriba en el archivo o el puerto no puede ejecutar nada más.
-
-Export solo ejecuta una lista cerrada de órdenes propias del mod, y solo si llevan la clave de **esta** instancia de DCS.
-No hay que configurar nada para una sola instancia (`bridge = 'auto'`; `'dostring'`, `'udp'` y `'file'` fuerzan uno).
+- Export escucha en `udp_port` (47613 por defecto) y el hook en `udp_port` + 200 (47813). El control remoto de Touch Portal
+  usa `udp_port` + 100 (47713).
+- Export solo ejecuta una lista cerrada de órdenes propias del mod, y solo si llevan la clave de **esta** instancia de DCS.
+  No ejecuta las órdenes como código Lua: las analiza (solo números y textos simples), llama directamente a la función y acota
+  los valores. Un proceso ajeno que escriba en el puerto no puede ejecutar nada más.
+- Lo que Export publica para el hook (vista externa, avisos de marcadores, objetivo del seguimiento, aeronave en vista, zoom
+  automático) va por el mismo canal.
+- Cómo comprobarlo en `Logs\`: `Camera6DOF_Export.log` dice `canal: escuchando al hook en 127.0.0.1:47613 …` y
+  `Camera6DOF_Hook.log`, `canal: Export conectado (v…)`. Si Export no contesta en 6 s durante una misión, el hook lo anota
+  (`AVISO canal: Export no responde …`) y lo muestra en pantalla: suele ser que falta la línea de Camera6DOF en
+  `Scripts\Export.lua` o que otra instancia de DCS usa el mismo `udp_port`.
+- Si la cámara aun así no se mueve en un servidor, el servidor bloquearía `LoSetCameraPosition`; envía los logs.
 
 ### Varias instancias de DCS a la vez
 
 Cada instancia usa su propia carpeta de Saved Games (`DCS`, `DCS.openbeta`, `DCS.instance2`…) y por tanto su propio
 `Config\Camera6DOF.lua`. **Pon un `udp_port` distinto en cada uno** (por defecto `47613`; rango 1024–65535), por ejemplo
-`udp_port = 47613` en una y `udp_port = 47614` en otra (el configurador lo tiene en *Avanzado y depuración*).
-Si dos instancias comparten puerto, la segunda lo anota en `Camera6DOF_Export.log` y usa el archivo; los mensajes de una
+`udp_port = 47613` en una y `udp_port = 47614` en otra (el configurador lo tiene en *Avanzado y depuración*). Cada instancia
+usa tres puertos: `udp_port`, `udp_port` + 100 y `udp_port` + 200 (47613/47713/47813 y 47614/47714/47814). Si dos instancias
+comparten puerto, la segunda no puede abrirlo, lo anota en `Camera6DOF_Export.log` y el hook avisa; los mensajes de una
 instancia nunca los ejecuta la otra.
-
-Hasta la v0.3.37 el puente UDP nunca llegaba a funcionar en Export (DCS no encontraba su LuaSocket desde ahí: en el log salía
-`UDP: no se pudo cargar socket … lua-socket.dll`) y todo iba por el archivo, que también funciona pero con algo más de retraso.
-Desde la v0.3.38 Export carga LuaSocket como SRS o Tacview. Si aun así falla, el hook reintenta cada vez más espaciado (30 s,
-1 min, 2 min… hasta 10 min) y solo anota los tres primeros intentos.
-
-Cómo comprobarlo en `Logs\`: `Camera6DOF_Hook.log` dice `UDP: confirmado por Export … puente UDP activo` y
-`Camera6DOF_Export.log` dice `UDP: escuchando en 127.0.0.1:…`. Si la cámara aun así no se mueve, el servidor bloquearía
-`LoSetCameraPosition`; envía los logs.
 
 **Pasar de una instancia a otra con un botón.** Solo la ventana de DCS con el foco recibe el mando (DCS ignora los
 dispositivos cuando no tiene el foco), así que el mod solo actúa en esa instancia. Para cambiar sin tocar el ratón:
