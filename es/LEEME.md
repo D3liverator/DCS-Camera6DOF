@@ -297,7 +297,7 @@ Guarda posiciones de cámara y vuelve a ellas con un botón, con transición sua
   configurador). Si no estás en F11, el mod entra antes en F11 (como el botón de vista libre) y luego viaja al marcador. Usa la
   misma transición que siguiente/anterior (`bookmarks.duration`). Si el marcador no existe, avisa y no mueve la cámara. En la
   vista de objeto no funciona (allí los saltos los hace DCS y solo sabe ir al siguiente).
-- `bookmarks.duration`: segundos de la transición en la cámara libre (0 = salto instantáneo; 5 en el archivo del paquete). Mover un eje la cancela.
+- `bookmarks.duration`: segundos de la transición en la cámara libre (0 = salto instantáneo; 2 en el archivo del paquete). Mover un eje la cancela.
 - Se guarda también el **FOV**. Funcionan en la vista libre (F11) y en la *Object local camera* (RCtrl+F2); los botones
   funcionan en ambas aunque `active_layers` no incluya `CameraObject` (para *mover* en esa vista sí debe incluirla).
 - Archivos (nativos de DCS, en `Saved Games\DCS\Config\View\Bookmarks\`):
@@ -457,13 +457,13 @@ Botones nuevos (configurador → *Botones* → «Vistas y cambio de avión», o 
 ### Transición suave entre vistas
 
 Al cambiar entre **F2, Ctrl der.+F2 y F11** (con la tecla de DCS o con los botones del mod), DCS corta de golpe. Con
-`view_transition = { duration = 0.8, duration_long = 2.5, max_distance = 20000, look_origin = true, track_origin = true }` la cámara **viaja suavemente** de la vista anterior a la nueva durante
+`view_transition = { duration = 2, duration_long = 2, max_distance = 20000, look_origin = true, track_origin = true }` la cámara **viaja suavemente** de la vista anterior a la nueva durante
 `duration` segundos (configurador → *Botones* → «Vistas y cambio de avión»). Las vistas pegadas a un avión (F2, vista de objeto) se
 miden respecto a ese avión, para que el viaje no se quede atrás aunque vuele a 800 km/h; al terminar la cámara queda exactamente
 donde la puso DCS. Mientras dura no se toca nada más (ejes, seguimiento, nivelado, cámara en mano).
 
 - Viajes largos: hasta 1 km dura `duration`; a partir de ahí la duración crece poco a poco hasta `duration_long` segundos a
-  `max_distance` metros (en el archivo del paquete: 0,8 s, 2,5 s y 20 km). Si subes `duration`, deja `duration_long` igual o
+  `max_distance` metros (en el archivo del paquete: 2 s, 2 s y 20 km, es decir, siempre 2 s). Si subes `duration`, deja `duration_long` igual o
   mayor (si es menor, todas las transiciones duran `duration`).
 - **`look_origin = true`: de F2 o Ctrl der.+F2 a F11, mirando al avión de partida.** La cámara viaja a la posición de F11 mirando
   al avión que estabas viendo (al centro de su grupo, si el grupo tiene varios aviones), como si la recolocaras sin perderlo de
