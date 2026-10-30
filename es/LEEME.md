@@ -1,4 +1,4 @@
-# Camera6DOF v0.4.0
+# Camera6DOF v0.4.1
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -84,7 +84,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.4.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.4.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -514,8 +514,9 @@ sin salir de tu PC), en un jugador y en multijugador por igual. Desde la v0.4.0 
 - Lo que Export publica para el hook (vista externa, avisos de marcadores, objetivo del seguimiento, aeronave en vista, zoom
   automático) va por el mismo canal.
 - Cómo comprobarlo en `Logs\`: `Camera6DOF_Export.log` dice `canal: escuchando al hook en 127.0.0.1:47613 …` y
-  `Camera6DOF_Hook.log`, `canal: Export conectado (v…)`. Si Export no contesta en 6 s durante una misión, el hook lo anota
-  (`AVISO canal: Export no responde …`) y lo muestra en pantalla: suele ser que falta la línea de Camera6DOF en
+  `Camera6DOF_Hook.log`, `canal: Export conectado (v…)`. Si Export no dice nada en los 10 primeros segundos de una misión, el
+  hook lo anota (`AVISO canal: Export no responde …`) y lo muestra en pantalla (un silencio después, con DCS en pausa o en el
+  briefing, es normal y no se avisa): suele ser que falta la línea de Camera6DOF en
   `Scripts\Export.lua` o que otra instancia de DCS usa el mismo `udp_port`.
 - Si la cámara aun así no se mueve en un servidor, el servidor bloquearía `LoSetCameraPosition`; envía los logs.
 

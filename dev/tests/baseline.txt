@@ -31,7 +31,7 @@ t_hop.py pass=10 fail=0 err=0
 t_hoplr.py pass=4 fail=0 err=0
 t_inobj.py pass=5 fail=0 err=0
 t_inst_cfg.py pass=9 fail=0 err=0
-t_link.py pass=11 fail=0 err=0
+t_link.py pass=12 fail=0 err=0
 t_nocfg.py pass=2 fail=0 err=0
 t_nodefaults.py pass=6 fail=0 err=0
 t_off.py pass=4 fail=0 err=0
@@ -55,6 +55,7 @@ t_vtfight.py pass=7 fail=0 err=0
 t_wcache.py pass=2 fail=0 err=0
 t_wcache2.py pass=2 fail=0 err=0
 t_zoom_cfg.py pass=7 fail=0 err=0
+t_zoomview.py pass=4 fail=0 err=0
 test_bm.py pass=37 fail=0 err=0
 test_bm2.py pass=36 fail=0 err=0
 test_fovzoom.py pass=12 fail=0 err=0

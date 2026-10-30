@@ -1294,12 +1294,26 @@ local function dzRefresh()
     local vmin
     vmin, DZ.max, DZ.src = viewLuaLimits()
     DZ.min = math.max(vmin or S.FOV_MIN, S.FOV_MIN)
+    DZ.baseMin, DZ.baseMax = DZ.min, DZ.max          -- los de View.lua: se vuelve a ellos al cambiar de vista
     DZ.warned = false
     if vmin then
         log(string.format('zoom: View.lua de DCS limita el FOV a %g..%s grados (ExternalViewAngleMin/Max, %s)%s%s', vmin, DZ.max and string.format('%g', DZ.max) or '?', DZ.src,
             (vmin < S.FOV_MIN) and string.format('; DCS no baja de %g grados aunque View.lua diga menos', S.FOV_MIN) or '',
             (DZ.min > cfg.zoom.fov_min + 1e-6) and string.format('; el fov_min del mod (%g) no se alcanzara: baja ExternalViewAngleMin (minimo %g) en el configurador, pestana View.lua, y reinicia DCS', cfg.zoom.fov_min, S.FOV_MIN) or ''))
     end
+end
+-- Cambio de vista: al cambiar de vista DCS pone el FOV de la vista nueva y durante un momento no acepta otro, asi que un zoom
+-- que cruza el cambio parece "atascado". Se termina el movimiento (el siguiente parte del FOV de la vista nueva), se olvidan
+-- los limites aprendidos (vuelven los de View.lua) y durante 1.5 s no se aprende ninguno.
+local zoomViewT = -1e9
+local function zoomViewChanged(now)
+    zoomViewT = now
+    if FZ.on then
+        FZ.on = false
+        log('zoom fov: movimiento cortado por el cambio de vista; sigue desde el FOV de la vista nueva')
+    end
+    FZ.last, FZ.prevReal, FZ.stuck = nil, nil, 0
+    if DZ.baseMin ~= nil or DZ.baseMax ~= nil then DZ.min, DZ.max = DZ.baseMin, DZ.baseMax end
 end
 -- limites efectivos del zoom: los del mod, recortados por los de DCS
 local function fovLimits()
@@ -1355,7 +1369,7 @@ local function fovZoomStep(dt, now)
         local stuckOut = real and real < FZ.last * 0.99 - 0.005 and Z.cur < 0 and FZ.prevReal and real <= FZ.prevReal + 1e-4
         FZ.stuck = (stuckIn or stuckOut) and (FZ.stuck or 0) + 1 or 0
         FZ.prevReal = real
-        if real and real > 0 and FZ.stuck >= 3 then
+        if real and real > 0 and FZ.stuck >= 3 and now - zoomViewT > 1.5 then
             if stuckIn then
                 if not DZ.min or real > DZ.min + 1e-3 then DZ.min = real end
                 if not DZ.warned then
@@ -1793,12 +1807,15 @@ local function linkTick(now)
             LK.last[kind], LK.lastT[kind] = data, now
         end
     end)
-    if LK.heard > LK.since and now - LK.heard < 3 then
-        if LK.warned then LK.warned = false; log('canal: Export vuelve a responder') end
-    elseif simOn and not LK.warned and now - math.max(LK.since, LK.simT or -1e9) > 6 then
+    -- Aviso solo si en esta mision Export no ha dicho nada en 10 s: si ya ha hablado, un silencio es DCS en pausa (briefing,
+    -- menu de opciones), no un fallo.
+    local simT = LK.simT or -1e9
+    if LK.heard >= simT - 60 then          -- Export avisa al cargarse, unos segundos antes de onSimulationStart
+        if LK.warned then LK.warned = false; log('canal: Export responde') end
+    elseif simOn and not LK.warned and now - math.max(LK.since, simT) > 10 then
         LK.warned = true
-        log(string.format('AVISO canal: Export no responde en 127.0.0.1:%d (sin mensajes en 6 s). ?Falta la linea de Camera6DOF en ' ..
-            'Scripts\\Export.lua, u otra instancia usa el mismo udp_port?', cfg.udp_port))
+        log(string.format('AVISO canal: Export no responde en 127.0.0.1:%d (sin mensajes en 10 s desde el inicio de la mision). ?Falta ' ..
+            'la linea de Camera6DOF en Scripts\\Export.lua, u otra instancia usa el mismo udp_port?', cfg.udp_port))
         overlay('Camera6DOF: sin conexion con Export (mira Logs\\Camera6DOF_Hook.log)', 6)
     end
 end
@@ -1837,6 +1854,7 @@ local function tick()
         if bmLayerNow ~= curLayer then
             curLayer = bmLayerNow
             noteReset(false)
+            zoomViewChanged(now)
             if curLayer == 'CameraObject' then          -- al entrar en la vista de objeto: nivelado y seguimiento desactivados (salvo in_object)
                 for _, k in ipairs({ 'level', 'track' }) do
                     if FEATS[k] and cfg[k].in_object ~= true then FEATS[k].on = false end

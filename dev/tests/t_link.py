@@ -52,15 +52,26 @@ local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('S1. una orden que no es una llamada permitida se rechaza', EXPLOIT==nil and el:find('orden rechazada',1,true)~=nil, el:match('[^\n]*rechazada[^\n]*'))
 check('S2. los mensajes con otra clave de instancia se descartan', el:find('otra instancia',1,true)~=nil and #W.cmds==0, #W.cmds)
 """)
-# 3. Export no escucha (puerto ocupado por otra instancia): aviso en el log y en pantalla, sin errores de Lua
+# 3. Mision nueva en la que Export no puede abrir su puerto (lo ocupa otro proceso): aviso en el log y en pantalla
 world(r"""
-local W=newWorld(); W.freecam()
-_G.__Camera6DOF_link:close()                                             -- Export no ha podido abrir su puerto:
-local s=require('socket').udp(); s:setsockname('127.0.0.1',47613)        -- otro proceso lo ocupa
-W.frame(60*8)
+local W=newWorld(); W.freecam(); W.frame(60)
+W.cb.onSimulationStop()
+_G.__Camera6DOF_link:close()
+local s=require('socket').udp(); s:setsockname('127.0.0.1',47613)        -- otro proceso ocupa el puerto de Export
+W.T=W.T+120                                                              -- otra mision, dos minutos despues
+W.cb.onSimulationStart(); W.freecam()
+for i=1,60*12 do W.T=W.T+1/60; W.cb.onSimulationFrame() end              -- Export no corre
 local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log')
 check('F1. el hook avisa de que Export no responde', hl:find('Export no responde',1,true)~=nil, hl:match('[^\n]*no responde[^\n]*'))
 check('F2. sin errores de Lua', not hl:find('ERROR al') and not slurp(DIR..'Logs/Camera6DOF_Export.log'):find('ERROR step'))
+""")
+# 3b. DCS en pausa (briefing, menu de opciones): Export ya ha hablado y luego calla; no es un fallo, no se avisa
+world(r"""
+local W=newWorld(); W.freecam(); W.frame(60)
+for i=1,60*20 do W.T=W.T+1/60; W.cb.onSimulationFrame() end              -- 20 s sin fotogramas de Export
+W.frame(60)
+local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log')
+check('P1. con DCS en pausa no se avisa de que Export no responde', not hl:find('no responde',1,true), hl:match('[^\n]*no responde[^\n]*'))
 """)
 # 4. Sin modulo socket: se anota, DCS sigue
 world(r"""

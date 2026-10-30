@@ -3,6 +3,21 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.4.1
+- **Corregido: el zoom se quedaba sin poder bajar de un FOV (78° en tu log).** Si hacías zoom justo mientras cambiabas de vista
+  (en tu caso, de F11 a Ctrl der.+F2), DCS ponía el FOV de la vista nueva y durante un momento no aceptaba otro; el mod lo tomaba
+  por el límite de View.lua («DCS no deja bajar el FOV de 78 grados») y lo aplicaba ya en todas las vistas hasta el final de la
+  misión. Ahora, al cambiar de vista, el movimiento de zoom se corta (el siguiente parte del FOV de la vista nueva), se olvidan
+  los límites aprendidos (vuelven los de View.lua) y durante 1,5 s no se aprende ninguno.
+- **Aviso «Export no responde» solo cuando de verdad falla.** Salía también con DCS en pausa (briefing al cargar la misión, menú
+  de opciones), porque entonces Export no corre. Ahora solo se avisa si Export no ha dicho nada en los 10 primeros segundos de
+  la misión.
+- La configuración del paquete lleva tus valores (marcadores y transiciones entre vistas en 2 s).
+- **Para instalar:** copia la carpeta `Scripts` y el nuevo `Camera6DOF-Configurador.html`. Tu `Camera6DOF.lua` no cambia.
+- **Para probar:** haz zoom en F11 y, con el eje aún pulsado, pasa a Ctrl der.+F2: el zoom debe seguir funcionando en la vista
+  nueva y al volver a F11 debe llegar a 3°. En el log: «zoom fov: movimiento cortado por el cambio de vista». No debe salir
+  «Export no responde» al cargar la misión ni al abrir el menú de opciones.
+
 ## v0.4.0
 Primera versión de la refactorización (fase 1: canal único entre el hook y Export). **No cambia nada de lo que hace el mod**;
 cambia cómo se hablan sus dos partes.
