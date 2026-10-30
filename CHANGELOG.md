@@ -3,6 +3,21 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.3.61
+- **De F2 o Ctrl der.+F2 a F11, la cámara viaja mirando al avión de partida** (nueva opción `view_transition.look_origin`,
+  activada en el archivo del paquete). Durante el viaje mira al avión que estabas viendo (al centro de su grupo si tiene varios
+  aviones), como si la recolocaras, y en el último 30 % gira hacia la orientación de F11. Vale para la vuelta a tu F11 de antes y
+  para cualquier transición hacia F11 desde esas vistas. `false` = giro directo, como antes.
+- Al terminar una transición hacia F2, el mod vuelve a darle a DCS su posición hasta que la F2 llega a su sitio (antes, solo medio
+  segundo si se cancelaba) y lo anota en el log: «F2 tras un viaje de … m: en su sitio (camara a … m del avion)».
+- Hacia F2 sigue habiendo transición solo desde 200 m o menos: en DCS 2.9.31 la F2 sigue con retraso la posición que le da el
+  mod, y en un viaje largo la imagen saldría hacia la F11 y volvería.
+- **Para instalar:** copia la carpeta `Scripts`, el nuevo `Camera6DOF-Configurador.html` y añade `look_origin = true` a
+  `view_transition` en tu `Config\Camera6DOF.lua` (o actívalo en el configurador: *Botones* → «Hacia F11, mirar al avión de
+  partida»). No cambia el plugin.
+- **Para probar:** en F2 o Ctrl der.+F2 con un avión, vuelve a F11: la cámara debe ir hacia tu F11 sin dejar de mirar al avión y
+  girar al final. Prueba también `duration = 1.5` y `2` (deja `duration_long` en 2,5 o más).
+
 ## v0.3.60
 - **De F2 a F11, vuelta suave a tu F11 de antes.** Igual que desde Ctrl der.+F2: al pasar de F11 a F2 el mod guarda la posición
   de F11 y, al volver a F11, la cámara viaja suave hasta ella. No vuelve si DCS lleva la cámara libre a otro sitio al entrar en

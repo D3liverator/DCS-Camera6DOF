@@ -43,7 +43,7 @@ const DEFAULTS = {
   shake: { toggle: true, amplitude: 0.1, position: 0, frequency: 0.15, ramp: 2 },
   bookmarks: { save: { src: 'JOY_BTN14', device: 'VKB' }, next: { src: 'JOY_BTN15', device: 'VKB' }, prev: { src: 'JOY_BTN17', device: 'VKB' }, delete: { src: 'JOY_BTN16', device: 'VKB' }, duration: 5, native_gap: 0.2 },
   views: { next_aircraft: { src: 'JOY_BTN2' }, prev_aircraft: { src: 'JOY_BTN1' }, aircraft_gap: 0.1 },
-  view_transition: { duration: 0.8, duration_long: 2.5, max_distance: 20000 },
+  view_transition: { duration: 0.8, duration_long: 2.5, max_distance: 20000, look_origin: true },
   instance: { switch: { src: 'JOY_BTN10' } },
   debug: { overlay: false }
 };
@@ -201,7 +201,7 @@ function mergeConfig(user){
     if(!isObj(cfg.sticky)) cfg.sticky = { toggle: true };
     const k = cfg.sticky; k.toggle = k.toggle !== false; if(!isObj(k.button) || typeof k.button.src !== 'string' || !k.button.src) delete k.button;
     if(!isObj(cfg.view_transition)) cfg.view_transition = {};
-    const v = cfg.view_transition; v.duration = n(v.duration, 0.8, 0, 5); v.max_distance = n(v.max_distance, 3000, 10, 100000); v.duration_long = n(v.duration_long, v.duration, 0, 10); }
+    const v = cfg.view_transition; v.duration = n(v.duration, 0.8, 0, 5); v.max_distance = n(v.max_distance, 3000, 10, 100000); v.duration_long = n(v.duration_long, v.duration, 0, 10); v.look_origin = v.look_origin === true; }
   if(!isObj(cfg.views)) cfg.views = {};
   for(const k of ['f2','object','free','next_aircraft','prev_aircraft']){ const b = cfg.views[k]; if(!isObj(b) || typeof b.src !== 'string' || !b.src) delete cfg.views[k]; }
   { const g = Number(cfg.views.aircraft_gap); if(cfg.views.aircraft_gap !== undefined){ if(Number.isFinite(g)) cfg.views.aircraft_gap = Math.min(3, Math.max(0.05, g)); else delete cfg.views.aircraft_gap; } }
@@ -304,7 +304,7 @@ function toLua(cfg){
   L.push('    views = ' + inl(cfg.views, ['f2','object','free','next_aircraft','prev_aircraft','aircraft_gap','aircraft_max','codes']) + ',');
   L.push('    -- transicion suave al cambiar entre F2, Ctrl der.+F2 y F11 (duration 0 = cambio instantaneo; max_distance = metros;');
   L.push('    -- duration_long = segundos en max_distance: los viajes de mas de 1 km tardan mas, hasta ese valor)');
-  L.push('    view_transition = ' + inl(cfg.view_transition, ['duration','duration_long','max_distance']) + ',');
+  L.push('    view_transition = ' + inl(cfg.view_transition, ['duration','duration_long','max_distance','look_origin']) + ',');
   L.push('    -- varias instancias de DCS: boton que pasa el foco a la siguiente instancia (hace falta Camera6DOF-SwitchHelper.cmd en marcha; autostart = que lo lance DCS)');
   L.push('    instance = ' + inl(cfg.instance, ['switch','autostart']) + ',');
   L.push('');

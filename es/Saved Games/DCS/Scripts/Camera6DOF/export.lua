@@ -343,11 +343,48 @@ local function vbLayer(old, new)
 end
 local function attached(kind) return kind == 'none' or kind == 'object' end
 -- arranca la mezcla con lo que se sabe de la vista nueva
-local VT_F2_MAX = 200          -- metros: transicion hacia F2 solo si el viaje es mas corto
 -- Tras una transicion hacia F2 que no se hace o se cancela, la pose de DCS se vuelve a fijar durante medio segundo: la F2 va con
 -- retraso hacia la ultima posicion que se le dio y, con una sola orden, se quedaria a medio camino.
-local function vbRestore(st, now)
-    VB.restore = { dest = st.dest, anchor = attached(st.newKind or extLayer) and st.dAnchor or nil, untilT = now + 0.5, t0 = now }
+local VT_F2_MAX = 200          -- metros: transicion hacia F2 solo si el viaje es mas corto (DCS 2.9.31: la F2 sigue con retraso la
+                               -- posicion que le da el mod; en un viaje largo la imagen saldria hacia la F11 y volveria)
+-- settle (al terminar una transicion hacia F2): se mantiene hasta que la F2 de DCS llega a su sitio (o 2.5 s) y se anota
+-- a que distancia del avion queda.
+local function vbRestore(st, now, settle)
+    VB.restore = { dest = st.dest, anchor = attached(st.newKind or extLayer) and st.dAnchor or nil, untilT = now + (settle and 2.5 or 0.5),
+                   t0 = now, settle = settle, dist = st.dist }
+end
+-- Mirar al avion (o grupo) de partida durante la transicion hacia F11 (view_transition.look_origin): la camara se "recoloca"
+-- sin perderlo de vista y al final gira hacia la orientacion de F11.
+local function vbLookSetup(st)
+    local a = st.oA
+    if not a or type(LoGetObjectById) ~= 'function' then return nil end
+    if a.d <= cfg.external_min_distance then return nil end            -- venia de la cabina
+    local ok, o = pcall(LoGetObjectById, a.id)
+    local ids = { a.id }
+    local gname = ok and type(o) == 'table' and o.GroupName
+    local ap = vbAnchorPos(a)
+    if gname and gname ~= '' and ap and type(LoGetWorldObjects) == 'function' then
+        local okL, list = pcall(LoGetWorldObjects)
+        if okL and type(list) == 'table' then
+            for k, w in pairs(list) do
+                if k ~= a.id and type(w) == 'table' and w.GroupName == gname and type(w.Type) == 'table' and w.Type.level1 == 1
+                   and finiteVec(w.Position) then
+                    local d = sub(w.Position, ap)
+                    if dot(d, d) < 25000000 then ids[#ids + 1] = k end
+                end
+            end
+        end
+    end
+    return { ids = ids, name = gname }
+end
+local function vbLookPoint(L, anchor)
+    local sx, sy, sz, n = 0, 0, 0, 0
+    for _, id in ipairs(L.ids) do
+        local ok, o = pcall(LoGetObjectById, id)
+        if ok and type(o) == 'table' and finiteVec(o.Position) then sx, sy, sz, n = sx + o.Position.x, sy + o.Position.y, sz + o.Position.z, n + 1 end
+    end
+    if n > 0 then return { x = sx / n, y = sy / n, z = sz / n } end
+    return anchor and anchor.last or nil
 end
 local function vbBegin(st, now)
     local thr = cfg.external_min_distance
@@ -374,14 +411,19 @@ local function vbBegin(st, now)
     st.oA = attached(st.oldKind) and st.oAnchor or nil
     st.dA = attached(st.newKind) and st.dAnchor or nil
     st.phase, st.t0 = 'blend', now
-    vbLog(string.format('transicion de vista: %s -> %s, %.0f m, %.1f s', st.oldKind, st.newKind, st.dist, st.dur))
+    st.look = nil
+    if vt.look_origin and st.newKind == 'free' and (st.oldKind == 'object' or st.oldKind == 'none') then st.look = vbLookSetup(st) end
+    vbLog(string.format('transicion de vista: %s -> %s, %.0f m, %.1f s%s', st.oldKind, st.newKind, st.dist, st.dur,
+        st.look and string.format(' (mirando %s, %d avion(es))', st.look.name and ('al grupo ' .. tostring(st.look.name)) or 'al avion de partida', #st.look.ids) or ''))
     return true
 end
-local function vbFinish(st)
+local function vbFinish(st, now)
     VB.st = nil
     local p = vbPos(st.dest, st.dA)
     VB.prev = vbSet(p, st.dest.F, st.dest.U, st.dest.hand) or VB.prev
     lastApplied = nil
+    -- hacia F2: DCS se queda con la posicion que se le da y la sigue con retraso; se le vuelve a dar la suya hasta que llega
+    if st.newKind == 'none' and not st.dCockpit then vbRestore(st, now, true) end
 end
 -- Se llama cada fotograma antes del paso normal. true = la transicion controla la camara en este fotograma.
 local function vbTick(now)
@@ -431,8 +473,17 @@ local function vbTick(now)
     end
     local R = VB.restore
     if R then
-        if now >= R.untilT or VB.layerT > R.t0 or extLayer ~= 'none' then
+        local dp = vbPos(R.dest, R.anchor)
+        local dd = sub(cam.p, dp)
+        local off = math.sqrt(dot(dd, dd))
+        local settled = R.settle and now - R.t0 > 0.3 and off < 2
+        if now >= R.untilT or VB.layerT > R.t0 or extLayer ~= 'none' or settled then
             VB.restore = nil                                -- terminado (o el usuario ha cambiado otra vez de vista)
+            if R.settle then
+                local ac = vbNearest(cam.p, 3000)
+                vbLog(string.format('transicion de vista: F2 tras un viaje de %.0f m: %s (camara a %s m del avion)', R.dist or 0,
+                    off < 2 and 'en su sitio' or string.format('a %.0f m de su sitio', off), ac and string.format('%.0f', ac.d) or '?'))
+            end
         else
             VB.prev = vbSet(vbPos(R.dest, R.anchor), cam.F, cam.U, cam.hand) or cam
             VB.prev.t = now
@@ -516,12 +567,23 @@ local function vbTick(now)
             end
         end
         local u = (now - st.t0) / (st.dur or vt.duration)
-        if u >= 1 then vbFinish(st); return true end
+        if u >= 1 then vbFinish(st, now); return true end
         local e = u * u * (3 - 2 * u)
         local pa, pb = vbPos(st.orig, st.oA), vbPos(st.dest, st.dA)
         local p = add3(scale(pa, 1 - e), scale(pb, e))
         local F, U
-        if st.dcsAim then F, U = cam.F, cam.U else F, U = vbAxes(vbSlerp(st.qa, st.qb, e)) end
+        if st.dcsAim then F, U = cam.F, cam.U
+        elseif st.look then
+            -- mirando al avion / grupo de partida: entra en el primer cuarto y sale hacia la orientacion de F11 en el ultimo 30 %
+            local T = vbLookPoint(st.look, st.oA)
+            local Fl = T and unit(sub(T, p))
+            local Ul = Fl and math.abs(Fl.y) < 0.995 and unit(sub({ x = 0, y = 1, z = 0 }, scale(Fl, Fl.y))) or nil
+            if Fl and Ul then
+                local function sm(x) x = math.max(0, math.min(1, x)); return x * x * (3 - 2 * x) end
+                local q = vbSlerp(st.qa, vbQuat(Fl, Ul), sm(u / 0.25))
+                F, U = vbAxes(vbSlerp(q, st.qb, sm((u - 0.7) / 0.3)))
+            else F, U = vbAxes(vbSlerp(st.qa, st.qb, e)) end
+        else F, U = vbAxes(vbSlerp(st.qa, st.qb, e)) end
         VB.prev = vbSet(p, F, U, st.dest.hand) or VB.prev
         return true
     end
