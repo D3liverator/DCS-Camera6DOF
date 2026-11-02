@@ -46,9 +46,13 @@ v0.6.2: el hook usa la vista que publica Export (mensaje `vk` de `director.lua`:
 de objeto salen de su pila de entrada; F2, mapa y cabina, de Export) y vuelve a avisar a Export si su capa no coincide durante
 1.5 s. `cockpit_release` usa `H.viewKind() == 'cockpit'` (el mapa ya no cuenta como cabina). Prueba: `t_viewsync.py`.
 
+## Después de la fase 3 (v0.6.3)
+
+- Arreglado lo pendiente del FOV (no aprender límites 1,5 s tras pedir una vista: `H.zoomViewRequested`, prueba Z5 de `t_zoomview.py`).
+- Quitados los modos de zoom por teclas / eje de DCS (`hook_zoom.lua` solo FOV; `Camera6DOF_Cmd` fuera de Export).
+- `bookmarks.lua` repartido en `bm_*.lua` con la misma herramienta que el hook (tabla `B`); `t_director.py` D1d compara con
+  `fixtures/bookmarks_v0.6.2.lua`.
+
 ## Observaciones pendientes (revisar más adelante)
 
-- 30-10 (v0.4.2): «Funciona casi bien». En el log de las 17:06:07 vuelve a salir «DCS no deja bajar el FOV de 78 grados»: el
-  zoom estaba en marcha al pulsar Ctrl der.+F2 y el bloqueo se aprendió en el mismo fotograma, antes de que el hook viera el
-  cambio de capa (llega cada 0.05 s). Ya no se queda pegado (el cambio de vista lo borra), pero conviene no aprender límites
-  hasta 1.5 s después de pedir una vista por botón.
+- Ninguna abierta (la del FOV de 78° se arregló en la v0.6.3).

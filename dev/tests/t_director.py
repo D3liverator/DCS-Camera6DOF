@@ -6,7 +6,7 @@ import shutil, tempfile
 from lupa.lua51 import LuaRuntime
 SRC = sys.argv[1] if len(sys.argv) > 1 else MOD
 T = os.path.dirname(os.path.abspath(__file__))
-MODS = ('link.lua', 'hook_input.lua', 'hook_instance.lua', 'hook_zoom.lua', 'hook_viewcmd.lua', 'hook_remote.lua', 'vec.lua', 'views.lua', 'transition.lua', 'freecam.lua', 'director.lua', 'bookmarks.lua', 'shared.lua', 'switch_instance.ps1')
+MODS = ('link.lua', 'bm_files.lua', 'bm_world.lua', 'bm_nav.lua', 'bm_track.lua', 'bm_groups.lua', 'hook_input.lua', 'hook_instance.lua', 'hook_zoom.lua', 'hook_viewcmd.lua', 'hook_remote.lua', 'vec.lua', 'views.lua', 'transition.lua', 'freecam.lua', 'director.lua', 'bookmarks.lua', 'shared.lua', 'switch_instance.ps1')
 R = []
 def chk(n, ok, i=''):
     R.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (' | ' + str(i)[:500] if i != '' and not ok else ''))
@@ -42,6 +42,8 @@ local fr=W.objFrame(); setcam({x=fr.p.x-30,y=fr.p.y+5,z=fr.p.z},{x=1,y=0,z=0},{x
 rec(2); W.leave(); W.objcam(); rec(120)
 W.att=nil; W.leave(); W.freecam(); rec(150)
 press(5005); rec(90)                       -- marcador siguiente
+W.env.Camera6DOF_BM('gonext','free','',0,1,0,0,0,0); rec(120)   -- salto de grupo (F11)
+W.env.Camera6DOF_BM('goprev','free','',0,1,0,0,0,0); rec(120)
 -- a F2 y vuelta
 W.leave(); local fr2=W.objFrame(); setcam({x=fr2.p.x-25,y=fr2.p.y+5,z=fr2.p.z},{x=1,y=0,z=0},{x=0,y=1,z=0}); W.attach(); rec(120)
 W.axis('JOY_Y',0.5); rec(30); W.axis('JOY_Y',0); rec(30)
@@ -50,12 +52,13 @@ press(5006); rec(30)
 TRACE=table.concat(out,'\n')
 """
 
-def run(export_src, hook_src=None):
+def run(export_src, hook_src=None, bm_src=None):
     DIR = tempfile.mkdtemp(prefix='dcs_dir_') + '/'
     for sub in ('Scripts/Hooks', 'Scripts/Camera6DOF', 'Logs', 'Config'): os.makedirs(DIR + sub, exist_ok=True)
     shutil.copy(hook_src or (SRC + 'Scripts/Hooks/Camera6DOF-hook.lua'), DIR + 'Scripts/Hooks/Camera6DOF-hook.lua')
     for f in MODS: shutil.copy(SRC + 'Scripts/Camera6DOF/' + f, DIR + 'Scripts/Camera6DOF/' + f)
     shutil.copy(export_src, DIR + 'Scripts/Camera6DOF/export.lua')
+    if bm_src: shutil.copy(bm_src, DIR + 'Scripts/Camera6DOF/bookmarks.lua')
     lua = LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR = DIR
     lua.globals().PYMK = lambda p: (os.makedirs(p, exist_ok=True), True)[1]
     lua.execute(open(T + '/harness_net.lua').read()); lua.execute(open(T + '/harness_bm.lua').read())
@@ -80,11 +83,17 @@ hd = next((i for i in range(min(len(HA), len(B))) if HA[i] != B[i]), None)
 chk('D1b. hook en modulos: misma camara y mismo zoom que el hook de la v0.6.0', len(HA) == len(B) and hd is None,
     'fotograma %s: %s / %s' % (hd, HA[hd] if hd is not None else '', B[hd] if hd is not None else ''))
 fovs = set(l.split()[-1] for l in B)
+b_old, _ = run(SRC + 'Scripts/Camera6DOF/export.lua', None, FIX + 'bookmarks_v0.6.2.lua')
+BA = b_old.split('\n')
+bd = next((i for i in range(min(len(BA), len(B))) if BA[i] != B[i]), None)
+chk('D1d. bookmarks.lua en modulos (bm_*.lua): misma camara que el de la v0.6.2 (marcadores, seguimiento, salto de grupo)', len(BA) == len(B) and bd is None,
+    'fotograma %s: %s / %s' % (bd, BA[bd] if bd is not None else '', B[bd] if bd is not None else ''))
 chk('D1c. el recorrido usa el zoom', len(fovs) > 20, len(fovs))
 chk('D2. el recorrido mueve de verdad la camara', moved, len(set(A)))
 chk('D3. la v0.5.1 y la nueva hacen las mismas transiciones', la.count('transicion de vista:') == lb.count('transicion de vista:') and la.count('transicion de vista:') >= 2,
     (la.count('transicion de vista:'), lb.count('transicion de vista:')))
 chk('D4. el director anota quien lleva la camara y la vista', 'director: vista free, camara: transicion' in lb and 'director: vista object' in lb and 'director: vista ext' in lb and 'vista: free' in lb and 'vista: object' in lb, lb[-1500:])
+chk('D4b. el recorrido incluye un salto de grupo de verdad', 'saltar de grupo (derecha)' in lb and 'saltar de grupo (izquierda)' in lb, [l for l in lb.split('\n') if 'grupo' in l][:3])
 chk('D5. sin errores', 'ERROR' not in lb, [l for l in lb.split('\n') if 'ERROR' in l][:3])
 
 # un modulo que falta: Export avisa y no rompe a los demas scripts de Export.lua

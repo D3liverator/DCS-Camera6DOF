@@ -98,10 +98,10 @@ function renderEjes(){
     tools, list, extra.length ? note('warn', 'warn', 'Ejes que el configurador no muestra pero se conservan: ' + extra.join(', ')) : null);
 }
 function renderZoom(){
-  const fov = state.zoom.mode === 'fov', keys = state.zoom.mode === 'auto' || state.zoom.mode === 'keys';
+  const fov = state.zoom.mode === 'fov';
   const items = [
-    selField('zoom.mode', 'Modo', [['fov', 'Campo de visión (recomendado)'], ['auto', 'Automático (teclas)'], ['keys', 'Teclas'], ['off', 'Desactivado']],
-      'Campo de visión = el eje cambia el FOV real de la cámara: suave y proporcional. Las teclas emulan el zoom externo de DCS.', { id:'zoomMode', re:true })
+    selField('zoom.mode', 'Modo', [['fov', 'Campo de visión'], ['off', 'Desactivado']],
+      'El eje cambia el FOV real de la cámara: suave y proporcional. «Desactivado» quita el zoom aunque haya un eje asignado.', { id:'zoomMode', re:true })
   ];
   if(fov){
     items.push(
@@ -109,16 +109,7 @@ function renderZoom(){
       numField('zoom.fov_min', 'FOV mínimo', 3, 60, 0.1, 'Zoom máximo (grados). Más bajo = más acercamiento. 3° es el mínimo que permite DCS: por debajo el motor no acerca más, aunque se cambie View.lua. Cerca de 3° es un teleobjetivo fuerte: cualquier temblor se nota, así que conviene subir la estabilización y la amortiguación del seguimiento.', { unit:'°', hard:[3, 139] }),
       numField('zoom.fov_max', 'FOV máximo', 30, 140, 1, 'Zoom mínimo (grados). DCS admite hasta 140.', { unit:'°', hard:[4, 140] }));
   }
-  if(keys){
-    items.push(
-      selField('zoom.set', 'Teclas de zoom', [['external', 'Zoom externo (recomendado)'], ['cockpit', 'Zoom normal (cabina)'], ['cockpit_slow', 'Zoom normal lento']], 'Qué comandos de DCS se usan.'),
-      boolField('zoom.proportional', 'Zoom proporcional', 'La velocidad depende de cuánto empujes el eje (pulsos de tecla).'),
-      numField('zoom.period', 'Periodo de pulsos', 0.05, 1, 0.01, 'Más bajo = más suave. 0.1 va muy bien; sube si notas tirones. El deslizador llega a 1; el cuadro, a 2.', { unit:'s', hard:[0.05, 2] }),
-      numField('zoom.threshold', 'Umbral mínimo', 0.01, 0.95, 0.01, 'Deflexión del eje a partir de la cual empieza el zoom.', { hard:[0.01, 0.95] }));
-  }
-  const s = sec('zoom', 'Zoom', fov
-    ? 'El eje cambia el campo de visión de la cámara (DCS.setCurrentFOV) de forma continua. Asigna un eje en la fila «Zoom» de Ejes; eje positivo = acercar (usa «invertir» si sale al revés).'
-    : 'Se emulan las teclas de zoom de DCS. Asigna un eje en la fila «Zoom» de Ejes.', ...items);
+  const s = sec('zoom', 'Zoom', 'El eje cambia el campo de visión de la cámara (DCS.setCurrentFOV) de forma continua. Asigna un eje en la fila «Zoom» de Ejes; eje positivo = acercar (usa «invertir» si sale al revés).', ...items);
   if(state.zoom.mode === 'off') s.classList.add('dim');
   return s;
 }

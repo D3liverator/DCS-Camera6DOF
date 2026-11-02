@@ -16,7 +16,9 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
     todos los sitios (definición y usos).
     - `hook_input.lua` — botones (`FEATS`, `featPress`, shift), capa de entrada (`buildLayer`, `poll`, `isFreeCam`), ejes
       (`computeTargets`), velocidad aumentada y subir / bajar.
-    - `hook_zoom.lua` — zoom (FOV, teclas, límites de View.lua `DZ`, cambio de vista `VF`) y zoom automático (`AZ`).
+    - `hook_zoom.lua` — zoom por campo de visión (único modo desde v0.6.3; `'off'` lo desactiva), límites de View.lua `DZ`
+      (no se aprenden durante 1,5 s tras un cambio de vista o tras pedir una vista con `H.zoomViewRequested`), cambio de vista
+      `VF` y zoom automático (`AZ`).
     - `hook_viewcmd.lua` — comandos de vista de DCS (`vwResolve`, `viewCmd`).
     - `hook_remote.lua` — control remoto UDP (Touch Portal).
     - `hook_instance.lua` — cambio de instancia (`switchInstance`).
@@ -30,7 +32,11 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
     - `freecam.lua` — `FC.step` (ejes, seguimiento, nivelado, cámara en mano) y `FC.set` (= `Camera6DOF_Set`).
     - `vec.lua` — vectores y cuaterniones.
     Un archivo nuevo de `Scripts/Camera6DOF/` hay que añadirlo a las listas de archivos que copian las pruebas.
-  - `Scripts/Camera6DOF/bookmarks.lua` — marcadores, salto de grupo, elección del objetivo del seguimiento.
+  - `Scripts/Camera6DOF/bookmarks.lua` — marcadores (estado, `M.step`, `M.command`, `M.freeTarget`); desde v0.6.3 carga sus partes
+    con `loadModule()` y comparten la tabla `B` (`B.M`, `B.log`, `B.ctx`, `B.trk`…; mismas reglas que `H` en el hook). Usa
+    `vec.lua` para vectores y cuaterniones. Partes: `bm_files.lua` (archivos y marcador ↔ pose), `bm_world.lua` (objetos del
+    mundo, `objFrame`), `bm_nav.lua` (avión siguiente / anterior por Prefijo-N), `bm_track.lua` (seguimiento de objetivo),
+    `bm_groups.lua` (grupos cercanos, salto de grupo, `viewInfo`, `bmPreview`).
   - `Scripts/Camera6DOF/shared.lua` — carga y saneado de la configuración, logs, `M.VERSION`.
   - `Scripts/Camera6DOF/switch_instance.ps1` + `Camera6DOF-SwitchHelper.cmd` — vigilante que cambia de ventana de DCS y
     publica la ventana activa (`%TEMP%\Camera6DOF_focus.txt`).
@@ -58,7 +64,7 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
   configurador recortan igual.
 - El hook y Export se comunican SOLO por el canal UDP local de `Scripts/Camera6DOF/link.lua` (desde v0.4.0; nada de
   `net.dostring_in('export')` ni archivos en `Logs\`): Export escucha en `udp_port`, el hook en `udp_port + 200`. Hook → Export:
-  mensajes `call` con la llamada `return Camera6DOF_X(...)`, que Export analiza con un tokenizador estricto (`parseCall`): si se
+  mensajes `call` con la llamada `return Camera6DOF_X(...)` (`Set`, `BM`, `Reload`; `Cmd` se quitó en v0.6.3), que Export analiza con un tokenizador estricto (`parseCall`): si se
   añade una función o un argumento, revisar `BRIDGE_FN` y el límite de argumentos. Export → hook: `hello`, `alive`, `res`,
   `ext`, `bm`, `tgt`, `view`, `az`, `req`, `vk` (vista común: `<vista> <capa>`, la manda `director.lua`; en el hook,
   `H.exportView()` y `H.viewKind()`, que es la vista que hay que usar) (en Export, `hookSend(tipo, datos)` o `S.hookFile(tipo)`; en el hook, `linkTick` y

@@ -3,6 +3,28 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.6.3
+- **Corregido: el zoom se podía quedar sin bajar de un FOV (78° en tu log del 30-10).** Al pedir una vista con un botón o desde
+  Touch Portal mientras hacías zoom, DCS ponía el FOV de la vista nueva antes de que el mod viera el cambio de vista, y el mod lo
+  tomaba por un límite («DCS no deja bajar el FOV de 78 grados»). Ahora, al pedir una vista, durante 1,5 s no se aprende ningún
+  límite. Una prueba nueva reproduce exactamente ese mensaje con la versión anterior y comprueba que ya no sale.
+- **Quitados los modos de zoom antiguos (`'auto'`, `'keys'`, `'axis'`).** Emulaban las teclas o el eje de zoom de DCS; el modo por
+  campo de visión (`'fov'`) los sustituyó hace tiempo y `'axis'` ni siquiera funcionaba en F11. Queda `mode = 'fov'` (o `'off'`).
+  Un `Camera6DOF.lua` que todavía tenga uno de esos modos usa el campo de visión, y sus opciones (`set`, `threshold`,
+  `proportional`, `period`, `axis_mode`, `rate`, `axis_symbol`, `axis_action`, `dump`, `in_cmd`, `out_cmd`) se ignoran y el
+  configurador las quita al guardar. El hook pierde unas 350 líneas y Export la orden `Camera6DOF_Cmd`, que solo usaban esos modos.
+- **Refactorización: `bookmarks.lua` repartido en partes.** Tenía 1400 líneas con cinco cosas distintas; ahora `bookmarks.lua`
+  lleva los marcadores y carga `bm_files.lua` (archivos), `bm_world.lua` (objetos del mundo), `bm_track.lua` (seguimiento de
+  objetivo), `bm_groups.lua` (salto de grupo y datos para Touch Portal) y `bm_nav.lua` (avión siguiente / anterior en F2). Usa los
+  mismos cálculos de vectores que el resto (`vec.lua`). La prueba de 1750 fotogramas (ahora también con salto de grupo) da la misma
+  cámara que con el `bookmarks.lua` de la v0.6.2.
+- **Tu `Camera6DOF.lua`:** quita de la línea `zoom` las opciones `set`, `threshold`, `proportional` y `period` (o ábrelo y guárdalo
+  con el configurador). Si no lo haces, no pasa nada: se ignoran.
+- **Para instalar:** copia la carpeta `Scripts` entera (cinco archivos nuevos `bm_*.lua`) y el nuevo `Camera6DOF-Configurador.html`.
+- **Para probar:** haz zoom y, sin soltar el eje, pulsa el botón de Ctrl der.+F2 (o el de Touch Portal): en la vista nueva el zoom
+  debe seguir bajando y en `Camera6DOF_Hook.log` no debe salir «DCS no deja bajar el FOV de …». Y lo de siempre con los
+  marcadores: guardar, siguiente / anterior, ir a marcador N, salto de grupo en F11, avión siguiente en F2 y el seguimiento.
+
 ## v0.6.2
 - **El hook y Export usan la misma vista.** Hasta ahora cada uno deducía la suya: el hook miraba su pila de entrada y el aviso de
   «vista externa sí / no», y Export medía la distancia al avión y reconocía el mapa. Ahora Export manda al hook su clasificación

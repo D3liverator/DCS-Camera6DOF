@@ -1,7 +1,7 @@
 -- Camera6DOF - export.lua   (entorno Export / simulacion)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Se carga desde Saved Games\DCS\Scripts\Export.lua (ver LEEME).
--- Define Camera6DOF_Set() / _Cmd() / _BM() / _Reload(), que el hook llama por el canal UDP local (link.lua), y mueve la camara
+-- Define Camera6DOF_Set() / _BM() / _Reload(), que el hook llama por el canal UDP local (link.lua), y mueve la camara
 -- con LoGetCameraPosition / LoSetCameraPosition. Lo que el hook necesita saber (vista externa, avisos, objetivo...) va por el
 -- mismo canal.
 -- Desde la v0.6.0 el trabajo esta repartido en modulos (misma carpeta), que este archivo carga y une:
@@ -141,32 +141,6 @@ function Camera6DOF_Reload()
 end
 
 ---------------------------------------------------------------------------
--- Comandos de DCS (zoom): net.dostring_in('export', 'return Camera6DOF_Cmd(codigo[, valor])')
--- Sin valor = comando discreto (como una tecla); con valor = comando analogico.
----------------------------------------------------------------------------
-local cmdCount = 0
-function Camera6DOF_Cmd(code, value)
-    if not cfg.enabled then return 'ok' end
-    code = tonumber(code)
-    if not code then return 'err:codigo_invalido' end
-    if type(LoSetCommand) ~= 'function' then return 'err:sin_LoSetCommand' end
-    value = tonumber(value)
-    local ok, e = pcall(function()
-        if value ~= nil then LoSetCommand(code, value) else LoSetCommand(code) end
-    end)
-    cmdCount = cmdCount + 1
-    if cmdCount <= 40 then
-        log(string.format('comando %d%s -> %s', code, value and string.format(' valor %.3f', value) or '',
-            ok and 'ok' or tostring(e)))
-    end
-    if not ok then
-        noteError('LoSetCommand: ' .. tostring(e))
-        return 'err:' .. tostring(e)
-    end
-    return 'ok'
-end
-
----------------------------------------------------------------------------
 -- Marcadores de camara: net.dostring_in('export', 'return Camera6DOF_BM(accion, tipo, mapa, fov, duracion)')
 --   accion = save | next | prev | delete | enter ; tipo = free | object ; code = comando nativo 'siguiente marcador'
 ---------------------------------------------------------------------------
@@ -212,7 +186,7 @@ end
 ---------------------------------------------------------------------------
 -- Las ordenes NO se pasan a loadstring: se analizan con un tokenizador estricto (solo numeros y cadenas simples entre
 -- comillas) y se llama a la funcion directamente. Asi no cabe ninguna otra sintaxis aunque otro proceso escriba en el puerto.
-local BRIDGE_FN = { Camera6DOF_Set = true, Camera6DOF_Cmd = true, Camera6DOF_BM = true }
+local BRIDGE_FN = { Camera6DOF_Set = true, Camera6DOF_BM = true }
 local function parseCall(src)
     if src:find('^return Camera6DOF_Reload and Camera6DOF_Reload%(%) or "[%w _]*"$')
         or src == 'return Camera6DOF_Reload and Camera6DOF_Reload()' then

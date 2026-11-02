@@ -1,4 +1,4 @@
-# Camera6DOF v0.6.2
+# Camera6DOF v0.6.3
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -56,7 +56,12 @@ Saved Games/DCS/Scripts/
     Camera6DOF/link.lua           canal UDP local entre el hook y Export
     Camera6DOF/switch_instance.ps1  vigilante que pasa el foco a otra instancia de DCS (solo si configuras el botón)
     Camera6DOF/Camera6DOF-SwitchHelper.cmd  lanzador del vigilante (lo ejecutas tú, una vez)
-    Camera6DOF/bookmarks.lua      marcadores de cámara (entorno Export)
+    Camera6DOF/bookmarks.lua      marcadores de cámara (entorno Export); carga los bm_*.lua
+    Camera6DOF/bm_files.lua       archivos de marcadores (formato de DCS)
+    Camera6DOF/bm_world.lua       aviones y objetos del mundo
+    Camera6DOF/bm_track.lua       seguimiento de objetivo
+    Camera6DOF/bm_groups.lua      salto de grupo y datos para Touch Portal
+    Camera6DOF/bm_nav.lua         avión siguiente / anterior en F2
     Camera6DOF/remote_test.ps1    prueba del control remoto (órdenes y estado por UDP, sin Touch Portal)
     Camera6DOF/Camera6DOF-RemoteTest.cmd  lanzador de esa prueba
 TouchPortal/Camera6DOF.tpp        plugin de Touch Portal (se importa desde Touch Portal; ver «Plugin de Touch Portal»)
@@ -94,7 +99,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.6.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.6.3 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -224,21 +229,10 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `speed.move` | número de 0 a 100000 | 160 | 20 | Velocidad de traslación con el eje a fondo (m/s) |
 | `speed.turn` | número de 0 a 3600 | 50 | 40 | Velocidad de giro con el eje a fondo (°/s) |
 | `axes` | ver texto | ver arriba | — | Ejes por movimiento (`forward`, `right`, `up`, `tilt`, `roll`, `pan`, `zoom`): `src`, `device`, `invert`, `mode`, `scale` (−100 a 100), `deadzone`, `expo`, `minus` |
-| `zoom.mode` | `'fov'` / `'auto'` / `'keys'` / `'off'` | `'fov'` | `'fov'` | `fov` = campo de visión real; `auto` / `keys` emulan las teclas de zoom de DCS; `off` sin zoom |
+| `zoom.mode` | `'fov'` / `'off'` | `'fov'` | `'fov'` | `fov` = el eje cambia el campo de visión real; `off` = sin zoom (los modos antiguos `auto`, `keys` y `axis` se quitaron en la v0.6.3 y pasan a `fov`) |
 | `zoom.fov_min` | número de 3 a 139 | 3 | 5 | FOV mínimo en grados (DCS no baja de 3) |
 | `zoom.fov_max` | número de 4 a 140 | 140 | 120 | FOV máximo en grados (si no es mayor que `fov_min`, se usan 5 y 120) |
 | `zoom.fov_rate` | número de 0.05 a 10 | 1 | 1 | Velocidad del zoom: a fondo, el FOV se divide por e cada 1/`fov_rate` segundos |
-| `zoom.set` | `'external'` / `'cockpit'` / `'cockpit_slow'` | `'external'` | `'external'` | Juego de teclas de zoom de DCS que emulan los modos `auto` / `keys` |
-| `zoom.threshold` | número de 0.01 a 0.95 | 0.15 | 0.15 | Modos de teclas: desviación del eje a partir de la cual se pulsa |
-| `zoom.proportional` | `true` / `false` | `true` | `true` | Modos de teclas: pulsaciones proporcionales a la desviación del eje |
-| `zoom.period` | número de 0.05 a 2 | 0.1 | 0.1 | Modos de teclas: periodo de las pulsaciones (s) |
-| `zoom.axis_mode` | `'absolute'` / `'rate'` | — | `'absolute'` | Modo `axis` (antiguo): eje absoluto o de velocidad |
-| `zoom.rate` | número de 0.01 a 10 | — | 0.6 | Modo `axis` (antiguo): velocidad |
-| `zoom.axis_symbol` | ver texto | — | — | Modo `axis` (antiguo): nombre del eje de DCS (texto) |
-| `zoom.axis_action` | ver texto | — | — | Modo `axis` (antiguo): código de la acción del eje de DCS |
-| `zoom.dump` | `true` / `false` | — | `false` | Anota en el log los comandos de zoom de DCS (diagnóstico) |
-| `zoom.in_cmd` | ver texto | — | — | Modos de teclas: comando de acercar forzado (`{ down = n, pressed = n, up = n }`) |
-| `zoom.out_cmd` | ver texto | — | — | Modos de teclas: comando de alejar forzado |
 | `boost.move.button` | botón | `JOY_BTN5` | sin botón | Botón del multiplicador de velocidad de traslación |
 | `boost.move.factor` | número de 0.05 a 20 | 0.25 | 3 | Multiplicador (menor que 1 = modo lento) |
 | `boost.move.toggle` | `true` / `false` | `true` | `false` | Un pulso activa y otro desactiva (si no, solo mientras se mantiene) |
@@ -378,9 +372,8 @@ zoom = { mode = 'fov', fov_min = 5, fov_max = 120, fov_rate = 1.0 },
 - Positivo = acercar; si sale al revés, `invert = true`. Se lee el FOV de DCS al empezar cada movimiento, así que
   respeta los cambios hechos por DCS o por un marcador.
 - Funciona en las capas de `active_layers` (F11 y Object local camera).
-- Modos alternativos que emulan las teclas de zoom de DCS: `mode = 'auto'` / `'keys'` (`set`, `period`,
-  `proportional`, `threshold`) y `'off'`. El modo `'axis'` (zoom analógico) no funciona en la cámara libre y el
-  configurador ya no lo ofrece.
+- `mode = 'off'` desactiva el zoom aunque haya un eje asignado. Los modos antiguos que emulaban las teclas o el eje de zoom de
+  DCS (`'auto'`, `'keys'`, `'axis'`) se quitaron en la v0.6.3: un archivo que todavía los tenga usa el campo de visión.
 
 ### Botones
 
@@ -683,7 +676,6 @@ donde la puso DCS. Mientras dura no se toca nada más (ejes, seguimiento, nivela
 - **Pausa:** el mod está pensado para la simulación en marcha; con el juego en pausa no se garantiza el movimiento
   (si lo necesitas, prueba `apply_mode = 'direct'`).
 - **Multijugador:** ver la sección siguiente (en pruebas: depende de lo que permita el servidor).
-- El zoom analógico de DCS (`mode = 'axis'`) no funciona; usa el modo por campo de visión (`'fov'`, por defecto).
 
 ## Multijugador
 

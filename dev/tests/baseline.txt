@@ -19,7 +19,7 @@ t_combo_q.py pass=20 fail=0 err=0
 t_combo_real.py pass=21 fail=0 err=0
 t_conflict.py pass=10 fail=0 err=0
 t_dbg.py pass=8 fail=0 err=0
-t_director.py pass=10 fail=0 err=0
+t_director.py pass=12 fail=0 err=0
 t_ext.py pass=5 fail=0 err=0
 t_ext_spec.py pass=5 fail=0 err=0
 t_ext_spec2.py pass=5 fail=0 err=0
@@ -61,7 +61,7 @@ t_vtfov.py pass=8 fail=0 err=0
 t_wcache.py pass=2 fail=0 err=0
 t_wcache2.py pass=2 fail=0 err=0
 t_zoom_cfg.py pass=7 fail=0 err=0
-t_zoomview.py pass=4 fail=0 err=0
+t_zoomview.py pass=5 fail=0 err=0
 test_bm.py pass=37 fail=0 err=0
 test_bm2.py pass=36 fail=0 err=0
 test_fovzoom.py pass=12 fail=0 err=0

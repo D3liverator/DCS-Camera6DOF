@@ -416,7 +416,7 @@ const DEFAULTS = {
     pan: { src: 'JOY_RX', invert: false },
     zoom: { src: 'JOY_X', device: 'Saitek Pro', invert: true, mode: 'unsigned', deadzone: 0, expo: 0, minus: { src: 'JOY_Y', device: 'Saitek Pro', mode: 'unsigned' } }
   },
-  zoom: { mode: 'fov', fov_min: 3, fov_max: 140, fov_rate: 1, set: 'external', threshold: 0.15, proportional: true, period: 0.1 },
+  zoom: { mode: 'fov', fov_min: 3, fov_max: 140, fov_rate: 1 },
   boost: {
     move: { button: { src: 'JOY_BTN5' }, factor: 0.25, toggle: true, ramp: 0.5 },
     turn: { button: { src: 'JOY_BTN6' }, factor: 0.12, toggle: true, ramp: 0.5 }
@@ -458,17 +458,21 @@ const RULES = [
   ['expo', 'num', 0.2, -1, 1],
   ['speed.move', 'num', 20, 0, 100000],
   ['speed.turn', 'num', 40, 0, 3600],
-  ['zoom.mode', 'enum', 'fov', ['fov', 'auto', 'keys', 'off']],
+  ['zoom.mode', 'enum', 'fov', ['fov', 'off']],
   ['zoom.fov_min', 'num', 5, 3, 139],
   ['zoom.fov_max', 'num', 120, 4, 140],
   ['zoom.fov_rate', 'num', 1, 0.05, 10],
-  ['zoom.set', 'enum', 'external', ['external', 'cockpit', 'cockpit_slow']],
-  ['zoom.threshold', 'num', 0.15, 0.01, 0.95],
-  ['zoom.proportional', 'bool', true],
-  ['zoom.period', 'num', 0.1, 0.05, 2],
-  ['zoom.axis_mode', 'enum', 'absolute', ['absolute', 'rate']],
-  ['zoom.rate', 'num', 0.6, 0.01, 10],
-  ['zoom.dump', 'bool', false],
+  ['zoom.set', 'removed'],
+  ['zoom.threshold', 'removed'],
+  ['zoom.proportional', 'removed'],
+  ['zoom.period', 'removed'],
+  ['zoom.axis_mode', 'removed'],
+  ['zoom.rate', 'removed'],
+  ['zoom.axis_symbol', 'removed'],
+  ['zoom.axis_action', 'removed'],
+  ['zoom.dump', 'removed'],
+  ['zoom.in_cmd', 'removed'],
+  ['zoom.out_cmd', 'removed'],
   ['boost.move.button', 'button'],
   ['boost.move.factor', 'num', 3, 0.05, 20],
   ['boost.move.toggle', 'bool', false],
@@ -561,7 +565,7 @@ const RULES = [
 /* Orden de las claves de cada tabla en el Camera6DOF.lua que escribe toLua */
 const ORDER = {
   "speed": ['move', 'turn'],
-  "zoom": ['mode', 'fov_min', 'fov_max', 'fov_rate', 'set', 'threshold', 'proportional', 'period', 'axis_mode', 'rate', 'axis_symbol', 'axis_action', 'dump', 'in_cmd', 'out_cmd'],
+  "zoom": ['mode', 'fov_min', 'fov_max', 'fov_rate'],
   "boost": ['move', 'turn'],
   "boost.move": ['button', 'factor', 'toggle', 'ramp'],
   "boost.turn": ['button', 'factor', 'toggle', 'ramp'],
@@ -1487,10 +1491,10 @@ function renderEjes(){
     tools, list, extra.length ? note('warn', 'warn', 'Ejes que el configurador no muestra pero se conservan: ' + extra.join(', ')) : null);
 }
 function renderZoom(){
-  const fov = state.zoom.mode === 'fov', keys = state.zoom.mode === 'auto' || state.zoom.mode === 'keys';
+  const fov = state.zoom.mode === 'fov';
   const items = [
-    selField('zoom.mode', 'Modo', [['fov', 'Campo de visión (recomendado)'], ['auto', 'Automático (teclas)'], ['keys', 'Teclas'], ['off', 'Desactivado']],
-      'Campo de visión = el eje cambia el FOV real de la cámara: suave y proporcional. Las teclas emulan el zoom externo de DCS.', { id:'zoomMode', re:true })
+    selField('zoom.mode', 'Modo', [['fov', 'Campo de visión'], ['off', 'Desactivado']],
+      'El eje cambia el FOV real de la cámara: suave y proporcional. «Desactivado» quita el zoom aunque haya un eje asignado.', { id:'zoomMode', re:true })
   ];
   if(fov){
     items.push(
@@ -1498,16 +1502,7 @@ function renderZoom(){
       numField('zoom.fov_min', 'FOV mínimo', 3, 60, 0.1, 'Zoom máximo (grados). Más bajo = más acercamiento. 3° es el mínimo que permite DCS: por debajo el motor no acerca más, aunque se cambie View.lua. Cerca de 3° es un teleobjetivo fuerte: cualquier temblor se nota, así que conviene subir la estabilización y la amortiguación del seguimiento.', { unit:'°', hard:[3, 139] }),
       numField('zoom.fov_max', 'FOV máximo', 30, 140, 1, 'Zoom mínimo (grados). DCS admite hasta 140.', { unit:'°', hard:[4, 140] }));
   }
-  if(keys){
-    items.push(
-      selField('zoom.set', 'Teclas de zoom', [['external', 'Zoom externo (recomendado)'], ['cockpit', 'Zoom normal (cabina)'], ['cockpit_slow', 'Zoom normal lento']], 'Qué comandos de DCS se usan.'),
-      boolField('zoom.proportional', 'Zoom proporcional', 'La velocidad depende de cuánto empujes el eje (pulsos de tecla).'),
-      numField('zoom.period', 'Periodo de pulsos', 0.05, 1, 0.01, 'Más bajo = más suave. 0.1 va muy bien; sube si notas tirones. El deslizador llega a 1; el cuadro, a 2.', { unit:'s', hard:[0.05, 2] }),
-      numField('zoom.threshold', 'Umbral mínimo', 0.01, 0.95, 0.01, 'Deflexión del eje a partir de la cual empieza el zoom.', { hard:[0.01, 0.95] }));
-  }
-  const s = sec('zoom', 'Zoom', fov
-    ? 'El eje cambia el campo de visión de la cámara (DCS.setCurrentFOV) de forma continua. Asigna un eje en la fila «Zoom» de Ejes; eje positivo = acercar (usa «invertir» si sale al revés).'
-    : 'Se emulan las teclas de zoom de DCS. Asigna un eje en la fila «Zoom» de Ejes.', ...items);
+  const s = sec('zoom', 'Zoom', 'El eje cambia el campo de visión de la cámara (DCS.setCurrentFOV) de forma continua. Asigna un eje en la fila «Zoom» de Ejes; eje positivo = acercar (usa «invertir» si sale al revés).', ...items);
   if(state.zoom.mode === 'off') s.classList.add('dim');
   return s;
 }
@@ -2693,8 +2688,8 @@ function renderMain(focusId){
   }
   if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'Al guardar un archivo de marcadores, la primera vez que se reescribe uno que no era de Camera6DOF se guarda una copia como .c6d_backup. Sin carpeta conectada, «Guardar» descarga el archivo: cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11) o \\CameraObject (Object local camera). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda todo.')));
   else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.6.2 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
-    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.6.2. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
+    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.6.3 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
+    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.6.3. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });

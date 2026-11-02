@@ -10,8 +10,15 @@ def chk(n, ok, i=''):
 
 OPS = runpy.run_path(REPO + 'dev/schema/opciones.py')['OPCIONES']
 NEWOPT = ('cockpit_release', 'shift')          # opciones nuevas desde la v0.4.2 (se prueban en t_shift.py)
-OPS = [o for o in OPS if o['p'] not in NEWOPT]
-def strip(t): return '\n'.join(l for l in t.splitlines() if not l.strip().startswith(NEWOPT) and 'boton shift' not in l)
+OPS = [o for o in OPS if o['p'] not in NEWOPT and not (o['p'].startswith('zoom.') and o['t'] == 'removed')]
+ZOOM_OLD = ('set', 'threshold', 'proportional', 'period', 'axis_mode', 'rate', 'axis_symbol', 'axis_action', 'dump', 'in_cmd', 'out_cmd')   # quitadas en v0.6.3
+import re as _re
+def _zoomline(l):
+    if not l.strip().startswith('zoom = {'): return l
+    for k in ZOOM_OLD: l = _re.sub(r', %s = (\{[^}]*\}|[^,}\s]+)' % k, '', l)
+    return l
+def strip(t): return '\n'.join(_zoomline(l) for l in t.splitlines() if not l.strip().startswith(NEWOPT) and 'boton shift' not in l)
+LUA_ZOOM_OLD = "function(c) if type(c.zoom)=='table' then for _,k in ipairs({%s}) do c.zoom[k]=nil end; if c.zoom.mode=='keys' or c.zoom.mode=='auto' or c.zoom.mode=='axis' then c.zoom.mode='fov' end end return c end" % ','.join("'%s'" % k for k in ZOOM_OLD)
 OLD = FIX + 'shared_v0.4.2.lua'
 NEW = MOD + 'Scripts/Camera6DOF/shared.lua'
 PKG = open(MOD + 'Config/Camera6DOF.lua', encoding='utf-8').read()
@@ -117,12 +124,12 @@ for i in range(400):
     cases.append(('fuzz%d' % i, 'return ' + lua_src(fuzz_cfg(valid=False))))
 bad = []
 for name, text in cases:
-    o_ = old.load(text); o_.cockpit_release = None; o_.shift = None; a = old.ser(o_); n = new.load(text); n.cockpit_release = None; n.shift = None; b = new.ser(n)
+    o_ = old.load(text); o_.cockpit_release = None; o_.shift = None; a = old.ser(old.lua.eval(LUA_ZOOM_OLD)(o_)); n = new.load(text); n.cockpit_release = None; n.shift = None; b = new.ser(n)
     if a != b: bad.append((name, text[:400], a[:300], b[:300]))
 chk('S1. saneado igual que la v0.4.2 (paquete, vacio y %d al azar con valores fuera de limites)' % (len(cases) - 2), not bad, bad[:1])
 c = new.load("return { level = { pitch = 1, roll = false }, zoom = { dump = 'si' }, boost = { move = { toggle = 1 } } }")
-chk('S2. si/no con valor de seguridad false: solo true activa (antes cualquier valor)',
-    c.level.pitch is False and c.level.roll is True and c.zoom.dump is False and c.boost.move.toggle is False)
+chk('S2. si/no con valor de seguridad false: solo true activa (antes cualquier valor); zoom.dump ya no existe',
+    c.level.pitch is False and c.level.roll is True and c.zoom.dump is None and c.boost.move.toggle is False)
 c = new.load("return { view_transition = { duration = 3 }, remote = { port = 47613 }, udp_port = 47613 }")
 chk('S3. duration_long por defecto = duration; puerto remoto repetido lo desactiva', c.view_transition.duration_long == 3 and c.remote.enabled is False)
 

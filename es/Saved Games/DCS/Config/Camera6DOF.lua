@@ -1,4 +1,4 @@
--- Camera6DOF v0.6.2 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
+-- Camera6DOF v0.6.3 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Es la configuracion completa del mod: el mod no lleva valores por defecto propios. Pensada para un mando ('Controller'),
 -- pedales Saitek Pro (alabeo y zoom) y una botonera VKB (marcadores); seguimiento, zoom automatico y camara en mano sin boton
@@ -30,7 +30,7 @@ return {
         zoom = { src = 'JOY_X', device = 'Saitek Pro', invert = true, mode = 'unsigned', deadzone = 0, expo = 0, minus = { src = 'JOY_Y', device = 'Saitek Pro', mode = 'unsigned' } },
     },
 
-    zoom = { mode = 'fov', fov_min = 3, fov_max = 140, fov_rate = 1, set = 'external', threshold = 0.15, proportional = true, period = 0.1 },
+    zoom = { mode = 'fov', fov_min = 3, fov_max = 140, fov_rate = 1 },
 
     -- botones opcionales (sin "button" la funcion esta desactivada)
     boost = {

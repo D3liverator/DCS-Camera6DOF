@@ -4,7 +4,7 @@ from lupa.lua51 import LuaRuntime
 SRC=sys.argv[1] if len(sys.argv)>1 else MOD
 DIR=tempfile.mkdtemp(prefix='dcs_bm_')+'/'
 for sub in ('Scripts/Hooks','Scripts/Camera6DOF','Logs','Config'): os.makedirs(DIR+sub,exist_ok=True)
-for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/vec.lua','Scripts/Camera6DOF/views.lua','Scripts/Camera6DOF/transition.lua','Scripts/Camera6DOF/freecam.lua','Scripts/Camera6DOF/director.lua','Scripts/Camera6DOF/hook_input.lua','Scripts/Camera6DOF/hook_instance.lua','Scripts/Camera6DOF/hook_zoom.lua','Scripts/Camera6DOF/hook_viewcmd.lua','Scripts/Camera6DOF/hook_remote.lua','Scripts/Camera6DOF/bookmarks.lua'): shutil.copy(SRC+rel,DIR+rel)
+for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/vec.lua','Scripts/Camera6DOF/views.lua','Scripts/Camera6DOF/transition.lua','Scripts/Camera6DOF/freecam.lua','Scripts/Camera6DOF/director.lua','Scripts/Camera6DOF/hook_input.lua','Scripts/Camera6DOF/hook_instance.lua','Scripts/Camera6DOF/hook_zoom.lua','Scripts/Camera6DOF/hook_viewcmd.lua','Scripts/Camera6DOF/hook_remote.lua','Scripts/Camera6DOF/bm_files.lua','Scripts/Camera6DOF/bm_world.lua','Scripts/Camera6DOF/bm_nav.lua','Scripts/Camera6DOF/bm_track.lua','Scripts/Camera6DOF/bm_groups.lua','Scripts/Camera6DOF/bookmarks.lua'): shutil.copy(SRC+rel,DIR+rel)
 lua=LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR=DIR
 def pymk(p): os.makedirs(p,exist_ok=True); return True
 lua.globals().PYMK=pymk
@@ -41,10 +41,10 @@ check('8. pasos finos (<1 grado por fotograma)', mx<1, mx)
 local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log')
 check('9. log: modo=fov y fin del movimiento', hl:find('modo=fov',1,true) and hl:find('fin del movimiento',1,true), hl:match('zoom fov[^\n]*'))
 check('10. sin errores', not hl:find('ERROR') and not hl:find('setCurrentFOV fallo',1,true), hl:match('[^\n]*ERROR[^\n]*'))
--- modo auto no toca el FOV
-W=setup("{mode='auto'}")
+-- modo off no toca el FOV (v0.6.3: los modos de teclas se quitaron)
+W=setup("{mode='off'}")
 W.axis('JOY_RZ',1); W.frame(60)
-check('11. modo auto no llama a setCurrentFOV', #W.fovSets==0, #W.fovSets)
+check('11. modo off no llama a setCurrentFOV', #W.fovSets==0, #W.fovSets)
 -- config invalida
 W=setup("{mode='fov', fov_min=200, fov_max=3, fov_rate=-5}")
 W.axis('JOY_RZ',1); W.frame(60)

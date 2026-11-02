@@ -92,6 +92,7 @@ local function vwResolve()
     return codes
 end
 H.viewCmd = function(key)
+    pcall(H.zoomViewRequested)                  -- sin aprender limites de FOV mientras cambia la vista
     local c = vwResolve()
     local v = H.cfg.views
     local src

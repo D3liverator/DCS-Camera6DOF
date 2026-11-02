@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.6.2'
+M.VERSION = '0.6.3'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -34,17 +34,21 @@ local RULES = {
     { 'expo', 'num', 0.2, -1, 1 },
     { 'speed.move', 'num', 20, 0, 100000 },
     { 'speed.turn', 'num', 40, 0, 3600 },
-    { 'zoom.mode', 'enum', 'fov', { 'fov', 'auto', 'keys', 'off', 'axis' } },
+    { 'zoom.mode', 'enum', 'fov', { 'fov', 'off' } },
     { 'zoom.fov_min', 'num', 5, 3, 139 },
     { 'zoom.fov_max', 'num', 120, 4, 140 },
     { 'zoom.fov_rate', 'num', 1, 0.05, 10 },
-    { 'zoom.set', 'enum', 'external', { 'external', 'cockpit', 'cockpit_slow' } },
-    { 'zoom.threshold', 'num', 0.15, 0.01, 0.95 },
-    { 'zoom.proportional', 'bool', true },
-    { 'zoom.period', 'num', 0.1, 0.05, 2 },
-    { 'zoom.axis_mode', 'enum', 'absolute', { 'absolute', 'rate' } },
-    { 'zoom.rate', 'num', 0.6, 0.01, 10 },
-    { 'zoom.dump', 'bool', false },
+    { 'zoom.set', 'removed' },
+    { 'zoom.threshold', 'removed' },
+    { 'zoom.proportional', 'removed' },
+    { 'zoom.period', 'removed' },
+    { 'zoom.axis_mode', 'removed' },
+    { 'zoom.rate', 'removed' },
+    { 'zoom.axis_symbol', 'removed' },
+    { 'zoom.axis_action', 'removed' },
+    { 'zoom.dump', 'removed' },
+    { 'zoom.in_cmd', 'removed' },
+    { 'zoom.out_cmd', 'removed' },
     { 'boost.move.button', 'button' },
     { 'boost.move.factor', 'num', 3, 0.05, 20 },
     { 'boost.move.toggle', 'bool', false },
@@ -243,17 +247,6 @@ local function sanitize(cfg)
     cfg.watchdog = math.max(cfg.watchdog, 2.5 / cfg.send_hz)    -- con send_hz bajo, el watchdog no debe saltar entre ordenes
     local z = cfg.zoom
     if z.fov_max <= z.fov_min then z.fov_min, z.fov_max = 5, 120 end
-    if type(z.axis_symbol) ~= 'string' or z.axis_symbol == '' then z.axis_symbol = nil end
-    z.axis_action = tonumber(z.axis_action)
-    for _, k in ipairs({ 'in_cmd', 'out_cmd' }) do
-        local c = z[k]
-        if type(c) == 'table' then
-            c.down, c.pressed, c.up = tonumber(c.down), tonumber(c.pressed), tonumber(c.up)
-            if not (c.down or c.pressed) then z[k] = nil end
-        else
-            z[k] = nil
-        end
-    end
     for _, k in ipairs({ 'move', 'turn' }) do
         local c = cfg.speed_step[k]
         if c.min > c.max then c.min, c.max = c.max, c.min end

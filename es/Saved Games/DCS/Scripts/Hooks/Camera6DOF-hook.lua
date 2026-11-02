@@ -277,8 +277,8 @@ local function reqApply(t)
 end
 local function extRead(now)
     local t = H.LK.last.ext
-    H.extActive = (t == '1' or t == '2')
-    extMap = (t == '2') or (H.exportView() == 'map')
+    H.extActive = (t == '1')
+    extMap = (H.exportView() == 'map')
 end
 
 local function bmTick(now)
@@ -357,7 +357,7 @@ if not hookModule('hook_remote.lua') then return end   -- Control remoto (plugin
 local function overlayText()
     local zoomTxt = ''
     if H.zoomWanted() then
-        zoomTxt = string.format('  zoom %+.2f (%s)', H.targets.zoom, H.Z.mode or 'SIN COMANDO')
+        zoomTxt = string.format('  zoom %+.2f', H.targets.zoom)
     end
     local ins = {}
     for _, name in ipairs(ORDER) do
@@ -368,9 +368,9 @@ local function overlayText()
         feats = string.format('\nvel x%.1f giro x%.1f%s', H.BOOST.move * H.ADJ.move, H.BOOST.turn * H.ADJ.turn, (H.levelCode ~= 0 and ' | NIVELADO' or '') .. (H.trackFlag == 1 and (H.stickyFlag == 1 and ' | SEGUIMIENTO FIJO' or ' | SEGUIMIENTO') or '') .. (H.azDist and ' | ZOOM AUTO' or '') .. (H.azFit and ' | ENCUADRE' or '') .. (H.shakeFlag == 1 and ' | EN MANO' or ''))
     end
     return string.format(
-        'Camera6DOF [camara libre ACTIVA]\nfwd %+.2f  right %+.2f  up %+.2f | tilt %+.2f  roll %+.2f  pan %+.2f%s\nentrada %s | env %d err %d zoomerr %d | %s%s',
+        'Camera6DOF [camara libre ACTIVA]\nfwd %+.2f  right %+.2f  up %+.2f | tilt %+.2f  roll %+.2f  pan %+.2f%s\nentrada %s | env %d err %d | %s%s',
         H.targets.forward, H.targets.right, H.targets.up, H.targets.tilt, H.targets.roll, H.targets.pan, zoomTxt,
-        table.concat(ins, '  '), sentCount, sendFail, H.Z.fail, linkLabel(DCS.getRealTime()), feats)
+        table.concat(ins, '  '), sentCount, sendFail, linkLabel(DCS.getRealTime()), feats)
 end
 
 -- Mensajes de Export por el canal
@@ -602,9 +602,9 @@ local function tick()
 
     if (nonZero or H.targets.zoom ~= 0) and now - lastInfo >= 5 then
         lastInfo = now
-        H.log(string.format('activo: ordenes=%d fallos=%d  fwd %+.2f right %+.2f up %+.2f | tilt %+.2f roll %+.2f pan %+.2f | zoom %+.2f (%s, envios=%d fallos=%d)',
+        H.log(string.format('activo: ordenes=%d fallos=%d  fwd %+.2f right %+.2f up %+.2f | tilt %+.2f roll %+.2f pan %+.2f | zoom %+.2f (%s)',
             sentCount, sendFail, H.targets.forward, H.targets.right, H.targets.up,
-            H.targets.tilt, H.targets.roll, H.targets.pan, H.targets.zoom, H.Z.mode or 'sin comando', H.Z.sends, H.Z.fail))
+            H.targets.tilt, H.targets.roll, H.targets.pan, H.targets.zoom, H.Z.mode or 'desactivado'))
     end
 end
 
@@ -669,9 +669,7 @@ local ok, err = pcall(function()
         seenResults, nResults, H.stackLogs, H.lastStackSig = {}, 0, 0, nil
         H.FEATS = {}                              -- los interruptores (toggle) no pasan de una mision a otra
         if H.Input then H.buildLayer('inicio de simulacion') end
-        H.Z.tried, H.Z.cur, H.Z.pos, H.Z.lastSent, H.Z.dir, H.Z.req, H.Z.cycleEnd, H.Z.carry = 0, 0, 0, 0, 0, 0, 0, 0
-        H.Z.diagDone, H.Z.dumped = false, false     -- el diagnostico se repite en cada mision
-        H.Z.mode = nil
+        H.Z.tried, H.Z.cur, H.Z.mode = 0, 0, nil
         if H.zoomWanted() then H.discoverZoom('inicio de simulacion') end
         H.RM.mission, H.RM.failAt, H.RM.lastState, H.RM.bad = true, -1e9, nil, 0
         noteReset(true)
@@ -680,16 +678,7 @@ local ok, err = pcall(function()
     end)
     cb.onSimulationStop = safe('onSimulationStop', function()
         H.S.journal('hook', 'onSimulationStop')
-        H.log(string.format('onSimulationStop: ordenes=%d fallos=%d zoom envios=%d fallos=%d',
-            sentCount, sendFail, H.Z.sends, H.Z.fail))
-        local parts = {}
-        for i, b in ipairs(H.Z.st) do
-            if b.t > 0 then
-                parts[#parts + 1] = string.format('%d-%d%%: tecla pulsada %.0f%% de %.1f s', (i - 1) * 25, i * 25, 100 * b.on / b.t, b.t)
-            end
-            b.t, b.on = 0, 0
-        end
-        if #parts > 0 then H.log('zoom proporcional (tiempo con la tecla pulsada por tramo de deflexion): ' .. table.concat(parts, ' | ')) end
+        H.log(string.format('onSimulationStop: ordenes=%d fallos=%d', sentCount, sendFail))
         H.log(string.format('canal: %s (ordenes enviadas=%d; mensajes de Export=%d)', linkLabel(DCS.getRealTime()), linkSeq, LINK and LINK.recv or 0))
         pcall(sendStop)
         simOn = false                           -- fuera de mision no se manda nada (antes seguia mandando ordenes que fallaban en el menu)
