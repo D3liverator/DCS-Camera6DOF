@@ -110,20 +110,28 @@ local zoomViewT = -1e9
 function H.zoomViewRequested(now) zoomViewT = now or DCS.getRealTime() end
 -- FOV de las ultimas fracciones de segundo (para saber el de la vista anterior al cambiar de vista: DCS pone el de la nueva al
 -- instante) y el de la ultima F11, al que se vuelve con la camara.
-H.VF = { hist = {}, before = nil, t = -1e9, freeFov = nil }
+H.VF = { before = nil, t = -1e9, freeFov = nil }
+-- muestras del FOV en un anillo fijo (se toma una por fotograma; sin crear tablas nuevas)
+local VFN = 40
+local vfT, vfF, vfI, vfCount = {}, {}, 0, 0
 function H.vfSample(now)
     local ok, f = pcall(DCS.getCurrentFOV)
     f = ok and tonumber(f) or nil
     if not f or f <= 0 then return end
-    local h = H.VF.hist
-    h[#h + 1] = { t = now, f = f }
-    if #h > 40 then table.remove(h, 1) end
+    vfI = vfI % VFN + 1
+    vfT[vfI], vfF[vfI] = now, f
+    if vfCount < VFN then vfCount = vfCount + 1 end
 end
 local function vfBefore(now)
-    -- el FOV de hace 0.1 s (el aviso del cambio de vista llega hasta 0.05 s despues del salto de DCS)
-    local best
-    for i = #H.VF.hist, 1, -1 do if H.VF.hist[i].t <= now - 0.1 then best = H.VF.hist[i].f; break end end
-    return best or (H.VF.hist[1] and H.VF.hist[1].f)
+    -- el FOV de hace 0.1 s (el aviso del cambio de vista llega hasta 0.05 s despues del salto de DCS); si no hay ninguna tan
+    -- antigua, la mas antigua que haya
+    if vfCount == 0 then return nil end
+    local i = vfI
+    for _ = 1, vfCount do
+        if vfT[i] <= now - 0.1 then return vfF[i] end
+        i = (i - 2) % VFN + 1
+    end
+    return vfF[(vfI - vfCount) % VFN + 1]
 end
 function H.zoomViewChanged(now, oldLayer)
     zoomViewT = now

@@ -64,8 +64,14 @@ local function vwResolve()
         local names = {}
         pcall(function() for k, v in pairs(A) do if type(k) == 'string' and k:find('^iCommandView') and tonumber(v) then names[#names + 1] = k end end end)
         table.sort(names)
-        H.logCmd(string.format('simbolos iCommandView*: %d', #names))
-        for i, k in ipairs(names) do if i <= 800 then H.logCmd(string.format('  %s = %s', k, tostring(A[k]))) end end
+        -- la lista completa (unas 460 lineas) solo una vez por sesion de DCS: no cambia entre misiones
+        if H.cmdSymsLogged then
+            H.logCmd(string.format('simbolos iCommandView*: %d (la lista completa esta mas arriba, en la primera mision de esta sesion de DCS)', #names))
+        else
+            H.cmdSymsLogged = true
+            H.logCmd(string.format('simbolos iCommandView*: %d', #names))
+            for i, k in ipairs(names) do if i <= 800 then H.logCmd(string.format('  %s = %s', k, tostring(A[k]))) end end
+        end
         local function pick(pred)
             for _, k in ipairs(names) do local l = k:lower(); if pred(l) then return k end end
         end

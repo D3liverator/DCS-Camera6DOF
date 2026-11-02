@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.6.6'
+M.VERSION = '0.6.7'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -419,9 +419,11 @@ function M.logger(fileName, maxLines)
     -- Un log nunca debe afectar al mod: toda operacion de archivo va protegida con pcall y, si DCS informa de que el
     -- archivo esta en uso por otro proceso, se pasa a <nombre>.alt1.log, .alt2.log... (se avisa en la primera linea)
     local failNoted = {}
+    local lastErr = nil
     local function append(p, text)
         local ok, f, err = pcall(io.open, p, 'a')
         if not ok or not f then
+            lastErr = tostring(ok and err or f)
             if not failNoted[p] then
                 failNoted[p] = true
                 M.journal('log', string.format('%s %s -> %s (%s)', 'NO SE PUDO ABRIR', p, tostring(ok and err or f), fileInfo(p)))
@@ -460,7 +462,8 @@ function M.logger(fileName, maxLines)
         while altN < 5 do
             altN = altN + 1
             local p = dir .. base .. '.alt' .. altN .. ext
-            local head = os.date('%H:%M:%S') .. '  (no se pudo escribir en ' .. fileName .. ': archivo en uso por otro proceso o sin permiso; se escribe aqui)\n'
+            local head = os.date('%H:%M:%S') .. '  (no se pudo escribir en ' .. fileName .. ': archivo en uso por otro proceso o sin permiso; se escribe aqui; motivo: ' ..
+                (tostring(lastErr or '?'):gsub('[\r\n]', ' ')) .. ')\n'
             if append(p, head .. line) then path = p; M.journal('log', 'se escribe en el archivo alternativo ' .. p); return end
         end
     end, reset

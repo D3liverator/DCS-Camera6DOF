@@ -148,7 +148,6 @@ local function vbLookPoint(L, anchor)
     return anchor and anchor.last or nil
 end
 local function vbBegin(st, now)
-    local thr = C.cfg.external_min_distance
     -- cabina: la camara nueva esta pegada a una aeronave (a menos de external_min_distance). Una F2 lejos de cualquier aeronave
     -- (vista de otro objeto, camara alejada) si tiene transicion, anclada al objeto mas cercano.
     if st.newKind == 'none' and st.dCockpit then
@@ -308,11 +307,18 @@ local function vbTick(now)
             if st.phase == 'wait' and now - st.tj <= 0.3 then
                 -- aun esperando el aviso de este mismo salto (lo trata la fase 'wait' con la pose de DCS del salto)
                 VB.fightT = nil
-            elseif VB.layerT > st.tj then
+            elseif VB.layerT > st.tj or (VB.expect and VB.expect.t > st.tj) then
+                -- otro cambio de vista despues del salto (aviso de capa, o vista pedida por el mod: p. ej. F2 otra vez en mitad de
+                -- la transicion hacia F2, que pasa a otro avion): se deja la transicion y el salto se trata como uno nuevo. Sin
+                -- esto se devolvia la F2 nueva al sitio de la anterior y se quedaba lejos de su avion.
                 VB.st, st = nil, nil
+                VB.restore = nil
             else
                 VB.fightT = VB.fightT or now
-                if now - VB.fightT > 0.2 then
+                VB.fightN = (VB.fightN or 0) + 1
+                VB.fightD = math.sqrt(dot(d, d))
+                -- F2 de otro avion: DCS puede tardar algo mas en soltar su camara tras cambiar de avion
+                if now - VB.fightT > (st.hop and 0.5 or 0.2) then
                     VB.st, VB.fightT, VB.cool = nil, nil, now + 1.0
                     local back = vbSet(vbPos(st.dest, attached(st.newKind or V.layer) and st.dAnchor or nil), cam.F, cam.U, cam.hand)
                     VB.prev = back or cam
@@ -320,18 +326,18 @@ local function vbTick(now)
                     if (st.newKind or V.layer) == 'none' and not st.dCockpit then vbRestore(st, now) end
                     VB.rejects = (VB.rejects or 0) + 1
                     if VB.rejects <= 20 then
-                        C.log(string.format('transicion de vista: DCS no acepta la camara del mod en esta vista (la vuelve a poner en cada fotograma); transicion cancelada (%s -> %s)',
-                            tostring(st.oldKind), tostring(st.newKind or '?')))
+                        C.log(string.format('transicion de vista: DCS no acepta la camara del mod en esta vista (la vuelve a poner en cada fotograma); transicion cancelada (%s -> %s%s; %d fotogramas, ultimo a %.1f m de la del mod, %.1f s despues de empezar)',
+                            tostring(st.oldKind), tostring(st.newKind or '?'), st.hop and ', F2 de otro avion' or '', VB.fightN or 0, VB.fightD or 0, now - (st.t0 or st.tj)))
                     end
                     C.lastApplied = nil
                     return false
                 end
             end
         else
-            VB.fightT = nil
+            VB.fightT, VB.fightN = nil, nil
         end
     end
-    if not st then VB.fightT = nil end
+    if not st then VB.fightT, VB.fightN = nil, nil end
     if st then
         if st.phase == 'wait' then
             -- salto visto, cambio de vista aun sin confirmar (el hook mira la pila cada 0.05 s): se aguanta la pose anterior

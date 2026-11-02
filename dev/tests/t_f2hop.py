@@ -56,5 +56,16 @@ W.env.Camera6DOF_BM('view','f2','',0,0,8); W.frame(1)
 local P4={x=far.x-40,y=far.y+5,z=far.z}; setcam(P4); W.frame(60)
 e=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('H6. F2 de un avion lejano: sin transicion, se queda el F2 de DCS', dist(W.cam.p,P4)<0.5, dist(W.cam.p,P4))
+-- 4) v0.6.7: F2 otra vez (boton del mod) en mitad de la transicion hacia F2: DCS pasa a otro avion y la F2 se queda con el (antes
+-- se seguia la transicion hacia el F2 anterior y la F2 nueva quedaba lejos de su avion)
+B.x=o.x+120
+W.objcam(); setcam({x=o.x+30,y=o.y+10,z=o.z+30}); W.attach(); W.frame(60)
+W.env.Camera6DOF_BM('view','f2','',0,0,8); W.frame(1)
+W.leave(); setcam({x=o.x-40,y=o.y+5,z=o.z}); W.attach(); W.frame(40)
+W.env.Camera6DOF_BM('view','f2','',0,0,8); W.frame(1)
+local P5={x=B.x-40,y=B.y+5,z=B.z}; setcam(P5); W.attach(); W.frame(400)
+local A5={x=o.x-40,y=o.y+5,z=o.z}
+check('H8. F2 en mitad de la transicion hacia F2: termina en el F2 del avion nuevo', dist(W.cam.p,P5)<1 and dist(W.cam.p,A5)>50, string.format('%.1f %.1f',dist(W.cam.p,P5),dist(W.cam.p,A5)))
+e=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('H7. sin errores', not e:find('ERROR'))
 """)

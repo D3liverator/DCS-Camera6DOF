@@ -53,6 +53,15 @@ de objeto salen de su pila de entrada; F2, mapa y cabina, de Export) y vuelve a 
 - `bookmarks.lua` repartido en `bm_*.lua` con la misma herramienta que el hook (tabla `B`); `t_director.py` D1d compara con
   `fixtures/bookmarks_v0.6.2.lua`.
 
+## Revisión completa (v0.6.7, 2-11-2026)
+
+Pasada de depuración, optimización y mantenimiento sobre los logs de la v0.6.6: sin globales filtradas ni locales sin usar
+(comprobado con `texluac -l`), objeto de la vista de objeto que no se vuelve a elegir durante la transición (`viewBusy` en el
+contexto de los marcadores; `t_objpick.py`), F2 a mitad de una transición hacia F2 (`t_f2hop.py` H8), ráfagas de órdenes remotas
+de vista (`t_vburst.py`), pila de entrada y muestras de FOV sin crear tablas por fotograma, motivo en la línea de `.alt1.log`.
+Pendiente de dato: por qué los logs principales estaban bloqueados (otro proceso los tenía abiertos) y si DCS acepta la cámara
+del mod tras cambiar de avión en F2 (el log de la cancelación dice ahora fotogramas y distancia).
+
 ## Observaciones pendientes (revisar más adelante)
 
 - Ninguna abierta (la del FOV de 78° se arregló en la v0.6.3).

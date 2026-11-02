@@ -93,6 +93,21 @@ local function latched(f)
     return f.held
 end
 
+-- Cambios de vista y saltos (vistas, avion siguiente / anterior, ir a marcador N): si llegan varios casi a la vez (ordenes que se
+-- acumularon en el puerto o pulsaciones repetidas), se ejecuta solo el primero. Seguidos se pisarian a mitad del cambio de vista.
+local VIEWCMD = { view_f2 = true, view_object = true, view_free = true, aircraft_next = true, aircraft_prev = true, bm_goto = true }
+local VIEW_GAP = 0.35
+local function viewBurst(name, now)
+    if not VIEWCMD[name] then return false end
+    if now - (H.RM.viewT or -1e9) < VIEW_GAP then
+        H.RM.burst = (H.RM.burst or 0) + 1
+        if H.RM.burst <= 10 then H.log(string.format('control remoto: orden %s ignorada (llego %.2f s despues de otro cambio de vista)', name, now - H.RM.viewT)) end
+        return true
+    end
+    H.RM.viewT = now
+    return false
+end
+
 local function remoteCmd(data, now)
     do  -- 'bm_goto N': ir directamente al marcador N
         local msG, nG = data:match('^C6R1%s+(%d+)%s+bm_goto%s+(%d+)')
@@ -103,6 +118,7 @@ local function remoteCmd(data, now)
                 return
             end
             H.RM.lastState = nil
+            if viewBurst('bm_goto', now) then return end
             H.bookmarkGoto(nG)
             return
         end
@@ -131,6 +147,7 @@ local function remoteCmd(data, now)
         return
     end
     local who = 'remoto'
+    if op ~= 'up' and op ~= 'off' and viewBurst(name, now) then return end
     if op == 'down' then
         if not f.rHeld then H.featPress(f, true, who) end   -- las repeticiones de 'down' solo renuevan el plazo
         f.rHeld, f.rT = true, now

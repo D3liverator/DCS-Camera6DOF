@@ -295,9 +295,19 @@ function H.poll()
 end
 
 H.lastStackSig, H.stackLogs = nil, 0
+-- La pila se mira en cada fotograma: si es la misma que en el anterior (lo normal) se devuelve el resultado guardado sin crear
+-- tablas ni textos nuevos.
+local SK = { st = {}, n = -1, fc = false, hit = nil, bm = nil, cfgLayers = nil }
+local function stackSame(st)
+    local n = #st
+    if n ~= SK.n or SK.cfgLayers ~= H.cfg.active_layers then return false end
+    for i = 1, n do if st[i] ~= SK.st[i] then return false end end
+    return true
+end
 function H.isFreeCam()
     local ok, st = pcall(H.Input.getLayerStack)
     if not ok or type(st) ~= 'table' then return false end
+    if stackSame(st) then H.bmLayerNow = SK.bm; return SK.fc, SK.hit end
     -- el log anota cada cambio de la pila de entrada (sirve para saber que capas
     -- activa cada vista de DCS: F1, F2, F4, F11...)
     local names = {}
@@ -314,12 +324,17 @@ function H.isFreeCam()
     for i = 1, #st do
         if st[i] == 'CameraFree' or st[i] == 'CameraObject' then H.bmLayerNow = st[i]; break end   -- la mas alta de la pila
     end
+    local fc, hit = false, nil
     for _, name in pairs(st) do
         for _, want in ipairs(H.cfg.active_layers) do
-            if name == want then return true, name end
+            if name == want then fc, hit = true, name; break end
         end
+        if fc then break end
     end
-    return false
+    SK.n, SK.cfgLayers, SK.fc, SK.hit, SK.bm = #st, H.cfg.active_layers, fc, hit, H.bmLayerNow
+    for i = 1, #st do SK.st[i] = st[i] end
+    for i = #st + 1, #SK.st do SK.st[i] = nil end
+    return fc, hit
 end
 
 ---------------------------------------------------------------------------

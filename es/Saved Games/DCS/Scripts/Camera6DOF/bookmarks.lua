@@ -131,6 +131,9 @@ return function(ctx)
             if nat.left <= 0 then nat = nil end
         end
         B.navTick(now)
+        -- transicion entre vistas en curso: la camara viaja hacia el objeto y el mas cercano seria uno del camino; se elige al llegar
+        local vBusy = B.ctx.viewBusy and B.ctx.viewBusy()
+        if vBusy and B.pendingPick then B.pendingPick = math.max(B.pendingPick, now + 0.3) end
         if B.pendingPick and now >= B.pendingPick then
             B.pendingPick = nil
             local cam = B.readCamera()
@@ -143,7 +146,9 @@ return function(ctx)
         -- Vigilancia del objeto que sigue la camara (cada 0.25 s, solo en Object local camera): si DCS
         -- cambia de objeto la camara salta de golpe respecto al objeto anterior (o este desaparece) y
         -- se vuelve a elegir el objeto mas cercano. Asi un marcador nunca se guarda contra un objeto viejo.
-        if watching and not B.tr and now - lastWatch >= 0.25 then
+        -- durante la transicion tampoco se vigila el objeto (al terminar se empieza de cero)
+        if vBusy then prevLp = nil end
+        if watching and not B.tr and not vBusy and now - lastWatch >= 0.25 then
             lastWatch = now
             local cam, F, U = B.readCamera()
             if cam then

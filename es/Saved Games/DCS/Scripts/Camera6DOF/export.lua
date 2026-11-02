@@ -72,7 +72,9 @@ do
     local okM, modOrErr = pcall(function() return dofile(lfs.writedir() .. 'Scripts/Camera6DOF/bookmarks.lua') end)
     if okM and type(modOrErr) == 'function' then
         local okB, m = pcall(modOrErr, { log = log, now = os.clock,
-            command = function(code) if type(LoSetCommand) == 'function' then LoSetCommand(code) end end })
+            command = function(code) if type(LoSetCommand) == 'function' then LoSetCommand(code) end end,
+            -- transicion entre vistas en curso (la camara viaja: no se vuelve a elegir el objeto de la vista de objeto)
+            viewBusy = function() return C.trans ~= nil and C.trans.busy() end })
         if okB and type(m) == 'table' then
             BM = m
             if BM.setTrackParams then BM.setTrackParams(cfg.track.approach, cfg.track.switch_margin / 100, cfg.track.hop_hold) end

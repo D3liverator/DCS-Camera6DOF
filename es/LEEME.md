@@ -1,4 +1,4 @@
-# Camera6DOF v0.6.6
+# Camera6DOF v0.6.7
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -99,7 +99,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.6.6 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.6.7 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -655,6 +655,9 @@ donde la puso DCS. Mientras dura no se toca nada más (ejes, seguimiento, nivela
   siguiente y la cámara viaja suave hasta él, mirándolo (en el log: «transicion de vista: none -> none, … (F2 de otro avion)»).
   Como cualquier transición hacia F2, solo si el otro avión está a 200 m como mucho (ver abajo); si no, DCS corta como siempre.
   Con la tecla F2 del teclado no hay transición: el mod solo sabe que es un cambio de avión cuando lo pide él.
+- **F2 otra vez a mitad de una transición (v0.6.7).** Si pulsas F2 (botón del mod o Touch Portal) mientras la cámara viaja hacia
+  F2, DCS pasa al avión siguiente y la transición se deja: la F2 se queda con el avión nuevo (antes acababa el viaje hacia el
+  anterior y la F2 nueva quedaba lejos de su avión).
 - **Sin fotogramas de la vista nueva (v0.6.6).** Cuando la vista la pide el mod (botón o Touch Portal), la cámara vuelve a la pose
   anterior en el mismo fotograma en que DCS cambia de vista, sin esperar a que el hook vea la capa nueva. Puede quedar un único
   fotograma, el que DCS ya ha dibujado cuando Export se entera del cambio.
@@ -753,6 +756,9 @@ Está activado por defecto y no hace falta configurar nada:
   interruptor (seguimiento, seguimiento fijo, nivelado, boost, zoom automático, encuadre de grupo, cámara en mano) admiten además encender, apagar o alternar.
 - Las órdenes que llegan con DCS en el menú se descartan al empezar la misión, y una orden de «mantener» se suelta sola si
   el programa que la envía deja de repetirla (por ejemplo, si se cierra con el botón pulsado).
+- Los cambios de vista (F2, Ctrl der.+F2, F11, avión siguiente / anterior, ir a marcador N) que llegan a menos de 0,35 s de otro
+  se ignoran (v0.6.7): varios seguidos se pisaban a mitad del cambio de vista. En el log: «orden … ignorada (llego … s despues de
+  otro cambio de vista)».
 
 Opciones (`Config\Camera6DOF.lua`; normalmente no hacen falta):
 

@@ -3,6 +3,34 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.6.7
+Revisión completa del mod (depuración, optimización y mantenimiento), a partir de los logs de la v0.6.6.
+- **Corregido: en la vista de objeto, el mod podía quedarse con otro avión como «objeto de la cámara».** Durante la transición
+  hacia Ctrl der.+F2, el mod volvía a elegir el objeto más cercano a la cámara mientras esta viajaba, y cogía los del camino. En tu
+  log, a las 20:51:29 la vista era del A-10A 16802816 y acabó siguiendo al 16802560 («la camara salto … ahora sigue a …»). Con eso,
+  los marcadores de la vista de objeto y «avión siguiente» partían del avión equivocado. Ahora no se vigila el objeto durante la
+  transición y se elige al llegar.
+- **Corregido: F2 otra vez a mitad de una transición hacia F2 dejaba la F2 lejos de su avión.** DCS pasaba al avión siguiente, pero
+  el mod terminaba el viaje hacia el anterior, y DCS se queda con esa posición como su distancia al avión nuevo (te pasó a las
+  20:53:44; lo he reproducido en las pruebas). Ahora la transición se deja y la F2 se queda con el avión nuevo.
+- **Control remoto: los cambios de vista que llegan casi a la vez se ignoran.** A las 20:49:54 llegaron nueve órdenes de vista en el
+  mismo segundo (F2, Ctrl der.+F2, F2…) y se ejecutaron todas, una encima de otra. Ahora, una orden de cambio de vista que llega a
+  menos de 0,35 s de otra se ignora (y queda en el log).
+- **Transición entre el F2 de dos aviones:** en tu prueba DCS no aceptó la cámara del mod tras cambiar de avión y la transición se
+  canceló a los 0,2 s. Ahora espera hasta 0,5 s antes de cancelar y el log dice cuántos fotogramas la recolocó DCS y a qué
+  distancia: si vuelve a pasar, con ese dato se puede ver qué hace DCS.
+- **Logs:** cuando un log no se puede escribir y se pasa al `.alt1.log`, la primera línea dice ahora el motivo que da Windows (tus
+  logs de esta sesión están todos en `.alt1`: otro programa tiene abiertos los principales). `Camera6DOF_Commands.log` ya no repite
+  la lista de los 460 comandos de vista en cada misión, solo en la primera de cada sesión de DCS.
+- **Optimización:** la pila de entrada (que el hook mira en cada fotograma desde la v0.6.6) ya no crea tablas ni textos si no ha
+  cambiado, y las muestras de FOV van en un anillo fijo.
+- **Configuración del paquete:** `bookmarks.duration = 5` (marcadores y saltos de grupo en F11 en 5 s).
+- **Para instalar:** copia la carpeta `Scripts`. Si quieres los 5 s de los marcadores, cambia `bookmarks.duration` en tu
+  `Config\Camera6DOF.lua` (de las dos instancias) o copia el del paquete.
+- **Para probar:** F11 → Ctrl der.+F2 sobre un avión de una formación (en el log, «objeto de la camara» debe ser el mismo avión
+  antes y después de la transición, sin «la camara salto»); F2 dos veces seguidas con Touch Portal; y, si vuelve a salir
+  `.alt1.log`, mándame su primera línea.
+
 ## v0.6.6
 - **Nuevo: transición suave entre el F2 de un avión y el de otro.** Estando en F2, el botón de F2 del mod (o el de Touch Portal) hace
   que DCS pase al avión siguiente; ahora la cámara viaja suave hasta él, mirándolo. Igual que el resto de transiciones hacia F2,
