@@ -89,6 +89,37 @@ H.switchInstance = function()
     local f, e = io.open(trig, 'wb')
     if not f then swNote('no se pudo escribir la senal: ' .. tostring(e)); return end
     f:write(string.format('%d %d', os.time(), swCount)); f:close()
+    pcall(H.inputFocusLost, 'cambio de instancia')
+end
+-- Ventana activa: el vigilante (switch_instance.ps1) escribe en %TEMP%\Camera6DOF_focus.txt que ventana tiene el foco
+-- ("<ticks> dcs=1 pid=<pid> inst=<carpeta> ports=<puertos>" o "<ticks> dcs=0 ..."). Si pasa de esta instancia a otra ventana
+-- se sueltan los ejes (H.inputFocusLost). Sin vigilante en marcha no hace nada.
+local FOC = { t = -1e9, line = nil, mine = nil }
+local function myPorts()
+    local p = H.cfg.udp_port
+    return { [p] = true, [p + 200] = true, [p - 200] = true, [H.cfg.remote and H.cfg.remote.port or -1] = true }
+end
+function H.focusTick(now)
+    if now - FOC.t < 0.5 then return end
+    FOC.t = now
+    local f = io.open(swDir and (swDir .. '/Camera6DOF_focus.txt') or (swPaths():gsub('switch%.trigger$', 'focus.txt')), 'rb')
+    if not f then return end
+    local line = f:read('*l'); f:close()
+    if not line or line == FOC.line then return end
+    FOC.line = line
+    local mine
+    if line:find('dcs=0', 1, true) then
+        mine = false
+    else
+        local ports = line:match('ports=([%d,]*)')
+        if not ports or ports == '' then return end                -- aun sin puertos: no se sabe
+        local mp = myPorts()
+        mine = false
+        for p in ports:gmatch('%d+') do if mp[tonumber(p)] then mine = true end end
+    end
+    if FOC.mine == true and mine == false then pcall(H.inputFocusLost, 'la ventana de DCS ya no tiene el foco') end
+    if FOC.mine ~= mine and FOC.mine ~= nil then H.log('foco: ' .. (mine and 'esta ventana de DCS vuelve a tener el foco' or 'el foco esta en otra ventana')) end
+    FOC.mine = mine
 end
 -- al cargar DCS (y al empezar cada mision) se deja el vigilante listo, para que el boton responda al instante
 function H.swEnsureWatcher(why)

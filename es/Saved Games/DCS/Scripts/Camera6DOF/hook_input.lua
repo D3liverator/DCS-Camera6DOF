@@ -464,4 +464,18 @@ function H.zeroTargets()
     H.levelCode = 0
 end
 
+
+-- La ventana de DCS pierde el foco (cambio de instancia, otra ventana): DCS deja de mandar los cambios de los ejes y el ultimo
+-- valor leido se quedaria fijo (la camara seguiria girando sola). Se ponen los ejes a 0 hasta que se vuelvan a mover y se
+-- sueltan los botones mantenidos.
+function H.inputFocusLost(why)
+    local any = false
+    for _, t in pairs(H.raw) do for _, v in pairs(t) do if math.abs(v) > 0.05 then any = true end end end
+    H.raw = {}
+    for _, f in pairs(H.FEATS) do
+        if f.held and not f.rHeld and not f.inst then H.featPress(f, false, why) end
+    end
+    H.log('foco: ' .. why .. ': ejes a 0 hasta que se vuelvan a mover' .. (any and ' (habia ejes desviados)' or ''))
+end
+
 end

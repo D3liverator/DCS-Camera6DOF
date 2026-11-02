@@ -567,6 +567,7 @@ local function tick()
     end
 
     cockpitTick(now)
+    pcall(H.focusTick, now)
     pcall(viewKindTick, now)
     bmTick(now)
     H.remoteTick(now)

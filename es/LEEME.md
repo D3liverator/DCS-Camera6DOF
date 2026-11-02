@@ -1,4 +1,4 @@
-# Camera6DOF v0.6.4
+# Camera6DOF v0.6.5
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -99,7 +99,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.6.4 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.6.5 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -725,6 +725,12 @@ funciona porque otro mod lo sustituye; en una instalación con dos instancias ba
 instancia no hace nada; con una ventana en pantalla completa exclusiva puede fallar (usa «ventana sin bordes»).
 **Si no cambia de ventana**, mira `Logs\Camera6DOF_Switch.log` (lo que hizo el mod) y `%TEMP%\Camera6DOF_SwitchHelper.log`
 (lo que hizo el vigilante: ventanas de DCS encontradas, si Windows concedió el foco) y envíalos.
+
+**Al cambiar de instancia los ejes vuelven a 0.** DCS deja de mandar los cambios de los ejes a la ventana que pierde el foco, así
+que si el stick estaba desviado al pulsar el botón, el último valor se quedaba fijo y la cámara de esa instancia seguía girando
+sola. Desde la v0.6.5, al pulsar el botón de cambio de instancia (y, con el vigilante en marcha, cada vez que la ventana activa
+pasa a ser otra) el mod pone los ejes de esa instancia a 0 hasta que los vuelvas a mover y suelta los botones mantenidos. En el
+log: «foco: …: ejes a 0 hasta que se vuelvan a mover».
 
 ## Control remoto (Touch Portal y otros programas)
 

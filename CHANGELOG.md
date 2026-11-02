@@ -3,6 +3,21 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.6.5
+- **Corregido: tras cambiar de instancia, la cámara seguía girando sola y no se podía cambiar de grupo ni ir a un marcador.** En
+  tu log, al pulsar el botón de cambio de instancia (20:30:06) el stick estaba desviado (giro −0,48, cabeceo −0,40). DCS deja de
+  mandar los cambios de los ejes a la ventana que pierde el foco, así que ese valor se quedó fijo hasta el final de la misión: la
+  cámara giraba sola, el seguimiento llevaba el encuadre al borde (por eso «no encontraba» el grupo) y cada salto de grupo o de
+  marcador se cancelaba en el mismo instante, porque un eje desviado cancela el marcador (por eso se quedaba en otro sitio).
+  Ahora:
+  - al pulsar el botón de cambio de instancia, y cada vez que el vigilante ve que la ventana activa pasa a ser otra, los ejes de
+    esa instancia se ponen a 0 hasta que los vuelvas a mover (y se sueltan los botones mantenidos);
+  - un marcador o un salto de grupo solo se cancela si **mueves** un eje, no por un eje que se queda fijo desviado.
+- **Para instalar:** copia la carpeta `Scripts`.
+- **Para probar:** con el stick desviado, pulsa el botón de cambio de instancia y vuelve: la cámara de la primera instancia debe
+  quedarse quieta (en `Camera6DOF_Hook.log`: «foco: cambio de instancia: ejes a 0…»). Con el stick ligeramente desviado (sin
+  moverlo), un salto de grupo o un marcador deben llegar hasta el final.
+
 ## v0.6.4
 - **Tu configuración en el paquete.** El `Camera6DOF.lua` del paquete (y los valores por defecto del configurador) pasan a ser los
   tuyos: transiciones de vista de 5 s, que crecen hasta 10 s a 20 km, y marcadores sin botones de la VKB (se manejan desde Touch

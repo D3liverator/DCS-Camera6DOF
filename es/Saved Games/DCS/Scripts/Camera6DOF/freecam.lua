@@ -448,6 +448,7 @@ function FC.set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track,
         if lo and v < lo then return lo elseif hi and v > hi then return hi end
         return v
     end
+    local prev = { fwd = target.fwd, up = target.up, right = target.right, pan = target.pan, tilt = target.tilt, roll = target.roll }
     target.fwd   = n(fwd, 0, -2, 2)
     target.up    = n(up, 0, -2, 2)
     target.right = n(right, 0, -2, 2)
@@ -483,8 +484,12 @@ function FC.set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track,
         return 'ok'
     end
     lastSet = os.clock()
+    -- un marcador o salto de grupo en curso se cancela si se MUEVE un eje (no por un eje que se queda fijo desviado: un valor
+    -- atascado, p. ej. tras pasar el foco a otra ventana, cancelaba todos los marcadores al instante)
     if BM and BM.active() then
-        for _, k in ipairs(KEYS) do if math.abs(target[k]) > 0.001 then BM.cancel(); break end end
+        for _, k in ipairs(KEYS) do
+            if math.abs(target[k]) > 0.001 and math.abs(target[k] - (prev[k] or 0)) > 0.02 then BM.cancel(); break end
+        end
     end
     if mode == 'direct' then
         local ok, res = pcall(step)
