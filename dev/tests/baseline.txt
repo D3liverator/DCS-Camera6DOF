@@ -24,6 +24,7 @@ t_ext.py pass=5 fail=0 err=0
 t_ext_spec.py pass=5 fail=0 err=0
 t_ext_spec2.py pass=5 fail=0 err=0
 t_f10.py pass=7 fail=0 err=0
+t_f2hop.py pass=7 fail=0 err=0
 t_ff.py pass=2 fail=0 err=0
 t_focus.py pass=6 fail=0 err=0
 t_fovclamp.py pass=7 fail=0 err=0

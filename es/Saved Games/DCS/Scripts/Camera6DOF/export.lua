@@ -162,6 +162,10 @@ function Camera6DOF_BM(action, kind, map, fov, duration, code, gap, code2, maxn,
         return 'ok'
     end
     if action == 'goto' then T.cancel() end
+    if action == 'view' then
+        local k = ({ f2 = 'none', object = 'object', free = 'free' })[tostring(kind)]
+        if k then pcall(T.expectView, k) end
+    end
     if action == 'enter' then
         local k = (kind == 'free' or kind == 'object') and kind or 'none'
         if k ~= 'none' then V.mode = 0 end

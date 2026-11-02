@@ -55,7 +55,10 @@ TRACE=table.concat(out,'\n')
 def run(export_src, hook_src=None, bm_src=None):
     DIR = tempfile.mkdtemp(prefix='dcs_dir_') + '/'
     for sub in ('Scripts/Hooks', 'Scripts/Camera6DOF', 'Logs', 'Config'): os.makedirs(DIR + sub, exist_ok=True)
-    shutil.copy(hook_src or (SRC + 'Scripts/Hooks/Camera6DOF-hook.lua'), DIR + 'Scripts/Hooks/Camera6DOF-hook.lua')
+    hsrc = open(hook_src or (SRC + 'Scripts/Hooks/Camera6DOF-hook.lua'), encoding='utf-8').read()
+    if hook_src:   # v0.6.6: el hook mira la pila de entrada en cada fotograma (antes cada 0.05 s); lo demas igual que la v0.6.0
+        hsrc = hsrc.replace('if now - lastStackCheck >= 0.05 then', 'if now - lastStackCheck >= 0 then')
+    open(DIR + 'Scripts/Hooks/Camera6DOF-hook.lua', 'w', encoding='utf-8').write(hsrc)
     for f in MODS: shutil.copy(SRC + 'Scripts/Camera6DOF/' + f, DIR + 'Scripts/Camera6DOF/' + f)
     shutil.copy(export_src, DIR + 'Scripts/Camera6DOF/export.lua')
     if bm_src: shutil.copy(bm_src, DIR + 'Scripts/Camera6DOF/bookmarks.lua')

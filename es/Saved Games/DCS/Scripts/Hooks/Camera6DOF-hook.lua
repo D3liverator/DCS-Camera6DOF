@@ -536,7 +536,7 @@ local function tick()
             H.S.VERSION, H.layerOk and 'OK' or 'SIN DATOS'), 5)
     end
 
-    if now - H.lastStackCheck >= 0.05 then          -- cada 0.05 s: la transicion entre vistas espera este aviso
+    if now - H.lastStackCheck >= 0 then             -- en cada fotograma: la transicion entre vistas espera este aviso (antes cada 0.05 s)
         H.lastStackCheck = now
         local fc, layerHit = H.isFreeCam()
         if H.bmLayerNow ~= H.curLayer then

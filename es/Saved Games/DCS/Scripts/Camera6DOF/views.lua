@@ -113,6 +113,9 @@ end
 -- el hook avisa de la capa nueva (Camera6DOF_BM 'enter'); al salir de F11 / vista de objeto la vista externa se mide desde cero
 function V.setLayer(k)
     V.layer = k
+    -- con otra capa no es el mapa; al volver a la vista sin capa se mide de nuevo (antes quedaba el estado del ultimo mapa y la
+    -- transicion siguiente se tomaba por el mapa)
+    V.map = false
     if k == 'none' and V.ext then
         V.ext, extT = false, -1e9
         local f = C.S.hookFile('ext')

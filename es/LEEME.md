@@ -1,4 +1,4 @@
-# Camera6DOF v0.6.5
+# Camera6DOF v0.6.6
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -99,7 +99,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.6.5 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.6.6 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -651,8 +651,15 @@ donde la puso DCS. Mientras dura no se toca nada más (ejes, seguimiento, nivela
   con el grupo de partida, como si pulsaras el botón de seguimiento (se apaga con el mismo botón). Ese grupo se mantiene
   `track.hop_hold` segundos y después vuelve la elección automática, salvo con seguimiento fijo. En los logs: «al llegar se activa
   el seguimiento…» (Export) y «seguimiento ACTIVADO (grupo de partida)» (Hook).
+- **F2 de otro avión (v0.6.6).** Si estás en F2 y pulsas el botón de F2 del mod (o el de Touch Portal), DCS pasa al F2 del avión
+  siguiente y la cámara viaja suave hasta él, mirándolo (en el log: «transicion de vista: none -> none, … (F2 de otro avion)»).
+  Como cualquier transición hacia F2, solo si el otro avión está a 200 m como mucho (ver abajo); si no, DCS corta como siempre.
+  Con la tecla F2 del teclado no hay transición: el mod solo sabe que es un cambio de avión cuando lo pide él.
+- **Sin fotogramas de la vista nueva (v0.6.6).** Cuando la vista la pide el mod (botón o Touch Portal), la cámara vuelve a la pose
+  anterior en el mismo fotograma en que DCS cambia de vista, sin esperar a que el hook vea la capa nueva. Puede quedar un único
+  fotograma, el que DCS ya ha dibujado cuando Export se entera del cambio.
 - Sin transición: si las dos vistas están a más de `max_distance` metros, al ir a la cabina, y en los saltos que no son un cambio
-  de vista (cambiar de avión dentro de F2, marcadores nativos de DCS).
+  de vista (cambiar de avión dentro de F2 con el teclado, marcadores nativos de DCS).
 - **Hacia F2 solo desde cerca (200 m como mucho).** En DCS 2.9.31 la F2 se queda con la posición que le da el mod como su
   distancia al avión, y la sigue con retraso: un viaje largo hacia F2 la dejaría lejos del avión. Desde más lejos, DCS corta como
   siempre y el mod vuelve a fijar la F2 de DCS medio segundo. Desde F2 hacia F11 o la vista de objeto sí hay transición a cualquier

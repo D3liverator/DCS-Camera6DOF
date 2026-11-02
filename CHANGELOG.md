@@ -3,6 +3,23 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.6.6
+- **Nuevo: transición suave entre el F2 de un avión y el de otro.** Estando en F2, el botón de F2 del mod (o el de Touch Portal) hace
+  que DCS pase al avión siguiente; ahora la cámara viaja suave hasta él, mirándolo. Igual que el resto de transiciones hacia F2,
+  solo si el otro avión está a 200 m como mucho (DCS se quedaría con la distancia del viaje); con la tecla F2 del teclado no hay
+  transición, porque el mod solo sabe que es un cambio de avión cuando lo pide él.
+- **Menos «salto» antes de la transición.** Antes, al cambiar de vista desde F2, se veían 1-3 fotogramas de la vista nueva hasta que
+  el hook avisaba del cambio de capa (miraba la pila de entrada cada 0,05 s). Ahora: cuando la vista la pide el mod (botón o Touch
+  Portal), Export sabe cuál es y vuelve a la pose anterior en el mismo fotograma en que la ve; y el hook mira la pila en cada
+  fotograma, así que con el teclado el aviso llega antes. Puede quedar un fotograma: el que DCS ya ha dibujado cuando Export se
+  entera del cambio.
+- **Corregido:** después de abrir el mapa (F10) y pasar a F11, el mod podía seguir creyendo que estaba en el mapa al volver a F2 y
+  no hacer la transición.
+- **Para instalar:** copia la carpeta `Scripts`.
+- **Para probar:** en F2 de un avión de una formación, pulsa el botón de F2 de Touch Portal: la cámara debe viajar al avión
+  siguiente (en el log: «(F2 de otro avion)»). Y los cambios de vista desde F2 con Touch Portal (F2 → Ctrl der.+F2, F2 → F11): no
+  deberían verse fotogramas de la vista nueva antes de la transición.
+
 ## v0.6.5
 - **Corregido: tras cambiar de instancia, la cámara seguía girando sola y no se podía cambiar de grupo ni ir a un marcador.** En
   tu log, al pulsar el botón de cambio de instancia (20:30:06) el stick estaba desviado (giro −0,48, cabeceo −0,40). DCS deja de

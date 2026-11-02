@@ -73,6 +73,7 @@ local function vbCopy(c) return c and { p = { x = c.p.x, y = c.p.y, z = c.p.z },
 local function vbLayer(old, new)
     local now = os.clock()
     VB.layerT, VB.layerOld, VB.layerNew = now, old, new
+    VB.expect = nil                                  -- el aviso del hook ya dice cual es la vista nueva
     local st = VB.st
     if st and st.phase == 'wait' then st.newKind = new end
     if new == 'free' and VB.skipUntil and now < VB.skipUntil then
@@ -177,7 +178,7 @@ local function vbBegin(st, now)
     if vt.look_origin and st.newKind == 'object' and st.oldKind == 'free' and st.dA then st.lookDest = st.dA end
     vbLog(string.format('transicion de vista: %s -> %s, %.0f m, %.1f s%s', st.oldKind, st.newKind, st.dist, st.dur,
         st.look and string.format(' (mirando %s, %d avion(es))', st.look.name and ('al grupo ' .. tostring(st.look.name)) or 'al avion de partida', #st.look.ids)
-        or (st.lookDest and ' (mirando al objeto de destino)' or '')))
+        or (st.lookDest and ' (mirando al objeto de destino)' or (st.hop and ' (F2 de otro avion)' or ''))))
     -- el hook lleva el FOV de la vista anterior al de la nueva (o al de la F11 de antes, en la vuelta) en el mismo tiempo
     C.hookSend('vt', string.format('%.2f %d %.3f', dur, st.ret and 1 or 0, tonumber(st.fov) or 0))
     return true
@@ -424,14 +425,25 @@ local function vbTick(now)
     end
     if now - VB.layerT <= 0.3 then
         st.oldKind, st.newKind = VB.layerOld, VB.layerNew                   -- el aviso llego antes que el salto
+    elseif VB.expect and now - VB.expect.t <= 1.5 then
+        -- la vista la ha pedido el mod (boton o Touch Portal): se sabe cual es sin esperar el aviso del hook, asi que la camara
+        -- vuelve a la pose anterior en el mismo fotograma en que se ve el salto
+        st.newKind = VB.expect.kind
+        if st.newKind == 'none' and st.oldKind == 'none' then
+            -- F2 estando en F2: DCS pasa al F2 de otro avion. Transicion si las dos poses son de aviones distintos
+            local oa, da = st.oAnchor, st.dAnchor
+            if oa and da and oa.id ~= da.id and not st.dCockpit then st.hop = true else st.newKind = nil end
+        end
     end
+    VB.expect = nil
     VB.st = st
     st.phase = 'wait'
     if st.newKind then
         if not vbBegin(st, now) then VB.st = nil; return false end
     end
-    -- primer fotograma: se vuelve a la pose anterior (salvo desde F2 / vista sin capa: ver la fase 'wait')
-    if st.oldKind == 'none' then cam.t = now; VB.prev = cam; return false end
+    -- primer fotograma: se vuelve a la pose anterior (desde F2 / vista sin capa solo si ya se sabe cual es la vista nueva: ver la
+    -- fase 'wait')
+    if st.oldKind == 'none' and not st.newKind then cam.t = now; VB.prev = cam; return false end
     st.held = true
     VB.prev = vbSet(vbPos(pv, attached(st.oldKind) and st.oAnchor or nil), pv.F, pv.U, pv.hand) or VB.prev
     return true
@@ -444,6 +456,8 @@ function T.gotoView(pose, bfov, args)
     VB.freeBack = { p = pose.p, F = pose.F, U = pose.U, hand = 1 }
     VB.freeGoto = { fov = bfov, args = args, t = os.clock() }
 end
+-- el mod acaba de pedir una vista ('free' / 'object' / 'none' = F2): el siguiente salto de la camara es ese cambio de vista
+function T.expectView(kind) VB.expect = { kind = kind, t = os.clock() } end
 function T.skipEntry(sec) VB.skipUntil = os.clock() + sec end       -- la entrada en F11 que viene no lleva transicion
 function T.cancel() VB.st, VB.retPending, VB.restore = nil, nil, nil end   -- un marcador manda
 function T.reset() VB.st, VB.prev = nil, nil end
