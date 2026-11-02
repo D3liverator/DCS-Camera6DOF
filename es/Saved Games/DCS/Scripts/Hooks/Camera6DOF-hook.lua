@@ -278,7 +278,7 @@ end
 local function extRead(now)
     local t = H.LK.last.ext
     H.extActive = (t == '1' or t == '2')
-    extMap = (t == '2')
+    extMap = (t == '2') or (H.exportView() == 'map')
 end
 
 local function bmTick(now)
@@ -408,7 +408,7 @@ local function linkTick(now)
             end
         elseif kind == 'bm' then bmApply(data, now)
         elseif kind == 'req' then reqApply(data)
-        elseif kind == 'ext' or kind == 'tgt' or kind == 'view' or kind == 'az' then
+        elseif kind == 'ext' or kind == 'tgt' or kind == 'view' or kind == 'az' or kind == 'vk' then
             H.LK.last[kind], H.LK.lastT[kind] = data, now
         end
     end)
@@ -429,17 +429,30 @@ end
 -- de la cabina se vuelve a crear. Cabina = mision en marcha, sin camara libre ni vista de objeto y sin vista externa.
 local CK = { released = false, since = nil }
 
--- Vista actual segun el hook, con la misma clasificacion que views.lua de Export: 'free' (F11), 'object' (Ctrl der.+F2),
--- 'ext' (F2 y demas vistas externas), 'map' (F10) o 'cockpit' (cabina u otra vista). Cada cambio queda en el log ("vista: ...").
-local VK = { kind = nil, logs = 0 }
+-- Vista actual: una sola clasificacion para el hook y Export. 'free' (F11) y 'object' (Ctrl der.+F2) salen de la pila de
+-- entrada que ve el hook (Export no la ve); el resto ('ext' = F2 y demas vistas externas, 'map' = F10, 'cockpit' = cabina u
+-- otra vista) lo mide Export (views.lua: distancia al avion, camara del mapa) y lo manda por el canal ('vk <vista> <capa>').
+-- Si Export no ha dicho nada en 3 s se usa el aviso 'ext' de siempre. Cada cambio queda en el log ("vista: ...").
+local VK = { kind = nil, logs = 0, badT = nil, fixT = -1e9, fixes = 0 }
+function H.exportView(now)
+    now = now or DCS.getRealTime()
+    local t = H.LK.last.vk
+    if not t or now - (H.LK.lastT.vk or -1e9) > 3 then return nil, nil end
+    return t:match('^(%a+)%s*(%a*)')
+end
+local function hookLayer()
+    return (H.curLayer == 'CameraFree' and 'free') or (H.curLayer == 'CameraObject' and 'object') or 'none'
+end
 function H.viewKind()
-    if H.curLayer == 'CameraFree' then return 'free' end
-    if H.curLayer == 'CameraObject' then return 'object' end
+    local l = hookLayer()
+    if l ~= 'none' then return l end
+    local ek, el = H.exportView()
+    if ek and el == 'none' and (ek == 'ext' or ek == 'map' or ek == 'cockpit') then return ek end
     if H.extActive then return extMap and 'map' or 'ext' end
     return 'cockpit'
 end
-local function viewKindTick()
-    if not simOn then VK.kind = nil; return end
+local function viewKindTick(now)
+    if not simOn then VK.kind, VK.badT = nil, nil; return end
     local k = H.viewKind()
     if k ~= VK.kind then
         if VK.logs < 300 then
@@ -448,9 +461,24 @@ local function viewKindTick()
         end
         VK.kind = k
     end
+    -- Export tiene que tener la misma capa que el hook (se la avisa el hook con 'enter'). Si no coinciden durante 1.5 s (aviso
+    -- perdido, Export recargado...), se le vuelve a avisar.
+    local _, el = H.exportView(now)
+    if el and el ~= '' and el ~= hookLayer() then
+        VK.badT = VK.badT or now
+        if now - VK.badT >= 1.5 and now - VK.fixT >= 5 then
+            VK.fixT = now
+            VK.fixes = VK.fixes + 1
+            if VK.fixes <= 20 then H.log(string.format('AVISO vista: Export tiene la capa %s y el hook ve %s; se le vuelve a avisar', el, hookLayer())) end
+            pcall(bmSendRaw, 'enter', hookLayer())
+        end
+    else
+        VK.badT = nil
+    end
 end
 local function cockpitTick(now)
-    local inCk = simOn and H.cfg.cockpit_release and not H.freecam and H.bmLayerNow == nil and not (H.cfg.external_views and H.extActive)
+    -- cabina segun la vista comun (no el mapa F10 ni la F2); sin external_views, Export no mide la F2 y tambien cuenta como cabina
+    local inCk = simOn and H.cfg.cockpit_release and not H.freecam and H.bmLayerNow == nil and H.viewKind() == 'cockpit'
     if inCk then
         CK.since = CK.since or now
         if not CK.released and now - CK.since >= 0.5 then
@@ -531,7 +559,7 @@ local function tick()
     end
 
     cockpitTick(now)
-    pcall(viewKindTick)
+    pcall(viewKindTick, now)
     bmTick(now)
     H.remoteTick(now)
     if not simOn then return end                -- en el menu (entre misiones) no hay Export: no se envian ordenes

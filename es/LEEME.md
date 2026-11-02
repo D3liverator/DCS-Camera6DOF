@@ -1,4 +1,4 @@
-# Camera6DOF v0.6.1
+# Camera6DOF v0.6.2
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -94,7 +94,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.6.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.6.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -445,7 +445,8 @@ axes = {
 - **Cabina (F1): `cockpit_release = true` deja los mandos a DCS.** En la cabina el mod no mueve la cámara, pero normalmente sigue
   «robando» los ejes de sus mandos y sus botones. Con `cockpit_release = true` (configurador → *Dispositivos y vistas*; el archivo del
   paquete lo trae activado), medio segundo después de entrar en la cabina el mod quita su capa de entrada y DCS recibe esos ejes y
-  botones como si el mod no estuviera; al salir (F2, F11, Ctrl der.+F2…) la vuelve a poner. Mientras estás en F1, los botones del
+  botones como si el mod no estuviera; al salir (F2, F11, Ctrl der.+F2…) la vuelve a poner. En el mapa (F10) no se quita: el mapa
+  no cuenta como cabina. Mientras estás en F1, los botones del
   mod no hacen nada (Touch Portal sí funciona). En el log: «cabina (F1): capa del mod quitada…» y «capa construida (fuera de cabina)».
 - **Mapa (F10):** el mod **no hace nada** en el mapa: ni mueve la cámara, ni cambia el zoom, ni hace transiciones al entrar o
   salir. Como F2, el mapa no activa ninguna capa de entrada; el mod lo reconoce porque su cámara mira casi en vertical hacia

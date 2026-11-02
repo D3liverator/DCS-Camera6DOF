@@ -6,9 +6,11 @@
 --   3. movimiento con los ejes, seguimiento, nivelado y camara en mano (freecam.lua)
 --   (si nadie la mueve, la camara es la de DCS)
 -- Cada cambio de "quien lleva la camara" y de vista queda en Camera6DOF_Export.log (lineas "director:").
+-- La vista (V.kind() y la capa que avisa el hook) se manda al hook ('vk <vista> <capa>') al cambiar y cada segundo: el hook la
+-- usa para distinguir cabina, F2 y mapa, y para comprobar que Export tiene la misma capa que el.
 return function(C)
 local V, T, FC, BM = C.views, C.trans, C.free, C.BM
-local D = { owner = nil, kind = nil, logs = 0 }
+local D = { owner = nil, kind = nil, logs = 0, vkT = -1e9, vkSent = nil }
 local viewT = -1e9
 
 -- Para el control remoto: la aeronave o el grupo que se ve y a cual irian "avion siguiente / anterior" (nombres del editor
@@ -47,6 +49,11 @@ local function note(now, vb)
         C.log(string.format('director: vista %s, camara: %s', kind, owner == 'normal' and 'ejes / DCS' or owner))
     end
     D.owner, D.kind = owner, kind
+    local vk = kind .. ' ' .. tostring(V.layer)
+    if vk ~= D.vkSent or now - D.vkT >= 1 then
+        D.vkSent, D.vkT = vk, now
+        C.hookSend('vk', vk)
+    end
 end
 
 -- un fotograma (LuaExportAfterNextFrame)

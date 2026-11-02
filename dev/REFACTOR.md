@@ -42,7 +42,9 @@ v0.6.1: el hook se reparte igual (`hook_input`, `hook_zoom`, `hook_viewcmd`, `ho
 `Scripts/Camera6DOF`), con el estado compartido en la tabla `H`; la conversión se hizo con un analizador de identificadores
 (variables de primer nivel usadas en más de una parte → `H.x`). `H.viewKind()` da la vista con la misma clasificación que
 `views.lua` y la anota en el log. `t_director.py` compara también con el hook de la v0.6.0 (`fixtures/hook_v0.6.0.lua`).
-Posible continuación (fase 4 u otra): que el hook use la vista que publica Export (`V.kind()`) en lugar de calcular la suya.
+v0.6.2: el hook usa la vista que publica Export (mensaje `vk` de `director.lua`: `<vista> <capa>`) en `H.viewKind()` (F11 y vista
+de objeto salen de su pila de entrada; F2, mapa y cabina, de Export) y vuelve a avisar a Export si su capa no coincide durante
+1.5 s. `cockpit_release` usa `H.viewKind() == 'cockpit'` (el mapa ya no cuenta como cabina). Prueba: `t_viewsync.py`.
 
 ## Observaciones pendientes (revisar más adelante)
 

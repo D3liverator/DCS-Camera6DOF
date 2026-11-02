@@ -3,6 +3,21 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.6.2
+- **El hook y Export usan la misma vista.** Hasta ahora cada uno deducía la suya: el hook miraba su pila de entrada y el aviso de
+  «vista externa sí / no», y Export medía la distancia al avión y reconocía el mapa. Ahora Export manda al hook su clasificación
+  (F2, mapa o cabina) cada vez que cambia y cada segundo; el hook la junta con lo que solo él ve (F11 y Ctrl der.+F2) en una sola
+  función, y es la que anota en el log («vista: …»).
+- **Comprobación de la capa.** Export sabe en qué capa está (F11, vista de objeto u otra) porque se lo avisa el hook. Si durante
+  1,5 s no coinciden (un aviso perdido, Export recargado…), el hook se lo vuelve a avisar y lo anota («AVISO vista: Export tiene
+  la capa … y el hook ve …»). Antes ese desajuste duraba hasta el siguiente cambio de vista.
+- **`cockpit_release` ya no quita la capa en el mapa (F10).** Antes el mapa contaba como cabina; ahora solo la cabina de verdad.
+  Así los botones del mod (p. ej. el de F11) también funcionan desde el mapa.
+- **Para instalar:** copia la carpeta `Scripts` entera. La configuración y el configurador no cambian.
+- **Para probar:** lo de la v0.6.1 y además: entra en F1, F2, F10 y F11 y mira `Camera6DOF_Hook.log`: debe salir «vista: cockpit»,
+  «vista: ext», «vista: map» y «vista: free» en el momento justo, igual que las líneas «director: vista …» de
+  `Camera6DOF_Export.log`. En la cabina (F1) tus mandos deben ir a DCS; en el mapa, no. No debería salir ningún «AVISO vista».
+
 ## v0.6.1
 - **Refactorización, fase 3 (segunda parte): el hook también se reparte en módulos.** `Camera6DOF-hook.lua` (2150 líneas) queda
   en unas 650 con la configuración, el canal con Export, los marcadores y el bucle de cada fotograma; el resto va a
