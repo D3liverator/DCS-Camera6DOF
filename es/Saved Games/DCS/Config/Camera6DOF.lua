@@ -53,7 +53,7 @@ return {
     group_fit = { toggle = true, auto = false },
     shake = { toggle = true, amplitude = 0.1, position = 0, frequency = 0.15, ramp = 2 },
     -- marcadores de camara (F11 y Object local camera): botones y duracion de la transicion (0 = instantanea)
-    bookmarks = { duration = 2, native_gap = 0.2 },
+    bookmarks = { duration = 5, native_gap = 0.2 },
     -- vistas (F2, Ctrl der.+F2, F11) y avion siguiente / anterior por nombre de grupo Prefijo-N; codes fuerza el codigo de comando de DCS
     views = { next_aircraft = { src = 'JOY_BTN2' }, prev_aircraft = { src = 'JOY_BTN1' }, aircraft_gap = 0.1 },
     -- transicion suave al cambiar entre F2, Ctrl der.+F2 y F11 (duration 0 = cambio instantaneo; max_distance = metros;

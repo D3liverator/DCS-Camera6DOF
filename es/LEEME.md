@@ -298,7 +298,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `bookmarks.next` | botón | — | sin botón | Botón de marcador siguiente |
 | `bookmarks.prev` | botón | — | sin botón | Botón de marcador anterior |
 | `bookmarks.delete` | botón | — | sin botón | Botón de borrar el marcador actual |
-| `bookmarks.duration` | número de 0 a 30 | 2 | 1 | Segundos de la transición entre marcadores (0 = instantánea) |
+| `bookmarks.duration` | número de 0 a 30 | 5 | 1 | Segundos de la transición entre marcadores (0 = instantánea) |
 | `bookmarks.native_gap` | número de 0.02 a 1 | 0.2 | 0.1 | Pausa entre pulsaciones de los marcadores nativos de la vista de objeto (s) |
 | `views.f2` | botón | — | sin botón | Botón de la vista F2 |
 | `views.object` | botón | — | sin botón | Botón de la vista de objeto (Ctrl der.+F2) |

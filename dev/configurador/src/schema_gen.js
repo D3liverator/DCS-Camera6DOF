@@ -35,7 +35,7 @@ const DEFAULTS = {
   autozoom: { toggle: true, auto: false, strength: 75, smoothing: 1, fit: 75 },
   group_fit: { toggle: true, auto: false },
   shake: { toggle: true, amplitude: 0.1, position: 0, frequency: 0.15, ramp: 2 },
-  bookmarks: { duration: 2, native_gap: 0.2 },
+  bookmarks: { duration: 5, native_gap: 0.2 },
   views: { next_aircraft: { src: 'JOY_BTN2' }, prev_aircraft: { src: 'JOY_BTN1' }, aircraft_gap: 0.1 },
   view_transition: { duration: 5, duration_long: 10, max_distance: 20000, look_origin: true, track_origin: true },
   instance: { switch: { src: 'JOY_BTN10' } },
