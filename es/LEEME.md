@@ -1,4 +1,4 @@
-# Camera6DOF v0.4.2
+# Camera6DOF v0.5.0
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -84,7 +84,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.4.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.5.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -184,6 +184,139 @@ Puedes volver al original por parámetro o restaurarlo todo. Los cambios se apli
 La columna «Por defecto» es el valor del `Camera6DOF.lua` del paquete (y del botón *Valores por defecto* del configurador).
 Si `Camera6DOF.lua` falta o tiene un error de sintaxis, el mod lo avisa en pantalla (12 s tras empezar la misión) con el
 motivo y funciona sin ejes ni botones hasta que se corrija.
+
+### Referencia de opciones
+
+Todas las opciones de `Config\Camera6DOF.lua`. «Paquete» es el valor del archivo que trae el paquete (el que carga
+*Valores por defecto* en el configurador); «Si falta» es lo que usa el mod si la opción no está o no es válida. Un valor fuera
+de los límites se recorta al límite, igual en el mod y en el configurador.
+
+<!-- >>> OPCIONES (generado por dev/schema/build.py: no editar a mano) -->
+
+| Opción | Tipo y límites | Paquete | Si falta | Qué hace |
+|---|---|---|---|---|
+| `enabled` | `true` / `false` | `true` | `true` | Activa el mod (`false` lo desactiva sin desinstalarlo) |
+| `device_patterns` | ver texto | `{ 'Controller' }` | — | Fragmentos del nombre de los dispositivos que usan los ejes sin `device` (lista vacía = cualquier mando) |
+| `active_layers` | ver texto | `{ 'CameraFree', 'CameraObject' }` | — | Capas de entrada de DCS en las que se mueve la cámara (lista vacía = solo `CameraFree`) |
+| `external_views` | `true` / `false` | `true` | `true` | Mueve la cámara también en las vistas externas del avión propio (F2, F3…) |
+| `external_min_distance` | número de 3 a 500 | 12 | 12 | Metros de la cámara al avión propio a partir de los cuales cuenta como vista externa (por debajo, cabina F1) |
+| `apply_mode` | `'export_frame'` / `'direct'` | `'export_frame'` | `'export_frame'` | `direct` aplica el movimiento en cuanto llega cada orden; `export_frame`, una vez por fotograma |
+| `udp_port` | entero de 1024 a 65535 | 47613 | 47613 | Puerto UDP local de Export (el hook usa +200 y el control remoto +100); cada instancia de DCS necesita el suyo |
+| `send_hz` | número de 1 a 120 | 120 | 30 | Órdenes por segundo del hook a Export |
+| `watchdog` | número de 0.1 a 5 | 1 | 0.35 | Segundos sin órdenes tras los que la cámara se detiene sola (nunca menos de 2,5 / `send_hz`) |
+| `smoothing` | número de 0 a 5 | 0.15 | 0.15 | Suavizado del movimiento en segundos (0 = sin suavizado) |
+| `deadzone` | número de 0 a 0.95 | 0.01 | 0.01 | Zona muerta de los ejes |
+| `expo` | número de -1 a 1 | 0.1 | 0.2 | Curva de los ejes: 0 lineal; positivo = más fino cerca del centro (1 = cúbica); negativo = más sensible |
+| `speed.move` | número de 0 a 100000 | 160 | 20 | Velocidad de traslación con el eje a fondo (m/s) |
+| `speed.turn` | número de 0 a 3600 | 50 | 40 | Velocidad de giro con el eje a fondo (°/s) |
+| `axes` | ver texto | ver arriba | — | Ejes por movimiento (`forward`, `right`, `up`, `tilt`, `roll`, `pan`, `zoom`): `src`, `device`, `invert`, `mode`, `scale` (−100 a 100), `deadzone`, `expo`, `minus` |
+| `zoom.mode` | `'fov'` / `'auto'` / `'keys'` / `'off'` | `'fov'` | `'fov'` | `fov` = campo de visión real; `auto` / `keys` emulan las teclas de zoom de DCS; `off` sin zoom |
+| `zoom.fov_min` | número de 3 a 139 | 3 | 5 | FOV mínimo en grados (DCS no baja de 3) |
+| `zoom.fov_max` | número de 4 a 140 | 140 | 120 | FOV máximo en grados (si no es mayor que `fov_min`, se usan 5 y 120) |
+| `zoom.fov_rate` | número de 0.05 a 10 | 1 | 1 | Velocidad del zoom: a fondo, el FOV se divide por e cada 1/`fov_rate` segundos |
+| `zoom.set` | `'external'` / `'cockpit'` / `'cockpit_slow'` | `'external'` | `'external'` | Juego de teclas de zoom de DCS que emulan los modos `auto` / `keys` |
+| `zoom.threshold` | número de 0.01 a 0.95 | 0.15 | 0.15 | Modos de teclas: desviación del eje a partir de la cual se pulsa |
+| `zoom.proportional` | `true` / `false` | `true` | `true` | Modos de teclas: pulsaciones proporcionales a la desviación del eje |
+| `zoom.period` | número de 0.05 a 2 | 0.1 | 0.1 | Modos de teclas: periodo de las pulsaciones (s) |
+| `zoom.axis_mode` | `'absolute'` / `'rate'` | — | `'absolute'` | Modo `axis` (antiguo): eje absoluto o de velocidad |
+| `zoom.rate` | número de 0.01 a 10 | — | 0.6 | Modo `axis` (antiguo): velocidad |
+| `zoom.axis_symbol` | ver texto | — | — | Modo `axis` (antiguo): nombre del eje de DCS (texto) |
+| `zoom.axis_action` | ver texto | — | — | Modo `axis` (antiguo): código de la acción del eje de DCS |
+| `zoom.dump` | `true` / `false` | — | `false` | Anota en el log los comandos de zoom de DCS (diagnóstico) |
+| `zoom.in_cmd` | ver texto | — | — | Modos de teclas: comando de acercar forzado (`{ down = n, pressed = n, up = n }`) |
+| `zoom.out_cmd` | ver texto | — | — | Modos de teclas: comando de alejar forzado |
+| `boost.move.button` | botón | `JOY_BTN5` | sin botón | Botón del multiplicador de velocidad de traslación |
+| `boost.move.factor` | número de 0.05 a 20 | 0.25 | 3 | Multiplicador (menor que 1 = modo lento) |
+| `boost.move.toggle` | `true` / `false` | `true` | `false` | Un pulso activa y otro desactiva (si no, solo mientras se mantiene) |
+| `boost.move.ramp` | número de 0 a 10 | 0.5 | 0.5 | Segundos de transición |
+| `boost.turn.button` | botón | `JOY_BTN6` | sin botón | Botón del multiplicador de velocidad de giro |
+| `boost.turn.factor` | número de 0.05 a 20 | 0.12 | 2 | Multiplicador (menor que 1 = modo lento) |
+| `boost.turn.toggle` | `true` / `false` | `true` | `false` | Un pulso activa y otro desactiva |
+| `boost.turn.ramp` | número de 0 a 10 | 0.5 | 0.5 | Segundos de transición |
+| `speed_step.move.up` | botón | `JOY_BTN_POV1_U` | sin botón | Botón que sube la velocidad base de traslación |
+| `speed_step.move.down` | botón | `JOY_BTN_POV1_D` | sin botón | Botón que la baja |
+| `speed_step.move.step` | número de 1.01 a 4 | 1.25 | 1.25 | Cada pulsación multiplica o divide por este valor |
+| `speed_step.move.min` | número de 0.01 a 100000 | 0.5 | 0.5 | Velocidad mínima (m/s) |
+| `speed_step.move.max` | número de 0.01 a 100000 | 500 | 5000 | Velocidad máxima (m/s) |
+| `speed_step.move.repeat_delay` | número de 0.1 a 2 | 0.4 | 0.4 | Segundos manteniendo el botón hasta que se repite |
+| `speed_step.move.repeat_rate` | número de 0 a 30 | 8 | 8 | Repeticiones por segundo (0 = sin repetición) |
+| `speed_step.turn.up` | botón | `JOY_BTN_POV1_R` | sin botón | Botón que sube la velocidad base de giro |
+| `speed_step.turn.down` | botón | `JOY_BTN_POV1_L` | sin botón | Botón que la baja |
+| `speed_step.turn.step` | número de 1.01 a 4 | 1.25 | 1.25 | Cada pulsación multiplica o divide por este valor |
+| `speed_step.turn.min` | número de 0.01 a 100000 | 1 | 1 | Velocidad mínima (°/s) |
+| `speed_step.turn.max` | número de 0.01 a 100000 | 120 | 360 | Velocidad máxima (°/s) |
+| `speed_step.turn.repeat_delay` | número de 0.1 a 2 | 0.4 | 0.4 | Segundos manteniendo el botón hasta que se repite |
+| `speed_step.turn.repeat_rate` | número de 0 a 30 | 8 | 8 | Repeticiones por segundo (0 = sin repetición) |
+| `level.button` | botón | `JOY_BTN4` | sin botón | Botón de nivelar con el horizonte |
+| `level.toggle` | `true` / `false` | `true` | `true` | Un pulso activa y otro desactiva |
+| `level.roll` | `true` / `false` | `true` | `true` | Lleva el alabeo a 0 (si `roll` y `pitch` son false, se usa `roll`) |
+| `level.pitch` | `true` / `false` | `false` | `false` | Lleva también el cabeceo a 0 |
+| `level.rate` | número de 5 a 720 | 90 | 90 | Giro máximo al nivelar (°/s) |
+| `level.smoothing` | número de 0 a 5 | 0.2 | 0.3 | Segundos de suavizado al empezar y al terminar |
+| `level.in_object` | `true` / `false` | `true` | `false` | También en la vista de objeto (F4 / Ctrl der.+F2) |
+| `track.button` | botón | — | sin botón | Botón del seguimiento de objetivo |
+| `track.toggle` | `true` / `false` | `true` | `true` | Un pulso activa y otro desactiva |
+| `track.radius` | número de 20 a 5000 | 150 | 100 | Metros entre aviones para contar como el mismo grupo |
+| `track.smoothing` | número de 0 a 3 | 1 | 0.25 | Segundos de amortiguación del giro hacia el objetivo (0 = de golpe) |
+| `track.rate` | número de 5 a 720 | 180 | 180 | Giro máximo (°/s) |
+| `track.lead` | número de 0 a 2 | 0.15 | 0 | Anticipación (s): apunta a donde estará el objetivo |
+| `track.offset_max` | número de 0 a 90 | 10 | 30 | Desplazamiento manual máximo del encuadre en grados (con `offset_frame = 0`) |
+| `track.offset_return` | número de 0 a 10 | 1.5 | 1.5 | Segundos en que vuelve el desplazamiento manual al soltar (0 = se queda) |
+| `track.in_object` | `true` / `false` | `false` | `false` | También en la vista de objeto (F4 / Ctrl der.+F2) |
+| `track.stabilize` | número de 0 a 2 | 0.85 | 0.2 | Estabilización de la posición del objetivo (s) |
+| `track.approach` | número de 0 a 15 | 4 | 4 | Segundos de previsión al elegir objetivo (se prefieren los que se acercan) |
+| `track.switch_margin` | número de 0 a 90 | 25 | 25 | % más cerca que tiene que estar otro grupo para cambiar |
+| `track.hop_hold` | número de 0 a 600 | 10 | 10 | Segundos que dura el grupo elegido con «avión siguiente» (0 = hasta apagar) |
+| `track.compensate` | número de 0 a 100 | 100 | 100 | Compensación del retraso del giro (%) |
+| `track.offset_frame` | número de 0 a 100 | 80 | 60 | Límite del desplazamiento manual en % de la imagen (0 = usar `offset_max`) |
+| `sticky.button` | botón | `JOY_BTN3` | sin botón | Botón del seguimiento fijo (se queda con el objetivo actual) |
+| `sticky.toggle` | `true` / `false` | `true` | `true` | Un pulso activa y otro desactiva |
+| `autozoom.button` | botón | — | sin botón | Botón del zoom automático (con seguimiento) |
+| `autozoom.toggle` | `true` / `false` | `true` | `true` | Un pulso activa y otro desactiva |
+| `autozoom.auto` | `true` / `false` | `false` | `false` | Activo siempre que haya seguimiento, sin botón |
+| `autozoom.strength` | número de 0 a 100 | 75 | 50 | % de efecto: 100 = el objetivo ocupa siempre lo mismo en pantalla |
+| `autozoom.smoothing` | número de 0 a 10 | 1 | 1 | Segundos de suavizado |
+| `autozoom.fit` | número de 0 a 100 | 75 | 75 | % de la imagen que puede ocupar el grupo con el encuadre de grupo (0 = sin límite) |
+| `group_fit.button` | botón | — | sin botón | Botón del encuadre de grupo (con seguimiento) |
+| `group_fit.toggle` | `true` / `false` | `true` | `true` | Un pulso activa y otro desactiva |
+| `group_fit.auto` | `true` / `false` | `false` | `false` | Activo siempre que haya seguimiento, sin botón |
+| `shake.button` | botón | — | sin botón | Botón de la cámara en mano |
+| `shake.toggle` | `true` / `false` | `true` | `true` | Un pulso activa y otro desactiva |
+| `shake.amplitude` | número de 0 a 10 | 0.1 | 0.4 | Grados de balanceo |
+| `shake.position` | número de 0 a 10 | 0 | 0.1 | Metros de vaivén |
+| `shake.frequency` | número de 0.02 a 5 | 0.15 | 0.4 | Ritmo (Hz) |
+| `shake.ramp` | número de 0 a 10 | 2 | 1 | Segundos de entrada y salida |
+| `bookmarks.save` | botón | `JOY_BTN14` (VKB) | sin botón | Botón de guardar marcador |
+| `bookmarks.next` | botón | `JOY_BTN15` (VKB) | sin botón | Botón de marcador siguiente |
+| `bookmarks.prev` | botón | `JOY_BTN17` (VKB) | sin botón | Botón de marcador anterior |
+| `bookmarks.delete` | botón | `JOY_BTN16` (VKB) | sin botón | Botón de borrar el marcador actual |
+| `bookmarks.duration` | número de 0 a 30 | 2 | 1 | Segundos de la transición entre marcadores (0 = instantánea) |
+| `bookmarks.native_gap` | número de 0.02 a 1 | 0.2 | 0.1 | Pausa entre pulsaciones de los marcadores nativos de la vista de objeto (s) |
+| `views.f2` | botón | — | sin botón | Botón de la vista F2 |
+| `views.object` | botón | — | sin botón | Botón de la vista de objeto (Ctrl der.+F2) |
+| `views.free` | botón | — | sin botón | Botón de la cámara libre (F11) |
+| `views.next_aircraft` | botón | `JOY_BTN2` | sin botón | Botón de avión siguiente |
+| `views.prev_aircraft` | botón | `JOY_BTN1` | sin botón | Botón de avión anterior |
+| `views.aircraft_gap` | número de 0.05 a 3 | 0.1 | 0.4 | Pausa entre pulsaciones de «avión siguiente» de DCS (s) |
+| `views.aircraft_max` | entero de 1 a 500 | — | 60 | Pulsaciones máximas de «avión siguiente» para llegar al grupo que toca |
+| `views.codes` | ver texto | — | — | Códigos de comando de DCS forzados: `{ f2 = n, object = n, free = n, aircraft_next = n, aircraft_prev = n }` |
+| `view_transition.duration` | número de 0 a 5 | 2 | 0.8 | Segundos de la transición suave entre F2, Ctrl der.+F2 y F11 (0 = cambio instantáneo) |
+| `view_transition.duration_long` | número de 0 a 10 | 2 | = `view_transition.duration` | Segundos en `max_distance` (los viajes de más de 1 km tardan más, hasta este valor) |
+| `view_transition.max_distance` | número de 10 a 100000 | 20000 | 3000 | Metros a partir de los cuales no hay transición |
+| `view_transition.look_origin` | `true` / `false` | `true` | `false` | De F2 o Ctrl der.+F2 a F11, viaja y llega mirando al avión de partida (y de F11 a Ctrl der.+F2, mirando al de destino) |
+| `view_transition.track_origin` | `true` / `false` | `true` | `false` | Y al llegar a F11 activa el seguimiento de ese grupo |
+| `instance.switch` | botón | `JOY_BTN10` | sin botón | Botón que pasa el foco a la siguiente instancia de DCS (con Camera6DOF-SwitchHelper.cmd en marcha) |
+| `instance.autostart` | ver texto | — | — | `true` = DCS lanza Camera6DOF-SwitchHelper.cmd al empezar |
+| `remote.enabled` | `true` / `false` | — | `true` | Control remoto UDP (Touch Portal); se desactiva solo si su puerto coincide con otro del mod |
+| `remote.port` | ver texto | — | — | Puerto del control remoto (por defecto `udp_port` + 100) |
+| `remote.notify_port` | entero de 1024 a 65535 | — | 47700 | Puerto al que se manda el estado (plugin de Touch Portal) |
+| `remote.state_hz` | número de 0.2 a 20 | — | 2 | Envíos de estado por segundo |
+| `debug.overlay` | `true` / `false` | `false` | `false` | Indicador de depuración en pantalla |
+| `debug.journal` | `true` / `false` | — | `true` | Diario de arranque en %TEMP%\Camera6DOF_boot_journal.log |
+| `debug.max_log_lines` | número de 100 a 100000 | — | 3000 | Líneas máximas de cada log del mod |
+| `debug.overlay_period` | número de 0.1 a 10 | — | 0.5 | Segundos entre actualizaciones del indicador |
+
+<!-- <<< OPCIONES -->
 
 ### Dispositivo por eje
 

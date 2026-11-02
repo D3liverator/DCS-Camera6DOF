@@ -6,20 +6,133 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.4.2'
+M.VERSION = '0.5.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
 ---------------------------------------------------------------------------
 -- La configuracion completa (con todas las opciones comentadas) va en Saved Games\DCS\Config\Camera6DOF.lua,
--- que se entrega con el paquete. Aqui solo quedan los valores de seguridad que usa sanitize() si falta una opcion.
+-- que se entrega con el paquete. Aqui solo quedan los valores de seguridad que usa sanitize() si falta una opcion:
+-- salen del esquema unico de opciones (dev/schema/opciones.py), igual que los limites del configurador.
 ---------------------------------------------------------------------------
 local FALLBACK_LAYERS = { 'CameraFree' }
-local BOOST = { move = { factor = 3, ramp = 0.5 }, turn = { factor = 2, ramp = 0.5 } }
-local STEP = {
-    move = { step = 1.25, min = 0.5, max = 5000, repeat_delay = 0.4, repeat_rate = 8 },
-    turn = { step = 1.25, min = 1,   max = 360,  repeat_delay = 0.4, repeat_rate = 8 },
+-- >>> ESQUEMA (generado por dev/schema/build.py desde dev/schema/opciones.py: no editar a mano)
+-- { ruta, tipo, valor de seguridad, lo / valores, hi, ruta del valor de seguridad }: ver applyRules()
+local RULES = {
+    { 'enabled', 'bool', true },
+    { 'external_views', 'bool', true },
+    { 'external_min_distance', 'num', 12, 3, 500 },
+    { 'apply_mode', 'enum', 'export_frame', { 'export_frame', 'direct' } },
+    { 'bridge', 'removed' },
+    { 'udp_port', 'int', 47613, 1024, 65535 },
+    { 'send_hz', 'num', 30, 1, 120 },
+    { 'watchdog', 'num', 0.35, 0.1, 5 },
+    { 'smoothing', 'num', 0.15, 0, 5 },
+    { 'deadzone', 'num', 0.01, 0, 0.95 },
+    { 'expo', 'num', 0.2, -1, 1 },
+    { 'speed.move', 'num', 20, 0, 100000 },
+    { 'speed.turn', 'num', 40, 0, 3600 },
+    { 'zoom.mode', 'enum', 'fov', { 'fov', 'auto', 'keys', 'off', 'axis' } },
+    { 'zoom.fov_min', 'num', 5, 3, 139 },
+    { 'zoom.fov_max', 'num', 120, 4, 140 },
+    { 'zoom.fov_rate', 'num', 1, 0.05, 10 },
+    { 'zoom.set', 'enum', 'external', { 'external', 'cockpit', 'cockpit_slow' } },
+    { 'zoom.threshold', 'num', 0.15, 0.01, 0.95 },
+    { 'zoom.proportional', 'bool', true },
+    { 'zoom.period', 'num', 0.1, 0.05, 2 },
+    { 'zoom.axis_mode', 'enum', 'absolute', { 'absolute', 'rate' } },
+    { 'zoom.rate', 'num', 0.6, 0.01, 10 },
+    { 'zoom.dump', 'bool', false },
+    { 'boost.move.button', 'button' },
+    { 'boost.move.factor', 'num', 3, 0.05, 20 },
+    { 'boost.move.toggle', 'bool', false },
+    { 'boost.move.ramp', 'num', 0.5, 0, 10 },
+    { 'boost.turn.button', 'button' },
+    { 'boost.turn.factor', 'num', 2, 0.05, 20 },
+    { 'boost.turn.toggle', 'bool', false },
+    { 'boost.turn.ramp', 'num', 0.5, 0, 10 },
+    { 'speed_step.move.up', 'button' },
+    { 'speed_step.move.down', 'button' },
+    { 'speed_step.move.step', 'num', 1.25, 1.01, 4 },
+    { 'speed_step.move.min', 'num', 0.5, 0.01, 100000 },
+    { 'speed_step.move.max', 'num', 5000, 0.01, 100000 },
+    { 'speed_step.move.repeat_delay', 'num', 0.4, 0.1, 2 },
+    { 'speed_step.move.repeat_rate', 'num', 8, 0, 30 },
+    { 'speed_step.turn.up', 'button' },
+    { 'speed_step.turn.down', 'button' },
+    { 'speed_step.turn.step', 'num', 1.25, 1.01, 4 },
+    { 'speed_step.turn.min', 'num', 1, 0.01, 100000 },
+    { 'speed_step.turn.max', 'num', 360, 0.01, 100000 },
+    { 'speed_step.turn.repeat_delay', 'num', 0.4, 0.1, 2 },
+    { 'speed_step.turn.repeat_rate', 'num', 8, 0, 30 },
+    { 'level.button', 'button' },
+    { 'level.toggle', 'bool', true },
+    { 'level.roll', 'bool', true },
+    { 'level.pitch', 'bool', false },
+    { 'level.rate', 'num', 90, 5, 720 },
+    { 'level.smoothing', 'num', 0.3, 0, 5 },
+    { 'level.in_object', 'bool', false },
+    { 'track.button', 'button' },
+    { 'track.toggle', 'bool', true },
+    { 'track.radius', 'num', 100, 20, 5000 },
+    { 'track.smoothing', 'num', 0.25, 0, 3 },
+    { 'track.rate', 'num', 180, 5, 720 },
+    { 'track.lead', 'num', 0, 0, 2 },
+    { 'track.offset_max', 'num', 30, 0, 90 },
+    { 'track.offset_return', 'num', 1.5, 0, 10 },
+    { 'track.in_object', 'bool', false },
+    { 'track.stabilize', 'num', 0.2, 0, 2 },
+    { 'track.approach', 'num', 4, 0, 15 },
+    { 'track.switch_margin', 'num', 25, 0, 90 },
+    { 'track.hop_hold', 'num', 10, 0, 600 },
+    { 'track.compensate', 'num', 100, 0, 100 },
+    { 'track.offset_frame', 'num', 60, 0, 100 },
+    { 'sticky.button', 'button' },
+    { 'sticky.toggle', 'bool', true },
+    { 'autozoom.button', 'button' },
+    { 'autozoom.toggle', 'bool', true },
+    { 'autozoom.auto', 'bool', false },
+    { 'autozoom.strength', 'num', 50, 0, 100 },
+    { 'autozoom.smoothing', 'num', 1, 0, 10 },
+    { 'autozoom.fit', 'num', 75, 0, 100 },
+    { 'group_fit.button', 'button' },
+    { 'group_fit.toggle', 'bool', true },
+    { 'group_fit.auto', 'bool', false },
+    { 'shake.button', 'button' },
+    { 'shake.toggle', 'bool', true },
+    { 'shake.amplitude', 'num', 0.4, 0, 10 },
+    { 'shake.position', 'num', 0.1, 0, 10 },
+    { 'shake.frequency', 'num', 0.4, 0.02, 5 },
+    { 'shake.ramp', 'num', 1, 0, 10 },
+    { 'bookmarks.save', 'button' },
+    { 'bookmarks.next', 'button' },
+    { 'bookmarks.prev', 'button' },
+    { 'bookmarks.delete', 'button' },
+    { 'bookmarks.duration', 'num', 1, 0, 30 },
+    { 'bookmarks.native_gap', 'num', 0.1, 0.02, 1 },
+    { 'bookmarks.native_next', 'removed' },
+    { 'views.f2', 'button' },
+    { 'views.object', 'button' },
+    { 'views.free', 'button' },
+    { 'views.next_aircraft', 'button' },
+    { 'views.prev_aircraft', 'button' },
+    { 'views.aircraft_gap', 'num', 0.4, 0.05, 3 },
+    { 'views.aircraft_max', 'int', 60, 1, 500 },
+    { 'view_transition.duration', 'num', 0.8, 0, 5 },
+    { 'view_transition.duration_long', 'num', nil, 0, 10, 'view_transition.duration' },
+    { 'view_transition.max_distance', 'num', 3000, 10, 100000 },
+    { 'view_transition.look_origin', 'bool', false },
+    { 'view_transition.track_origin', 'bool', false },
+    { 'instance.switch', 'button' },
+    { 'remote.enabled', 'bool', true },
+    { 'remote.notify_port', 'int', 47700, 1024, 65535 },
+    { 'remote.state_hz', 'num', 2, 0.2, 20 },
+    { 'debug.overlay', 'bool', false },
+    { 'debug.journal', 'bool', true },
+    { 'debug.max_log_lines', 'num', 3000, 100, 100000 },
+    { 'debug.overlay_period', 'num', 0.5, 0.1, 10 },
 }
+-- <<< ESQUEMA
 M.ASPECT = 16 / 9    -- proporcion de la imagen que se supone (ancho / alto) para pasar del FOV horizontal al vertical
 M.FOV_MIN = 3        -- DCS no baja de 3 grados de FOV en las vistas externas ni en la camara libre (limite del motor)
 
@@ -56,8 +169,59 @@ local function num(v, default, lo, hi)
     return v
 end
 
+local function cleanButton(b)
+    if type(b) ~= 'table' or type(b.src) ~= 'string' or b.src == '' then return nil end
+    if type(b.device) ~= 'string' or b.device == '' then b.device = nil end
+    return b
+end
+
+local function splitPath(path)
+    local keys = {}
+    for k in string.gmatch(path, '[^%.]+') do keys[#keys + 1] = k end
+    return keys
+end
+for _, r in ipairs(RULES) do r.keys = splitPath(r[1]) end
+
+local function getPath(cfg, path)
+    local t = cfg
+    for _, k in ipairs(splitPath(path)) do
+        if type(t) ~= 'table' then return nil end
+        t = t[k]
+    end
+    return t
+end
+
+-- Aplica las reglas del esquema en orden: crea las tablas intermedias que falten y deja cada opcion dentro de sus limites
+local function applyRules(cfg)
+    for _, r in ipairs(RULES) do
+        local t, keys = cfg, r.keys
+        for i = 1, #keys - 1 do
+            if type(t[keys[i]]) ~= 'table' then t[keys[i]] = {} end
+            t = t[keys[i]]
+        end
+        local k, kind, v = keys[#keys], r[2], t[keys[#keys]]
+        if kind == 'num' or kind == 'int' then
+            local d = r[3]
+            if r[6] then d = getPath(cfg, r[6]) end
+            v = num(v, d, r[4], r[5])
+            if kind == 'int' then v = math.floor(v) end
+        elseif kind == 'bool' then
+            if r[3] then v = (v ~= false) else v = (v == true) end
+        elseif kind == 'enum' then
+            local ok = false
+            for _, x in ipairs(r[4]) do if v == x then ok = true end end
+            if not ok then v = r[3] end
+        elseif kind == 'button' then
+            v = cleanButton(v)
+        elseif kind == 'removed' then
+            v = nil
+        end
+        t[k] = v
+    end
+end
+
 local function sanitize(cfg)
-    for _, k in ipairs({ 'speed', 'axes', 'debug', 'device_patterns', 'active_layers', 'zoom', 'boost', 'level', 'speed_step', 'bookmarks', 'views', 'track', 'instance', 'autozoom', 'group_fit', 'shake', 'remote' }) do
+    for _, k in ipairs({ 'axes', 'device_patterns', 'active_layers', 'zoom', 'views', 'instance', 'remote' }) do
         if type(cfg[k]) ~= 'table' then cfg[k] = {} end
     end
     -- listas de textos: se descartan los elementos que no sean texto. device_patterns vacio = cualquier dispositivo;
@@ -70,37 +234,12 @@ local function sanitize(cfg)
         if #clean == 0 and k == 'active_layers' then clean = copy(FALLBACK_LAYERS) end
         cfg[k] = clean
     end
-    cfg.enabled   = (cfg.enabled ~= false)
-    cfg.external_views = (cfg.external_views ~= false)
-    cfg.external_min_distance = num(cfg.external_min_distance, 12, 3, 500)
-    cfg.deadzone  = num(cfg.deadzone, 0.01, 0, 0.95)
-    cfg.expo      = num(cfg.expo, 0.20, -1, 1)
-    cfg.smoothing = num(cfg.smoothing, 0.15, 0, 5)
-    cfg.send_hz   = num(cfg.send_hz, 30, 1, 120)
-    cfg.watchdog  = num(cfg.watchdog, 0.35, 0.1, 5)
-    cfg.watchdog  = math.max(cfg.watchdog, 2.5 / cfg.send_hz)    -- con send_hz bajo, el watchdog no debe saltar entre ordenes
-    cfg.speed.move = num(cfg.speed.move, 20, 0, 100000)
-    cfg.speed.turn = num(cfg.speed.turn, 40, 0, 3600)
-    if cfg.apply_mode ~= 'direct' then cfg.apply_mode = 'export_frame' end
-    cfg.bridge = nil                     -- opcion antigua (v0.3.x): desde v0.4.0 el canal es siempre UDP local
-    cfg.udp_port = math.floor(num(cfg.udp_port, 47613, 1024, 65535))
-    cfg.debug.overlay        = (cfg.debug.overlay == true)
-    cfg.debug.journal        = (cfg.debug.journal ~= false)
-    cfg.debug.overlay_period = num(cfg.debug.overlay_period, 0.5, 0.1, 10)
-    cfg.debug.max_log_lines  = num(cfg.debug.max_log_lines, 3000, 100, 100000)
+    applyRules(cfg)          -- todas las opciones sencillas (numeros, si/no, listas de valores, botones): ver el esquema
+
+    -- lo que no cabe en una regla: relaciones entre opciones y estructuras propias
+    cfg.watchdog = math.max(cfg.watchdog, 2.5 / cfg.send_hz)    -- con send_hz bajo, el watchdog no debe saltar entre ordenes
     local z = cfg.zoom
-    if z.mode ~= 'axis' and z.mode ~= 'keys' and z.mode ~= 'off' and z.mode ~= 'auto' then z.mode = 'fov' end
-    z.fov_min  = num(z.fov_min, 5, M.FOV_MIN, 139)
-    z.fov_max  = num(z.fov_max, 120, M.FOV_MIN + 1, 140)
     if z.fov_max <= z.fov_min then z.fov_min, z.fov_max = 5, 120 end
-    z.fov_rate = num(z.fov_rate, 1.0, 0.05, 10)
-    z.threshold   = num(z.threshold, 0.15, 0.01, 0.95)
-    if z.axis_mode ~= 'rate' then z.axis_mode = 'absolute' end
-    if z.proportional == nil then z.proportional = true else z.proportional = z.proportional and true or false end
-    z.period = num(z.period, 0.1, 0.05, 2)
-    z.rate        = num(z.rate, 0.6, 0.01, 10)
-    z.dump        = z.dump and true or false
-    if z.set ~= 'cockpit' and z.set ~= 'cockpit_slow' then z.set = 'external' end
     if type(z.axis_symbol) ~= 'string' or z.axis_symbol == '' then z.axis_symbol = nil end
     z.axis_action = tonumber(z.axis_action)
     for _, k in ipairs({ 'in_cmd', 'out_cmd' }) do
@@ -112,55 +251,13 @@ local function sanitize(cfg)
             z[k] = nil
         end
     end
-    local function cleanButton(b)
-        if type(b) ~= 'table' or type(b.src) ~= 'string' or b.src == '' then return nil end
-        if type(b.device) ~= 'string' or b.device == '' then b.device = nil end
-        return b
-    end
     for _, k in ipairs({ 'move', 'turn' }) do
-        local c = cfg.boost[k]
-        if type(c) ~= 'table' then c = {}; cfg.boost[k] = c end
-        c.button = cleanButton(c.button)
-        c.factor = num(c.factor, BOOST[k].factor, 0.05, 20)
-        c.toggle = c.toggle and true or false
-        c.ramp   = num(c.ramp, BOOST[k].ramp, 0, 10)
-    end
-    for _, k in ipairs({ 'move', 'turn' }) do
-        local d = STEP[k]
         local c = cfg.speed_step[k]
-        if type(c) ~= 'table' then c = copy(d); cfg.speed_step[k] = c end
-        c.up = cleanButton(c.up)
-        c.down = cleanButton(c.down)
-        c.step = num(c.step, d.step, 1.01, 4)
-        c.min = num(c.min, d.min, 0.01, 100000)
-        c.max = num(c.max, d.max, 0.01, 100000)
         if c.min > c.max then c.min, c.max = c.max, c.min end
-        c.repeat_delay = num(c.repeat_delay, d.repeat_delay, 0.1, 2)
-        c.repeat_rate = num(c.repeat_rate, d.repeat_rate, 0, 30)
     end
-    do
-        local l = cfg.level
-        l.button = cleanButton(l.button)
-        if l.toggle == nil then l.toggle = true else l.toggle = l.toggle and true or false end
-        l.pitch = l.pitch and true or false
-        if l.roll == nil then l.roll = true else l.roll = l.roll and true or false end
-        l.rate = num(l.rate, 90, 5, 720)
-        l.smoothing = num(l.smoothing, 0.3, 0, 5)
-        l.in_object = l.in_object == true
-        if not l.pitch and not l.roll then l.roll = true end
-    end
-    do
-        local b = cfg.bookmarks
-        b.duration = num(b.duration, 1.0, 0, 30)
-        b.native_next = nil                       -- opcion antigua: ahora la vista de objeto es siempre nativa
-        b.native_gap = num(b.native_gap, 0.1, 0.02, 1)
-        for _, k in ipairs({ 'save', 'next', 'prev', 'delete' }) do b[k] = cleanButton(b[k]) end
-    end
+    if not cfg.level.pitch and not cfg.level.roll then cfg.level.roll = true end
     do
         local v = cfg.views
-        for _, k in ipairs({ 'f2', 'object', 'free', 'next_aircraft', 'prev_aircraft' }) do v[k] = cleanButton(v[k]) end
-        v.aircraft_gap = num(v.aircraft_gap, 0.4, 0.05, 3)
-        v.aircraft_max = math.floor(num(v.aircraft_max, 60, 1, 500))
         if type(v.codes) ~= 'table' then v.codes = {} end
         for _, k in ipairs({ 'f2', 'object', 'free', 'aircraft_next', 'aircraft_prev' }) do
             local n = tonumber(v.codes[k])
@@ -168,63 +265,10 @@ local function sanitize(cfg)
         end
     end
     do
-        local t = cfg.track
-        t.button = cleanButton(t.button)
-        if t.toggle == nil then t.toggle = true else t.toggle = t.toggle and true or false end
-        t.radius = num(t.radius, 100, 20, 5000)
-        t.smoothing = num(t.smoothing, 0.25, 0, 3)
-        t.rate = num(t.rate, 180, 5, 720)
-        t.lead = num(t.lead, 0, 0, 2)
-        t.offset_max = num(t.offset_max, 30, 0, 90)
-        t.offset_return = num(t.offset_return, 1.5, 0, 10)
-        t.in_object = t.in_object == true
-        t.stabilize = num(t.stabilize, 0.2, 0, 2)
-        t.approach = num(t.approach, 4, 0, 15)
-        t.switch_margin = num(t.switch_margin, 25, 0, 90)
-        t.hop_hold = num(t.hop_hold, 10, 0, 600)
-        t.compensate = num(t.compensate, 100, 0, 100)
-        t.offset_frame = num(t.offset_frame, 60, 0, 100)
-        if type(cfg.sticky) ~= 'table' then cfg.sticky = { toggle = true } end
-        local k = cfg.sticky
-        k.button = cleanButton(k.button)
-        if k.toggle == nil then k.toggle = true else k.toggle = k.toggle and true or false end
-        if type(cfg.view_transition) ~= 'table' then cfg.view_transition = {} end
-        local v = cfg.view_transition
-        v.duration = num(v.duration, 0.8, 0, 5)
-        v.max_distance = num(v.max_distance, 3000, 10, 100000)
-        v.duration_long = num(v.duration_long, v.duration, 0, 10)      -- duracion en max_distance (los viajes largos tardan mas)
-        v.look_origin = v.look_origin == true                           -- hacia F11: mirar al avion / grupo de partida durante el viaje y al llegar
-        v.track_origin = v.track_origin == true                         -- y activar el seguimiento de ese grupo al llegar
-    end
-    do
-        local a = cfg.autozoom
-        a.button = cleanButton(a.button)
-        if a.toggle == nil then a.toggle = true else a.toggle = a.toggle and true or false end
-        a.auto = a.auto == true
-        a.strength = num(a.strength, 50, 0, 100)
-        a.smoothing = num(a.smoothing, 1.0, 0, 10)
-        a.fit = num(a.fit, 75, 0, 100)             -- % de la imagen que puede ocupar el grupo (0 = sin limite)
-        local g = cfg.group_fit                        -- encuadre de grupo: interruptor propio (el % es autozoom.fit)
-        g.button = cleanButton(g.button)
-        if g.toggle == nil then g.toggle = true else g.toggle = g.toggle and true or false end
-        g.auto = g.auto == true
-        local k = cfg.shake
-        k.button = cleanButton(k.button)
-        if k.toggle == nil then k.toggle = true else k.toggle = k.toggle and true or false end
-        k.amplitude = num(k.amplitude, 0.4, 0, 10)
-        k.position = num(k.position, 0.1, 0, 10)
-        k.frequency = num(k.frequency, 0.4, 0.02, 5)
-        k.ramp = num(k.ramp, 1.0, 0, 10)
-    end
-    do
         local r = cfg.remote
-        r.enabled = (r.enabled ~= false)
         r.port = math.floor(num(r.port, math.min(cfg.udp_port + 100, 65535), 1024, 65535))
-        r.notify_port = math.floor(num(r.notify_port, 47700, 1024, 65535))
         if r.port == cfg.udp_port or r.port == r.notify_port then r.enabled = false end   -- puerto ya usado por el mod: se desactiva (se avisa en el log)
-        r.state_hz = num(r.state_hz, 2, 0.2, 20)
     end
-    cfg.instance.switch = cleanButton(cfg.instance.switch)
     if cfg.instance.autostart ~= true then cfg.instance.autostart = nil end
     local function cleanSpec(ax)
         ax.src = ax.src:upper()          -- los nombres de eje de DCS van en mayusculas (JOY_Y)

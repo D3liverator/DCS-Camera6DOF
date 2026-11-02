@@ -392,32 +392,26 @@ input.sw:focus-visible{outline-offset:3px}
 
 <script>
 'use strict';
-/* ===== LÓGICA DEL MOD (verbatim del configurador actual) ===== */
-/* ---------------------------------------------------------------------
-   Valores por defecto (los mismos que el Config\Camera6DOF.lua del paquete)
-   --------------------------------------------------------------------- */
+/* ===== GENERADO por dev/schema/build.py desde dev/schema/opciones.py y Config/Camera6DOF.lua del paquete: no editar a mano ===== */
+/* Valores por defecto = Config\Camera6DOF.lua del paquete */
 const DEFAULTS = {
   enabled: true,
   device_patterns: ['Controller'],
   active_layers: ['CameraFree', 'CameraObject'],
-  apply_mode: 'export_frame',
   external_views: true,
   external_min_distance: 12,
-  udp_port: 47613,
-  send_hz: 120,
-  watchdog: 1,
+  speed: { move: 160, turn: 50 },
   smoothing: 0.15,
   deadzone: 0.01,
   expo: 0.1,
-  speed: { move: 160, turn: 50 },
   axes: {
-    forward: { src: 'JOY_Y',  invert: true },
-    right:   { src: 'JOY_X',  invert: false },
-    up:      { src: 'JOY_Z',  invert: true, scale: 0.5 },
-    tilt:    { src: 'JOY_RY', invert: true },
-    roll:    { src: 'JOY_RZ', device: 'Saitek Pro', invert: false, deadzone: 0.05 },
-    pan:     { src: 'JOY_RX', invert: false },
-    zoom:    { src: 'JOY_X', device: 'Saitek Pro', invert: true, mode: 'unsigned', deadzone: 0, expo: 0, minus: { src: 'JOY_Y', device: 'Saitek Pro', mode: 'unsigned' } }
+    forward: { src: 'JOY_Y', invert: true },
+    right: { src: 'JOY_X', invert: false },
+    up: { src: 'JOY_Z', invert: true, scale: 0.5 },
+    tilt: { src: 'JOY_RY', invert: true },
+    roll: { src: 'JOY_RZ', device: 'Saitek Pro', invert: false, deadzone: 0.05 },
+    pan: { src: 'JOY_RX', invert: false },
+    zoom: { src: 'JOY_X', device: 'Saitek Pro', invert: true, mode: 'unsigned', deadzone: 0, expo: 0, minus: { src: 'JOY_Y', device: 'Saitek Pro', mode: 'unsigned' } }
   },
   zoom: { mode: 'fov', fov_min: 3, fov_max: 140, fov_rate: 1, set: 'external', threshold: 0.15, proportional: true, period: 0.1 },
   boost: {
@@ -428,18 +422,164 @@ const DEFAULTS = {
     move: { up: { src: 'JOY_BTN_POV1_U' }, down: { src: 'JOY_BTN_POV1_D' }, step: 1.25, min: 0.5, max: 500, repeat_delay: 0.4, repeat_rate: 8 },
     turn: { up: { src: 'JOY_BTN_POV1_R' }, down: { src: 'JOY_BTN_POV1_L' }, step: 1.25, min: 1, max: 120, repeat_delay: 0.4, repeat_rate: 8 }
   },
-  level: { button: { src: 'JOY_BTN4' }, toggle: true, pitch: false, roll: true, rate: 90, smoothing: 0.2, in_object: true },
+  level: { button: { src: 'JOY_BTN4' }, toggle: true, roll: true, pitch: false, rate: 90, smoothing: 0.2, in_object: true },
   track: { toggle: true, radius: 150, smoothing: 1, rate: 180, lead: 0.15, offset_max: 10, offset_return: 1.5, in_object: false, stabilize: 0.85, approach: 4, switch_margin: 25, hop_hold: 10, compensate: 100, offset_frame: 80 },
   sticky: { button: { src: 'JOY_BTN3' }, toggle: true },
-  autozoom: { toggle: true, auto: false, strength: 75, smoothing: 1.0, fit: 75 },
+  autozoom: { toggle: true, auto: false, strength: 75, smoothing: 1, fit: 75 },
   group_fit: { toggle: true, auto: false },
   shake: { toggle: true, amplitude: 0.1, position: 0, frequency: 0.15, ramp: 2 },
   bookmarks: { save: { src: 'JOY_BTN14', device: 'VKB' }, next: { src: 'JOY_BTN15', device: 'VKB' }, prev: { src: 'JOY_BTN17', device: 'VKB' }, delete: { src: 'JOY_BTN16', device: 'VKB' }, duration: 2, native_gap: 0.2 },
   views: { next_aircraft: { src: 'JOY_BTN2' }, prev_aircraft: { src: 'JOY_BTN1' }, aircraft_gap: 0.1 },
   view_transition: { duration: 2, duration_long: 2, max_distance: 20000, look_origin: true, track_origin: true },
   instance: { switch: { src: 'JOY_BTN10' } },
-  debug: { overlay: false }
+  debug: { overlay: false },
+  apply_mode: 'export_frame',
+  udp_port: 47613,
+  send_hz: 120,
+  watchdog: 1
 };
+/* Reglas de normalización (los mismos límites que sanitize() de shared.lua): [ruta, tipo, valor de seguridad, lo | valores, hi, ruta del valor de seguridad] */
+const RULES = [
+  ['enabled', 'bool', true],
+  ['external_views', 'bool', true],
+  ['external_min_distance', 'num', 12, 3, 500],
+  ['apply_mode', 'enum', 'export_frame', ['export_frame', 'direct']],
+  ['bridge', 'removed'],
+  ['udp_port', 'int', 47613, 1024, 65535],
+  ['send_hz', 'num', 30, 1, 120],
+  ['watchdog', 'num', 0.35, 0.1, 5],
+  ['smoothing', 'num', 0.15, 0, 5],
+  ['deadzone', 'num', 0.01, 0, 0.95],
+  ['expo', 'num', 0.2, -1, 1],
+  ['speed.move', 'num', 20, 0, 100000],
+  ['speed.turn', 'num', 40, 0, 3600],
+  ['zoom.mode', 'enum', 'fov', ['fov', 'auto', 'keys', 'off']],
+  ['zoom.fov_min', 'num', 5, 3, 139],
+  ['zoom.fov_max', 'num', 120, 4, 140],
+  ['zoom.fov_rate', 'num', 1, 0.05, 10],
+  ['zoom.set', 'enum', 'external', ['external', 'cockpit', 'cockpit_slow']],
+  ['zoom.threshold', 'num', 0.15, 0.01, 0.95],
+  ['zoom.proportional', 'bool', true],
+  ['zoom.period', 'num', 0.1, 0.05, 2],
+  ['zoom.axis_mode', 'enum', 'absolute', ['absolute', 'rate']],
+  ['zoom.rate', 'num', 0.6, 0.01, 10],
+  ['zoom.dump', 'bool', false],
+  ['boost.move.button', 'button'],
+  ['boost.move.factor', 'num', 3, 0.05, 20],
+  ['boost.move.toggle', 'bool', false],
+  ['boost.move.ramp', 'num', 0.5, 0, 10],
+  ['boost.turn.button', 'button'],
+  ['boost.turn.factor', 'num', 2, 0.05, 20],
+  ['boost.turn.toggle', 'bool', false],
+  ['boost.turn.ramp', 'num', 0.5, 0, 10],
+  ['speed_step.move.up', 'button'],
+  ['speed_step.move.down', 'button'],
+  ['speed_step.move.step', 'num', 1.25, 1.01, 4],
+  ['speed_step.move.min', 'num', 0.5, 0.01, 100000],
+  ['speed_step.move.max', 'num', 5000, 0.01, 100000],
+  ['speed_step.move.repeat_delay', 'num', 0.4, 0.1, 2],
+  ['speed_step.move.repeat_rate', 'num', 8, 0, 30],
+  ['speed_step.turn.up', 'button'],
+  ['speed_step.turn.down', 'button'],
+  ['speed_step.turn.step', 'num', 1.25, 1.01, 4],
+  ['speed_step.turn.min', 'num', 1, 0.01, 100000],
+  ['speed_step.turn.max', 'num', 360, 0.01, 100000],
+  ['speed_step.turn.repeat_delay', 'num', 0.4, 0.1, 2],
+  ['speed_step.turn.repeat_rate', 'num', 8, 0, 30],
+  ['level.button', 'button'],
+  ['level.toggle', 'bool', true],
+  ['level.roll', 'bool', true],
+  ['level.pitch', 'bool', false],
+  ['level.rate', 'num', 90, 5, 720],
+  ['level.smoothing', 'num', 0.3, 0, 5],
+  ['level.in_object', 'bool', false],
+  ['track.button', 'button'],
+  ['track.toggle', 'bool', true],
+  ['track.radius', 'num', 100, 20, 5000],
+  ['track.smoothing', 'num', 0.25, 0, 3],
+  ['track.rate', 'num', 180, 5, 720],
+  ['track.lead', 'num', 0, 0, 2],
+  ['track.offset_max', 'num', 30, 0, 90],
+  ['track.offset_return', 'num', 1.5, 0, 10],
+  ['track.in_object', 'bool', false],
+  ['track.stabilize', 'num', 0.2, 0, 2],
+  ['track.approach', 'num', 4, 0, 15],
+  ['track.switch_margin', 'num', 25, 0, 90],
+  ['track.hop_hold', 'num', 10, 0, 600],
+  ['track.compensate', 'num', 100, 0, 100],
+  ['track.offset_frame', 'num', 60, 0, 100],
+  ['sticky.button', 'button'],
+  ['sticky.toggle', 'bool', true],
+  ['autozoom.button', 'button'],
+  ['autozoom.toggle', 'bool', true],
+  ['autozoom.auto', 'bool', false],
+  ['autozoom.strength', 'num', 50, 0, 100],
+  ['autozoom.smoothing', 'num', 1, 0, 10],
+  ['autozoom.fit', 'num', 75, 0, 100],
+  ['group_fit.button', 'button'],
+  ['group_fit.toggle', 'bool', true],
+  ['group_fit.auto', 'bool', false],
+  ['shake.button', 'button'],
+  ['shake.toggle', 'bool', true],
+  ['shake.amplitude', 'num', 0.4, 0, 10],
+  ['shake.position', 'num', 0.1, 0, 10],
+  ['shake.frequency', 'num', 0.4, 0.02, 5],
+  ['shake.ramp', 'num', 1, 0, 10],
+  ['bookmarks.save', 'button'],
+  ['bookmarks.next', 'button'],
+  ['bookmarks.prev', 'button'],
+  ['bookmarks.delete', 'button'],
+  ['bookmarks.duration', 'num', 1, 0, 30],
+  ['bookmarks.native_gap', 'num', 0.1, 0.02, 1],
+  ['bookmarks.native_next', 'removed'],
+  ['views.f2', 'button'],
+  ['views.object', 'button'],
+  ['views.free', 'button'],
+  ['views.next_aircraft', 'button'],
+  ['views.prev_aircraft', 'button'],
+  ['views.aircraft_gap', 'num', 0.4, 0.05, 3],
+  ['views.aircraft_max', 'int', 60, 1, 500],
+  ['view_transition.duration', 'num', 0.8, 0, 5],
+  ['view_transition.duration_long', 'num', null, 0, 10, 'view_transition.duration'],
+  ['view_transition.max_distance', 'num', 3000, 10, 100000],
+  ['view_transition.look_origin', 'bool', false],
+  ['view_transition.track_origin', 'bool', false],
+  ['instance.switch', 'button'],
+  ['remote.enabled', 'bool', true],
+  ['remote.notify_port', 'int', 47700, 1024, 65535],
+  ['remote.state_hz', 'num', 2, 0.2, 20],
+  ['debug.overlay', 'bool', false],
+  ['debug.journal', 'bool', true],
+  ['debug.max_log_lines', 'num', 3000, 100, 100000],
+  ['debug.overlay_period', 'num', 0.5, 0.1, 10],
+];
+/* Orden de las claves de cada tabla en el Camera6DOF.lua que escribe toLua */
+const ORDER = {
+  "speed": ['move', 'turn'],
+  "zoom": ['mode', 'fov_min', 'fov_max', 'fov_rate', 'set', 'threshold', 'proportional', 'period', 'axis_mode', 'rate', 'axis_symbol', 'axis_action', 'dump', 'in_cmd', 'out_cmd'],
+  "boost": ['move', 'turn'],
+  "boost.move": ['button', 'factor', 'toggle', 'ramp'],
+  "boost.turn": ['button', 'factor', 'toggle', 'ramp'],
+  "speed_step": ['move', 'turn'],
+  "speed_step.move": ['up', 'down', 'step', 'min', 'max', 'repeat_delay', 'repeat_rate'],
+  "speed_step.turn": ['up', 'down', 'step', 'min', 'max', 'repeat_delay', 'repeat_rate'],
+  "level": ['button', 'toggle', 'roll', 'pitch', 'rate', 'smoothing', 'in_object'],
+  "track": ['button', 'toggle', 'radius', 'smoothing', 'rate', 'lead', 'offset_max', 'offset_return', 'in_object', 'stabilize', 'approach', 'switch_margin', 'hop_hold', 'compensate', 'offset_frame'],
+  "sticky": ['button', 'toggle'],
+  "autozoom": ['button', 'toggle', 'auto', 'strength', 'smoothing', 'fit'],
+  "group_fit": ['button', 'toggle', 'auto'],
+  "shake": ['button', 'toggle', 'amplitude', 'position', 'frequency', 'ramp'],
+  "bookmarks": ['save', 'next', 'prev', 'delete', 'duration', 'native_gap'],
+  "views": ['f2', 'object', 'free', 'next_aircraft', 'prev_aircraft', 'aircraft_gap', 'aircraft_max', 'codes'],
+  "view_transition": ['duration', 'duration_long', 'max_distance', 'look_origin', 'track_origin'],
+  "instance": ['switch', 'autostart'],
+  "remote": ['enabled', 'port', 'notify_port', 'state_hz'],
+  "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period']
+};
+/* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
+const KNOWN_KEYS = ['enabled', 'device_patterns', 'active_layers', 'external_views', 'external_min_distance', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
+/* ===== LÓGICA DEL MOD (verbatim del configurador actual) ===== */
+/* DEFAULTS, RULES, ORDER y KNOWN_KEYS vienen de schema_gen.js (generado desde dev/schema/opciones.py) */
 const AXIS_INFO = [
   ['forward', 'Adelante / atrás',  'Traslación en la dirección en la que mira la cámara.'],
   ['right',   'Derecha / izquierda', 'Traslación lateral.'],
@@ -566,6 +706,36 @@ function deepMerge(dst, src){
   }
   return dst;
 }
+function toNum(v){ if(typeof v === 'number') return v; if(typeof v === 'string' && v.trim() !== '') return Number(v); return NaN; }
+/* Reglas del esquema (las mismas que applyRules() de shared.lua). Solo se tocan las opciones presentes: las que faltan no se
+   escriben y el mod usa su valor de seguridad. */
+function applyRules(cfg){
+  for(const r of RULES){
+    const [path, kind] = r, ks = path.split('.');
+    let t = cfg, ok = true;
+    for(let i = 0; i < ks.length - 1; i++){
+      if(t[ks[i]] === undefined){ ok = false; break; }
+      if(!isObj(t[ks[i]])) t[ks[i]] = {};      // no es una tabla: como en el mod, valores de seguridad
+      t = t[ks[i]];
+    }
+    const k = ks[ks.length - 1];
+    if(!ok || t[k] === undefined) continue;
+    const v = t[k];
+    if(kind === 'removed') delete t[k];
+    else if(kind === 'num' || kind === 'int'){
+      let d = r[2]; if(r[5]){ const dv = getPath(cfg, r[5]); if(typeof dv === 'number') d = dv; }
+      let n = toNum(v); n = Number.isFinite(n) ? clamp(n, r[3], r[4]) : d;
+      if(kind === 'int') n = Math.floor(n);
+      t[k] = n;
+    }
+    else if(kind === 'bool') t[k] = r[2] ? v !== false : v === true;
+    else if(kind === 'enum'){ if(!r[3].includes(v)) t[k] = r[2]; }
+    else if(kind === 'button'){
+      if(!isObj(v) || typeof v.src !== 'string' || !v.src) delete t[k];
+      else if(typeof v.device !== 'string' || !v.device) delete v.device;
+    }
+  }
+}
 function mergeConfig(user){
   const cfg = clone(DEFAULTS);
   for(const k of Object.keys(user)){
@@ -578,36 +748,16 @@ function mergeConfig(user){
   }
   if(!Array.isArray(cfg.device_patterns)) cfg.device_patterns = clone(DEFAULTS.device_patterns);
   if(!Array.isArray(cfg.active_layers)) cfg.active_layers = clone(DEFAULTS.active_layers);
-  if(!['fov','auto','keys','off'].includes(cfg.zoom.mode)) cfg.zoom.mode = 'fov';   // 'axis' ya no se ofrece
-  { const z = cfg.zoom, n = (v, d, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
-    z.fov_min = n(z.fov_min, 5, 3, 139); z.fov_max = n(z.fov_max, 120, 4, 140); if(z.fov_max <= z.fov_min){ z.fov_min = 5; z.fov_max = 120; } z.fov_rate = n(z.fov_rate, 1, 0.05, 10); }
-  delete cfg.bridge;   /* opción antigua (v0.3.x): desde v0.4.0 el canal hook ↔ Export es siempre UDP local */
-  { const n = (v, d, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
-    const a = cfg.autozoom; a.toggle = a.toggle !== false; a.auto = a.auto === true; a.strength = n(a.strength, 50, 0, 100); a.smoothing = n(a.smoothing, 1.0, 0, 10); a.fit = n(a.fit, 75, 0, 100);
-    if(!isObj(a.button) || typeof a.button.src !== 'string' || !a.button.src) delete a.button;
-    if(!isObj(cfg.group_fit)) cfg.group_fit = {}; const gf = cfg.group_fit; gf.toggle = gf.toggle !== false; gf.auto = gf.auto === true;
-    const k = cfg.shake; k.toggle = k.toggle !== false; k.amplitude = n(k.amplitude, 0.4, 0, 10); k.position = n(k.position, 0.1, 0, 10); k.frequency = n(k.frequency, 0.4, 0.02, 5); k.ramp = n(k.ramp, 1.0, 0, 10);
-    if(!isObj(k.button) || typeof k.button.src !== 'string' || !k.button.src) delete k.button; }
-  { const t = cfg.track, n = (v, d, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
-    t.toggle = t.toggle !== false; t.radius = n(t.radius, 100, 20, 5000); t.smoothing = n(t.smoothing, 0.25, 0, 3); t.rate = n(t.rate, 180, 5, 720); t.lead = n(t.lead, 0, 0, 2); t.offset_max = n(t.offset_max, 30, 0, 90); t.offset_return = n(t.offset_return, 1.5, 0, 10); t.stabilize = n(t.stabilize, 0.2, 0, 2); t.in_object = t.in_object === true; t.approach = n(t.approach, 4, 0, 15); t.switch_margin = n(t.switch_margin, 25, 0, 90); t.hop_hold = n(t.hop_hold, 10, 0, 600); t.compensate = n(t.compensate, 100, 0, 100); t.offset_frame = n(t.offset_frame, 60, 0, 100);
-    if(!isObj(t.button) || typeof t.button.src !== 'string' || !t.button.src) delete t.button;
-    if(!isObj(cfg.sticky)) cfg.sticky = { toggle: true };
-    const k = cfg.sticky; k.toggle = k.toggle !== false; if(!isObj(k.button) || typeof k.button.src !== 'string' || !k.button.src) delete k.button;
-    if(!isObj(cfg.view_transition)) cfg.view_transition = {};
-    const v = cfg.view_transition; v.duration = n(v.duration, 0.8, 0, 5); v.max_distance = n(v.max_distance, 3000, 10, 100000); v.duration_long = n(v.duration_long, v.duration, 0, 10); v.look_origin = v.look_origin === true; v.track_origin = v.track_origin === true; }
-  if(!isObj(cfg.views)) cfg.views = {};
-  for(const k of ['f2','object','free','next_aircraft','prev_aircraft']){ const b = cfg.views[k]; if(!isObj(b) || typeof b.src !== 'string' || !b.src) delete cfg.views[k]; }
-  { const g = Number(cfg.views.aircraft_gap); if(cfg.views.aircraft_gap !== undefined){ if(Number.isFinite(g)) cfg.views.aircraft_gap = Math.min(3, Math.max(0.05, g)); else delete cfg.views.aircraft_gap; } }
-  { const m = Number(cfg.views.aircraft_max); if(cfg.views.aircraft_max !== undefined){ if(Number.isFinite(m)) cfg.views.aircraft_max = Math.min(500, Math.max(1, Math.round(m))); else delete cfg.views.aircraft_max; } }
-  if(isObj(cfg.views.codes)){ for(const k of Object.keys(cfg.views.codes)){ const n = Number(cfg.views.codes[k]); if(!(Number.isFinite(n) && n > 0 && n < 100000) || !['f2','object','free','aircraft_next','aircraft_prev'].includes(k)) delete cfg.views.codes[k]; else cfg.views.codes[k] = Math.round(n); } if(!Object.keys(cfg.views.codes).length) delete cfg.views.codes; } else delete cfg.views.codes;
-  if(!isObj(cfg.instance)) cfg.instance = {};
-  if(!isObj(cfg.instance.switch) || typeof cfg.instance.switch.src !== 'string' || !cfg.instance.switch.src) delete cfg.instance.switch;
+  for(const k of ['zoom','views','instance']) if(!isObj(cfg[k])) cfg[k] = {};
+  applyRules(cfg);
+  /* lo que no cabe en una regla (igual que en sanitize()) */
+  { const n = (x) => typeof x === 'number';
+    if(n(cfg.watchdog) && n(cfg.send_hz)) cfg.watchdog = Math.max(cfg.watchdog, 2.5 / cfg.send_hz);
+    const z = cfg.zoom; if(n(z.fov_min) && n(z.fov_max) && z.fov_max <= z.fov_min){ z.fov_min = 5; z.fov_max = 120; }
+    for(const k of ['move','turn']){ const c = cfg.speed_step && cfg.speed_step[k]; if(isObj(c) && n(c.min) && n(c.max) && c.min > c.max){ const m = c.min; c.min = c.max; c.max = m; } }
+    const l = cfg.level; if(isObj(l) && l.pitch === false && l.roll === false) l.roll = true; }
+  if(isObj(cfg.views.codes)){ for(const k of Object.keys(cfg.views.codes)){ const n = Number(cfg.views.codes[k]); if(!(Number.isFinite(n) && n > 0 && n < 100000) || !['f2','object','free','aircraft_next','aircraft_prev'].includes(k)) delete cfg.views.codes[k]; else cfg.views.codes[k] = Math.floor(n); } if(!Object.keys(cfg.views.codes).length) delete cfg.views.codes; } else delete cfg.views.codes;
   if(cfg.instance.autostart !== true) delete cfg.instance.autostart;
-  if(!isObj(cfg.bookmarks)) cfg.bookmarks = clone(DEFAULTS.bookmarks);
-  { const d = Number(cfg.bookmarks.duration); cfg.bookmarks.duration = Number.isFinite(d) ? Math.min(30, Math.max(0, d)) : 1; { const g = Number(cfg.bookmarks.native_gap); cfg.bookmarks.native_gap = Number.isFinite(g) ? Math.min(1, Math.max(0.02, g)) : 0.1; } delete cfg.bookmarks.native_next; }
-  cfg.external_views = cfg.external_views !== false;
-  { const v = Number(cfg.external_min_distance); cfg.external_min_distance = Number.isFinite(v) ? Math.min(500, Math.max(3, v)) : 12; }
-  { const p = Math.floor(Number(cfg.udp_port)); cfg.udp_port = (Number.isFinite(p) ? Math.min(65535, Math.max(1024, p)) : 47613); }
   return cfg;
 }
 
@@ -650,14 +800,14 @@ function toLua(cfg){
   L.push('-- Camera6DOF - configuracion de usuario (generada por el configurador)');
   L.push('-- Se vuelve a leer al iniciar cada mision (no hace falta reiniciar DCS).');
   L.push('return {');
-  const known = ['enabled','device_patterns','active_layers','external_views','external_min_distance','apply_mode','udp_port','send_hz','watchdog','smoothing','deadzone','expo','speed','axes','zoom','boost','speed_step','level','track','sticky','autozoom','group_fit','shake','bookmarks','views','view_transition','instance','debug'];
+  const known = KNOWN_KEYS;
   L.push('    enabled = ' + val(cfg.enabled) + ',');
   L.push('    device_patterns = ' + val(cfg.device_patterns) + ',   -- dispositivos usados por los ejes sin "device"');
   L.push('    active_layers = ' + val(cfg.active_layers) + ',   -- capas de entrada en las que se mueve la camara');
   L.push('    external_views = ' + val(cfg.external_views) + ',   -- tambien en las vistas externas del avion propio (F2, F3...)');
   L.push('    external_min_distance = ' + val(cfg.external_min_distance) + ',   -- metros de la camara al avion propio a partir de los cuales cuenta como vista externa');
   L.push('');
-  L.push('    speed = ' + inl(cfg.speed, ['move','turn']) + ',   -- metros/s y grados/s a fondo de eje');
+  L.push('    speed = ' + inl(cfg.speed, ORDER.speed) + ',   -- metros/s y grados/s a fondo de eje');
   L.push('    smoothing = ' + val(cfg.smoothing) + ',   -- suavizado en segundos (0 = sin suavizado)');
   L.push('    deadzone = ' + val(cfg.deadzone) + ',   -- zona muerta (0..0.95)');
   L.push('    expo = ' + val(cfg.expo) + ',   -- curva: 0 = lineal, 1 = cubica');
@@ -668,40 +818,40 @@ function toLua(cfg){
   for(const k of names) L.push('        ' + keyName(k) + ' = ' + axisToLua(cfg.axes[k]) + ',');
   L.push('    },');
   L.push('');
-  L.push('    zoom = ' + inl(cfg.zoom, ['mode','fov_min','fov_max','fov_rate','set','threshold','proportional','period','axis_mode','rate','axis_symbol']) + ',');
+  L.push('    zoom = ' + inl(cfg.zoom, ORDER.zoom) + ',');
   L.push('');
   L.push('    -- botones opcionales (sin "button" la funcion esta desactivada)');
-  const bst = (c) => inl(c, ['button','factor','toggle','ramp']).replace(/\{ button = (\{[^}]*\}), /, '{ button = $1, ');
+  const bst = (c) => inl(c, ORDER['boost.move']).replace(/\{ button = (\{[^}]*\}), /, '{ button = $1, ');
   L.push('    boost = {');
   L.push('        move = ' + bst(cfg.boost.move) + ',');
   L.push('        turn = ' + bst(cfg.boost.turn) + ',');
   L.push('    },');
-  const sst = (c) => inl(c, ['up','down','step','min','max','repeat_delay','repeat_rate']);
+  const sst = (c) => inl(c, ORDER['speed_step.move']);
   L.push('    -- subir / bajar la velocidad base mientras vuelas (cada pulsacion multiplica o divide por step)');
   L.push('    speed_step = {');
   L.push('        move = ' + sst(cfg.speed_step.move) + ',');
   L.push('        turn = ' + sst(cfg.speed_step.turn) + ',');
   L.push('    },');
-  L.push('    level = ' + inl(cfg.level, ['button','toggle','roll','pitch','rate','smoothing','in_object']) + ',');
+  L.push('    level = ' + inl(cfg.level, ORDER.level) + ',');
   L.push('    -- seguimiento de objetivo: la camara apunta al avion mas cercano o al centro del grupo (radius = metros entre aviones del grupo)');
   L.push('    -- approach = segundos de prevision (se prefieren los que se acercan), switch_margin = % para cambiar de grupo, hop_hold = segundos del grupo elegido con avion siguiente');
-  L.push('    track = ' + inl(cfg.track, ['button','toggle','radius','smoothing','rate','lead','offset_max','offset_return','in_object','stabilize','approach','switch_margin','hop_hold','compensate','offset_frame']) + ',');
+  L.push('    track = ' + inl(cfg.track, ORDER.track) + ',');
   L.push('    -- seguimiento fijo: se queda con el objetivo actual (o el elegido con avion siguiente / anterior)');
-  L.push('    sticky = ' + inl(cfg.sticky, ['button','toggle']) + ',');
-  L.push('    autozoom = ' + inl(cfg.autozoom, ['button','toggle','auto','strength','smoothing','fit']) + ',');
-  L.push('    group_fit = ' + inl(cfg.group_fit, ['button','toggle','auto']) + ',');
-  L.push('    shake = ' + inl(cfg.shake, ['button','toggle','amplitude','position','frequency','ramp']) + ',');
+  L.push('    sticky = ' + inl(cfg.sticky, ORDER.sticky) + ',');
+  L.push('    autozoom = ' + inl(cfg.autozoom, ORDER.autozoom) + ',');
+  L.push('    group_fit = ' + inl(cfg.group_fit, ORDER.group_fit) + ',');
+  L.push('    shake = ' + inl(cfg.shake, ORDER.shake) + ',');
   L.push('    -- marcadores de camara (F11 y Object local camera): botones y duracion de la transicion (0 = instantanea)');
-  L.push('    bookmarks = ' + inl(cfg.bookmarks, ['save','next','prev','delete','duration','native_gap']) + ',');
+  L.push('    bookmarks = ' + inl(cfg.bookmarks, ORDER.bookmarks) + ',');
   L.push('    -- vistas (F2, Ctrl der.+F2, F11) y avion siguiente / anterior por nombre de grupo Prefijo-N; codes fuerza el codigo de comando de DCS');
-  L.push('    views = ' + inl(cfg.views, ['f2','object','free','next_aircraft','prev_aircraft','aircraft_gap','aircraft_max','codes']) + ',');
+  L.push('    views = ' + inl(cfg.views, ORDER.views) + ',');
   L.push('    -- transicion suave al cambiar entre F2, Ctrl der.+F2 y F11 (duration 0 = cambio instantaneo; max_distance = metros;');
   L.push('    -- duration_long = segundos en max_distance: los viajes de mas de 1 km tardan mas, hasta ese valor)');
-  L.push('    view_transition = ' + inl(cfg.view_transition, ['duration','duration_long','max_distance','look_origin','track_origin']) + ',');
+  L.push('    view_transition = ' + inl(cfg.view_transition, ORDER.view_transition) + ',');
   L.push('    -- varias instancias de DCS: boton que pasa el foco a la siguiente instancia (hace falta Camera6DOF-SwitchHelper.cmd en marcha; autostart = que lo lance DCS)');
-  L.push('    instance = ' + inl(cfg.instance, ['switch','autostart']) + ',');
+  L.push('    instance = ' + inl(cfg.instance, ORDER.instance) + ',');
   L.push('');
-  L.push('    debug = ' + inl(cfg.debug, ['overlay']) + ',');
+  L.push('    debug = ' + inl(cfg.debug, ORDER.debug) + ',');
   L.push('');
   L.push('    apply_mode = ' + val(cfg.apply_mode) + ',');
   L.push('    udp_port = ' + val(cfg.udp_port) + ',');
@@ -965,7 +1115,6 @@ const SEC_KEYS = {
   perfiles:[], movimiento:['speed','smoothing','deadzone','expo'], ejes:['axes'], zoom:['zoom'], botones:['boost','speed_step','level','track','sticky','autozoom','group_fit','shake','views','view_transition','instance'], marcadores:['bookmarks'],
   dispositivos:['device_patterns','active_layers','external_views','external_min_distance'], avanzado:['enabled','debug','apply_mode','udp_port','send_hz','watchdog','*']
 };
-const KNOWN_KEYS = ['enabled','device_patterns','active_layers','external_views','external_min_distance','apply_mode','udp_port','send_hz','watchdog','smoothing','deadzone','expo','speed','axes','zoom','boost','speed_step','level','track','sticky','autozoom','group_fit','shake','bookmarks','views','view_transition','instance','debug'];
 
 /* ---------- utilidades ---------- */
 let _id = 0; const uid = p => p + (++_id);
@@ -1085,7 +1234,8 @@ function numControl(path, label, smin, smax, step, o){
   o = o || {};
   const id = uid('n'), dec = o.free ? 6 : decs(step);
   const slider = smin != null && smax != null;
-  const hard = o.hard || (slider && !o.free ? [smin, smax] : [-Infinity, Infinity]);
+  const rule = RULES.find(r => r[0] === path && (r[1] === 'num' || r[1] === 'int'));   // límites del esquema (los mismos que el mod)
+  const hard = rule ? [rule[3], rule[4]] : (o.hard || (slider && !o.free ? [smin, smax] : [-Infinity, Infinity]));
   const range = slider ? h('input', { type:'range', min:smin, max:smax, step, 'aria-label':label + ' (deslizador)' }) : null;
   const num = h('input', { type:'number', id, step:step || 'any', inputmode:'decimal' });
   if(isFinite(hard[0])) num.min = hard[0];
@@ -2511,8 +2661,8 @@ function renderMain(focusId){
   }
   if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'Al guardar un archivo de marcadores, la primera vez que se reescribe uno que no era de Camera6DOF se guarda una copia como .c6d_backup. Sin carpeta conectada, «Guardar» descarga el archivo: cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11) o \\CameraObject (Object local camera). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda todo.')));
   else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.4.2 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
-    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.4.2. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
+    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.5.0 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
+    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.5.0. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });

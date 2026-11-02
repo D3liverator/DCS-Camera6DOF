@@ -3,6 +3,23 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.5.0
+- **Refactorización, fase 2: un solo esquema para todas las opciones.** Cada opción de `Camera6DOF.lua` (tipo, límites, valor
+  de seguridad y texto) está ahora descrita una sola vez (`dev/schema/opciones.py`) y de ahí salen el saneado del mod, la
+  normalización y los valores por defecto del configurador y una tabla nueva en el LEEME («Referencia de opciones», con el valor
+  del paquete y el que se usa si falta cada opción). Así el mod y el configurador ya no pueden tener límites distintos. El
+  comportamiento no cambia: una prueba compara el saneado con el de la v0.4.2 en el archivo del paquete, uno vacío y 400
+  configuraciones al azar con valores fuera de límites, y lo que escribe el configurador con el de la v0.4.2.
+- **El configurador recorta como el mod.** Antes solo corregía algunas opciones al abrir un archivo; ahora todas: un valor fuera
+  de límites se recorta, un `device` vacío se quita, si `min` es mayor que `max` en el cambio de velocidad se intercambian, sin
+  alabeo ni cabeceo en el nivelado se usa el alabeo y el watchdog no baja de 2,5 / `send_hz` (lo mismo que ya hacía el mod).
+- **Cambio menor:** en las opciones de sí/no cuyo valor de seguridad es `false` (`zoom.dump`, `boost.*.toggle`, `level.pitch`),
+  ahora solo `true` las activa (antes cualquier valor que no fuera `false`, p. ej. `1`). Con el configurador no cambia nada.
+- **Para instalar:** copia la carpeta `Scripts` y el nuevo `Camera6DOF-Configurador.html`. Tu `Camera6DOF.lua` no cambia.
+- **Para probar:** que todo funcione como en la v0.4.2 (ejes, botones, zoom, seguimiento, transiciones, marcadores, las dos
+  instancias). En `Logs\Camera6DOF_Hook.log` no debe salir ningún aviso de configuración nuevo. Abre tu `Camera6DOF.lua` en el
+  configurador y guárdalo: debe quedar igual.
+
 ## v0.4.2
 - **Transiciones entre vistas con FOV suave.** DCS pone el FOV de la vista nueva de golpe; ahora, durante la transición, el mod
   lo lleva del FOV de la vista anterior al de la nueva en el mismo tiempo. Al volver a tu F11 de antes (desde F2 o Ctrl der.+F2)

@@ -7,7 +7,7 @@ siguiente hasta que la prueba en DCS.
 |---|---|---|
 | 0 | Red de pruebas: arnés con red UDP simulada (`harness_net.lua`), `t_canal.py`, sin fallos conocidos en `baseline.txt` | Hecha |
 | 1 | Canal único hook ↔ Export por UDP (`link.lua`), sin `net.dostring_in` ni archivos de estado | Hecha (v0.4.0–v0.4.2); probada en DCS, también con dos instancias |
-| 2 | Opciones en un solo sitio (esquema único) | **Siguiente** (empezar el lunes 2-11-2026 a las 18:10) |
+| 2 | Opciones en un solo sitio (esquema único: `dev/schema/`) | Hecha (v0.5.0); falta probarla en DCS |
 | 3 | Director de cámara y máquina de estados de vistas (partir `export.lua`) | Pendiente |
 | 4 | Modo diagnóstico (grabar lo que pide el mod y lo que hace DCS) | Opcional |
 
@@ -28,6 +28,9 @@ Plan:
 4. Ir por bloques (globales, ejes, zoom, botones, seguimiento…) con las pruebas en verde en cada paso; el comportamiento no
    cambia.
 5. Publicar como v0.5.0 y actualizar el flujo de CLAUDE.md («toda opción nueva va en el esquema»).
+
+Después de la fase 2 (pedido el 2-11-2026), antes de la fase 3: opción para que en F1 (cabina) no se bloqueen los ejes y botones
+del mod, y botón «shift» (combinaciones botón + botón y botón + eje).
 
 ## Observaciones pendientes (revisar más adelante)
 

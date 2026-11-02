@@ -16,7 +16,7 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
   - `Scripts/Camera6DOF/switch_instance.ps1` + `Camera6DOF-SwitchHelper.cmd` — vigilante que cambia de ventana de DCS y
     publica la ventana activa (`%TEMP%\Camera6DOF_focus.txt`).
   - `Config/Camera6DOF.lua` — configuración COMPLETA del paquete (desde v0.3.45 el mod no lleva valores por defecto).
-    Es la configuración real del usuario; el configurador tiene los mismos valores en `DEFAULTS` (`logic_mod.js`).
+    Es la configuración real del usuario; el configurador tiene los mismos valores en `DEFAULTS` (generados en `schema_gen.js`).
   - `Camera6DOF-Configurador.html` — **generado** desde `dev/configurador/src/` (no editar a mano).
   - `TouchPortal/Camera6DOF.tpp` — **generado** desde `dev/touchportal/Camera6DOF/`. `Camera6DOF-Airshow.tpz2` = página del
     usuario (exportada de Touch Portal; ver `dev/README.md`).
@@ -28,9 +28,15 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
 - **Lua 5.1** (DCS): nada de `goto`, `//`, operadores de bits ni `table.unpack`. Comentarios y textos de log en Lua **sin
   acentos ni ñ** (ASCII). Todo lo que toque APIs de DCS va en `pcall`; un fallo del mod nunca debe romper DCS.
 - Comprobar sintaxis con Lua 5.1: `python3 -c "from lupa.lua51 import LuaRuntime; ..."` (`loadfile`) o `texluac -p`.
-- Configuración: toda opción nueva va en (1) `sanitize()` de `shared.lua` con límites, (2) `es/Saved Games/DCS/Config/Camera6DOF.lua`,
-  (3) configurador: `DEFAULTS`, normalización, `toLua` y listas de claves en `logic_mod.js` / `ui_a.js`, campo en `ui_*.js`,
-  (4) `es/LEEME.md`. Los límites del configurador y de `sanitize()` deben coincidir.
+- Configuración (desde v0.5.0, esquema único): toda opción nueva va en (1) `dev/schema/opciones.py` (ruta, tipo, límites, valor
+  de seguridad, texto; el orden de la lista es el de `toLua`), (2) su valor en `es/Saved Games/DCS/Config/Camera6DOF.lua` si el
+  paquete la usa, (3) `python3 dev/schema/build.py` (regenera las reglas de `sanitize()` en `shared.lua`, `DEFAULTS` / `RULES` /
+  `ORDER` / `KNOWN_KEYS` en `dev/configurador/src/schema_gen.js` y la «Referencia de opciones» del LEEME) y
+  `sh dev/configurador/build.sh`, (4) el campo en `ui_*.js` (los límites del cuadro numérico salen solos del esquema) y, si hace
+  falta, la línea con comentario en `toLua` de `logic_mod.js` y la explicación en `es/LEEME.md`. Lo que no cabe en una regla
+  (relaciones entre opciones, ejes, listas) va a mano después de `applyRules()` en `sanitize()` y de `applyRules()` en
+  `mergeConfig()`, y en el esquema como `t='custom'`. `t_schema.py` comprueba que lo generado está al día y que el mod y el
+  configurador recortan igual.
 - El hook y Export se comunican SOLO por el canal UDP local de `Scripts/Camera6DOF/link.lua` (desde v0.4.0; nada de
   `net.dostring_in('export')` ni archivos en `Logs\`): Export escucha en `udp_port`, el hook en `udp_port + 200`. Hook → Export:
   mensajes `call` con la llamada `return Camera6DOF_X(...)`, que Export analiza con un tokenizador estricto (`parseCall`): si se
@@ -84,4 +90,4 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
    también el zip por el chat).
 
 Nada de valores por defecto nuevos en el código: si el usuario cambia su configuración, se actualiza el `Camera6DOF.lua`
-del paquete y los `DEFAULTS` del configurador (prueba `t_cfgdef2.py`).
+del paquete y se ejecuta `python3 dev/schema/build.py` (los `DEFAULTS` del configurador salen de ese archivo; prueba `t_cfgdef2.py`).

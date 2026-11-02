@@ -16,7 +16,6 @@ const SEC_KEYS = {
   perfiles:[], movimiento:['speed','smoothing','deadzone','expo'], ejes:['axes'], zoom:['zoom'], botones:['boost','speed_step','level','track','sticky','autozoom','group_fit','shake','views','view_transition','instance'], marcadores:['bookmarks'],
   dispositivos:['device_patterns','active_layers','external_views','external_min_distance'], avanzado:['enabled','debug','apply_mode','udp_port','send_hz','watchdog','*']
 };
-const KNOWN_KEYS = ['enabled','device_patterns','active_layers','external_views','external_min_distance','apply_mode','udp_port','send_hz','watchdog','smoothing','deadzone','expo','speed','axes','zoom','boost','speed_step','level','track','sticky','autozoom','group_fit','shake','bookmarks','views','view_transition','instance','debug'];
 
 /* ---------- utilidades ---------- */
 let _id = 0; const uid = p => p + (++_id);
@@ -136,7 +135,8 @@ function numControl(path, label, smin, smax, step, o){
   o = o || {};
   const id = uid('n'), dec = o.free ? 6 : decs(step);
   const slider = smin != null && smax != null;
-  const hard = o.hard || (slider && !o.free ? [smin, smax] : [-Infinity, Infinity]);
+  const rule = RULES.find(r => r[0] === path && (r[1] === 'num' || r[1] === 'int'));   // límites del esquema (los mismos que el mod)
+  const hard = rule ? [rule[3], rule[4]] : (o.hard || (slider && !o.free ? [smin, smax] : [-Infinity, Infinity]));
   const range = slider ? h('input', { type:'range', min:smin, max:smax, step, 'aria-label':label + ' (deslizador)' }) : null;
   const num = h('input', { type:'number', id, step:step || 'any', inputmode:'decimal' });
   if(isFinite(hard[0])) num.min = hard[0];
