@@ -448,13 +448,21 @@ function H.viewKind()
     if l ~= 'none' then return l end
     local ek, el = H.exportView()
     if ek and el == 'none' and (ek == 'ext' or ek == 'map' or ek == 'cockpit') then return ek end
+    -- Export aun no ha medido la vista sin capa (acaba de dejar F11 o la vista de objeto): durante 1 s, 'pending' (ni cabina
+    -- ni F2), para no anunciar "cabina" un instante ni empezar a contar para cockpit_release
+    if ek and el ~= 'none' and VK.leftT and DCS.getRealTime() - VK.leftT < 1 then return 'pending' end
     if H.extActive then return extMap and 'map' or 'ext' end
     return 'cockpit'
 end
 local function viewKindTick(now)
     if not simOn then VK.kind, VK.badT = nil, nil; return end
+    local hl = hookLayer()
+    if hl ~= VK.layer then
+        if hl == 'none' and VK.layer then VK.leftT = now end      -- se acaba de dejar F11 / vista de objeto
+        VK.layer = hl
+    end
     local k = H.viewKind()
-    if k ~= VK.kind then
+    if k ~= VK.kind and k ~= 'pending' then
         if VK.logs < 300 then
             VK.logs = VK.logs + 1
             H.log('vista: ' .. k .. (CK.released and ' (capa del mod quitada en cabina)' or ''))

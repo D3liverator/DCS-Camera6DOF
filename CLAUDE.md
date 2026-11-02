@@ -82,7 +82,8 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
 - DCS Stable en `M:\Juegos\DCS World`. Dos instancias: `Saved Games\DCS` (udp_port 47613, remoto 47713) y
   `Saved Games\DCS.instancia1` (`-w DCS.instancia1`, 47614 / 47714). Comparten por *junction* `Scripts`,
   `Config\View\Bookmarks` y `Mods`; `Config` (resto) y `Logs` son de cada instancia.
-- Mandos: 8BitDo (`Controller`), pedales Saitek Pro (alabeo y zoom), VKB (marcadores). Touch Portal 4.x en tablet
+- Mandos: 8BitDo (`Controller`), pedales Saitek Pro (alabeo y zoom), VKB (desde v0.6.4 sin botones asignados: los marcadores van por
+  Touch Portal). Transiciones de vista: 5 s hasta 1 km, 10 s a 20 km. Touch Portal 4.x en tablet
   (Windows, PowerShell 5.1). Juega en multijugador como espectador.
 - Logs útiles: `Logs\Camera6DOF_Hook.log` (o `.alt1.log` si estaba bloqueado), `Camera6DOF_Export.log`,
   `Camera6DOF_Commands.log`, `dcs.log` (en UTC), `%TEMP%\Camera6DOF_TouchPortal.log`, `%TEMP%\Camera6DOF_SwitchHelper.log`,

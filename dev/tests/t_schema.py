@@ -147,6 +147,9 @@ with sync_playwright() as pw:
         pg = br.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto(url); return pg, errs
     po, eo = page('file://' + FIX + 'configurador_v0.4.2.html')
     pn, en = page(HTMLURL)
+    # la v0.4.2 llevaba los valores del paquete de entonces: se le ponen los de ahora (cambiar la configuracion del paquete no es un
+    # cambio del configurador)
+    po.evaluate("(d)=>{ for(const k of Object.keys(DEFAULTS)) delete DEFAULTS[k]; Object.assign(DEFAULTS, JSON.parse(JSON.stringify(d))); delete DEFAULTS.cockpit_release; delete DEFAULTS.shift; }", pn.evaluate("()=>__c6.DEFAULTS"))
     run = "(x)=>__c6.toLua(__c6.mergeConfig(x))"
     ev = lambda pg, x: strip(pg.evaluate(run, x))
     pk_o = strip(po.evaluate("(t)=>__c6.toLua(__c6.mergeConfig(__c6.parseLua(t)))", strip(PKG)))

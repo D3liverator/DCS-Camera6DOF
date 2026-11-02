@@ -3,6 +3,22 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.6.4
+- **Tu configuración en el paquete.** El `Camera6DOF.lua` del paquete (y los valores por defecto del configurador) pasan a ser los
+  tuyos: transiciones de vista de 5 s, que crecen hasta 10 s a 20 km, y marcadores sin botones de la VKB (se manejan desde Touch
+  Portal).
+- **Corregido: «cabina» un instante al pasar de Ctrl der.+F2 a F2.** Al dejar F11 o la vista de objeto, Export tardaba un momento en
+  medir si la vista nueva es F2, cabina o mapa, y mientras tanto la daba por cabina (en tu log: «vista: ext / cockpit / ext» en el
+  mismo segundo). Ahora esa vista queda «pendiente» hasta la primera medida (como mucho 1 s): ni se anuncia ni cuenta para
+  `cockpit_release`.
+- **El log del hook vuelve a su archivo en cada misión.** Si `Camera6DOF_Hook.log` está abierto en otro programa al empezar una
+  misión, el mod escribe en `Camera6DOF_Hook.alt1.log` (como antes), pero en la misión siguiente vuelve a probar el archivo normal
+  en lugar de quedarse en el alternativo hasta cerrar DCS. Lo mismo para los demás logs del mod.
+- **Para instalar:** copia la carpeta `Scripts` y el nuevo `Camera6DOF-Configurador.html`. Tu `Camera6DOF.lua` no cambia (el del
+  paquete ya es igual).
+- **Para probar:** pasa de Ctrl der.+F2 a F2: en `Camera6DOF_Hook.log` debe salir «vista: ext» sin «vista: cockpit» entre medias
+  (y en `Camera6DOF_Export.log`, «director: vista ext» sin «director: vista cockpit»).
+
 ## v0.6.3
 - **Corregido: el zoom se podía quedar sin bajar de un FOV (78° en tu log del 30-10).** Al pedir una vista con un botón o desde
   Touch Portal mientras hacías zoom, DCS ponía el FOV de la vista nueva antes de que el mod viera el cambio de vista, y el mod lo

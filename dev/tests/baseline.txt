@@ -34,6 +34,7 @@ t_hoplr.py pass=4 fail=0 err=0
 t_inobj.py pass=5 fail=0 err=0
 t_inst_cfg.py pass=9 fail=0 err=0
 t_link.py pass=12 fail=0 err=0
+t_logalt.py pass=3 fail=0 err=0
 t_nocfg.py pass=2 fail=0 err=0
 t_nodefaults.py pass=6 fail=0 err=0
 t_off.py pass=4 fail=0 err=0
@@ -49,7 +50,7 @@ t_viewfree.py pass=5 fail=0 err=0
 t_views.py pass=6 fail=0 err=0
 t_views_cfg.py pass=10 fail=0 err=0
 t_views_nocode.py pass=2 fail=0 err=0
-t_viewsync.py pass=5 fail=0 err=0
+t_viewsync.py pass=6 fail=0 err=0
 t_vt38.py pass=16 fail=0 err=0
 t_vt52.py pass=8 fail=0 err=0
 t_vt61.py pass=9 fail=0 err=0

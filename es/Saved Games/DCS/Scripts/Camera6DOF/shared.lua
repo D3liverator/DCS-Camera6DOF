@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.6.3'
+M.VERSION = '0.6.4'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -433,8 +433,12 @@ function M.logger(fileName, maxLines)
         return okw
     end
     -- segundo valor: reset() vuelve a abrir el cupo de lineas (el hook lo llama al empezar cada mision, porque vive tanto
-    -- como DCS: sin esto, en una sesion larga el log se quedaba mudo al llegar al limite) y repite la comprobacion de tamano
-    local function reset() n, checked = 0, false end
+    -- como DCS: sin esto, en una sesion larga el log se quedaba mudo al llegar al limite), repite la comprobacion de tamano y
+    -- vuelve a probar el archivo principal (si estuvo bloqueado un momento, p. ej. abierto en un editor, no se queda en .alt1)
+    local function reset()
+        n, checked = 0, false
+        path, altN, failNoted = dir .. fileName, 0, {}
+    end
     return function(msg)
         if n >= max then return end
         n = n + 1

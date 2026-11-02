@@ -1,7 +1,7 @@
--- Camera6DOF v0.6.3 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
+-- Camera6DOF v0.6.4 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Es la configuracion completa del mod: el mod no lleva valores por defecto propios. Pensada para un mando ('Controller'),
--- pedales Saitek Pro (alabeo y zoom) y una botonera VKB (marcadores); seguimiento, zoom automatico y camara en mano sin boton
+-- pedales Saitek Pro (alabeo y zoom); marcadores, seguimiento, zoom automatico y camara en mano sin boton
 -- (se manejan desde Touch Portal). Editala con Camera6DOF-Configurador.html; todas las opciones se explican en el LEEME.
 -- Se vuelve a leer al iniciar cada mision (no hace falta reiniciar DCS).
 -- Puertos UDP locales: Export escucha en udp_port, el hook en udp_port + 200 y el control remoto de Touch Portal en
@@ -53,7 +53,7 @@ return {
     group_fit = { toggle = true, auto = false },
     shake = { toggle = true, amplitude = 0.1, position = 0, frequency = 0.15, ramp = 2 },
     -- marcadores de camara (F11 y Object local camera): botones y duracion de la transicion (0 = instantanea)
-    bookmarks = { save = { src = 'JOY_BTN14', device = 'VKB' }, next = { src = 'JOY_BTN15', device = 'VKB' }, prev = { src = 'JOY_BTN17', device = 'VKB' }, delete = { src = 'JOY_BTN16', device = 'VKB' }, duration = 2, native_gap = 0.2 },
+    bookmarks = { duration = 2, native_gap = 0.2 },
     -- vistas (F2, Ctrl der.+F2, F11) y avion siguiente / anterior por nombre de grupo Prefijo-N; codes fuerza el codigo de comando de DCS
     views = { next_aircraft = { src = 'JOY_BTN2' }, prev_aircraft = { src = 'JOY_BTN1' }, aircraft_gap = 0.1 },
     -- transicion suave al cambiar entre F2, Ctrl der.+F2 y F11 (duration 0 = cambio instantaneo; max_distance = metros;
@@ -61,7 +61,7 @@ return {
     -- look_origin = de F2 o Ctrl der.+F2 a F11, la camara viaja y llega mirando al avion o grupo de partida (y de F11 a
     -- Ctrl der.+F2 viaja mirando al avion de destino y al final gira al encuadre);
     -- track_origin = y al llegar activa el seguimiento de ese grupo)
-    view_transition = { duration = 2, duration_long = 2, max_distance = 20000, look_origin = true, track_origin = true },
+    view_transition = { duration = 5, duration_long = 10, max_distance = 20000, look_origin = true, track_origin = true },
     -- varias instancias de DCS: boton que pasa el foco a la siguiente instancia (hace falta Camera6DOF-SwitchHelper.cmd en marcha; autostart = que lo lance DCS)
     instance = { switch = { src = 'JOY_BTN10' } },
 

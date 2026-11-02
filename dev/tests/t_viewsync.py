@@ -38,4 +38,15 @@ h=slurp(DIR..'Logs/Camera6DOF_Hook.log'); local e=slurp(DIR..'Logs/Camera6DOF_Ex
 local last=nil; for v in e:gmatch('director: vista (%a+)') do last=v end
 check('V4. capa distinta en Export: el hook lo detecta y se la vuelve a avisar', h:find('AVISO vista: Export tiene la capa none y el hook ve free') and last=='free', last)
 check('V5. sin errores', not h:find('ERROR') and not e:find('ERROR'))
+-- V6 (v0.6.4): de Ctrl der.+F2 a F2 no se anuncia "cabina" ni un instante (mundo nuevo, sin cockpit_release)
+cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, external_views=true, "..
+  "external_min_distance=12, axes={ forward={src='JOY_Y'} }, bookmarks={duration=1}, view_transition={duration=1, duration_long=1, max_distance=20000} }")
+W=newWorld(); W.obj.vel={x=0,y=0,z=0}; W.obj.dh=0; o=W.obj.pos
+cam({x=o.x+300,y=o.y+50,z=o.z},F0,U0); W.frame(60)
+W.objcam(); cam({x=o.x+40,y=o.y+5,z=o.z},F0,U0); W.attach(); W.frame(120)
+local function drop(name) for i=#W.stack,1,-1 do if W.stack[i]==name then table.remove(W.stack,i) end end end
+local h0, e0 = #slurp(DIR..'Logs/Camera6DOF_Hook.log'), #slurp(DIR..'Logs/Camera6DOF_Export.log')
+drop('CameraObject'); cam({x=o.x-60,y=o.y+3,z=o.z+20},F0,U0); W.attach(); W.frame(120)
+h=slurp(DIR..'Logs/Camera6DOF_Hook.log'):sub(h0+1); e=slurp(DIR..'Logs/Camera6DOF_Export.log'):sub(e0+1)
+check('V6. de la vista de objeto a F2: vista ext sin pasar por cockpit (hook y Export)', h:find('vista: ext') and not h:find('vista: cockpit') and e:find('director: vista ext') and not e:find('director: vista cockpit'), h..' || '..e)
 """)

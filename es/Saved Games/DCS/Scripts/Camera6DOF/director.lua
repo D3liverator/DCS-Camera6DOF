@@ -44,6 +44,7 @@ local function note(now, vb)
     elseif BM and BM.active() then owner = 'marcador'
     elseif BM and BM.navActive and BM.navActive() then owner = 'navegacion' end
     local kind = V.kind()
+    if kind == 'pending' then return end              -- vista sin capa aun sin medir: se espera a saber cual es
     if (owner ~= D.owner or kind ~= D.kind) and D.logs < 300 then
         D.logs = D.logs + 1
         C.log(string.format('director: vista %s, camara: %s', kind, owner == 'normal' and 'ejes / DCS' or owner))

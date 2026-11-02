@@ -1,4 +1,4 @@
-# Camera6DOF v0.6.3
+# Camera6DOF v0.6.4
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -90,7 +90,7 @@ alguna opción, el mod usa un valor seguro para ella (sin ejes ni botones, eso s
 
 El `Camera6DOF.lua` del paquete es una configuración real de cámara de airshow: un **mando** (dispositivo `Controller`, p. ej. un
 8BitDo) para el movimiento y los botones, **pedales Saitek Pro** para el alabeo y el zoom (un pedal acerca y el otro aleja) y una
-botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en las vistas externas, con las funciones sin botón
+botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo: los marcadores se manejan desde Touch Portal). Funciona en la cámara libre (F11) y en las vistas externas, con las funciones sin botón
 (seguimiento, zoom automático, cámara en mano…) pensadas para manejarse desde Touch Portal. Para otros dispositivos, cambia
 `device_patterns`, los ejes y los botones (con el configurador es inmediato).
 
@@ -99,7 +99,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.6.3 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.6.4 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -294,10 +294,10 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `shake.position` | número de 0 a 10 | 0 | 0.1 | Metros de vaivén |
 | `shake.frequency` | número de 0.02 a 5 | 0.15 | 0.4 | Ritmo (Hz) |
 | `shake.ramp` | número de 0 a 10 | 2 | 1 | Segundos de entrada y salida |
-| `bookmarks.save` | botón | `JOY_BTN14` (VKB) | sin botón | Botón de guardar marcador |
-| `bookmarks.next` | botón | `JOY_BTN15` (VKB) | sin botón | Botón de marcador siguiente |
-| `bookmarks.prev` | botón | `JOY_BTN17` (VKB) | sin botón | Botón de marcador anterior |
-| `bookmarks.delete` | botón | `JOY_BTN16` (VKB) | sin botón | Botón de borrar el marcador actual |
+| `bookmarks.save` | botón | — | sin botón | Botón de guardar marcador |
+| `bookmarks.next` | botón | — | sin botón | Botón de marcador siguiente |
+| `bookmarks.prev` | botón | — | sin botón | Botón de marcador anterior |
+| `bookmarks.delete` | botón | — | sin botón | Botón de borrar el marcador actual |
 | `bookmarks.duration` | número de 0 a 30 | 2 | 1 | Segundos de la transición entre marcadores (0 = instantánea) |
 | `bookmarks.native_gap` | número de 0.02 a 1 | 0.2 | 0.1 | Pausa entre pulsaciones de los marcadores nativos de la vista de objeto (s) |
 | `views.f2` | botón | — | sin botón | Botón de la vista F2 |
@@ -308,8 +308,8 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `views.aircraft_gap` | número de 0.05 a 3 | 0.1 | 0.4 | Pausa entre pulsaciones de «avión siguiente» de DCS (s) |
 | `views.aircraft_max` | entero de 1 a 500 | — | 60 | Pulsaciones máximas de «avión siguiente» para llegar al grupo que toca |
 | `views.codes` | ver texto | — | — | Códigos de comando de DCS forzados: `{ f2 = n, object = n, free = n, aircraft_next = n, aircraft_prev = n }` |
-| `view_transition.duration` | número de 0 a 5 | 2 | 0.8 | Segundos de la transición suave entre F2, Ctrl der.+F2 y F11 (0 = cambio instantáneo) |
-| `view_transition.duration_long` | número de 0 a 10 | 2 | = `view_transition.duration` | Segundos en `max_distance` (los viajes de más de 1 km tardan más, hasta este valor) |
+| `view_transition.duration` | número de 0 a 5 | 5 | 0.8 | Segundos de la transición suave entre F2, Ctrl der.+F2 y F11 (0 = cambio instantáneo) |
+| `view_transition.duration_long` | número de 0 a 10 | 10 | = `view_transition.duration` | Segundos en `max_distance` (los viajes de más de 1 km tardan más, hasta este valor) |
 | `view_transition.max_distance` | número de 10 a 100000 | 20000 | 3000 | Metros a partir de los cuales no hay transición |
 | `view_transition.look_origin` | `true` / `false` | `true` | `false` | De F2 o Ctrl der.+F2 a F11, viaja y llega mirando al avión de partida (y de F11 a Ctrl der.+F2, mirando al de destino) |
 | `view_transition.track_origin` | `true` / `false` | `true` | `false` | Y al llegar a F11 activa el seguimiento de ese grupo |
@@ -630,13 +630,13 @@ Botones nuevos (configurador → *Botones* → «Vistas y cambio de avión», o 
 ### Transición suave entre vistas
 
 Al cambiar entre **F2, Ctrl der.+F2 y F11** (con la tecla de DCS o con los botones del mod), DCS corta de golpe. Con
-`view_transition = { duration = 2, duration_long = 2, max_distance = 20000, look_origin = true, track_origin = true }` la cámara **viaja suavemente** de la vista anterior a la nueva durante
+`view_transition = { duration = 5, duration_long = 10, max_distance = 20000, look_origin = true, track_origin = true }` la cámara **viaja suavemente** de la vista anterior a la nueva durante
 `duration` segundos (configurador → *Botones* → «Vistas y cambio de avión»). Las vistas pegadas a un avión (F2, vista de objeto) se
 miden respecto a ese avión, para que el viaje no se quede atrás aunque vuele a 800 km/h; al terminar la cámara queda exactamente
 donde la puso DCS. Mientras dura no se toca nada más (ejes, seguimiento, nivelado, cámara en mano).
 
 - Viajes largos: hasta 1 km dura `duration`; a partir de ahí la duración crece poco a poco hasta `duration_long` segundos a
-  `max_distance` metros (en el archivo del paquete: 2 s, 2 s y 20 km, es decir, siempre 2 s). Si subes `duration`, deja `duration_long` igual o
+  `max_distance` metros (en el archivo del paquete: 5 s hasta 1 km, que crecen hasta 10 s a 20 km). Si subes `duration`, deja `duration_long` igual o
   mayor (si es menor, todas las transiciones duran `duration`).
 - **`look_origin = true`: de F2 o Ctrl der.+F2 a F11, mirando al avión de partida.** La cámara viaja a la posición de F11 mirando
   al avión que estabas viendo (al centro de su grupo, si el grupo tiene varios aviones), como si la recolocaras sin perderlo de

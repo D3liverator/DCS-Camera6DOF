@@ -5,7 +5,7 @@
 --   V.layer = capa que avisa el hook ('free' / 'object' / 'none')
 --   V.ext   = vista externa sin capa (F2, F3...) activa; V.map = la camara es la del mapa (F10)
 --   V.mode  = 1 si el hook manda ordenes para la vista externa (Camera6DOF_Set ext)
---   V.kind() = 'free' / 'object' / 'map' / 'ext' / 'cockpit'
+--   V.kind() = 'free' / 'object' / 'map' / 'ext' / 'cockpit' ('pending' justo despues de pasar a una vista sin capa, hasta medirla)
 return function(C)
 local finiteVec = C.vec.finiteVec
 local V = { layer = 'none', ext = false, map = false, mode = 0 }
@@ -106,6 +106,7 @@ function V.poll(now)
         local f = C.S.hookFile('ext')
         if f then f:write(new and '1\n' or '0\n'); f:close() end
     end
+    V.pendingT = nil                         -- ya medida: la vista sin capa es la de verdad (cabina, F2 o mapa)
 end
 
 
@@ -117,10 +118,14 @@ function V.setLayer(k)
         local f = C.S.hookFile('ext')
         if f then f:write('0\n'); f:close() end
     end
+    -- al pasar a una vista sin capa (F2, cabina, mapa) hasta la siguiente medida no se sabe cual es: 'pending' (como mucho 1 s).
+    -- Asi no se anuncia "cabina" un instante al pasar de Ctrl der.+F2 a F2.
+    if k == 'none' and C.cfg.external_views then V.pendingT, extT = os.clock(), -1e9 else V.pendingT = nil end
 end
 
 function V.kind()
     if V.layer == 'free' or V.layer == 'object' then return V.layer end
+    if V.pendingT and os.clock() - V.pendingT < 1 then return 'pending' end
     if V.map then return 'map' end
     if V.ext then return 'ext' end
     return 'cockpit'
