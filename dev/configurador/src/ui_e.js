@@ -102,8 +102,8 @@ function renderMain(focusId){
   }
   if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'Al guardar un archivo de marcadores, la primera vez que se reescribe uno que no era de Camera6DOF se guarda una copia como .c6d_backup. Sin carpeta conectada, «Guardar» descarga el archivo: cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11) o \\CameraObject (Object local camera). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda todo.')));
   else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.5.0 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
-    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.5.0. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
+    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.5.1 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
+    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.5.1. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });
@@ -249,6 +249,7 @@ function updateActions(){
   for(const id of ['vwSave', 'vwDownload', 'dockSave']){ const b = $('#' + id); if(b) b.disabled = none; }
 }
 const CW_BTN = [
+  ['shift', 'Botón shift'],
   ['boost.move.button', 'Velocidad de traslación aumentada'], ['boost.turn.button', 'Velocidad de giro aumentada'],
   ['speed_step.move.up', 'Subir velocidad de traslación'], ['speed_step.move.down', 'Bajar velocidad de traslación'],
   ['speed_step.turn.up', 'Subir velocidad de giro'], ['speed_step.turn.down', 'Bajar velocidad de giro'],
@@ -263,7 +264,7 @@ function cwList(){
   const out = [];
   const add = (path, label, c) => {
     if(!isObj(c) || typeof c.src !== 'string' || !c.src.trim()) return;
-    out.push({ path, label, show:c.src.trim(), src:c.src.trim().toLowerCase(), dev:String(c.device || '').trim().toLowerCase() });
+    out.push({ path, label, show:c.src.trim(), src:c.src.trim().toLowerCase(), dev:String(c.device || '').trim().toLowerCase(), sh:c.shift === true, any:path === 'shift' });
     const o = out[out.length - 1]; o.devs = o.dev ? [o.dev] : (state.device_patterns || []).map(x => String(x).trim().toLowerCase()).filter(Boolean);
   };
   for(const [p, lb] of CW_BTN) add(p, lb, getPath(state, p));
@@ -271,7 +272,7 @@ function cwList(){
     const a = state.axes[k]; if(!isObj(a)) continue;
     const info = AXIS_INFO.find(i => i[0] === k), nm = CW_T.axisOf + ': ' + (info ? info[1] : k);
     add('axes.' + k + '.src', nm, a);
-    if(isObj(a.minus)) add('axes.' + k + '.minus.src', nm + ' ' + CW_T.minus, a.minus);
+    if(isObj(a.minus)) add('axes.' + k + '.minus.src', nm + ' ' + CW_T.minus, Object.assign({}, a.minus, { shift:a.shift }));
   }
   return out;
 }
@@ -282,6 +283,7 @@ function cwConflicts(){
   for(let i = 0; i < L.length; i++) for(let j = i + 1; j < L.length; j++){
     const a = L[i], b = L[j];
     if(a.src !== b.src || !cwOverlap(a, b)) continue;
+    if(a.sh !== b.sh && !a.any && !b.any) continue;      // uno con shift y otro sin: es una combinación, no un conflicto
     const maybe = a.dev !== b.dev;
     (byPath[a.path] = byPath[a.path] || []).push({ label:b.label, maybe });
     (byPath[b.path] = byPath[b.path] || []).push({ label:a.label, maybe });

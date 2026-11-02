@@ -9,6 +9,9 @@ def chk(n, ok, i=''):
     R.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (' | ' + str(i)[:600] if i != '' and not ok else ''))
 
 OPS = runpy.run_path(REPO + 'dev/schema/opciones.py')['OPCIONES']
+NEWOPT = ('cockpit_release', 'shift')          # opciones nuevas desde la v0.4.2 (se prueban en t_shift.py)
+OPS = [o for o in OPS if o['p'] not in NEWOPT]
+def strip(t): return '\n'.join(l for l in t.splitlines() if not l.strip().startswith(NEWOPT) and 'boton shift' not in l)
 OLD = FIX + 'shared_v0.4.2.lua'
 NEW = MOD + 'Scripts/Camera6DOF/shared.lua'
 PKG = open(MOD + 'Config/Camera6DOF.lua', encoding='utf-8').read()
@@ -114,7 +117,7 @@ for i in range(400):
     cases.append(('fuzz%d' % i, 'return ' + lua_src(fuzz_cfg(valid=False))))
 bad = []
 for name, text in cases:
-    a = old.ser(old.load(text)); b = new.ser(new.load(text))
+    o_ = old.load(text); o_.cockpit_release = None; o_.shift = None; a = old.ser(o_); n = new.load(text); n.cockpit_release = None; n.shift = None; b = new.ser(n)
     if a != b: bad.append((name, text[:400], a[:300], b[:300]))
 chk('S1. saneado igual que la v0.4.2 (paquete, vacio y %d al azar con valores fuera de limites)' % (len(cases) - 2), not bad, bad[:1])
 c = new.load("return { level = { pitch = 1, roll = false }, zoom = { dump = 'si' }, boost = { move = { toggle = 1 } } }")
@@ -138,14 +141,15 @@ with sync_playwright() as pw:
     po, eo = page('file://' + FIX + 'configurador_v0.4.2.html')
     pn, en = page(HTMLURL)
     run = "(x)=>__c6.toLua(__c6.mergeConfig(x))"
-    pk_o = po.evaluate("(t)=>__c6.toLua(__c6.mergeConfig(__c6.parseLua(t)))", PKG)
-    pk_n = pn.evaluate("(t)=>__c6.toLua(__c6.mergeConfig(__c6.parseLua(t)))", PKG)
+    ev = lambda pg, x: strip(pg.evaluate(run, x))
+    pk_o = strip(po.evaluate("(t)=>__c6.toLua(__c6.mergeConfig(__c6.parseLua(t)))", strip(PKG)))
+    pk_n = strip(pn.evaluate("(t)=>__c6.toLua(__c6.mergeConfig(__c6.parseLua(t)))", PKG))
     chk('S4. configurador: el archivo del paquete se escribe igual que en la v0.4.2', pk_o == pk_n, (pk_o, pk_n))
-    chk('S5. configurador: valores por defecto iguales que en la v0.4.2', po.evaluate(run, {}) == pn.evaluate(run, {}))
+    chk('S5. configurador: valores por defecto iguales que en la v0.4.2', ev(po, {}) == ev(pn, {}))
     bad = []
     for i in range(150):
         x = fuzz_cfg(valid=True)
-        a, b = po.evaluate(run, x), pn.evaluate(run, x)
+        a, b = ev(po, x), ev(pn, x)
         if a != b: bad.append([l for l in zip(a.splitlines(), b.splitlines()) if l[0] != l[1]])
     chk('S6. configurador: 150 configuraciones validas al azar se escriben igual que en la v0.4.2', not bad, bad[:1])
     # el configurador recorta igual que el mod: cada opcion del esquema que escribe tiene el valor que le daria sanitize()

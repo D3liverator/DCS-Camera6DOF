@@ -17,7 +17,8 @@
 #   int     igual, redondeado hacia abajo
 #   bool    d = true: solo false lo desactiva; d = false: solo true lo activa
 #   enum    uno de v (si no: d)
-#   button  { src = 'JOY_BTNn', device = 'fragmento' }; sin src valido se quita (funcion desactivada)
+#   button  { src = 'JOY_BTNn', device = 'fragmento', shift = true }; sin src valido se quita (funcion desactivada);
+#           shift = true: solo con el boton shift pulsado
 #   custom  lo trata codigo escrito a mano en sanitize() / mergeConfig() (listas, ejes, puertos derivados...); aqui solo
 #           figura para el orden, la lista de claves y el LEEME
 #   removed opcion antigua: se borra
@@ -30,6 +31,8 @@ OPCIONES = [
     dict(p='active_layers', t='custom', txt='Capas de entrada de DCS en las que se mueve la cámara (lista vacía = solo `CameraFree`)'),
     dict(p='external_views', t='bool', d=True, txt='Mueve la cámara también en las vistas externas del avión propio (F2, F3…)'),
     dict(p='external_min_distance', t='num', d=12, lo=3, hi=500, txt='Metros de la cámara al avión propio a partir de los cuales cuenta como vista externa (por debajo, cabina F1)'),
+    dict(p='cockpit_release', t='bool', d=False, txt='En la cabina (F1) el mod suelta sus ejes y botones para que los use DCS (sus botones no actúan allí; Touch Portal sí)'),
+    dict(p='shift', t='button', txt='Botón shift: mientras se mantiene, los botones y ejes con `shift = true` sustituyen a los normales del mismo control'),
     dict(p='apply_mode', t='enum', d='export_frame', v=['export_frame', 'direct'], txt='`direct` aplica el movimiento en cuanto llega cada orden; `export_frame`, una vez por fotograma'),
     dict(p='bridge', t='removed', txt='Opción antigua (v0.3.x): desde v0.4.0 el canal entre hook y Export es siempre UDP local'),
     dict(p='udp_port', t='int', d=47613, lo=1024, hi=65535, txt='Puerto UDP local de Export (el hook usa +200 y el control remoto +100); cada instancia de DCS necesita el suyo'),

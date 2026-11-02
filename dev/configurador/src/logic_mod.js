@@ -152,7 +152,10 @@ function applyRules(cfg){
     else if(kind === 'enum'){ if(!r[3].includes(v)) t[k] = r[2]; }
     else if(kind === 'button'){
       if(!isObj(v) || typeof v.src !== 'string' || !v.src) delete t[k];
-      else if(typeof v.device !== 'string' || !v.device) delete v.device;
+      else {
+        if(typeof v.device !== 'string' || !v.device) delete v.device;
+        if(v.shift !== true) delete v.shift;      // shift = true: solo con el botón shift pulsado
+      }
     }
   }
 }
@@ -161,7 +164,7 @@ function mergeConfig(user){
   for(const k of Object.keys(user)){
     const v = user[k];
     if(k==='axes' && isObj(v)){
-      for(const a of Object.keys(v)) if(isObj(v[a]) && typeof v[a].src==='string') cfg.axes[a] = v[a];
+      for(const a of Object.keys(v)) if(isObj(v[a]) && typeof v[a].src==='string'){ cfg.axes[a] = v[a]; if(v[a].shift !== true) delete v[a].shift; if(isObj(v[a].minus)) delete v[a].minus.shift; }
     } else if(isObj(v) && isObj(cfg[k])) {
       deepMerge(cfg[k], v);
     } else if(v!==null) cfg[k] = v;
@@ -201,13 +204,14 @@ function inl(o, order){
   if(!keys.length) return '{}';
   return '{ ' + keys.map(k => keyName(k) + ' = ' + val(o[k])).join(', ') + ' }';
 }
-const AXIS_ORDER = ['src','device','invert','mode','scale','deadzone','expo','minus'];
+const AXIS_ORDER = ['src','device','invert','shift','mode','scale','deadzone','expo','minus'];
 function axisToLua(a){
   const o = {};
   for(const k of Object.keys(a)){
     if(k==='device' && !a[k]) continue;
     if(k==='mode' && a[k]==='full') continue;
     if(k==='scale' && Number(a[k])===1) continue;
+    if(k==='shift' && a[k]!==true) continue;
     if((k==='deadzone'||k==='expo') && (a[k]===''||a[k]==null)) continue;
     if(k==='minus'){ if(isObj(a.minus) && a.minus.src){ const m={}; for(const mk of Object.keys(a.minus)){ if(mk==='device' && !a.minus[mk]) continue; if(mk==='mode' && a.minus[mk]==='full') continue; m[mk]=a.minus[mk]; } o.minus = m; } continue; }
     o[k] = a[k];
@@ -226,6 +230,7 @@ function toLua(cfg){
   L.push('    active_layers = ' + val(cfg.active_layers) + ',   -- capas de entrada en las que se mueve la camara');
   L.push('    external_views = ' + val(cfg.external_views) + ',   -- tambien en las vistas externas del avion propio (F2, F3...)');
   L.push('    external_min_distance = ' + val(cfg.external_min_distance) + ',   -- metros de la camara al avion propio a partir de los cuales cuenta como vista externa');
+  if(cfg.cockpit_release !== undefined) L.push('    cockpit_release = ' + val(cfg.cockpit_release) + ',   -- en la cabina (F1) el mod suelta sus ejes y botones para que los use DCS');
   L.push('');
   L.push('    speed = ' + inl(cfg.speed, ORDER.speed) + ',   -- metros/s y grados/s a fondo de eje');
   L.push('    smoothing = ' + val(cfg.smoothing) + ',   -- suavizado en segundos (0 = sin suavizado)');
@@ -241,6 +246,7 @@ function toLua(cfg){
   L.push('    zoom = ' + inl(cfg.zoom, ORDER.zoom) + ',');
   L.push('');
   L.push('    -- botones opcionales (sin "button" la funcion esta desactivada)');
+  if(isObj(cfg.shift)){ L.push('    -- boton shift: mientras se mantiene, los botones y ejes con shift = true sustituyen a los normales del mismo control'); L.push('    shift = ' + val(cfg.shift) + ','); }
   const bst = (c) => inl(c, ORDER['boost.move']).replace(/\{ button = (\{[^}]*\}), /, '{ button = $1, ');
   L.push('    boost = {');
   L.push('        move = ' + bst(cfg.boost.move) + ',');

@@ -13,8 +13,8 @@ const ui = {
 };
 const MOD_SECS = [['perfiles','Perfiles'],['movimiento','Movimiento'],['ejes','Ejes'],['zoom','Zoom'],['botones','Botones'],['marcadores','Marcadores'],['dispositivos','Dispositivos'],['avanzado','Avanzado']];
 const SEC_KEYS = {
-  perfiles:[], movimiento:['speed','smoothing','deadzone','expo'], ejes:['axes'], zoom:['zoom'], botones:['boost','speed_step','level','track','sticky','autozoom','group_fit','shake','views','view_transition','instance'], marcadores:['bookmarks'],
-  dispositivos:['device_patterns','active_layers','external_views','external_min_distance'], avanzado:['enabled','debug','apply_mode','udp_port','send_hz','watchdog','*']
+  perfiles:[], movimiento:['speed','smoothing','deadzone','expo'], ejes:['axes'], zoom:['zoom'], botones:['shift','boost','speed_step','level','track','sticky','autozoom','group_fit','shake','views','view_transition','instance'], marcadores:['bookmarks'],
+  dispositivos:['device_patterns','active_layers','external_views','external_min_distance','cockpit_release'], avanzado:['enabled','debug','apply_mode','udp_port','send_hz','watchdog','*']
 };
 
 /* ---------- utilidades ---------- */

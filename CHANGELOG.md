@@ -3,6 +3,25 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.5.1
+- **Nuevo: en la cabina (F1) los mandos vuelven a DCS (`cockpit_release`).** Hasta ahora, en F1 el mod no movía la cámara pero
+  seguía quedándose con los ejes de sus mandos y con sus botones. Con `cockpit_release = true`, medio segundo después de entrar en la
+  cabina el mod quita su capa de entrada y DCS recibe esos ejes y botones; al salir de la cabina (F2, F11, Ctrl der.+F2…) la vuelve a
+  poner. Mientras estás en F1 los botones del mod no actúan (Touch Portal sí). El archivo del paquete lo trae activado; en el
+  configurador está en *Dispositivos y vistas*.
+- **Nuevo: botón shift para combinaciones.** `shift = { src = 'JOY_BTNn' }` define un botón que, mientras se mantiene, cambia lo
+  que hacen los botones y ejes marcados con `shift = true`: shift + botón hace otra función con el mismo botón, y shift + eje usa
+  el mismo eje para otra cosa (p. ej., giro con el stick y zoom con shift + stick). Un botón sin combinación con shift funciona
+  igual con o sin shift. En el configurador: *Botones* → «Botón shift», la casilla «+ shift» junto a cada botón y «Solo con el
+  botón shift» en las opciones de cada eje. El archivo del paquete no le asigna botón: elige tú cuál.
+- Son las dos primeras opciones añadidas con el esquema único de la v0.5.0 (límites y textos en un solo sitio).
+- **Para instalar:** copia la carpeta `Scripts` y el nuevo `Camera6DOF-Configurador.html`. En tu `Camera6DOF.lua` añade
+  `cockpit_release = true,` (o ábrelo y guárdalo con el configurador) y, si quieres, el botón `shift`.
+- **Para probar:** entra en la cabina (F1) y comprueba que los ejes y botones de tus mandos funcionan en DCS; pasa a F2 o F11 y
+  que el mod vuelva a mover la cámara. Asigna un botón shift y una combinación (p. ej., «+ shift» en el seguimiento con el botón del
+  nivelado) y prueba el botón con y sin shift; y un eje con «Solo con el botón shift». En `Camera6DOF_Hook.log`: «cabina (F1):
+  capa del mod quitada», «capa construida (fuera de cabina)» y «boton shift + …».
+
 ## v0.5.0
 - **Refactorización, fase 2: un solo esquema para todas las opciones.** Cada opción de `Camera6DOF.lua` (tipo, límites, valor
   de seguridad y texto) está ahora descrita una sola vez (`dev/schema/opciones.py`) y de ahí salen el saneado del mod, la

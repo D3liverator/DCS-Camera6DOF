@@ -30,7 +30,7 @@ Plan:
 5. Publicar como v0.5.0 y actualizar el flujo de CLAUDE.md («toda opción nueva va en el esquema»).
 
 Después de la fase 2 (pedido el 2-11-2026), antes de la fase 3: opción para que en F1 (cabina) no se bloqueen los ejes y botones
-del mod, y botón «shift» (combinaciones botón + botón y botón + eje).
+del mod (`cockpit_release`) y botón «shift» (combinaciones botón + botón y botón + eje): hechos en la v0.5.1.
 
 ## Observaciones pendientes (revisar más adelante)
 

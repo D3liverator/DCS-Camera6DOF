@@ -1,4 +1,4 @@
--- Camera6DOF v0.5.0 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
+-- Camera6DOF v0.5.1 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Es la configuracion completa del mod: el mod no lleva valores por defecto propios. Pensada para un mando ('Controller'),
 -- pedales Saitek Pro (alabeo y zoom) y una botonera VKB (marcadores); seguimiento, zoom automatico y camara en mano sin boton
@@ -13,6 +13,7 @@ return {
     active_layers = { 'CameraFree', 'CameraObject' },   -- capas de entrada en las que se mueve la camara
     external_views = true,   -- tambien en las vistas externas del avion propio (F2, F3...)
     external_min_distance = 12,   -- metros de la camara al avion propio a partir de los cuales cuenta como vista externa
+    cockpit_release = true,   -- en la cabina (F1) el mod suelta sus ejes y botones para que los use DCS
 
     speed = { move = 160, turn = 50 },   -- metros/s y grados/s a fondo de eje
     smoothing = 0.15,   -- suavizado en segundos (0 = sin suavizado)

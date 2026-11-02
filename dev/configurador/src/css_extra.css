@@ -15,6 +15,8 @@
 .sec.dim .f{opacity:.7}
 .subpanel{margin:2px 0 6px;padding:2px 0 4px 14px;border-left:3px solid var(--accent-soft)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.two.shrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center}
+.shk{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:.85em;color:var(--muted,inherit);cursor:pointer}
 .axlist .acc:first-child{border-top:1px solid var(--line2)}
 .trail{margin-left:auto;padding-right:2px}
 .acc-h .trail .swt{min-width:4.4em;font-size:13px;color:var(--muted)}
@@ -43,7 +45,7 @@
 .acc-b:focus-visible{outline-offset:-2px}
 input.sw:focus-visible{outline-offset:3px}
 #msgLoad .note,#vwMsg .note{margin-top:0}
-@media (max-width:520px){.two{grid-template-columns:1fr}}
+@media (max-width:520px){.two,.two.shrow{grid-template-columns:1fr}}
 @media (max-width:599.98px){.sec-h p{flex-basis:100%}}
 .note .btn svg{color:currentColor;margin:0;width:16px;height:16px}
 

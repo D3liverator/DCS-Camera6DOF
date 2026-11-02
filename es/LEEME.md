@@ -1,4 +1,4 @@
-# Camera6DOF v0.5.0
+# Camera6DOF v0.5.1
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -84,7 +84,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.5.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.5.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -173,6 +173,8 @@ Puedes volver al original por parámetro o restaurarlo todo. Los cambios se apli
 | `device_patterns` | `{'Controller'}` | Dispositivos por defecto (los ejes sin `device` usan estos) |
 | `active_layers` | `{'CameraFree', 'CameraObject'}` | Capas de entrada en las que se mueve la cámara |
 | `external_views`, `external_min_distance` | `true`, 12 | También mueve la cámara en las vistas externas del avión propio (F2, F3…); ver «Otras vistas» |
+| `cockpit_release` | `true` | En la cabina (F1) deja los ejes y botones del mod a DCS; ver «Otras vistas» |
+| `shift` | sin botón | Botón shift para combinaciones shift + botón y shift + eje; ver «Botón shift» |
 | `zoom` | `mode = 'fov'`, 3° a 140° | Zoom (ver más abajo) |
 | `boost`, `speed_step`, `level`, `sticky`, `views`, `bookmarks`, `instance` | con botones | Botones (ver más abajo) |
 | `track`, `autozoom`, `group_fit`, `shake` | sin botón | Se manejan desde Touch Portal (o asígnales un botón) |
@@ -200,6 +202,8 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `active_layers` | ver texto | `{ 'CameraFree', 'CameraObject' }` | — | Capas de entrada de DCS en las que se mueve la cámara (lista vacía = solo `CameraFree`) |
 | `external_views` | `true` / `false` | `true` | `true` | Mueve la cámara también en las vistas externas del avión propio (F2, F3…) |
 | `external_min_distance` | número de 3 a 500 | 12 | 12 | Metros de la cámara al avión propio a partir de los cuales cuenta como vista externa (por debajo, cabina F1) |
+| `cockpit_release` | `true` / `false` | `true` | `false` | En la cabina (F1) el mod suelta sus ejes y botones para que los use DCS (sus botones no actúan allí; Touch Portal sí) |
+| `shift` | botón | — | sin botón | Botón shift: mientras se mantiene, los botones y ejes con `shift = true` sustituyen a los normales del mismo control |
 | `apply_mode` | `'export_frame'` / `'direct'` | `'export_frame'` | `'export_frame'` | `direct` aplica el movimiento en cuanto llega cada orden; `export_frame`, una vez por fotograma |
 | `udp_port` | entero de 1024 a 65535 | 47613 | 47613 | Puerto UDP local de Export (el hook usa +200 y el control remoto +100); cada instancia de DCS necesita el suyo |
 | `send_hz` | número de 1 a 120 | 120 | 30 | Órdenes por segundo del hook a Export |
@@ -395,6 +399,30 @@ level = { button = { src = 'JOY_BTN4', device = 'gamepad' }, toggle = true, roll
 - **`level`:** nivela con el horizonte. Por defecto lleva el alabeo a 0 (`roll`); `pitch = true` fuerza también el
   cabeceo. `rate` son los °/s máximos y `smoothing` los segundos de suavizado al empezar y al terminar.
 
+### Botón shift (combinaciones)
+
+Un botón puede hacer de **shift**: mientras lo mantienes pulsado, los botones y ejes marcados con `shift = true` hacen su
+función en lugar de la normal del mismo control. Así un mando con pocos botones da para el doble de funciones.
+
+```lua
+shift = { src = 'JOY_BTN8', device = 'Controller' },
+level = { button = { src = 'JOY_BTN7' }, toggle = true },                 -- JOY_BTN7 solo: nivelar
+track = { button = { src = 'JOY_BTN7', shift = true }, toggle = true },   -- shift + JOY_BTN7: seguimiento
+axes = {
+    pan  = { src = 'JOY_RX' },                 -- el stick derecho gira la cámara...
+    zoom = { src = 'JOY_RX', shift = true },   -- ...y con shift hace zoom (el giro se queda quieto)
+},
+```
+
+- **Shift + botón:** con shift pulsado, un botón que tiene alguna función con `shift = true` hace esa (y no la normal). Un botón
+  sin ninguna combinación con shift funciona igual con o sin shift.
+- **Shift + eje:** un eje con `shift = true` solo mueve con shift pulsado; mientras tanto, el eje normal que usa el mismo control
+  físico (mismo `src` y dispositivo) se queda quieto. Los demás ejes siguen funcionando.
+- El botón shift no hace nada por sí solo y se «roba» a DCS como los demás botones del mod. En el configurador: *Botones* →
+  «Botón shift», la casilla **+ shift** junto a cada botón y «Solo con el botón shift» en las *Opciones del eje*. El aviso de
+  conflicto no salta por usar el mismo control con y sin shift (sí si el botón shift se usa para otra función).
+- En el log: «boton JOY_BTN8 (…): shift» y «boton shift + JOY_BTN7 (…): seguimiento de objetivo -> ACTIVADO».
+
 ### Otras vistas (F2, F3, F4…)
 
 - **Vistas externas del avión propio (F2, F3…):** funcionan por defecto (`external_views = true`). Estas vistas no activan ninguna capa de
@@ -404,6 +432,11 @@ level = { button = { src = 'JOY_BTN4', device = 'gamepad' }, toggle = true, roll
   grande se mueve la cámara, sube la distancia; si en F2 muy cerca del avión no responde, bájala. `external_views = false` lo desactiva.
   El cambio queda anotado en `Logs\Camera6DOF_Export.log` («vista externa del avión propio: ACTIVA…»). Si DCS recoloca la cámara F2 en
   cada fotograma y el movimiento no se nota, mira ese log y envíalo.
+- **Cabina (F1): `cockpit_release = true` deja los mandos a DCS.** En la cabina el mod no mueve la cámara, pero normalmente sigue
+  «robando» los ejes de sus mandos y sus botones. Con `cockpit_release = true` (configurador → *Dispositivos y vistas*; el archivo del
+  paquete lo trae activado), medio segundo después de entrar en la cabina el mod quita su capa de entrada y DCS recibe esos ejes y
+  botones como si el mod no estuviera; al salir (F2, F11, Ctrl der.+F2…) la vuelve a poner. Mientras estás en F1, los botones del
+  mod no hacen nada (Touch Portal sí funciona). En el log: «cabina (F1): capa del mod quitada…» y «capa construida (fuera de cabina)».
 - **Mapa (F10):** el mod **no hace nada** en el mapa: ni mueve la cámara, ni cambia el zoom, ni hace transiciones al entrar o
   salir. Como F2, el mapa no activa ninguna capa de entrada; el mod lo reconoce porque su cámara mira casi en vertical hacia
   abajo (más de ~70°) desde más de 1000 m sobre el suelo y a más de 1500 m de cualquier avión. Queda anotado en

@@ -6,6 +6,7 @@ const DEFAULTS = {
   active_layers: ['CameraFree', 'CameraObject'],
   external_views: true,
   external_min_distance: 12,
+  cockpit_release: true,
   speed: { move: 160, turn: 50 },
   smoothing: 0.15,
   deadzone: 0.01,
@@ -49,6 +50,8 @@ const RULES = [
   ['enabled', 'bool', true],
   ['external_views', 'bool', true],
   ['external_min_distance', 'num', 12, 3, 500],
+  ['cockpit_release', 'bool', false],
+  ['shift', 'button'],
   ['apply_mode', 'enum', 'export_frame', ['export_frame', 'direct']],
   ['bridge', 'removed'],
   ['udp_port', 'int', 47613, 1024, 65535],
@@ -183,4 +186,4 @@ const ORDER = {
   "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
-const KNOWN_KEYS = ['enabled', 'device_patterns', 'active_layers', 'external_views', 'external_min_distance', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
+const KNOWN_KEYS = ['enabled', 'device_patterns', 'active_layers', 'external_views', 'external_min_distance', 'cockpit_release', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];

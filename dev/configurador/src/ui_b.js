@@ -15,6 +15,7 @@ function axisSummary(k){
   if(!a) return 'Desactivado';
   const parts = [a.src];
   if(a.invert) parts.push('invertido');
+  if(a.shift === true) parts.push('con shift');
   if(a.device) parts.push(a.device);
   if(a.mode === 'unsigned') parts.push('gatillo');
   if(a.scale != null && Number(a.scale) !== 1) parts.push('×' + rnd(a.scale, 4));
@@ -36,7 +37,7 @@ function axisCard(key, title, desc){
       textField(P + 'device', 'Dispositivo', 'Vacío = los dispositivos por defecto.', { stack:true, list:'dl-dev', ph:'por defecto', del:true, aria:'Dispositivo' }),
       cwReg(textField(P + 'src', 'Eje', 'Nombre DCS del eje.', { stack:true, list:'dl-axes', req:true, aria:'Eje' }), P + 'src'),
       boolField(P + 'invert', 'Invertir sentido', '', { stack:true, on:'Invertido', off:'Normal' }));
-    const hasAdv = !!(a.mode || (a.scale != null && Number(a.scale) !== 1) || a.deadzone != null || a.expo != null || a.minus);
+    const hasAdv = !!(a.mode || (a.scale != null && Number(a.scale) !== 1) || a.deadzone != null || a.expo != null || a.minus || a.shift);
     const minusOn = isObj(a.minus);
     const minusKids = [];
     const msw = swControl(P + 'minus', { id:id + '_minus', on:'Activo', off:'No', get: () => !!(state.axes[key] && state.axes[key].minus),
@@ -53,6 +54,7 @@ function axisCard(key, title, desc){
       numField(P + 'scale', 'Escala', -5, 5, 0.1, 'Multiplica la salida del eje (admite de −100 a 100; negativo = invierte).', { hard:[-100, 100], def:1, delDef:true }),
       ovField(P + 'deadzone', 'Zona muerta propia', 0, 0.5, 0.01, 'Sustituye a la global solo para este eje.', { hard:[0, 0.95], glob:'deadzone' }),
       ovField(P + 'expo', 'Curva propia', -1, 1, 0.01, 'Sustituye a la global solo para este eje.', { hard:[-1, 1], glob:'expo' }),
+      swField(P + 'shift', 'Solo con el botón shift', 'Shift + eje: este eje solo mueve con el botón shift pulsado, y mientras tanto el eje normal del mismo control se queda quieto (p. ej., giro en JOY_RX y zoom en JOY_RX con shift).'),
       ...minusKids ] });
     body = [h('p', { class:'hint' }, desc), grid, adv.el];
   }
@@ -134,13 +136,17 @@ function btnAssign(base, label, help, key){
   const c = getPath(state, base + key) || {};
   const nm = h('input', { type:'text', id:uid('b'), list:'dl-btn', placeholder:'sin botón', value:c.src || '', autocomplete:'off', spellcheck:'false', 'aria-label':label + ': botón' });
   const dv = h('input', { type:'text', list:'dl-dev', placeholder:'dispositivo', value:c.device || '', autocomplete:'off', spellcheck:'false', 'aria-label':label + ': dispositivo' });
+  const isShift = base + key === 'shift';
+  const sh = isShift ? null : h('input', { type:'checkbox', 'aria-label':label + ': solo con el botón shift' });
+  if(sh) sh.checked = c.shift === true;
   const upd = () => {
     const src = nm.value.trim();
     if(!src) set(base + key, undefined, nm);
-    else { const b = { src }; if(dv.value.trim()) b.device = dv.value.trim(); set(base + key, b, nm); }
+    else { const b = { src }; if(dv.value.trim()) b.device = dv.value.trim(); if(sh && sh.checked) b.shift = true; set(base + key, b, nm); }
   };
-  nm.addEventListener('input', upd); dv.addEventListener('input', upd);
-  const ctl = { el:h('div', { class:'two' }, nm, dv), id:nm.id, main:nm };
+  nm.addEventListener('input', upd); dv.addEventListener('input', upd); if(sh) sh.addEventListener('change', upd);
+  const shWrap = sh ? h('label', { class:'shk', title:'Solo con el botón shift pulsado (combinación shift + botón). Necesita un botón shift en «Botón shift».' }, sh, ' + shift') : null;
+  const ctl = { el:h('div', { class:sh ? 'two shrow' : 'two' }, nm, dv, shWrap), id:nm.id, main:nm };
   return cwReg(shell(label, help, ctl, base + key, {}), base + key);
 }
 function featGroup(title, base, kids){
@@ -171,8 +177,16 @@ function stepFields(k, unit, minSl, maxSl, minStep, maxStep){
     numField(P + 'repeat_delay', 'Retardo de repetición', 0.1, 2, 0.05, 'Segundos manteniendo el botón antes de empezar a repetir.', { unit:'s', hard:[0.1, 2] }),
     numField(P + 'repeat_rate', 'Repeticiones por segundo', 0, 30, 1, 'Ritmo al mantener el botón. 0 = sin repetición (un paso por pulsación).', { unit:'/s', hard:[0, 30] })];
 }
+function shiftGroup(){
+  const tag = h('span', { class:'tag ok' });
+  const upd = () => { const b = state.shift; tag.className = 'tag ' + (b && b.src ? 'ok' : 'off'); tag.textContent = b && b.src ? 'Botón ' + b.src : 'Sin shift'; };
+  summaries.push(upd); upd();
+  return h('div', { class:'grp' }, subHead('Botón shift (combinaciones)', tag), [
+    btnAssign('', 'Botón shift', 'Mientras lo mantienes pulsado, los botones marcados con «+ shift» hacen su función en lugar de la normal del mismo botón (shift + botón), y los ejes marcados con «Solo con shift» sustituyen al eje normal que use el mismo control (shift + eje). Un botón sin combinación con shift funciona igual con o sin shift. El botón shift no hace nada por sí solo.', 'shift')]);
+}
 function renderBotones(){
-  return sec('botones', 'Botones', 'Funciones opcionales sobre un botón. Escribe el nombre del botón como lo ve DCS (JOY_BTN1, JOY_BTN2…; la cruceta es JOY_BTN_POV1_U/_R/_D/_L). Sin botón, la función solo se puede usar desde Touch Portal (control remoto). El botón solo se «roba» a DCS en el dispositivo indicado.',
+  return sec('botones', 'Botones', 'Funciones opcionales sobre un botón. Escribe el nombre del botón como lo ve DCS (JOY_BTN1, JOY_BTN2…; la cruceta es JOY_BTN_POV1_U/_R/_D/_L). Sin botón, la función solo se puede usar desde Touch Portal (control remoto). El botón solo se «roba» a DCS en el dispositivo indicado. Marca «+ shift» para que un botón solo actúe con el botón shift pulsado.',
+    shiftGroup(),
     featGroup('Velocidad de traslación aumentada', 'boost.move', [
       btnAssign('boost.move', 'Botón', 'Multiplica la velocidad de movimiento mientras se mantiene el botón (o con un pulso, si activas «toggle»).'),
       numField('boost.move.factor', 'Multiplicador', 0.1, 20, 0.1, '3 = tres veces más rápido. Menor que 1 = modo lento. Deslizador de 0.1 a 20; el cuadro admite desde 0.05.', { unit:'×', hard:[0.05, 20] }),
@@ -265,7 +279,8 @@ function renderDispositivos(){
     chipList('active_layers', 'Vistas en las que se mueve la cámara', 'CameraFree es la cámara libre (F11). CameraObject es la vista de objeto (F4 / Object local camera).',
       KNOWN_LAYERS.map(([id, t]) => [id, id + ' · ' + t]), 'Sin ninguna vista marcada la cámara nunca se moverá.', { names:{ CameraFree:'CameraFree · cámara libre (F11)', CameraObject:'CameraObject · vistas externas (F2, F3, F4…)' }, emptyWarn:true }),
     boolField('external_views', 'También en las vistas externas del avión propio (F2, F3…)', 'Esas vistas no activan ninguna capa propia: el mod las detecta cuando la cámara está lejos del avión propio. En cabina (F1) no actúa.', { on:'Sí', off:'No' }),
-    numField('external_min_distance', 'Distancia mínima para vista externa', 3, 100, 1, 'Metros entre la cámara y el avión propio a partir de los cuales cuenta como vista externa. Súbela si en cabina de un avión grande se mueve la cámara; bájala si en F2 muy cerca del avión no responde.', { unit:'m', hard:[3, 500] }));
+    numField('external_min_distance', 'Distancia mínima para vista externa', 3, 100, 1, 'Metros entre la cámara y el avión propio a partir de los cuales cuenta como vista externa. Súbela si en cabina de un avión grande se mueve la cámara; bájala si en F2 muy cerca del avión no responde.', { unit:'m', hard:[3, 500] }),
+    boolField('cockpit_release', 'En cabina (F1), dejar los ejes y botones a DCS', 'En la cabina el mod no mueve la cámara, pero sigue «robando» los ejes de sus mandos y sus botones. Con esto activado, al entrar en F1 (medio segundo después) los suelta y DCS los recibe como si el mod no estuviera; al salir de la cabina los vuelve a tomar. Mientras estás en F1, los botones del mod no hacen nada (Touch Portal sí funciona).', { on:'Sí', off:'No' }));
 }
 function renderAvanzado(){
   const extra = Object.keys(state).filter(k => !KNOWN_KEYS.includes(k));
@@ -277,4 +292,10 @@ function renderAvanzado(){
     numField('send_hz', 'Órdenes por segundo', 1, 120, 1, 'Frecuencia con la que el hook envía datos a la cámara.', { unit:'Hz', hard:[1, 120] }),
     numField('watchdog', 'Parada automática', 0.1, 5, 0.05, 'Segundos sin datos tras los que la cámara se detiene sola.', { unit:'s', hard:[0.1, 5] }),
     extra.length ? note('', 'info', 'Opciones que este configurador no conoce y se conservan al guardar: ', h('code', { class:'k' }, extra.join(', '))) : null);
+}
+
+/* Sí/No que solo escribe la clave cuando es true (shift de los ejes) */
+function swField(path, label, help){
+  return shell(label, help, swControl(path, { on:'Sí', off:'No', get: () => getPath(state, path) === true,
+    onchange: on => set(path, on ? true : undefined) }), path, { stack:true });
 }

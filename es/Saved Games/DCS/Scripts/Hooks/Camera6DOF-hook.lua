@@ -96,7 +96,7 @@ local FEAT_LABEL = { boostMove = 'velocidad de traslacion aumentada', boostTurn 
     moveUp = 'subir velocidad de traslacion', moveDown = 'bajar velocidad de traslacion',
     turnUp = 'subir velocidad de giro', turnDown = 'bajar velocidad de giro',
     bmSave = 'guardar marcador de camara', bmNext = 'marcador siguiente', bmPrev = 'marcador anterior', bmDelete = 'borrar marcador',
-    instSwitch = 'pasar a la otra instancia de DCS',
+    instSwitch = 'pasar a la otra instancia de DCS', shift = 'shift',
     track = 'seguimiento de objetivo',
     vw_f2 = 'vista F2', vw_object = 'vista Object local camera (Ctrl der.+F2)', vw_free = 'vista camara libre (F11)',
     autozoom = 'zoom automatico', groupFit = 'encuadre de grupo', shake = 'camara en mano', sticky = 'seguimiento fijo',
@@ -157,6 +157,8 @@ local function setupFeats()
     if cfg.instance.switch or all then
         FEATS.instSwitch = { name = 'instSwitch', spec = cfg.instance.switch, toggle = false, on = false, held = false, inst = true }
     end
+    -- boton shift: mientras se mantiene, los botones y ejes marcados con shift = true sustituyen a los normales
+    if cfg.shift then FEATS.shift = { name = 'shift', spec = cfg.shift, toggle = false, on = false, held = false, isShift = true } end
 end
 
 local curLayer = nil                         -- ultima capa de camara con marcadores vista (CameraFree / CameraObject)
@@ -177,7 +179,12 @@ end
 
 -- Pulsacion (down = true) o liberacion de la funcion f. who = quien la pide, para el log ("JOY_BTN5 (mando)", "remoto")
 local function featPress(f, down, who)
-    if f.inst then
+    if f.isShift then
+        if (down and true or false) ~= f.held then
+            f.held = down and true or false
+            if f.held then log('boton ' .. who .. ': shift') end
+        end
+    elseif f.inst then
         if down and not f.held then
             log(string.format('boton %s: %s', who, FEAT_LABEL[f.name]))
             switchInstance()
@@ -216,10 +223,24 @@ local function featPress(f, down, who)
     end
 end
 
+-- Con el boton shift pulsado, un boton activa las funciones que lo tienen con shift = true; si ese boton no tiene ninguna
+-- combinacion con shift, las normales. Sin shift, solo las normales. Al soltar se sueltan todas (las no pulsadas no cambian).
 local function onButton(dev, src, down)
+    local lsrc, who = src:lower(), src .. ' (' .. dev .. ')'
+    local sh = FEATS.shift
+    if sh and sh.spec.src:lower() == lsrc and featDeviceOk(sh, dev) then
+        featPress(sh, down, who)                -- el boton shift solo hace de shift
+        return
+    end
+    local useShift = false
+    if down and sh and sh.held then
+        for _, f in pairs(FEATS) do
+            if f.spec and f.spec.shift and f.spec.src:lower() == lsrc and featDeviceOk(f, dev) then useShift = true end
+        end
+    end
     for _, f in pairs(FEATS) do
-        if f.spec and f.spec.src:lower() == src:lower() and featDeviceOk(f, dev) then
-            featPress(f, down, src .. ' (' .. dev .. ')')
+        if f ~= sh and f.spec and f.spec.src:lower() == lsrc and featDeviceOk(f, dev) then
+            if not down or (f.spec.shift == true) == useShift then featPress(f, down, (f.spec.shift and 'shift + ' or '') .. who) end
         end
     end
 end
@@ -429,10 +450,42 @@ local function readAxis(ax)
     return v
 end
 
+-- Ejes con shift: un eje con shift = true solo cuenta con el boton shift pulsado; mientras tanto, el eje normal que use el
+-- mismo control fisico (mismo src y dispositivo que puede coincidir) queda a 0.
+local function specOverlap(a, b)
+    if a.src ~= b.src then return false end
+    if not a.device or not b.device then return true end
+    local x, y = a.device:lower(), b.device:lower()
+    return x:find(y, 1, true) ~= nil or y:find(x, 1, true) ~= nil
+end
+local SHIFTAX = { cfg = nil, blocked = {} }
+local function shiftBlocked(name)
+    if SHIFTAX.cfg ~= cfg.axes then                 -- se recalcula al cambiar la configuracion
+        SHIFTAX.cfg, SHIFTAX.blocked = cfg.axes, {}
+        for n, ax in pairs(cfg.axes) do
+            if not ax.shift then
+                for _, o in pairs(cfg.axes) do
+                    if o.shift and (specOverlap(ax, o) or (o.minus and specOverlap(ax, o.minus))
+                        or (ax.minus and (specOverlap(ax.minus, o) or (o.minus and specOverlap(ax.minus, o.minus))))) then
+                        SHIFTAX.blocked[n] = true
+                    end
+                end
+            end
+        end
+    end
+    return SHIFTAX.blocked[name]
+end
+
 local function computeTargets()
     local anyNonZero = false
+    local shiftOn = FEATS.shift and FEATS.shift.held
     for name, ax in pairs(cfg.axes) do
         local r = readAxis(ax)
+        if ax.shift then
+            if not shiftOn then r = 0 end
+        elseif shiftOn and shiftBlocked(name) then
+            r = 0
+        end
         rawUsed[name] = r
         local v = S.shape(r, ax.deadzone or cfg.deadzone, ax.expo or cfg.expo)
         if ax.invert then v = -v end
@@ -1865,6 +1918,31 @@ local function linkTick(now)
     end
 end
 
+-- cockpit_release: en la cabina (F1) se borra la capa de entrada del mod para que DCS reciba sus ejes y botones; al salir
+-- de la cabina se vuelve a crear. Cabina = mision en marcha, sin camara libre ni vista de objeto y sin vista externa.
+local CK = { released = false, since = nil }
+local function cockpitTick(now)
+    local inCk = simOn and cfg.cockpit_release and not freecam and bmLayerNow == nil and not (cfg.external_views and extActive)
+    if inCk then
+        CK.since = CK.since or now
+        if not CK.released and now - CK.since >= 0.5 then
+            CK.released = true
+            for _, f in pairs(FEATS) do
+                if f.held and not f.rHeld then featPress(f, false, 'cabina') end
+            end
+            raw = {}
+            pcall(Input.deleteLayer, LAYER)
+            log('cabina (F1): capa del mod quitada, DCS recibe sus ejes y botones (cockpit_release)')
+        end
+    else
+        CK.since = nil
+        if CK.released then
+            CK.released = false
+            buildLayer('fuera de cabina')
+        end
+    end
+end
+
 local function tick()
     linkTick(DCS.getRealTime())
     if simOn then vfSample(DCS.getRealTime()) end
@@ -1875,7 +1953,7 @@ local function tick()
     if now - lastEnsure >= 1 then
         lastEnsure = now
         local okE, exists = pcall(Input.getLayerExists, LAYER)
-        if okE and not exists and rebuilds < 30 then
+        if okE and not exists and rebuilds < 30 and not CK.released then
             rebuilds = rebuilds + 1
             buildLayer('reconstruccion #' .. rebuilds)
         end
@@ -1924,6 +2002,7 @@ local function tick()
         end
     end
 
+    cockpitTick(now)
     bmTick(now)
     remoteTick(now)
     if not simOn then return end                -- en el menu (entre misiones) no hay Export: no se envian ordenes
@@ -2028,6 +2107,7 @@ local ok, err = pcall(function()
         pcall(dzRefresh)
         zeroTargets()
         freecam, lastSentZero, curLayer, fovT = false, true, nil, nil
+        CK.released, CK.since = false, nil       -- la capa se crea de nuevo justo abajo
         rebuilds = 0
         seenResults, nResults, stackLogs, lastStackSig = {}, 0, 0, nil
         FEATS = {}                              -- los interruptores (toggle) no pasan de una mision a otra

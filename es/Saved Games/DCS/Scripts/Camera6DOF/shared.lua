@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.5.0'
+M.VERSION = '0.5.1'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -22,6 +22,8 @@ local RULES = {
     { 'enabled', 'bool', true },
     { 'external_views', 'bool', true },
     { 'external_min_distance', 'num', 12, 3, 500 },
+    { 'cockpit_release', 'bool', false },
+    { 'shift', 'button' },
     { 'apply_mode', 'enum', 'export_frame', { 'export_frame', 'direct' } },
     { 'bridge', 'removed' },
     { 'udp_port', 'int', 47613, 1024, 65535 },
@@ -172,6 +174,7 @@ end
 local function cleanButton(b)
     if type(b) ~= 'table' or type(b.src) ~= 'string' or b.src == '' then return nil end
     if type(b.device) ~= 'string' or b.device == '' then b.device = nil end
+    if b.shift ~= true then b.shift = nil end       -- shift = true: solo con el boton shift pulsado
     return b
 end
 
@@ -289,6 +292,8 @@ local function sanitize(cfg)
             if ax.expo ~= nil then ax.expo = num(ax.expo, cfg.expo, -1, 1) end
             ax.scale  = num(ax.scale, 1, -100, 100)
             ax.invert = ax.invert and true or false
+            if ax.shift ~= true then ax.shift = nil end    -- shift = true: el eje solo cuenta con el boton shift pulsado
+            if ax.minus then ax.minus.shift = nil end
         end
     end
     return cfg

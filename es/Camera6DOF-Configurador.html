@@ -294,6 +294,8 @@ input.sw:disabled{opacity:.45;cursor:not-allowed}
 .sec.dim .f{opacity:.7}
 .subpanel{margin:2px 0 6px;padding:2px 0 4px 14px;border-left:3px solid var(--accent-soft)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.two.shrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center}
+.shk{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:.85em;color:var(--muted,inherit);cursor:pointer}
 .axlist .acc:first-child{border-top:1px solid var(--line2)}
 .trail{margin-left:auto;padding-right:2px}
 .acc-h .trail .swt{min-width:4.4em;font-size:13px;color:var(--muted)}
@@ -322,7 +324,7 @@ input.sw:disabled{opacity:.45;cursor:not-allowed}
 .acc-b:focus-visible{outline-offset:-2px}
 input.sw:focus-visible{outline-offset:3px}
 #msgLoad .note,#vwMsg .note{margin-top:0}
-@media (max-width:520px){.two{grid-template-columns:1fr}}
+@media (max-width:520px){.two,.two.shrow{grid-template-columns:1fr}}
 @media (max-width:599.98px){.sec-h p{flex-basis:100%}}
 .note .btn svg{color:currentColor;margin:0;width:16px;height:16px}
 
@@ -400,6 +402,7 @@ const DEFAULTS = {
   active_layers: ['CameraFree', 'CameraObject'],
   external_views: true,
   external_min_distance: 12,
+  cockpit_release: true,
   speed: { move: 160, turn: 50 },
   smoothing: 0.15,
   deadzone: 0.01,
@@ -443,6 +446,8 @@ const RULES = [
   ['enabled', 'bool', true],
   ['external_views', 'bool', true],
   ['external_min_distance', 'num', 12, 3, 500],
+  ['cockpit_release', 'bool', false],
+  ['shift', 'button'],
   ['apply_mode', 'enum', 'export_frame', ['export_frame', 'direct']],
   ['bridge', 'removed'],
   ['udp_port', 'int', 47613, 1024, 65535],
@@ -577,7 +582,7 @@ const ORDER = {
   "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
-const KNOWN_KEYS = ['enabled', 'device_patterns', 'active_layers', 'external_views', 'external_min_distance', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
+const KNOWN_KEYS = ['enabled', 'device_patterns', 'active_layers', 'external_views', 'external_min_distance', 'cockpit_release', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
 /* ===== LÓGICA DEL MOD (verbatim del configurador actual) ===== */
 /* DEFAULTS, RULES, ORDER y KNOWN_KEYS vienen de schema_gen.js (generado desde dev/schema/opciones.py) */
 const AXIS_INFO = [
@@ -732,7 +737,10 @@ function applyRules(cfg){
     else if(kind === 'enum'){ if(!r[3].includes(v)) t[k] = r[2]; }
     else if(kind === 'button'){
       if(!isObj(v) || typeof v.src !== 'string' || !v.src) delete t[k];
-      else if(typeof v.device !== 'string' || !v.device) delete v.device;
+      else {
+        if(typeof v.device !== 'string' || !v.device) delete v.device;
+        if(v.shift !== true) delete v.shift;      // shift = true: solo con el botón shift pulsado
+      }
     }
   }
 }
@@ -741,7 +749,7 @@ function mergeConfig(user){
   for(const k of Object.keys(user)){
     const v = user[k];
     if(k==='axes' && isObj(v)){
-      for(const a of Object.keys(v)) if(isObj(v[a]) && typeof v[a].src==='string') cfg.axes[a] = v[a];
+      for(const a of Object.keys(v)) if(isObj(v[a]) && typeof v[a].src==='string'){ cfg.axes[a] = v[a]; if(v[a].shift !== true) delete v[a].shift; if(isObj(v[a].minus)) delete v[a].minus.shift; }
     } else if(isObj(v) && isObj(cfg[k])) {
       deepMerge(cfg[k], v);
     } else if(v!==null) cfg[k] = v;
@@ -781,13 +789,14 @@ function inl(o, order){
   if(!keys.length) return '{}';
   return '{ ' + keys.map(k => keyName(k) + ' = ' + val(o[k])).join(', ') + ' }';
 }
-const AXIS_ORDER = ['src','device','invert','mode','scale','deadzone','expo','minus'];
+const AXIS_ORDER = ['src','device','invert','shift','mode','scale','deadzone','expo','minus'];
 function axisToLua(a){
   const o = {};
   for(const k of Object.keys(a)){
     if(k==='device' && !a[k]) continue;
     if(k==='mode' && a[k]==='full') continue;
     if(k==='scale' && Number(a[k])===1) continue;
+    if(k==='shift' && a[k]!==true) continue;
     if((k==='deadzone'||k==='expo') && (a[k]===''||a[k]==null)) continue;
     if(k==='minus'){ if(isObj(a.minus) && a.minus.src){ const m={}; for(const mk of Object.keys(a.minus)){ if(mk==='device' && !a.minus[mk]) continue; if(mk==='mode' && a.minus[mk]==='full') continue; m[mk]=a.minus[mk]; } o.minus = m; } continue; }
     o[k] = a[k];
@@ -806,6 +815,7 @@ function toLua(cfg){
   L.push('    active_layers = ' + val(cfg.active_layers) + ',   -- capas de entrada en las que se mueve la camara');
   L.push('    external_views = ' + val(cfg.external_views) + ',   -- tambien en las vistas externas del avion propio (F2, F3...)');
   L.push('    external_min_distance = ' + val(cfg.external_min_distance) + ',   -- metros de la camara al avion propio a partir de los cuales cuenta como vista externa');
+  if(cfg.cockpit_release !== undefined) L.push('    cockpit_release = ' + val(cfg.cockpit_release) + ',   -- en la cabina (F1) el mod suelta sus ejes y botones para que los use DCS');
   L.push('');
   L.push('    speed = ' + inl(cfg.speed, ORDER.speed) + ',   -- metros/s y grados/s a fondo de eje');
   L.push('    smoothing = ' + val(cfg.smoothing) + ',   -- suavizado en segundos (0 = sin suavizado)');
@@ -821,6 +831,7 @@ function toLua(cfg){
   L.push('    zoom = ' + inl(cfg.zoom, ORDER.zoom) + ',');
   L.push('');
   L.push('    -- botones opcionales (sin "button" la funcion esta desactivada)');
+  if(isObj(cfg.shift)){ L.push('    -- boton shift: mientras se mantiene, los botones y ejes con shift = true sustituyen a los normales del mismo control'); L.push('    shift = ' + val(cfg.shift) + ','); }
   const bst = (c) => inl(c, ORDER['boost.move']).replace(/\{ button = (\{[^}]*\}), /, '{ button = $1, ');
   L.push('    boost = {');
   L.push('        move = ' + bst(cfg.boost.move) + ',');
@@ -1112,8 +1123,8 @@ const ui = {
 };
 const MOD_SECS = [['perfiles','Perfiles'],['movimiento','Movimiento'],['ejes','Ejes'],['zoom','Zoom'],['botones','Botones'],['marcadores','Marcadores'],['dispositivos','Dispositivos'],['avanzado','Avanzado']];
 const SEC_KEYS = {
-  perfiles:[], movimiento:['speed','smoothing','deadzone','expo'], ejes:['axes'], zoom:['zoom'], botones:['boost','speed_step','level','track','sticky','autozoom','group_fit','shake','views','view_transition','instance'], marcadores:['bookmarks'],
-  dispositivos:['device_patterns','active_layers','external_views','external_min_distance'], avanzado:['enabled','debug','apply_mode','udp_port','send_hz','watchdog','*']
+  perfiles:[], movimiento:['speed','smoothing','deadzone','expo'], ejes:['axes'], zoom:['zoom'], botones:['shift','boost','speed_step','level','track','sticky','autozoom','group_fit','shake','views','view_transition','instance'], marcadores:['bookmarks'],
+  dispositivos:['device_patterns','active_layers','external_views','external_min_distance','cockpit_release'], avanzado:['enabled','debug','apply_mode','udp_port','send_hz','watchdog','*']
 };
 
 /* ---------- utilidades ---------- */
@@ -1393,6 +1404,7 @@ function axisSummary(k){
   if(!a) return 'Desactivado';
   const parts = [a.src];
   if(a.invert) parts.push('invertido');
+  if(a.shift === true) parts.push('con shift');
   if(a.device) parts.push(a.device);
   if(a.mode === 'unsigned') parts.push('gatillo');
   if(a.scale != null && Number(a.scale) !== 1) parts.push('×' + rnd(a.scale, 4));
@@ -1414,7 +1426,7 @@ function axisCard(key, title, desc){
       textField(P + 'device', 'Dispositivo', 'Vacío = los dispositivos por defecto.', { stack:true, list:'dl-dev', ph:'por defecto', del:true, aria:'Dispositivo' }),
       cwReg(textField(P + 'src', 'Eje', 'Nombre DCS del eje.', { stack:true, list:'dl-axes', req:true, aria:'Eje' }), P + 'src'),
       boolField(P + 'invert', 'Invertir sentido', '', { stack:true, on:'Invertido', off:'Normal' }));
-    const hasAdv = !!(a.mode || (a.scale != null && Number(a.scale) !== 1) || a.deadzone != null || a.expo != null || a.minus);
+    const hasAdv = !!(a.mode || (a.scale != null && Number(a.scale) !== 1) || a.deadzone != null || a.expo != null || a.minus || a.shift);
     const minusOn = isObj(a.minus);
     const minusKids = [];
     const msw = swControl(P + 'minus', { id:id + '_minus', on:'Activo', off:'No', get: () => !!(state.axes[key] && state.axes[key].minus),
@@ -1431,6 +1443,7 @@ function axisCard(key, title, desc){
       numField(P + 'scale', 'Escala', -5, 5, 0.1, 'Multiplica la salida del eje (admite de −100 a 100; negativo = invierte).', { hard:[-100, 100], def:1, delDef:true }),
       ovField(P + 'deadzone', 'Zona muerta propia', 0, 0.5, 0.01, 'Sustituye a la global solo para este eje.', { hard:[0, 0.95], glob:'deadzone' }),
       ovField(P + 'expo', 'Curva propia', -1, 1, 0.01, 'Sustituye a la global solo para este eje.', { hard:[-1, 1], glob:'expo' }),
+      swField(P + 'shift', 'Solo con el botón shift', 'Shift + eje: este eje solo mueve con el botón shift pulsado, y mientras tanto el eje normal del mismo control se queda quieto (p. ej., giro en JOY_RX y zoom en JOY_RX con shift).'),
       ...minusKids ] });
     body = [h('p', { class:'hint' }, desc), grid, adv.el];
   }
@@ -1512,13 +1525,17 @@ function btnAssign(base, label, help, key){
   const c = getPath(state, base + key) || {};
   const nm = h('input', { type:'text', id:uid('b'), list:'dl-btn', placeholder:'sin botón', value:c.src || '', autocomplete:'off', spellcheck:'false', 'aria-label':label + ': botón' });
   const dv = h('input', { type:'text', list:'dl-dev', placeholder:'dispositivo', value:c.device || '', autocomplete:'off', spellcheck:'false', 'aria-label':label + ': dispositivo' });
+  const isShift = base + key === 'shift';
+  const sh = isShift ? null : h('input', { type:'checkbox', 'aria-label':label + ': solo con el botón shift' });
+  if(sh) sh.checked = c.shift === true;
   const upd = () => {
     const src = nm.value.trim();
     if(!src) set(base + key, undefined, nm);
-    else { const b = { src }; if(dv.value.trim()) b.device = dv.value.trim(); set(base + key, b, nm); }
+    else { const b = { src }; if(dv.value.trim()) b.device = dv.value.trim(); if(sh && sh.checked) b.shift = true; set(base + key, b, nm); }
   };
-  nm.addEventListener('input', upd); dv.addEventListener('input', upd);
-  const ctl = { el:h('div', { class:'two' }, nm, dv), id:nm.id, main:nm };
+  nm.addEventListener('input', upd); dv.addEventListener('input', upd); if(sh) sh.addEventListener('change', upd);
+  const shWrap = sh ? h('label', { class:'shk', title:'Solo con el botón shift pulsado (combinación shift + botón). Necesita un botón shift en «Botón shift».' }, sh, ' + shift') : null;
+  const ctl = { el:h('div', { class:sh ? 'two shrow' : 'two' }, nm, dv, shWrap), id:nm.id, main:nm };
   return cwReg(shell(label, help, ctl, base + key, {}), base + key);
 }
 function featGroup(title, base, kids){
@@ -1549,8 +1566,16 @@ function stepFields(k, unit, minSl, maxSl, minStep, maxStep){
     numField(P + 'repeat_delay', 'Retardo de repetición', 0.1, 2, 0.05, 'Segundos manteniendo el botón antes de empezar a repetir.', { unit:'s', hard:[0.1, 2] }),
     numField(P + 'repeat_rate', 'Repeticiones por segundo', 0, 30, 1, 'Ritmo al mantener el botón. 0 = sin repetición (un paso por pulsación).', { unit:'/s', hard:[0, 30] })];
 }
+function shiftGroup(){
+  const tag = h('span', { class:'tag ok' });
+  const upd = () => { const b = state.shift; tag.className = 'tag ' + (b && b.src ? 'ok' : 'off'); tag.textContent = b && b.src ? 'Botón ' + b.src : 'Sin shift'; };
+  summaries.push(upd); upd();
+  return h('div', { class:'grp' }, subHead('Botón shift (combinaciones)', tag), [
+    btnAssign('', 'Botón shift', 'Mientras lo mantienes pulsado, los botones marcados con «+ shift» hacen su función en lugar de la normal del mismo botón (shift + botón), y los ejes marcados con «Solo con shift» sustituyen al eje normal que use el mismo control (shift + eje). Un botón sin combinación con shift funciona igual con o sin shift. El botón shift no hace nada por sí solo.', 'shift')]);
+}
 function renderBotones(){
-  return sec('botones', 'Botones', 'Funciones opcionales sobre un botón. Escribe el nombre del botón como lo ve DCS (JOY_BTN1, JOY_BTN2…; la cruceta es JOY_BTN_POV1_U/_R/_D/_L). Sin botón, la función solo se puede usar desde Touch Portal (control remoto). El botón solo se «roba» a DCS en el dispositivo indicado.',
+  return sec('botones', 'Botones', 'Funciones opcionales sobre un botón. Escribe el nombre del botón como lo ve DCS (JOY_BTN1, JOY_BTN2…; la cruceta es JOY_BTN_POV1_U/_R/_D/_L). Sin botón, la función solo se puede usar desde Touch Portal (control remoto). El botón solo se «roba» a DCS en el dispositivo indicado. Marca «+ shift» para que un botón solo actúe con el botón shift pulsado.',
+    shiftGroup(),
     featGroup('Velocidad de traslación aumentada', 'boost.move', [
       btnAssign('boost.move', 'Botón', 'Multiplica la velocidad de movimiento mientras se mantiene el botón (o con un pulso, si activas «toggle»).'),
       numField('boost.move.factor', 'Multiplicador', 0.1, 20, 0.1, '3 = tres veces más rápido. Menor que 1 = modo lento. Deslizador de 0.1 a 20; el cuadro admite desde 0.05.', { unit:'×', hard:[0.05, 20] }),
@@ -1643,7 +1668,8 @@ function renderDispositivos(){
     chipList('active_layers', 'Vistas en las que se mueve la cámara', 'CameraFree es la cámara libre (F11). CameraObject es la vista de objeto (F4 / Object local camera).',
       KNOWN_LAYERS.map(([id, t]) => [id, id + ' · ' + t]), 'Sin ninguna vista marcada la cámara nunca se moverá.', { names:{ CameraFree:'CameraFree · cámara libre (F11)', CameraObject:'CameraObject · vistas externas (F2, F3, F4…)' }, emptyWarn:true }),
     boolField('external_views', 'También en las vistas externas del avión propio (F2, F3…)', 'Esas vistas no activan ninguna capa propia: el mod las detecta cuando la cámara está lejos del avión propio. En cabina (F1) no actúa.', { on:'Sí', off:'No' }),
-    numField('external_min_distance', 'Distancia mínima para vista externa', 3, 100, 1, 'Metros entre la cámara y el avión propio a partir de los cuales cuenta como vista externa. Súbela si en cabina de un avión grande se mueve la cámara; bájala si en F2 muy cerca del avión no responde.', { unit:'m', hard:[3, 500] }));
+    numField('external_min_distance', 'Distancia mínima para vista externa', 3, 100, 1, 'Metros entre la cámara y el avión propio a partir de los cuales cuenta como vista externa. Súbela si en cabina de un avión grande se mueve la cámara; bájala si en F2 muy cerca del avión no responde.', { unit:'m', hard:[3, 500] }),
+    boolField('cockpit_release', 'En cabina (F1), dejar los ejes y botones a DCS', 'En la cabina el mod no mueve la cámara, pero sigue «robando» los ejes de sus mandos y sus botones. Con esto activado, al entrar en F1 (medio segundo después) los suelta y DCS los recibe como si el mod no estuviera; al salir de la cabina los vuelve a tomar. Mientras estás en F1, los botones del mod no hacen nada (Touch Portal sí funciona).', { on:'Sí', off:'No' }));
 }
 function renderAvanzado(){
   const extra = Object.keys(state).filter(k => !KNOWN_KEYS.includes(k));
@@ -1655,6 +1681,12 @@ function renderAvanzado(){
     numField('send_hz', 'Órdenes por segundo', 1, 120, 1, 'Frecuencia con la que el hook envía datos a la cámara.', { unit:'Hz', hard:[1, 120] }),
     numField('watchdog', 'Parada automática', 0.1, 5, 0.05, 'Segundos sin datos tras los que la cámara se detiene sola.', { unit:'s', hard:[0.1, 5] }),
     extra.length ? note('', 'info', 'Opciones que este configurador no conoce y se conservan al guardar: ', h('code', { class:'k' }, extra.join(', '))) : null);
+}
+
+/* Sí/No que solo escribe la clave cuando es true (shift de los ejes) */
+function swField(path, label, help){
+  return shell(label, help, swControl(path, { on:'Sí', off:'No', get: () => getPath(state, path) === true,
+    onchange: on => set(path, on ? true : undefined) }), path, { stack:true });
 }
 /* =====================================================================
    Archivos del mod (abrir / guardar / descargar) y perfiles
@@ -2661,8 +2693,8 @@ function renderMain(focusId){
   }
   if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'Al guardar un archivo de marcadores, la primera vez que se reescribe uno que no era de Camera6DOF se guarda una copia como .c6d_backup. Sin carpeta conectada, «Guardar» descarga el archivo: cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11) o \\CameraObject (Object local camera). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda todo.')));
   else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.5.0 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
-    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.5.0. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
+    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.5.1 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
+    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.5.1. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });
@@ -2808,6 +2840,7 @@ function updateActions(){
   for(const id of ['vwSave', 'vwDownload', 'dockSave']){ const b = $('#' + id); if(b) b.disabled = none; }
 }
 const CW_BTN = [
+  ['shift', 'Botón shift'],
   ['boost.move.button', 'Velocidad de traslación aumentada'], ['boost.turn.button', 'Velocidad de giro aumentada'],
   ['speed_step.move.up', 'Subir velocidad de traslación'], ['speed_step.move.down', 'Bajar velocidad de traslación'],
   ['speed_step.turn.up', 'Subir velocidad de giro'], ['speed_step.turn.down', 'Bajar velocidad de giro'],
@@ -2822,7 +2855,7 @@ function cwList(){
   const out = [];
   const add = (path, label, c) => {
     if(!isObj(c) || typeof c.src !== 'string' || !c.src.trim()) return;
-    out.push({ path, label, show:c.src.trim(), src:c.src.trim().toLowerCase(), dev:String(c.device || '').trim().toLowerCase() });
+    out.push({ path, label, show:c.src.trim(), src:c.src.trim().toLowerCase(), dev:String(c.device || '').trim().toLowerCase(), sh:c.shift === true, any:path === 'shift' });
     const o = out[out.length - 1]; o.devs = o.dev ? [o.dev] : (state.device_patterns || []).map(x => String(x).trim().toLowerCase()).filter(Boolean);
   };
   for(const [p, lb] of CW_BTN) add(p, lb, getPath(state, p));
@@ -2830,7 +2863,7 @@ function cwList(){
     const a = state.axes[k]; if(!isObj(a)) continue;
     const info = AXIS_INFO.find(i => i[0] === k), nm = CW_T.axisOf + ': ' + (info ? info[1] : k);
     add('axes.' + k + '.src', nm, a);
-    if(isObj(a.minus)) add('axes.' + k + '.minus.src', nm + ' ' + CW_T.minus, a.minus);
+    if(isObj(a.minus)) add('axes.' + k + '.minus.src', nm + ' ' + CW_T.minus, Object.assign({}, a.minus, { shift:a.shift }));
   }
   return out;
 }
@@ -2841,6 +2874,7 @@ function cwConflicts(){
   for(let i = 0; i < L.length; i++) for(let j = i + 1; j < L.length; j++){
     const a = L[i], b = L[j];
     if(a.src !== b.src || !cwOverlap(a, b)) continue;
+    if(a.sh !== b.sh && !a.any && !b.any) continue;      // uno con shift y otro sin: es una combinación, no un conflicto
     const maybe = a.dev !== b.dev;
     (byPath[a.path] = byPath[a.path] || []).push({ label:b.label, maybe });
     (byPath[b.path] = byPath[b.path] || []).push({ label:a.label, maybe });
