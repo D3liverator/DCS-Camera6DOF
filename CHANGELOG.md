@@ -3,6 +3,23 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.6.1
+- **Refactorización, fase 3 (segunda parte): el hook también se reparte en módulos.** `Camera6DOF-hook.lua` (2150 líneas) queda
+  en unas 650 con la configuración, el canal con Export, los marcadores y el bucle de cada fotograma; el resto va a
+  `Scripts\Camera6DOF`: `hook_input.lua` (botones, capa de entrada, ejes), `hook_zoom.lua` (zoom y zoom automático),
+  `hook_viewcmd.lua` (botones de vista y cambio de avión), `hook_remote.lua` (Touch Portal) y `hook_instance.lua` (cambio de
+  instancia). Van en `Scripts\Camera6DOF` y no en `Scripts\Hooks` porque DCS ejecuta como hook cualquier archivo de esa carpeta.
+- **El comportamiento no cambia:** la prueba de 1500 fotogramas (ahora también con zoom) da la misma cámara y el mismo FOV que
+  con el hook de la v0.6.0, y pasan todas las pruebas.
+- **Nuevo en `Camera6DOF_Hook.log`:** una línea «vista: free / object / ext / map / cockpit» cada vez que cambia la vista, con la
+  misma clasificación que las líneas «director:» de `Camera6DOF_Export.log`, para poder comparar los dos logs.
+- Si falta un módulo del hook, `Camera6DOF_Hook.log` dice cuál («no se pudo cargar …») y el mod no actúa, pero DCS sigue normal.
+- **Para instalar:** copia la carpeta `Scripts` **entera** (cinco archivos nuevos `hook_*.lua` en `Scripts\Camera6DOF`, además de
+  los de la v0.6.0). La configuración y el configurador no cambian.
+- **Para probar:** lo mismo que en la v0.6.0: que todo funcione como antes (ejes, botones con y sin shift, zoom, zoom automático,
+  seguimiento, transiciones, marcadores, Touch Portal, cambio de instancia, cabina F1). Si algo falla, mándame
+  `Camera6DOF_Hook.log` y `Camera6DOF_Export.log`.
+
 ## v0.6.0
 - **Refactorización, fase 3: `export.lua` repartido en módulos con un «director de cámara».** El archivo de 1400 líneas que movía
   la cámara queda dividido por funciones: `views.lua` (en qué vista está la cámara: F11, vista de objeto, F2, cabina o mapa),

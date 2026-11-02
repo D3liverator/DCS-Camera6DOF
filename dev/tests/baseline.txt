@@ -19,7 +19,7 @@ t_combo_q.py pass=20 fail=0 err=0
 t_combo_real.py pass=21 fail=0 err=0
 t_conflict.py pass=10 fail=0 err=0
 t_dbg.py pass=8 fail=0 err=0
-t_director.py pass=7 fail=0 err=0
+t_director.py pass=10 fail=0 err=0
 t_ext.py pass=5 fail=0 err=0
 t_ext_spec.py pass=5 fail=0 err=0
 t_ext_spec2.py pass=5 fail=0 err=0

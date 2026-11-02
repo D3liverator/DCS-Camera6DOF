@@ -8,8 +8,18 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
 
 - `es/` — **lo que se publica** (el zip de cada Release es esta carpeta). `es/Saved Games/DCS/` se copia en la carpeta
   Saved Games del usuario.
-  - `Scripts/Hooks/Camera6DOF-hook.lua` — entorno GUI: lee mandos (capa de entrada propia), botones, zoom (`DCS.setCurrentFOV`),
-    control remoto UDP, manda órdenes a Export.
+  - `Scripts/Hooks/Camera6DOF-hook.lua` — entorno GUI (desde v0.6.1 repartido en módulos `Scripts/Camera6DOF/hook_*.lua`, que
+    carga `hookModule()` en orden; NUNCA poner módulos en `Scripts/Hooks`: DCS ejecuta como hook cualquier .lua de esa carpeta).
+    El hook principal tiene la configuración, el canal con Export, los marcadores, el envío de órdenes, `tick()`, `H.viewKind()` y
+    los callbacks. Lo que comparten las partes está en la tabla `H` (`H.cfg`, `H.log`, `H.FEATS`, `H.curLayer`, `H.extActive`,
+    `H.Z`…); lo que usa una sola parte es `local`. Si una variable local pasa a usarse en otro módulo, convertirla en `H.x` en
+    todos los sitios (definición y usos).
+    - `hook_input.lua` — botones (`FEATS`, `featPress`, shift), capa de entrada (`buildLayer`, `poll`, `isFreeCam`), ejes
+      (`computeTargets`), velocidad aumentada y subir / bajar.
+    - `hook_zoom.lua` — zoom (FOV, teclas, límites de View.lua `DZ`, cambio de vista `VF`) y zoom automático (`AZ`).
+    - `hook_viewcmd.lua` — comandos de vista de DCS (`vwResolve`, `viewCmd`).
+    - `hook_remote.lua` — control remoto UDP (Touch Portal).
+    - `hook_instance.lua` — cambio de instancia (`switchInstance`).
   - `Scripts/Camera6DOF/export.lua` — entorno Export (desde v0.6.0 solo la entrada): carga los módulos con el entorno de
     Export (`module()`), canal con el hook, API `Camera6DOF_*` y encadenado con otros scripts. Los módulos reciben el contexto
     común `C` (`C.cfg`, `C.log`, `C.S`, `C.BM`, `C.hookSend`, `C.noteError`, `C.lastApplied`, `C.vec`, `C.views`, `C.trans`, `C.free`):

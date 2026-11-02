@@ -1,0 +1,467 @@
+-- Camera6DOF - hook_input.lua   (entorno GUI de DCS; lo carga Scripts\Hooks\Camera6DOF-hook.lua)
+-- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
+-- Botones, capa de entrada de DCS, lectura de ejes (con shift) y velocidad (aumentada / subir-bajar).
+-- H = estado comun del hook y sus modulos (ver Camera6DOF-hook.lua).
+return function(H)
+
+---------------------------------------------------------------------------
+-- Botones: velocidad aumentada (move / turn) y nivelado de la camara
+---------------------------------------------------------------------------
+H.FEAT_LABEL = { boostMove = 'velocidad de traslacion aumentada', boostTurn = 'velocidad de giro aumentada', level = 'nivelado con el horizonte',
+    moveUp = 'subir velocidad de traslacion', moveDown = 'bajar velocidad de traslacion',
+    turnUp = 'subir velocidad de giro', turnDown = 'bajar velocidad de giro',
+    bmSave = 'guardar marcador de camara', bmNext = 'marcador siguiente', bmPrev = 'marcador anterior', bmDelete = 'borrar marcador',
+    instSwitch = 'pasar a la otra instancia de DCS', shift = 'shift',
+    track = 'seguimiento de objetivo',
+    vw_f2 = 'vista F2', vw_object = 'vista Object local camera (Ctrl der.+F2)', vw_free = 'vista camara libre (F11)',
+    autozoom = 'zoom automatico', groupFit = 'encuadre de grupo', shake = 'camara en mano', sticky = 'seguimiento fijo',
+    vw_next_aircraft = 'avion siguiente', vw_prev_aircraft = 'avion anterior' }
+H.bookmarkCmd = nil  -- (se define tras el puente hook->Export)
+H.viewCmd = nil  -- (se define junto al diagnostico de comandos)
+H.switchInstance = nil  -- (se define mas abajo)
+H.bmLayerNow = nil              -- capa de camara con marcadores (CameraFree / CameraObject) mas alta de la pila
+local STEP_LABEL = { move = { 'Velocidad de traslacion', 'm/s' }, turn = { 'Velocidad de giro', 'grados/s' } }
+
+-- Sube (dir = 1) o baja (dir = -1) la velocidad base de traslacion o de giro
+local function stepSpeed(k, dir)
+    local c, base = H.cfg.speed_step[k], tonumber(H.cfg.speed[k]) or 0
+    if base <= 0 then return end
+    local cur = base * H.ADJ[k]
+    local new = dir > 0 and cur * c.step or cur / c.step
+    if new < c.min then new = c.min elseif new > c.max then new = c.max end
+    if (dir > 0 and new < cur) or (dir < 0 and new > cur) then new = cur end   -- ya fuera de rango: no empujar al reves
+    H.ADJ[k] = new / base
+    H.overlay(string.format('%s: %.1f %s (x%.2f)', STEP_LABEL[k][1], new, STEP_LABEL[k][2], H.ADJ[k]), 1.2, true)
+end
+local function setupFeats()
+    H.FEATS = {}
+    H.BOOST.move, H.BOOST.turn, H.levelCode = 1, 1, 0
+    -- con el control remoto (plugin de Touch Portal) activo, todas las funciones existen aunque no tengan boton (spec = nil)
+    local all = H.cfg.remote.enabled
+    local function addStep(name, k, dir, btn)
+        if btn or all then
+            H.FEATS[name] = { name = name, spec = btn, toggle = false, on = false, held = false, stepK = k, dir = dir, nextT = 0 }
+        end
+    end
+    for _, k in ipairs({ 'move', 'turn' }) do
+        local c = H.cfg.speed_step[k]
+        addStep(k .. 'Up', k, 1, c.up)
+        addStep(k .. 'Down', k, -1, c.down)
+    end
+    local function add(name, conf)
+        if type(conf) == 'table' and (conf.button or all) then
+            H.FEATS[name] = { name = name, conf = conf, spec = conf.button, toggle = conf.toggle and true or false, on = false, held = false }
+        end
+    end
+    add('boostMove', H.cfg.boost.move)
+    add('boostTurn', H.cfg.boost.turn)
+    add('level', H.cfg.level)
+    add('track', H.cfg.track)
+    add('autozoom', H.cfg.autozoom)
+    add('shake', H.cfg.shake)
+    add('groupFit', H.cfg.group_fit)
+    add('sticky', H.cfg.sticky)
+    for name, key in pairs({ bmSave = 'save', bmNext = 'next', bmPrev = 'prev', bmDelete = 'delete' }) do
+        local b = H.cfg.bookmarks[key]
+        if b or all then H.FEATS[name] = { name = name, spec = b, toggle = false, on = false, held = false, bm = key } end
+    end
+    for _, key in ipairs({ 'f2', 'object', 'free', 'next_aircraft', 'prev_aircraft' }) do
+        local b = H.cfg.views[key]
+        if b or all then H.FEATS['vw_' .. key] = { name = 'vw_' .. key, spec = b, toggle = false, on = false, held = false, vw = key } end
+    end
+    if H.cfg.instance.switch or all then
+        H.FEATS.instSwitch = { name = 'instSwitch', spec = H.cfg.instance.switch, toggle = false, on = false, held = false, inst = true }
+    end
+    -- boton shift: mientras se mantiene, los botones y ejes marcados con shift = true sustituyen a los normales
+    if H.cfg.shift then H.FEATS.shift = { name = 'shift', spec = H.cfg.shift, toggle = false, on = false, held = false, isShift = true } end
+end
+
+H.curLayer = nil                         -- ultima capa de camara con marcadores vista (CameraFree / CameraObject)
+
+local function featActive(f)
+    if not f then return false end
+    -- nivelado y seguimiento no actuan en la vista de objeto (F4) salvo in_object = true
+    if H.curLayer == 'CameraObject' and (f.name == 'level' or f.name == 'track') and H.cfg[f.name].in_object ~= true then return false end
+    if f.toggle then return f.on end
+    return f.held
+end
+
+local function featDeviceOk(f, dev)
+    if not f.spec then return false end                 -- funcion sin boton (solo control remoto)
+    if f.spec.device then return H.S.deviceMatches(dev, f.spec.device) end
+    return H.wanted(dev, H.cfg.device_patterns)
+end
+
+-- Pulsacion (down = true) o liberacion de la funcion f. who = quien la pide, para el log ("JOY_BTN5 (mando)", "remoto")
+function H.featPress(f, down, who)
+    if f.isShift then
+        if (down and true or false) ~= f.held then
+            f.held = down and true or false
+            if f.held then H.log('boton ' .. who .. ': shift') end
+        end
+    elseif f.inst then
+        if down and not f.held then
+            H.log(string.format('boton %s: %s', who, H.FEAT_LABEL[f.name]))
+            H.switchInstance()
+        end
+        f.held = down and true or false
+    elseif f.vw then
+        if down and not f.held then
+            H.log(string.format('boton %s: %s', who, H.FEAT_LABEL[f.name]))
+            H.viewCmd(f.vw)
+        end
+        f.held = down and true or false
+    elseif f.bm then
+        if down and not f.held then
+            H.log(string.format('boton %s: %s', who, H.FEAT_LABEL[f.name]))
+            H.bookmarkCmd(f.bm)
+        end
+        f.held = down and true or false
+    elseif f.stepK then
+        if down and not f.held then
+            stepSpeed(f.stepK, f.dir)
+            f.nextT = DCS.getRealTime() + H.cfg.speed_step[f.stepK].repeat_delay
+            H.log(string.format('boton %s: %s', who, H.FEAT_LABEL[f.name]))
+        end
+        f.held = down and true or false
+    elseif f.toggle then
+        if down then
+            f.on = not f.on
+            H.log(string.format('boton %s: %s -> %s', who, H.FEAT_LABEL[f.name], f.on and 'ACTIVADO' or 'desactivado'))
+            if f.name == 'sticky' then H.overlay('Seguimiento fijo: ' .. (f.on and 'ACTIVADO' or 'desactivado'), 2, true) end
+        end
+    else
+        if down ~= f.held then
+            f.held = down
+            if down then H.log(string.format('boton %s: %s activada', who, H.FEAT_LABEL[f.name])) end
+        end
+    end
+end
+
+-- Con el boton shift pulsado, un boton activa las funciones que lo tienen con shift = true; si ese boton no tiene ninguna
+-- combinacion con shift, las normales. Sin shift, solo las normales. Al soltar se sueltan todas (las no pulsadas no cambian).
+local function onButton(dev, src, down)
+    local lsrc, who = src:lower(), src .. ' (' .. dev .. ')'
+    local sh = H.FEATS.shift
+    if sh and sh.spec.src:lower() == lsrc and featDeviceOk(sh, dev) then
+        H.featPress(sh, down, who)                -- el boton shift solo hace de shift
+        return
+    end
+    local useShift = false
+    if down and sh and sh.held then
+        for _, f in pairs(H.FEATS) do
+            if f.spec and f.spec.shift and f.spec.src:lower() == lsrc and featDeviceOk(f, dev) then useShift = true end
+        end
+    end
+    for _, f in pairs(H.FEATS) do
+        if f ~= sh and f.spec and f.spec.src:lower() == lsrc and featDeviceOk(f, dev) then
+            if not down or (f.spec.shift == true) == useShift then H.featPress(f, down, (f.spec.shift and 'shift + ' or '') .. who) end
+        end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Capa de entrada
+---------------------------------------------------------------------------
+function H.buildLayer(tag)
+    H.layerOk = false
+    H.srcByKey = {}
+    H.keyByKey = {}
+    H.raw = {}
+    local oldFeats = H.FEATS
+    setupFeats()
+    -- un cambio de dispositivo reconstruye la capa: los interruptores (toggle) conservan su estado
+    for name, f in pairs(H.FEATS) do
+        local o = oldFeats and oldFeats[name]
+        if o and f.toggle and o.toggle then f.on = o.on end
+    end
+    if not H.cfg.enabled then
+        pcall(H.Input.deleteLayer, H.LAYER)          -- mod desactivado: no se capturan ejes ni botones
+        return false
+    end
+    local patterns = H.S.devicePatterns(H.cfg)
+    pcall(H.Input.deleteLayer, H.LAYER)
+    local ok, err = pcall(H.Input.createLayer, H.LAYER)
+    if not ok then
+        H.log('createLayer fallo: ' .. tostring(err))
+        return false
+    end
+    local okD, devices = pcall(H.Input.getDevices)
+    if not okD or type(devices) ~= 'table' then
+        H.log('getDevices fallo: ' .. tostring(devices))
+        return false
+    end
+
+    local bound, used = 0, {}
+    for _, deviceName in ipairs(devices) do
+        local okT, typeName = pcall(H.Input.getDeviceTypeName, deviceName)
+        if okT and (typeName == 'keyboard' or typeName == 'mouse') then
+            -- nunca tocamos teclado ni raton
+        else
+            local okId, deviceId = pcall(H.Input.getDeviceId, deviceName)
+            if not okId then H.log('getDeviceId fallo para ' .. tostring(deviceName) .. ': ' .. tostring(deviceId)); deviceId = nil end
+            if deviceId ~= nil then
+            if H.wanted(deviceName, patterns) then
+                local okA, axes = pcall(H.Input.getDeviceAxes, deviceName)
+                if okA and type(axes) == 'table' then
+                    local n = 0
+                    for _, event in pairs(axes) do
+                        local okC, errC = pcall(H.Input.addAxisCombo, H.LAYER, event, deviceId, nil, event + H.OFFSET, nil)
+                        local k = H.ekey(deviceId, event)
+                        if okC and k then
+                            H.srcByKey[k] = { dev = deviceName, src = H.eventName(event) }
+                            bound = bound + 1
+                            n = n + 1
+                        else
+                            H.log('addAxisCombo fallo (evento ' .. tostring(event) .. '): ' .. tostring(errC or 'identificador no numerico'))
+                        end
+                    end
+                    used[#used + 1] = deviceName .. ' (' .. n .. ' ejes)'
+                else
+                    H.log('getDeviceAxes fallo para ' .. deviceName .. ': ' .. tostring(axes))
+                end
+            end
+            -- botones: solo se enlazan los que se han configurado (el resto de botones del
+            -- dispositivo siguen funcionando en DCS)
+            local okK, keys = pcall(H.Input.getDeviceKeys, deviceName)
+            for fname, f in pairs(H.FEATS) do
+                if featDeviceOk(f, deviceName) then
+                    if okK and type(keys) == 'table' then
+                        local found = false
+                        local names = {}
+                        for _, event in pairs(keys) do
+                            local nm = H.eventName(event)
+                            names[#names + 1] = nm
+                            if nm:lower() == f.spec.src:lower() then
+                                local okC, errC = pcall(H.Input.addKeyCombo, H.LAYER, event, deviceId, nil, event + H.OFFSET, nil, -(event + H.OFFSET))
+                                local k = H.ekey(deviceId, event)
+                                if okC and k then
+                                    H.keyByKey[k] = { dev = deviceName, src = nm }
+                                    bound = bound + 1
+                                    found = true
+                                    used[#used + 1] = deviceName .. ' (boton ' .. nm .. ': ' .. H.FEAT_LABEL[fname] .. ')'
+                                else
+                                    H.log('addKeyCombo fallo (' .. nm .. '): ' .. tostring(errC))
+                                end
+                            end
+                        end
+                        if not found and f.spec.device then
+                            table.sort(names)
+                            H.log(string.format('AVISO: %s no tiene un boton llamado %s (%s). Botones: %s', deviceName, f.spec.src,
+                                H.FEAT_LABEL[fname], table.concat(names, ' '):sub(1, 600)))
+                        end
+                    end
+                end
+            end
+            end     -- deviceId ~= nil
+        end
+    end
+
+    local okTop, errTop = pcall(H.Input.setTopLayer, H.LAYER)
+    if not okTop then H.log('setTopLayer fallo: ' .. tostring(errTop)) end
+    H.layerOk = bound > 0 and okTop
+    H.log(string.format('capa construida (%s): %s -> %s', tag,
+        #used > 0 and table.concat(used, ', ') or 'ningun dispositivo',
+        H.layerOk and 'OK' or 'SIN ENTRADA'))
+    if bound == 0 then
+        H.log('AVISO: ningun dispositivo coincide con device_patterns / device de los ejes; dispositivos presentes:')
+        for _, d in ipairs(devices) do H.log('    ' .. tostring(d)) end
+    end
+    return H.layerOk
+end
+
+function H.poll()
+    local ok, acts = pcall(H.Input.getInputActions)
+    if not ok or type(acts) ~= 'table' then return end
+    for _, a in ipairs(acts) do
+        if not a.hasValue then
+            local act = tonumber(a.action)
+            if act and math.abs(act) > H.OFFSET then
+                local info = H.keyByKey[H.ekey(a.deviceId, math.abs(act) - H.OFFSET) or 0]
+                if info then onButton(info.dev, info.src, act > 0) end
+            end
+        elseif a.hasValue then
+            local act = tonumber(a.action)
+            if act and act > H.OFFSET then       -- las acciones de otras capas son < OFFSET
+                local info = H.srcByKey[H.ekey(a.deviceId, act - H.OFFSET) or 0]
+                if info then
+                    local t = H.raw[info.dev]
+                    if not t then t = {}; H.raw[info.dev] = t end
+                    t[info.src] = tonumber(a.value) or 0
+                end
+            end
+        end
+    end
+end
+
+H.lastStackSig, H.stackLogs = nil, 0
+function H.isFreeCam()
+    local ok, st = pcall(H.Input.getLayerStack)
+    if not ok or type(st) ~= 'table' then return false end
+    -- el log anota cada cambio de la pila de entrada (sirve para saber que capas
+    -- activa cada vista de DCS: F1, F2, F4, F11...)
+    local names = {}
+    for _, name in pairs(st) do names[#names + 1] = tostring(name) end
+    local sig = table.concat(names, ' > ')
+    if sig ~= H.lastStackSig then
+        H.lastStackSig = sig
+        if H.stackLogs < 60 then
+            H.stackLogs = H.stackLogs + 1
+            H.log('pila de entrada: ' .. sig)
+        end
+    end
+    H.bmLayerNow = nil
+    for i = 1, #st do
+        if st[i] == 'CameraFree' or st[i] == 'CameraObject' then H.bmLayerNow = st[i]; break end   -- la mas alta de la pila
+    end
+    for _, name in pairs(st) do
+        for _, want in ipairs(H.cfg.active_layers) do
+            if name == want then return true, name end
+        end
+    end
+    return false
+end
+
+---------------------------------------------------------------------------
+-- Procesado y envio
+---------------------------------------------------------------------------
+-- Lectura de un eje: entre los dispositivos que casan se toma el de mayor valor
+-- absoluto. Con 'device' casa por fragmento de nombre; sin el, solo valen los
+-- dispositivos de device_patterns (asi un eje sin 'device' no se mezcla con un
+-- mando anadido para otro eje).
+local devOkCache = setmetatable({}, { __mode = 'k' })   -- spec -> { dispositivo -> coincide? }
+H.defOkCache = {}                                       -- dispositivo -> coincide con device_patterns?
+local function deviceOk(spec, dev)
+    if not spec.device then
+        local r = H.defOkCache[dev]
+        if r == nil then r = H.wanted(dev, H.cfg.device_patterns); H.defOkCache[dev] = r end
+        return r
+    end
+    local c = devOkCache[spec]
+    if not c then c = {}; devOkCache[spec] = c end
+    local r = c[dev]
+    if r == nil then r = H.S.deviceMatches(dev, spec.device); c[dev] = r end
+    return r
+end
+
+local function readSpec(spec)
+    local best, bestAbs = 0, -1
+    for dev, t in pairs(H.raw) do
+        if deviceOk(spec, dev) then
+            local v = t[spec.src]
+            if v ~= nil then
+                if spec.mode == 'unsigned' then v = (v + 1) / 2 end
+                if math.abs(v) > bestAbs then best, bestAbs = v, math.abs(v) end
+            end
+        end
+    end
+    return best
+end
+
+local function readAxis(ax)
+    local v = readSpec(ax)
+    if ax.minus then v = v - readSpec(ax.minus) end
+    if v > 1 then v = 1 elseif v < -1 then v = -1 end
+    return v
+end
+
+-- Ejes con shift: un eje con shift = true solo cuenta con el boton shift pulsado; mientras tanto, el eje normal que use el
+-- mismo control fisico (mismo src y dispositivo que puede coincidir) queda a 0.
+local function specOverlap(a, b)
+    if a.src ~= b.src then return false end
+    if not a.device or not b.device then return true end
+    local x, y = a.device:lower(), b.device:lower()
+    return x:find(y, 1, true) ~= nil or y:find(x, 1, true) ~= nil
+end
+local SHIFTAX = { cfg = nil, blocked = {} }
+local function shiftBlocked(name)
+    if SHIFTAX.cfg ~= H.cfg.axes then                 -- se recalcula al cambiar la configuracion
+        SHIFTAX.cfg, SHIFTAX.blocked = H.cfg.axes, {}
+        for n, ax in pairs(H.cfg.axes) do
+            if not ax.shift then
+                for _, o in pairs(H.cfg.axes) do
+                    if o.shift and (specOverlap(ax, o) or (o.minus and specOverlap(ax, o.minus))
+                        or (ax.minus and (specOverlap(ax.minus, o) or (o.minus and specOverlap(ax.minus, o.minus))))) then
+                        SHIFTAX.blocked[n] = true
+                    end
+                end
+            end
+        end
+    end
+    return SHIFTAX.blocked[name]
+end
+
+function H.computeTargets()
+    local anyNonZero = false
+    local shiftOn = H.FEATS.shift and H.FEATS.shift.held
+    for name, ax in pairs(H.cfg.axes) do
+        local r = readAxis(ax)
+        if ax.shift then
+            if not shiftOn then r = 0 end
+        elseif shiftOn and shiftBlocked(name) then
+            r = 0
+        end
+        H.rawUsed[name] = r
+        local v = H.S.shape(r, ax.deadzone or H.cfg.deadzone, ax.expo or H.cfg.expo)
+        if ax.invert then v = -v end
+        v = v * ax.scale
+        if v > 1 then v = 1 elseif v < -1 then v = -1 end
+        H.targets[name] = v
+        if v ~= 0 and name ~= 'zoom' then anyNonZero = true end
+    end
+    -- nivelado: mientras esta activo, los ejes de los giros que se fuerzan se ignoran
+    H.levelCode = 0
+    if featActive(H.FEATS.level) then
+        if H.cfg.level.pitch and not featActive(H.FEATS.track) then H.levelCode = H.levelCode + 1; H.targets.tilt = 0 end   -- con seguimiento activo el cabeceo a 0 se suspende y tilt mueve el encuadre
+        if H.cfg.level.roll then H.levelCode = H.levelCode + 2; H.targets.roll = 0 end
+        anyNonZero = true                       -- hay que seguir enviando mientras nivela
+    end
+    H.trackFlag = featActive(H.FEATS.track) and 1 or 0
+    if H.trackFlag == 1 then anyNonZero = true end   -- hay que seguir enviando mientras se sigue un objetivo (el objetivo se mueve solo)
+    -- zoom automatico: por distancia (autozoom) y encuadre de grupo (group_fit), cada uno con su interruptor
+    H.azDist = H.trackFlag == 1 and H.cfg.autozoom.strength > 0 and (H.cfg.autozoom.auto or featActive(H.FEATS.autozoom))
+    H.azFit = H.trackFlag == 1 and H.cfg.autozoom.fit > 0 and (H.cfg.group_fit.auto or featActive(H.FEATS.groupFit))
+    H.azFlag = (H.azDist or H.azFit) and 1 or 0
+    H.shakeFlag = featActive(H.FEATS.shake) and 1 or 0
+    if H.shakeFlag == 1 then anyNonZero = true end
+    H.stickyFlag = featActive(H.FEATS.sticky) and 1 or 0
+    return anyNonZero
+end
+
+-- repeticion de los botones de velocidad mientras se mantienen pulsados
+function H.updateSteps(now)
+    for _, f in pairs(H.FEATS) do
+        if f.stepK and f.held then
+            local rate = H.cfg.speed_step[f.stepK].repeat_rate
+            if rate > 0 and now >= f.nextT then
+                stepSpeed(f.stepK, f.dir)
+                f.nextT = now + 1 / rate
+            end
+        end
+    end
+end
+function H.releaseSteps()
+    for _, f in pairs(H.FEATS) do if f.stepK then f.held = false end end
+end
+
+local lastBoostT = nil
+function H.updateBoost(now)
+    if not H.FEATS.boostMove and not H.FEATS.boostTurn then return end
+    local dt = lastBoostT and math.min(now - lastBoostT, 0.1) or 0
+    lastBoostT = now
+    for _, k in ipairs({ 'move', 'turn' }) do
+        local conf = H.cfg.boost[k]
+        local target = featActive(H.FEATS[k == 'move' and 'boostMove' or 'boostTurn']) and conf.factor or 1
+        local m = H.BOOST[k]
+        local step = (conf.ramp > 0) and (math.abs(conf.factor - 1) / conf.ramp * dt) or math.huge
+        if m < target then m = math.min(target, m + step) else m = math.max(target, m - step) end
+        H.BOOST[k] = m
+    end
+end
+
+function H.zeroTargets()
+    for k in pairs(H.targets) do H.targets[k] = 0 end
+    H.levelCode = 0
+end
+
+end

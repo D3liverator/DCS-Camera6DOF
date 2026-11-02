@@ -1,0 +1,230 @@
+-- Camera6DOF - hook_remote.lua   (entorno GUI de DCS; lo carga Scripts\Hooks\Camera6DOF-hook.lua)
+-- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
+-- Control remoto (plugin de Touch Portal u otro programa): ordenes y estado por UDP local.
+-- H = estado comun del hook y sus modulos (ver Camera6DOF-hook.lua).
+return function(H)
+
+---------------------------------------------------------------------------
+-- Control remoto (plugin de Touch Portal u otro programa del mismo PC). Solo escucha en 127.0.0.1.
+-- Ordenes por UDP a 127.0.0.1:cfg.remote.port, una por datagrama:
+--   C6R1 <ms> <funcion> <op>
+--   ms  = hora de envio en milisegundos desde 1970 (UTC). Las ordenes con mas de 5 s de diferencia se descartan
+--         (asi no se ejecutan ordenes que llegaron mientras DCS estaba en el menu).
+--   funcion = boost_move, boost_turn, level, track, sticky, autozoom, group_fit, shake, move_up, move_down, turn_up, turn_down,
+--         bm_save, bm_next, bm_prev, bm_delete, view_f2, view_object, view_free, aircraft_next, aircraft_prev,
+--         bm_goto (con un numero en lugar de op: 'C6R1 <ms> bm_goto 3' = ir al marcador 3 de la camara libre),
+--         instance_switch, speed_reset (velocidades base al valor del archivo) o ping (pide el estado ya).
+--   op  = tap (pulsar y soltar; en las funciones de interruptor = alternar), toggle, on, off,
+--         down / up (mantener pulsado y soltar). Mientras se mantiene, el remitente repite 'down' (cada 0.5 s);
+--         si pasan 1.5 s sin repeticion la funcion se suelta sola (por si el programa se cierra con el boton pulsado).
+-- Estado a 127.0.0.1:cfg.remote.notify_port, state_hz veces por segundo y en cuanto algo cambia:
+--   C6S1 <puerto de ordenes> inst=<carpeta Saved Games> mission=0/1 view=free|object|external|other|none track=0/1 sticky=0/1
+--        level=0/1 boost_move=0/1 boost_turn=0/1 autozoom=0/1 group_fit=0/1 shake=0/1 speed_move=<m/s> speed_turn=<grados/s> ver=<version>
+--        bm=<i>/<n> bm_name=<texto> grp=<i>/<n> grp_name=<texto> msg=<ultimo aviso en pantalla>
+--        tgt=<grupo seguido> tgt_type=<tipo> tgt_n=<aviones> tgt_dist=<m> tgt_alt=<m sobre el mar> tgt_agl=<m sobre el suelo> tgt_spd=<m/s>
+--        (sin seguimiento: tgt vacio y -1)
+--        vmode=free|ext|none veh=<grupo en vista> veh_unit=<unidad> veh_type=<tipo> veh_n=<aviones del grupo>
+--        nxt=<grupo siguiente> nxt_n=<aviones> prv=<grupo anterior> prv_n=<aviones>   (nombres del editor de misiones)
+--        bmv_n=<marcadores> bmv_cur=<actual, 0 = ninguno> bmv_ni=<siguiente> bmv_next=<nombre> bmv_pi=<anterior> bmv_prev=<nombre>
+--        (los textos van codificados: todo lo que no sea letra, numero o - . _ ~ se escribe %XX; i = 0 = ninguno)
+---------------------------------------------------------------------------
+local REMOTE_FEAT = { boost_move = 'boostMove', boost_turn = 'boostTurn', level = 'level', track = 'track', sticky = 'sticky',
+    autozoom = 'autozoom', group_fit = 'groupFit', shake = 'shake', move_up = 'moveUp', move_down = 'moveDown', turn_up = 'turnUp', turn_down = 'turnDown',
+    bm_save = 'bmSave', bm_next = 'bmNext', bm_prev = 'bmPrev', bm_delete = 'bmDelete',
+    view_f2 = 'vw_f2', view_object = 'vw_object', view_free = 'vw_free',
+    aircraft_next = 'vw_next_aircraft', aircraft_prev = 'vw_prev_aircraft', instance_switch = 'instSwitch' }
+local LATCH = { boostMove = true, boostTurn = true, level = true, track = true, autozoom = true, groupFit = true, shake = true, sticky = true }   -- funciones con estado on/off
+H.RM = { sock = nil, tx = nil, port = nil, failAt = -1e9, warned = false, lastState = nil, stateT = -1e9, mission = false, bad = 0,
+    inst = ((H.lfs.writedir():gsub('[\\/]+$', '')):match('([^\\/]+)$') or 'DCS'):gsub('%s', '_') }
+
+local function remoteClose()
+    if H.RM.sock then pcall(function() H.RM.sock:close() end) end
+    if H.RM.tx then pcall(function() H.RM.tx:close() end) end
+    H.RM.sock, H.RM.tx, H.RM.port = nil, nil, nil
+end
+function H.remoteOpen(now)
+    if not H.cfg.remote.enabled then
+        if H.RM.sock then remoteClose(); H.log('control remoto: desactivado (remote.enabled = false o puerto repetido)') end
+        return false
+    end
+    if H.RM.sock and H.RM.port == H.cfg.remote.port then return true end
+    if now - H.RM.failAt < 10 then return false end
+    remoteClose()
+    local ok, socket = pcall(require, 'socket')
+    local ok2, s = false, nil
+    if ok and type(socket) == 'table' then ok2, s = pcall(socket.udp) end
+    if not ok2 or not s then
+        H.RM.failAt = now
+        H.log('control remoto: no se pudo crear el socket UDP: ' .. tostring(ok and s or socket))
+        return false
+    end
+    local okb, eb = s:setsockname('127.0.0.1', H.cfg.remote.port)
+    if not okb then
+        pcall(function() s:close() end)
+        H.RM.failAt = now
+        if not H.RM.warned then
+            H.RM.warned = true
+            H.log(string.format('control remoto: no se pudo abrir 127.0.0.1:%d (%s). Otra instancia de DCS puede estar usando ese puerto: ' ..
+                'pon un udp_port distinto en cada una (o remote.port). Se reintenta cada 10 s', H.cfg.remote.port, tostring(eb)))
+        end
+        return false
+    end
+    s:settimeout(0)
+    -- el estado sale por otro socket: en Windows, enviar a un puerto sin nadie escuchando (plugin cerrado) hace que el
+    -- siguiente receivefrom del mismo socket falle con "connection reset" y retrasaria las ordenes
+    local okT, tx = pcall(socket.udp)
+    H.RM.sock, H.RM.tx, H.RM.port, H.RM.warned, H.RM.lastState = s, okT and tx or nil, H.cfg.remote.port, false, nil
+    H.log(string.format('control remoto: escuchando ordenes en 127.0.0.1:%d; estado a 127.0.0.1:%d (instancia %s)',
+        H.RM.port, H.cfg.remote.notify_port, H.RM.inst))
+    return true
+end
+-- descarta las ordenes acumuladas mientras no se leia el puerto (menu de DCS, carga de mision)
+function H.remoteDrain()
+    if not H.RM.sock then return end
+    for _ = 1, 500 do
+        local ok, d = pcall(H.RM.sock.receivefrom, H.RM.sock)
+        if not ok or not d then break end
+    end
+end
+
+local function latched(f)
+    if not f then return false end
+    if f.toggle then return f.on end
+    return f.held
+end
+
+local function remoteCmd(data, now)
+    do  -- 'bm_goto N': ir directamente al marcador N
+        local msG, nG = data:match('^C6R1%s+(%d+)%s+bm_goto%s+(%d+)')
+        if msG then
+            local ageG = os.time() - tonumber(msG) / 1000
+            if ageG > 5 or ageG < -5 then
+                if H.RM.bad < 5 then H.RM.bad = H.RM.bad + 1; H.log(string.format('control remoto: orden bm_goto %s descartada (enviada hace %.1f s)', nG, ageG)) end
+                return
+            end
+            H.RM.lastState = nil
+            H.bookmarkGoto(nG)
+            return
+        end
+    end
+    local ms, name, op = data:match('^C6R1%s+(%d+)%s+([%w_]+)%s+(%a+)')
+    if not ms then
+        if H.RM.bad < 5 then H.RM.bad = H.RM.bad + 1; H.log('control remoto: mensaje no valido: ' .. data:sub(1, 80)) end
+        return
+    end
+    local age = os.time() - tonumber(ms) / 1000
+    if age > 5 or age < -5 then
+        if H.RM.bad < 5 then H.RM.bad = H.RM.bad + 1; H.log(string.format('control remoto: orden %s %s descartada (enviada hace %.1f s)', name, op, age)) end
+        return
+    end
+    H.RM.lastState = nil                                  -- tras cualquier orden se manda el estado en el siguiente ciclo
+    if name == 'ping' then return end
+    if name == 'speed_reset' then
+        H.ADJ.move, H.ADJ.turn = 1, 1
+        H.log('boton remoto: velocidades base restablecidas')
+        H.overlay(string.format('Velocidades: %.1f m/s, %.1f grados/s', H.cfg.speed.move, H.cfg.speed.turn), 1.5, true)
+        return
+    end
+    local f = H.FEATS[REMOTE_FEAT[name] or '']
+    if not f then
+        if H.RM.bad < 5 then H.RM.bad = H.RM.bad + 1; H.log('control remoto: funcion desconocida o no disponible: ' .. name) end
+        return
+    end
+    local who = 'remoto'
+    if op == 'down' then
+        if not f.rHeld then H.featPress(f, true, who) end   -- las repeticiones de 'down' solo renuevan el plazo
+        f.rHeld, f.rT = true, now
+        return
+    elseif op == 'up' then
+        if f.rHeld then f.rHeld = false; H.featPress(f, false, who) end
+        return
+    end
+    if op == 'tap' then op = LATCH[f.name] and 'toggle' or 'pulse' end
+    if not LATCH[f.name] then
+        if op ~= 'off' then H.featPress(f, true, who); H.featPress(f, false, who) end   -- funciones de un solo pulso
+        return
+    end
+    if op ~= 'toggle' and op ~= 'on' and op ~= 'off' then
+        if H.RM.bad < 5 then H.RM.bad = H.RM.bad + 1; H.log('control remoto: operacion desconocida: ' .. op) end
+        return
+    end
+    local cur = latched(f)
+    local want = (op == 'on') or (op == 'toggle' and not cur)
+    f.rHeld = false
+    if want ~= cur then
+        if f.toggle then f.on = want else f.held = want end
+        H.log(string.format('boton %s: %s -> %s', who, H.FEAT_LABEL[f.name], want and 'ACTIVADO' or 'desactivado'))
+    end
+end
+
+local function remoteView()
+    if H.curLayer == 'CameraFree' then return 'free' end
+    if H.curLayer == 'CameraObject' then return 'object' end
+    if H.freecam then return 'other' end
+    if H.cfg.external_views and H.extActive then return 'external' end
+    return 'none'
+end
+-- datos que Export publica por el canal dos veces por segundo; si dejan de llegar (mas de 3 s), se dan por vacios
+local function linkLine(kind, now) if H.RM.mission and H.LK.last[kind] and now - (H.LK.lastT[kind] or -1e9) < 3 then return H.LK.last[kind] end return nil end
+-- objetivo del seguimiento ('tgt'): se lee como mucho cada 0.5 s
+local TGT = { t = -1e9, s = '' }
+local function tgtRead(now, enc)
+    if now - TGT.t < 0.5 then return TGT.s end
+    TGT.t = now
+    local line = linkLine('tgt', now)
+    local g, ty, n, d, alt, agl, spd = (line or ''):match('^([^\t]*)\t([^\t]*)\t(%d+)\t([%-%d%.]+)\t([%-%d%.]+)\t([%-%d%.]+)\t([%-%d%.]+)')
+    if g then
+        TGT.s = string.format(' tgt=%s tgt_type=%s tgt_n=%s tgt_dist=%s tgt_alt=%s tgt_agl=%s tgt_spd=%s', enc(g), enc(ty), n, d, alt, agl, spd)
+    else
+        TGT.s = ' tgt= tgt_type= tgt_n=0 tgt_dist=-1 tgt_alt=-1 tgt_agl=-1 tgt_spd=-1'
+    end
+    return TGT.s
+end
+-- aeronave / grupo en vista y siguiente / anterior ('view'): se lee como mucho cada 0.5 s
+local VINFO = { t = -1e9, s = '' }
+local function viewRead(now, enc)
+    if now - VINFO.t < 0.5 then return VINFO.s end
+    VINFO.t = now
+    local line = linkLine('view', now)
+    local m, g, u, ty, n, nx, nxn, pv, pvn, rest = (line or ''):match('^(%a+)\t([^\t]*)\t([^\t]*)\t([^\t]*)\t(%d+)\t([^\t]*)\t(%d+)\t([^\t]*)\t(%d+)(.*)$')
+    if m then
+        -- marcadores: total, actual, siguiente (indice y nombre) y anterior (indice y nombre)
+        local bn, bc, bni, bnx, bpi, bpv = (rest or ''):match('^\t(%d+)\t(%d+)\t(%d+)\t([^\t]*)\t(%d+)\t([^\t\r\n]*)')
+        VINFO.s = string.format(' vmode=%s veh=%s veh_unit=%s veh_type=%s veh_n=%s nxt=%s nxt_n=%s prv=%s prv_n=%s bmv_n=%s bmv_cur=%s bmv_ni=%s bmv_next=%s bmv_pi=%s bmv_prev=%s',
+            m, enc(g), enc(u), enc(ty), n, enc(nx), nxn, enc(pv), pvn, bn or 0, bc or 0, bni or 0, enc(bnx or ''), bpi or 0, enc(bpv or ''))
+    else
+        VINFO.s = ' vmode=none veh= veh_unit= veh_type= veh_n=0 nxt= nxt_n=0 prv= prv_n=0 bmv_n=0 bmv_cur=0 bmv_ni=0 bmv_next= bmv_pi=0 bmv_prev='
+    end
+    return VINFO.s
+end
+function H.remoteState(now, force)
+    if not H.RM.tx then return end
+    local function b(name) return latched(H.FEATS[name]) and 1 or 0 end
+    local function enc(s) return (tostring(s or ''):sub(1, 120):gsub('[^%w%-%._~]', function(c) return string.format('%%%02X', c:byte()) end)) end
+    local st = string.format('inst=%s mission=%d view=%s track=%d sticky=%d level=%d boost_move=%d boost_turn=%d autozoom=%d group_fit=%d shake=%d speed_move=%.1f speed_turn=%.1f ver=%s' ..
+        ' bm=%d/%d bm_name=%s grp=%d/%d grp_name=%s msg=%s',
+        H.RM.inst, H.RM.mission and 1 or 0, remoteView(), b('track'), b('sticky'), b('level'), b('boostMove'), b('boostTurn'),
+        H.cfg.autozoom.auto and 1 or b('autozoom'), H.cfg.group_fit.auto and 1 or b('groupFit'), b('shake'), H.cfg.speed.move * H.ADJ.move, H.cfg.speed.turn * H.ADJ.turn, H.S.VERSION,
+        H.NOTE.bm_i, H.NOTE.bm_n, enc(H.NOTE.bm_name), H.NOTE.grp_i, H.NOTE.grp_n, enc(H.NOTE.grp_name), enc(H.NOTE.msg)) .. tgtRead(now, enc) .. viewRead(now, enc)
+    if not force and st == H.RM.lastState and now - H.RM.stateT < 1 / H.cfg.remote.state_hz then return end
+    H.RM.lastState, H.RM.stateT = st, now
+    pcall(function() return H.RM.tx:sendto('C6S1 ' .. H.RM.port .. ' ' .. st, '127.0.0.1', H.cfg.remote.notify_port) end)
+end
+
+function H.remoteTick(now)
+    if not H.remoteOpen(now) then return end
+    for _ = 1, 32 do
+        local ok, data, err = pcall(H.RM.sock.receivefrom, H.RM.sock)
+        if not ok or (not data and err == 'timeout') then break end
+        if data then remoteCmd(data, now) end
+    end
+    for _, f in pairs(H.FEATS) do                          -- 'down' sin repeticion: se suelta
+        if f.rHeld and now - f.rT > 1.5 then
+            f.rHeld = false
+            H.featPress(f, false, 'remoto (sin repeticion de down: se suelta)')
+        end
+    end
+    H.remoteState(now)
+end
+
+end

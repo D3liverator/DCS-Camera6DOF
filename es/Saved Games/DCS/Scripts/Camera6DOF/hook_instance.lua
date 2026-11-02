@@ -1,0 +1,98 @@
+-- Camera6DOF - hook_instance.lua   (entorno GUI de DCS; lo carga Scripts\Hooks\Camera6DOF-hook.lua)
+-- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
+-- Varias instancias de DCS: boton que pasa el foco a la siguiente (vigilante switch_instance.ps1).
+-- H = estado comun del hook y sus modulos (ver Camera6DOF-hook.lua).
+return function(H)
+
+-- Varias instancias de DCS: solo la ventana con el foco recibe el mando. El boton escribe una senal en un archivo y un
+-- vigilante de PowerShell (switch_instance.ps1) pasa el foco a la siguiente ventana de DCS (en orden de proceso, dando
+-- la vuelta). Por defecto el vigilante lo arranca el usuario (Camera6DOF-SwitchHelper.cmd); con instance.autostart = true
+-- lo lanza DCS una sola vez, pero os.execute bloquea DCS varios segundos (medido: ~6 s) y en una instalacion no funciona.
+-- Lo que hace el hook queda en Logs\\Camera6DOF_Switch.log para poder diagnosticar fallos.
+-- La senal y el archivo "vivo" van en la carpeta temporal de Windows para que las dos instancias compartan un solo vigilante.
+local swLog = H.lfs.writedir() .. 'Logs/Camera6DOF_Switch.log'
+local function swNote(msg)
+    H.log('cambio de instancia: ' .. msg)
+    local f = io.open(swLog, 'ab')
+    if f then f:write(os.date('%H:%M:%S') .. '  hook: ' .. msg .. '\r\n'); f:close() end
+end
+local swDir = nil
+local function swPaths()
+    if not swDir then
+        local t = type(os) == 'table' and type(os.getenv) == 'function' and os.getenv('TEMP') or nil
+        if type(t) ~= 'string' or t == '' then t = H.lfs.writedir() .. 'Logs' end
+        swDir = (t:gsub('\\', '/'):gsub('/+$', ''))
+    end
+    return swDir .. '/Camera6DOF_switch.trigger', swDir .. '/Camera6DOF_switch.alive'
+end
+local function swWatcherAlive()
+    local _, alive = swPaths()
+    if type(H.lfs.attributes) ~= 'function' then return false end
+    local okA, m = pcall(H.lfs.attributes, alive, 'modification')
+    return okA and type(m) == 'number' and math.abs(os.time() - m) <= 5
+end
+local swLaunchAt = -1e9
+local function swLaunchWatcher(why)
+    local t0 = DCS.getRealTime()
+    if t0 - swLaunchAt < 20 then return end           -- no relanzar en bucle si algo falla
+    swLaunchAt = t0
+    local ps1 = H.lfs.writedir() .. 'Scripts/Camera6DOF/switch_instance.ps1'
+    local fh = io.open(ps1, 'rb')
+    if not fh then swNote('falta Scripts\\Camera6DOF\\switch_instance.ps1'); return false end
+    fh:close()
+    if type(os) ~= 'table' or type(os.execute) ~= 'function' then
+        swNote('os.execute no esta disponible en el entorno de hooks de este DCS: no se puede lanzar PowerShell desde el mod')
+        return false
+    end
+    local trig, alive = swPaths()
+    local win = function(path) return (path:gsub('/', '\\')) end
+    -- 'start /B' lanza PowerShell sin esperar; la politica de ejecucion se salta solo para este script
+    local cmd = string.format('start "" /B powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "%s" -Trigger "%s" -Alive "%s" -Log "%s"',
+        win(ps1), win(trig), win(alive), win(swLog))
+    local ok, r1, r2, r3 = pcall(os.execute, cmd)
+    swNote(string.format('vigilante lanzado (%s): pcall=%s resultado=%s %s %s | os.execute tardo %.2f s | orden: %s',
+        why, tostring(ok), tostring(r1), tostring(r2), tostring(r3), DCS.getRealTime() - t0, cmd))
+    if not ok or r1 ~= 0 then
+        -- el os.execute normal de Lua 5.1 devuelve siempre un numero (0 = bien). Si devuelve otra cosa, algo lo ha sustituido
+        local what = 'sin informacion'
+        if type(debug) == 'table' and type(debug.getinfo) == 'function' then
+            local okI, i = pcall(debug.getinfo, os.execute, 'S')
+            if okI and type(i) == 'table' then what = string.format('tipo=%s origen=%s linea=%s', tostring(i.what), tostring(i.short_src), tostring(i.linedefined)) end
+        end
+        swNote('AVISO: os.execute no devolvio 0, es probable que NO haya lanzado nada (otro mod puede haberlo sustituido) | ' .. what ..
+            ' | si otra instancia de DCS lo lanza bien, basta con eso: esta solo escribe la senal')
+    end
+    return ok
+end
+local swCount = 0
+local swHintAt = -1e9
+local swAt = -10
+H.switchInstance = function()
+    local now = DCS.getRealTime()
+    if now - swAt < 0.6 then return end               -- antirrebote
+    swAt = now
+    local trig = swPaths()
+    local alive = swWatcherAlive()
+    swNote(string.format('boton pulsado | vigilante %s | senal=%s', alive and 'vivo' or 'NO vivo', trig))
+    if not alive then
+        if H.cfg.instance.autostart then
+            swLaunchWatcher('al pulsar: no estaba vivo')
+        else
+            swNote('el vigilante NO esta activo: ejecuta Scripts\\Camera6DOF\\Camera6DOF-SwitchHelper.cmd (o pon instance.autostart = true para que lo lance DCS)')
+            if now - swHintAt > 20 then
+                swHintAt = now
+                H.overlay('Camera6DOF: el vigilante de cambio de instancia no esta activo (Camera6DOF-SwitchHelper.cmd)', 6, true)
+            end
+        end
+    end
+    swCount = swCount + 1
+    local f, e = io.open(trig, 'wb')
+    if not f then swNote('no se pudo escribir la senal: ' .. tostring(e)); return end
+    f:write(string.format('%d %d', os.time(), swCount)); f:close()
+end
+-- al cargar DCS (y al empezar cada mision) se deja el vigilante listo, para que el boton responda al instante
+function H.swEnsureWatcher(why)
+    if H.cfg.instance.switch and H.cfg.instance.autostart and not swWatcherAlive() then swLaunchWatcher(why) end
+end
+
+end
