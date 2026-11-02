@@ -7,8 +7,8 @@ siguiente hasta que la prueba en DCS.
 |---|---|---|
 | 0 | Red de pruebas: arnés con red UDP simulada (`harness_net.lua`), `t_canal.py`, sin fallos conocidos en `baseline.txt` | Hecha |
 | 1 | Canal único hook ↔ Export por UDP (`link.lua`), sin `net.dostring_in` ni archivos de estado | Hecha (v0.4.0–v0.4.2); probada en DCS, también con dos instancias |
-| 2 | Opciones en un solo sitio (esquema único: `dev/schema/`) | Hecha (v0.5.0); falta probarla en DCS |
-| 3 | Director de cámara y máquina de estados de vistas (partir `export.lua`) | Pendiente |
+| 2 | Opciones en un solo sitio (esquema único: `dev/schema/`) | Hecha (v0.5.0, v0.5.1 con las dos primeras opciones nuevas) |
+| 3 | Director de cámara y máquina de estados de vistas (partir `export.lua`) | Hecha en Export (v0.6.0); falta probarla en DCS. Siguiente paso posible: partir también el hook (entrada, zoom, control remoto, vistas) |
 | 4 | Modo diagnóstico (grabar lo que pide el mod y lo que hace DCS) | Opcional |
 
 ## Fase 2: esquema único de opciones
@@ -31,6 +31,14 @@ Plan:
 
 Después de la fase 2 (pedido el 2-11-2026), antes de la fase 3: opción para que en F1 (cabina) no se bloqueen los ejes y botones
 del mod (`cockpit_release`) y botón «shift» (combinaciones botón + botón y botón + eje): hechos en la v0.5.1.
+
+## Fase 3: director de cámara (v0.6.0)
+
+`export.lua` (1400 líneas) se reparte en módulos que se cargan con el entorno de Export y comparten el contexto `C`:
+`vec.lua`, `views.lua` (máquina de estados de las vistas), `transition.lua`, `freecam.lua` y `director.lua` (orden fijo de cada
+fotograma y registro de quién lleva la cámara). Se movió el código tal cual (solo cambian las referencias al estado compartido);
+`t_director.py` compara la cámara fotograma a fotograma con el `export.lua` de la v0.5.1 (`fixtures/export_v0.5.1.lua`).
+Queda para otra fase: el hook (2150 líneas) sigue en un archivo, con su propio seguimiento de la vista (`curLayer`, `extActive`).
 
 ## Observaciones pendientes (revisar más adelante)
 

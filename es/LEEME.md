@@ -1,4 +1,4 @@
-# Camera6DOF v0.5.1
+# Camera6DOF v0.6.0
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -42,7 +42,12 @@ Saved Games/DCS/Config/
 Saved Games/DCS/Scripts/
     Hooks/Camera6DOF-hook.lua     lee el dispositivo y envía las órdenes (entorno GUI)
     Camera6DOF/shared.lua         carga de la configuración y utilidades comunes
-    Camera6DOF/export.lua         mueve la cámara (entorno Export)
+    Camera6DOF/export.lua         entrada de Export: carga los módulos de abajo y atiende las órdenes del hook
+    Camera6DOF/director.lua       decide en cada fotograma quién mueve la cámara (transición, marcador o ejes)
+    Camera6DOF/views.lua          en qué vista está la cámara (F11, vista de objeto, F2, cabina, mapa)
+    Camera6DOF/transition.lua     transiciones suaves entre vistas
+    Camera6DOF/freecam.lua        movimiento con los ejes, seguimiento, nivelado y cámara en mano
+    Camera6DOF/vec.lua            cálculo de vectores y giros
     Camera6DOF/link.lua           canal UDP local entre el hook y Export
     Camera6DOF/switch_instance.ps1  vigilante que pasa el foco a otra instancia de DCS (solo si configuras el botón)
     Camera6DOF/Camera6DOF-SwitchHelper.cmd  lanzador del vigilante (lo ejecutas tú, una vez)
@@ -84,7 +89,7 @@ botonera **VKB** para los marcadores. Funciona en la cámara libre (F11) y en la
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.5.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.6.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 

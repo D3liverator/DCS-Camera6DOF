@@ -10,7 +10,16 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
   Saved Games del usuario.
   - `Scripts/Hooks/Camera6DOF-hook.lua` — entorno GUI: lee mandos (capa de entrada propia), botones, zoom (`DCS.setCurrentFOV`),
     control remoto UDP, manda órdenes a Export.
-  - `Scripts/Camera6DOF/export.lua` — entorno Export: mueve la cámara (`LoSetCameraPosition`), seguimiento, transiciones.
+  - `Scripts/Camera6DOF/export.lua` — entorno Export (desde v0.6.0 solo la entrada): carga los módulos con el entorno de
+    Export (`module()`), canal con el hook, API `Camera6DOF_*` y encadenado con otros scripts. Los módulos reciben el contexto
+    común `C` (`C.cfg`, `C.log`, `C.S`, `C.BM`, `C.hookSend`, `C.noteError`, `C.lastApplied`, `C.vec`, `C.views`, `C.trans`, `C.free`):
+    - `director.lua` — cada fotograma (`D.frame`): orden fijo vista → canal → marcadores → transición → movimiento; anota en el log
+      «director: vista …, camara: …» cuando cambia la vista o quién lleva la cámara.
+    - `views.lua` — máquina de estados de las vistas: `V.layer` (lo que avisa el hook), `V.ext`, `V.map`, `V.mode`, `V.kind()`.
+    - `transition.lua` — transiciones entre vistas (`VB`), vuelta a la F11 de antes, ir a marcador desde F2.
+    - `freecam.lua` — `FC.step` (ejes, seguimiento, nivelado, cámara en mano) y `FC.set` (= `Camera6DOF_Set`).
+    - `vec.lua` — vectores y cuaterniones.
+    Un archivo nuevo de `Scripts/Camera6DOF/` hay que añadirlo a las listas de archivos que copian las pruebas.
   - `Scripts/Camera6DOF/bookmarks.lua` — marcadores, salto de grupo, elección del objetivo del seguimiento.
   - `Scripts/Camera6DOF/shared.lua` — carga y saneado de la configuración, logs, `M.VERSION`.
   - `Scripts/Camera6DOF/switch_instance.ps1` + `Camera6DOF-SwitchHelper.cmd` — vigilante que cambia de ventana de DCS y
@@ -42,7 +51,8 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
   mensajes `call` con la llamada `return Camera6DOF_X(...)`, que Export analiza con un tokenizador estricto (`parseCall`): si se
   añade una función o un argumento, revisar `BRIDGE_FN` y el límite de argumentos. Export → hook: `hello`, `alive`, `res`,
   `ext`, `bm`, `tgt`, `view`, `az`, `req` (en Export, `hookSend(tipo, datos)` o `S.hookFile(tipo)`; en el hook, `linkTick` y
-  `LK.last`). Lua 5.1 admite como mucho 60 upvalues por función: `step()` de export.lua está al límite.
+  `LK.last`). Lua 5.1 admite como mucho 60 upvalues por función: `step()` de freecam.lua tiene unos 42 (el estado va en tablas
+  como `TK` y `SH`; no añadir variables sueltas).
 - Codificaciones que hay que conservar: `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2;
   `switch_instance.ps1` ASCII; `*.cmd` CRLF (ver `.gitattributes`); `LEEME.md` UTF-8.
 - Plugin de Touch Portal: al cambiarlo, subir `"version"` en `entry.tp` y el `plugin vN` del log de `plugin.ps1`, y decir al

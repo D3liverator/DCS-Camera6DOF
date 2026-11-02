@@ -3,6 +3,25 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.6.0
+- **Refactorización, fase 3: `export.lua` repartido en módulos con un «director de cámara».** El archivo de 1400 líneas que movía
+  la cámara queda dividido por funciones: `views.lua` (en qué vista está la cámara: F11, vista de objeto, F2, cabina o mapa),
+  `transition.lua` (transiciones entre vistas), `freecam.lua` (ejes, seguimiento, nivelado, cámara en mano), `vec.lua` (cálculos)
+  y `director.lua`, que decide en cada fotograma quién mueve la cámara (transición, marcador o ejes). `export.lua` solo los carga
+  y atiende las órdenes del hook. Así cada parte se puede tocar sin riesgo para las demás.
+- **El comportamiento no cambia:** una prueba nueva repite un recorrido de 1400 fotogramas (ejes, nivelado, seguimiento, cámara en
+  mano, marcadores y transiciones F11 ↔ vista de objeto ↔ F2) con el `export.lua` de la v0.5.1 y con el nuevo, y la cámara queda
+  igual en cada fotograma.
+- **Nuevo en el log de Export:** líneas «director: vista …, camara: …» cada vez que cambia la vista (free, object, ext, cockpit,
+  map) o quién lleva la cámara (transicion, marcador, navegacion, ejes / DCS). Sirven para entender un fallo de transición.
+- Si falta algún archivo de `Scripts\Camera6DOF`, Export lo dice en `Camera6DOF_Export.log` («no se pudieron cargar los
+  módulos») y el mod no mueve la cámara, pero no rompe Export.lua ni a otros scripts (SRS, Tacview…).
+- **Para instalar:** copia la carpeta `Scripts` **entera** (hay cinco archivos nuevos en `Scripts\Camera6DOF`). La configuración
+  y el configurador no cambian.
+- **Para probar:** lo mismo que en la v0.5.1 (que todo funcione igual): ejes, seguimiento, transiciones F11 ↔ F2 ↔ Ctrl der.+F2,
+  marcadores, ir a marcador desde F2, las dos instancias. Si algo falla, mándame `Camera6DOF_Export.log`: ahora trae las líneas
+  «director:».
+
 ## v0.5.1
 - **Nuevo: en la cabina (F1) los mandos vuelven a DCS (`cockpit_release`).** Hasta ahora, en F1 el mod no movía la cámara pero
   seguía quedándose con los ejes de sus mandos y con sus botones. Con `cockpit_release = true`, medio segundo después de entrar en la

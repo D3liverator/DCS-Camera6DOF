@@ -1,0 +1,84 @@
+-- Camera6DOF - director.lua   (entorno Export)
+-- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
+-- Director de camara: decide en cada fotograma quien mueve la camara, por orden de prioridad:
+--   1. transicion entre vistas (transition.lua)
+--   2. marcador o salto de grupo / cambio de avion (bookmarks.lua)
+--   3. movimiento con los ejes, seguimiento, nivelado y camara en mano (freecam.lua)
+--   (si nadie la mueve, la camara es la de DCS)
+-- Cada cambio de "quien lleva la camara" y de vista queda en Camera6DOF_Export.log (lineas "director:").
+return function(C)
+local V, T, FC, BM = C.views, C.trans, C.free, C.BM
+local D = { owner = nil, kind = nil, logs = 0 }
+local viewT = -1e9
+
+-- Para el control remoto: la aeronave o el grupo que se ve y a cual irian "avion siguiente / anterior" (nombres del editor
+-- de misiones). F11 = grupos cercanos (orden del salto de grupo); F2 / Ctrl der.+F2 = objeto mas cercano y grupos Prefijo-N.
+-- En cabina u otras vistas se escribe "-".
+local function viewWrite(now)
+    if now - viewT < 0.5 then return end
+    viewT = now
+    local mode = (V.layer == 'free' and 'free') or ((V.layer == 'object' or (V.layer == 'none' and V.ext)) and 'ext') or nil
+    local vi = (mode and BM and BM.viewInfo) and BM.viewInfo(mode) or nil
+    local f = C.S.hookFile('view')
+    if not f then return end
+    if vi then
+        local function c(x) return (tostring(x or ''):gsub('[\t\r\n]', ' ')) end
+        -- marcadores (F11 y vista de objeto): actual, siguiente y anterior
+        local bp = (BM.bmPreview and (V.layer == 'free' or V.layer == 'object')) and BM.bmPreview(V.layer) or nil
+        bp = bp or { n = 0, cur = 0, next_i = 0, next = '', prev_i = 0, prev = '' }
+        f:write(string.format('%s\t%s\t%s\t%s\t%d\t%s\t%d\t%s\t%d\t%d\t%d\t%d\t%s\t%d\t%s\n', mode, c(vi.group), c(vi.unit), c(vi.type), tonumber(vi.n) or 0,
+            c(vi.next), tonumber(vi.next_n) or 0, c(vi.prev), tonumber(vi.prev_n) or 0,
+            tonumber(bp.n) or 0, tonumber(bp.cur) or 0, tonumber(bp.next_i) or 0, c(bp.next), tonumber(bp.prev_i) or 0, c(bp.prev)))
+    else
+        f:write('-\n')
+    end
+    f:close()
+end
+
+
+local function note(now, vb)
+    local owner = 'normal'
+    if vb then owner = 'transicion'
+    elseif BM and BM.active() then owner = 'marcador'
+    elseif BM and BM.navActive and BM.navActive() then owner = 'navegacion' end
+    local kind = V.kind()
+    if (owner ~= D.owner or kind ~= D.kind) and D.logs < 300 then
+        D.logs = D.logs + 1
+        C.log(string.format('director: vista %s, camara: %s', kind, owner == 'normal' and 'ejes / DCS' or owner))
+    end
+    D.owner, D.kind = owner, kind
+end
+
+-- un fotograma (LuaExportAfterNextFrame)
+function D.frame()
+    if BM and BM.newFrame then BM.newFrame() end         -- la lista de objetos del mundo se vuelve a pedir en este fotograma
+    local okE, errE = pcall(V.poll, os.clock())
+    if not okE then C.noteError('extPoll: ' .. tostring(errE)) end
+    local okW, errW = pcall(viewWrite, os.clock())
+    if not okW then C.noteError('datos de vista: ' .. tostring(errW)) end
+    local okB, errB = pcall(C.linkTick, os.clock())
+    if not okB then C.noteError('canal: ' .. tostring(errB)) end
+    if BM then
+        local okM, errM = pcall(BM.step, os.clock())
+        if not okM then C.noteError('marcadores (paso): ' .. tostring(errM)) end
+    end
+    if C.prevAfter then
+        local okP, errP = pcall(C.prevAfter)
+        if not okP then C.noteError('LuaExportAfterNextFrame encadenado: ' .. tostring(errP)) end
+    end
+    local okV, vb = pcall(T.tick, os.clock())
+    if not okV then C.noteError('transicion de vista: ' .. tostring(vb)); T.abort(); vb = false end
+    if not vb and (FC.mode() or C.cfg.apply_mode) ~= 'direct' then
+        local ok, res = pcall(FC.step)
+        if not ok then
+            C.noteError('step: ' .. tostring(res))
+        elseif type(res) == 'string' and res:sub(1, 3) == 'err' then
+            C.noteError(res)
+        end
+    end
+    T.endFrame()
+    pcall(note, os.clock(), vb)
+end
+
+return D
+end

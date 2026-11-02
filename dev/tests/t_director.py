@@ -1,0 +1,94 @@
+# v0.6.0 (fase 3): export.lua repartido en modulos (vec, views, transition, freecam, director). La camara tiene que hacer
+# exactamente lo mismo que con el export.lua de la v0.5.1 en un recorrido con ejes, nivelado, seguimiento, camara en mano,
+# marcadores y transiciones F11 <-> vista de objeto <-> F2.
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from c6dpaths import *
+import shutil, tempfile
+from lupa.lua51 import LuaRuntime
+SRC = sys.argv[1] if len(sys.argv) > 1 else MOD
+T = os.path.dirname(os.path.abspath(__file__))
+MODS = ('link.lua', 'vec.lua', 'views.lua', 'transition.lua', 'freecam.lua', 'director.lua', 'bookmarks.lua', 'shared.lua', 'switch_instance.ps1')
+R = []
+def chk(n, ok, i=''):
+    R.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (' | ' + str(i)[:500] if i != '' and not ok else ''))
+
+SCEN = r"""
+local CFG = "return { smoothing=0.15, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, external_views=true, "..
+  "speed={move=40,turn=45}, zoom={mode='fov', fov_min=5, fov_max=120}, level={button={src='JOY_BTN7'},toggle=true,roll=true,pitch=false,in_object=true}, "..
+  "track={button={src='JOY_BTN6'},toggle=true,radius=150,smoothing=0.5,rate=180,lead=0.2,stabilize=0.3,compensate=100,offset_frame=60}, "..
+  "shake={button={src='JOY_BTN8'},toggle=true,amplitude=0.4,position=0.1,frequency=0.4,ramp=0.5}, "..
+  "bookmarks={save={src='JOY_BTN4'}, next={src='JOY_BTN5'}, duration=1}, "..
+  "view_transition={duration=1, duration_long=2, max_distance=20000, look_origin=true, track_origin=true} }"
+writeFile(DIR..'Config/Camera6DOF.lua',CFG)
+local W=newWorld(); W.freecam(); W.obj.vel={x=80,y=0,z=10}; W.obj.dh=0.02
+local out={}
+local function rec(n) for i=1,n do W.frame(1)
+  local c=W.cam; out[#out+1]=string.format('%.5f %.5f %.5f %.6f %.6f %.6f %.6f %.6f %.6f %.3f',c.p.x,c.p.y,c.p.z,c.x.x,c.x.y,c.x.z,c.y.x,c.y.y,c.y.z,W.fov) end end
+local function press(e) W.button(true,e); rec(2); W.button(false,e); rec(2) end
+local function setcam(p,F,U) W.cam={p=p,x=F,y=U}; W.cam.z=cross(F,U) end
+local o=W.obj.pos
+setcam({x=o.x-500,y=o.y+60,z=o.z+200},{x=0.94,y=0,z=-0.34},{x=0,y=1,z=0}); rec(20)
+W.axis('JOY_Y',0.7); W.axis('JOY_RX',-0.4); W.axis('JOY_RZ',0.3); rec(60)
+W.axis('JOY_Y',0); W.axis('JOY_RX',0); W.axis('JOY_RZ',0); rec(30)
+press(5007); rec(60)                       -- nivelado
+press(5004); rec(10)                       -- guardar marcador
+press(5006); rec(120)                      -- seguimiento
+W.axis('JOY_RX',0.6); rec(40); W.axis('JOY_RX',0); rec(60)   -- desplazamiento de encuadre
+press(5008); rec(90)                       -- camara en mano
+W.axis('JOY_X',0.5); rec(40); W.axis('JOY_X',0); rec(30)
+press(5008); rec(60)
+-- a la vista de objeto y vuelta
+local fr=W.objFrame(); setcam({x=fr.p.x-30,y=fr.p.y+5,z=fr.p.z},{x=1,y=0,z=0},{x=0,y=1,z=0}); W.attach()
+rec(2); W.leave(); W.objcam(); rec(120)
+W.att=nil; W.leave(); W.freecam(); rec(150)
+press(5005); rec(90)                       -- marcador siguiente
+-- a F2 y vuelta
+W.leave(); local fr2=W.objFrame(); setcam({x=fr2.p.x-25,y=fr2.p.y+5,z=fr2.p.z},{x=1,y=0,z=0},{x=0,y=1,z=0}); W.attach(); rec(120)
+W.axis('JOY_Y',0.5); rec(30); W.axis('JOY_Y',0); rec(30)
+W.att=nil; W.freecam(); rec(180)
+press(5006); rec(30)
+TRACE=table.concat(out,'\n')
+"""
+
+def run(export_src):
+    DIR = tempfile.mkdtemp(prefix='dcs_dir_') + '/'
+    for sub in ('Scripts/Hooks', 'Scripts/Camera6DOF', 'Logs', 'Config'): os.makedirs(DIR + sub, exist_ok=True)
+    shutil.copy(SRC + 'Scripts/Hooks/Camera6DOF-hook.lua', DIR + 'Scripts/Hooks/')
+    for f in MODS: shutil.copy(SRC + 'Scripts/Camera6DOF/' + f, DIR + 'Scripts/Camera6DOF/' + f)
+    shutil.copy(export_src, DIR + 'Scripts/Camera6DOF/export.lua')
+    lua = LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR = DIR
+    lua.globals().PYMK = lambda p: (os.makedirs(p, exist_ok=True), True)[1]
+    lua.execute(open(T + '/harness_net.lua').read()); lua.execute(open(T + '/harness_bm.lua').read())
+    lua.execute(SCEN)
+    tr = lua.globals().TRACE
+    log = open(DIR + 'Logs/Camera6DOF_Export.log', encoding='utf-8', errors='replace').read()
+    shutil.rmtree(DIR, ignore_errors=True)
+    return tr, log
+
+a, la = run(FIX + 'export_v0.5.1.lua')
+b, lb = run(SRC + 'Scripts/Camera6DOF/export.lua')
+A, B = a.split('\n'), b.split('\n')
+diff = next((i for i in range(min(len(A), len(B))) if A[i] != B[i]), None)
+chk('D1. misma camara fotograma a fotograma que la v0.5.1 (%d fotogramas)' % len(A), len(A) == len(B) and diff is None,
+    'fotograma %s: %s / %s' % (diff, A[diff] if diff is not None else '', B[diff] if diff is not None else ''))
+moved = len(set(A)) > 300
+chk('D2. el recorrido mueve de verdad la camara', moved, len(set(A)))
+chk('D3. la v0.5.1 y la nueva hacen las mismas transiciones', la.count('transicion de vista:') == lb.count('transicion de vista:') and la.count('transicion de vista:') >= 2,
+    (la.count('transicion de vista:'), lb.count('transicion de vista:')))
+chk('D4. el director anota quien lleva la camara y la vista', 'director: vista free, camara: transicion' in lb and 'director: vista object' in lb and 'director: vista ext' in lb, lb[-1500:])
+chk('D5. sin errores', 'ERROR' not in lb, [l for l in lb.split('\n') if 'ERROR' in l][:3])
+
+# un modulo que falta: Export avisa y no rompe a los demas scripts de Export.lua
+DIR = tempfile.mkdtemp(prefix='dcs_dir_') + '/'
+for sub in ('Scripts/Camera6DOF', 'Logs', 'Config'): os.makedirs(DIR + sub, exist_ok=True)
+for f in MODS + ('export.lua',):
+    if f != 'director.lua': shutil.copy(SRC + 'Scripts/Camera6DOF/' + f, DIR + 'Scripts/Camera6DOF/' + f)
+open(DIR + 'Config/Camera6DOF.lua', 'w').write('return {}')
+lua = LuaRuntime(unpack_returned_tuples=True)
+lua.execute("package.preload['lfs']=function() return { writedir=function() return '%s' end, attributes=function() return nil end, currentdir=function() return '.' end } end" % DIR)
+lua.execute("N=0; LuaExportAfterNextFrame=function() N=N+1 end; local ok, e = pcall(dofile, '%sScripts/Camera6DOF/export.lua'); OK=ok; E=tostring(e); pcall(LuaExportAfterNextFrame)" % DIR)
+g = lua.globals()
+log = open(DIR + 'Logs/Camera6DOF_Export.log', encoding='utf-8').read() if os.path.exists(DIR + 'Logs/Camera6DOF_Export.log') else ''
+chk('D6. falta un modulo: export.lua no da error y lo anota en el log', g.OK and 'no se pudieron cargar los modulos' in log, (g.E, log[-300:]))
+chk('D7. falta un modulo: el LuaExportAfterNextFrame de otro script sigue funcionando', g.N == 1, g.N)
+shutil.rmtree(DIR, ignore_errors=True)
+print('TOTAL', sum(R), '/', len(R))
