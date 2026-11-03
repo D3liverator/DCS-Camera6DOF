@@ -60,19 +60,22 @@ local c6 = looks(201)
 check('C6. avion anterior: vuelve al lider de #1', c6>0.999, c6)
 local st=BUS.sent(47700); st=st[#st] or ''
 check('C7. el estado para Touch Portal lleva chase=1 y el grupo', st:find(' chase=1 ',1,true)~=nil and st:find('chase_grp=%231%20-%20Uno',1,true)~=nil, st:match('chase=[^ ]* chase_grp=[^ ]*'))
--- v0.9.3: con la vista de avion, los marcadores son los del avion seguido (CameraObject\<tipo>.lua, como la vista de objeto de DCS)
-local function relA() local q=pos(U[3]); return {x=W.cam.p.x-q.x, y=W.cam.p.y-q.y, z=W.cam.p.z-q.z} end
+-- v0.9.4: el boton de la vista de objeto pasa a onboard (camaras fijas en el avion); sus marcadores son los del avion seguido
+-- (CameraObject\<tipo>.lua, como la vista de objeto de DCS) y los ejes mueven la camara respecto al avion
+local function relA() local q=pos(U[1]); return {x=W.cam.p.x-q.x, y=W.cam.p.y-q.y, z=W.cam.p.z-q.z} end
+send('view_object'); W.frame(400)
 local r0=relA()
 send('bm_save'); W.frame(10)
 local bf=slurp(DIR..'Config/View/Bookmarks/CameraObject/A-10A.lua')
-W.axis('JOY_RX', 1); W.frame(60); W.axis('JOY_RX', 0); W.frame(30)
+W.axis('JOY_Y', 1); W.frame(60); W.axis('JOY_Y', 0); W.frame(30)
 local r1=relA()
 send('bm_next'); W.frame(200)
 local r2=relA()
 local el=slurp(DIR..'Logs/Camera6DOF_Export.log'); local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log')
 local function d3(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2+(a.z-b.z)^2) end
-check('C8. vista de avion: guardar marcador lo guarda en los del avion (CameraObject\\A-10A.lua) y la vista sigue encendida', bf:find('edge_pos',1,true)~=nil and not el:find('apagada (marcador',1,true), bf:sub(1,200))
-check('C8b. tras orbitar, marcador siguiente vuelve a esa pose respecto al avion (que sigue volando)', d3(r1,r0)>10 and d3(r2,r0)<0.5, string.format('%.1f %.2f', d3(r1,r0), d3(r2,r0)))
+check('C8. onboard: guardar marcador lo guarda en los del avion (CameraObject\\A-10A.lua) y la vista sigue encendida', bf:find('edge_pos',1,true)~=nil and not el:find('apagada (marcador',1,true) and el:find('modo onboard',1,true)~=nil, bf:sub(1,200))
+check('C8b. onboard: tras mover la camara con el eje, marcador siguiente vuelve a esa camara respecto al avion (que sigue volando)', d3(r1,r0)>3 and d3(r2,r0)<0.05, string.format('%.1f %.3f', d3(r1,r0), d3(r2,r0)))
+send('view_f2'); W.frame(200)
 W.frame(60)
 send('view_free'); W.frame(5)
 do local q=pos(U[3]); local cp={x=q.x-300,y=q.y,z=q.z}; W.cam={p=cp,x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1}} end; W.frame(10)

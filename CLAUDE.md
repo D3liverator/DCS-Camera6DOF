@@ -37,8 +37,9 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
     - `chase.lua` — vista de avión (desde v0.8.0, paso 2 del plan; desde v0.9.0 sustituye a la F2 y la vista de objeto de DCS, que el mod
       ya no usa: los botones de esas vistas la encienden): en F11 sigue a un avión por `LoGetObjectById` (bit 16 de los modos
       de `Camera6DOF_Set`; `Camera6DOF_Chase('next'|'prev'|'leader')`; avisa al hook con `ch`). El director le da la cámara antes
-      que a `FC.step`; un salto de grupo o salir de F11 la apagan. Con ella encendida, los marcadores son los del avión seguido
-      (kind 'chase' en bookmarks.lua → `CH.goLocal`; archivos `CameraObject\<tipo>.lua`, los de la vista de objeto de DCS).
+      que a `FC.step`; un salto de grupo o salir de F11 la apagan. Desde v0.9.4 dos modos (`CH.mode`, `Camera6DOF_Chase('mode_chase'|'mode_onboard')`):
+      persecución (botón F2; marcadores de F11) y onboard (botón de la vista de objeto; cámaras fijas en el avión: los marcadores del avión,
+      kind 'chase' en bookmarks.lua → `CH.goLocal`, archivos `CameraObject\<tipo>.lua`, los de la vista de objeto de DCS).
     - `recorder.lua` — grabador (desde v0.7.0): con `debug.record` o `Camera6DOF_Rec('on'|'off'|'toggle')` envuelve las API
       `Lo*` y escribe `Logs\Camera6DOF_Rec_*.c6r` (formato en la cabecera del archivo). Herramientas en `dev/grabador/`
       (`resumen.py`, `reproducir.py`). Si Export pasa a leer otra API de DCS, envolverla también en `wrapAll()` y simularla en
@@ -85,7 +86,7 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
   `net.dostring_in('export')` ni archivos en `Logs\`): Export escucha en `udp_port`, el hook en `udp_port + 200`. Hook → Export:
   mensajes `call` con la llamada `return Camera6DOF_X(...)` (`Set`, `BM`, `Rec`, `Chase`, `Reload`; `Cmd` se quitó en v0.6.3), que Export analiza con un tokenizador estricto (`parseCall`): si se
   añade una función o un argumento, revisar `BRIDGE_FN` y el límite de argumentos. Export → hook: `hello`, `alive`, `res`,
-  `ext`, `bm`, `tgt`, `view`, `az`, `req`, `rec` (grabador: `1|0 <archivo>`), `ch` (vista de avión: `1 <grupo>\t<unidad>` o `0`), `vk` (vista común: `<vista> <capa>`, la manda `director.lua`; en el hook,
+  `ext`, `bm`, `tgt`, `view`, `az`, `req`, `rec` (grabador: `1|0 <archivo>`), `ch` (vista de avión: `1 <grupo>\t<unidad>\t<modo chase|onboard>` o `0`), `vk` (vista común: `<vista> <capa>`, la manda `director.lua`; en el hook,
   `H.exportView()` y `H.viewKind()`, que es la vista que hay que usar) (en Export, `hookSend(tipo, datos)` o `S.hookFile(tipo)`; en el hook, `linkTick` y
   `LK.last`). Lua 5.1 admite como mucho 60 upvalues por función: `step()` de freecam.lua tiene unos 42 (el estado va en tablas
   como `TK` y `SH`; no añadir variables sueltas).

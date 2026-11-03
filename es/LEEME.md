@@ -1,4 +1,4 @@
-# Camera6DOF v0.9.3
+# Camera6DOF v0.9.4
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -101,7 +101,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.9.3 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.9.4 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -310,6 +310,8 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `chase.zoom_rate` | número de 0.05 a 10 | 1 | 1 | Rapidez al acercarse / alejarse con el eje adelante (factor por segundo) |
 | `chase.min_distance` | número de 1 a 1000 | 10 | 10 | Distancia mínima al avión (m) |
 | `chase.max_distance` | número de 10 a 50000 | 3000 | 3000 | Distancia máxima al avión (m) |
+| `chase.onboard_speed` | número de 0.1 a 200 | 5 | 5 | Onboard (cámaras fijas en el avión, botón de la vista de objeto): metros por segundo con el eje a fondo al mover la cámara respecto al avión |
+| `chase.onboard_turn` | número de 1 a 360 | 45 | 45 | Onboard: grados por segundo con el eje a fondo al girar la cámara respecto al avión |
 | `bookmarks.save` | botón | — | sin botón | Botón de guardar marcador |
 | `bookmarks.next` | botón | — | sin botón | Botón de marcador siguiente |
 | `bookmarks.prev` | botón | — | sin botón | Botón de marcador anterior |
@@ -649,13 +651,20 @@ los demás).
   la opción `chase.from_f2`; desde la v0.9.0 es siempre así).
 - Se apaga con el mismo botón (o el de F11), con un **salto de grupo** y al **salir de F11** (un marcador ya no: ver «Marcadores del avión»). En los logs: «vista de avion:
   ACTIVADA: <grupo> (<unidad>)…», «grupo siguiente…», «apagada (…)», y en el director «camara: vista de avion».
-- **Marcadores del avión (v0.9.3, la «vista junto al avión»):** con la vista de avión encendida, los botones de marcadores
-  (guardar, siguiente, anterior, borrar, ir a marcador N) usan los **marcadores del tipo de avión seguido**: los mismos archivos que la
-  vista de objeto de DCS (`Config\View\Bookmarks\CameraObject\<tipo>.lua`), así que los que guardaste con Ctrl der.+F2 siguen
-  valiendo. La cámara viaja al marcador en `bookmarks.duration` (saliendo con la velocidad que llevaba) y se queda ahí, **en los ejes
-  del avión** (con su alabeo, como la vista de objeto de DCS), con la posición prevista del fotograma siguiente. Al cambiar de avión
-  se queda en el mismo marcador sobre el avión nuevo. Mover los ejes vuelve a la vista de persecución desde donde está la cámara.
-  Para usar los marcadores de F11, apaga antes la vista de avión.
+- **Dos modos (v0.9.4):**
+  - **Persecución** (botón «vista F2» del mod o de Touch Portal): detrás del avión, orbitando con los ejes. Los marcadores son los de
+    **F11**: «marcador siguiente / anterior / ir a marcador N» llevan al marcador de F11 (y apagan la vista de avión), como en F11.
+  - **Onboard** (botón de la vista de objeto, Ctrl der.+F2, del mod o de Touch Portal): **cámaras fijas en el avión**, como cámaras
+    GoPro, en los **marcadores del tipo de avión** (los mismos archivos que la vista de objeto de DCS,
+    `Config\View\Bookmarks\CameraObject\<tipo>.lua`: los que guardaste con Ctrl der.+F2 valen tal cual). Entra siempre en **la última
+    cámara que usaste en ese avión**. «Marcador siguiente / anterior» cambian de cámara (con viaje), «guardar» guarda la cámara actual
+    y «borrar» la que tienes delante. La cámara va en los ejes del avión, con su alabeo y su cabeceo, con la posición y el giro previstos
+    para el fotograma siguiente (no se queda atrás aunque el avión alabee deprisa). **Los ejes la mueven respecto al avión**: adelante /
+    derecha / arriba en los ejes de la propia cámara (`chase.onboard_speed` m/s a fondo) y giro, cabeceo y alabeo
+    (`chase.onboard_turn` grados/s); guarda la cámara para quedártela. Si el tipo no tiene cámaras, empieza detrás y encima.
+    Al pasar a otro avión sigue en onboard, en la última cámara usada en ese avión. El formato de DCS no guarda el alabeo de la cámara.
+  - El botón F2 estando en onboard vuelve a la persecución, y el de Ctrl der.+F2 estando en persecución pasa a onboard; el de F11 apaga
+    la vista de avión.
 - Desde la v0.9.0 el mod **ya no usa la F2 ni la vista de objeto (Ctrl der.+F2) de DCS**: esta vista las sustituye. Las teclas de DCS
   siguen funcionando como siempre si las pulsas tú.
 

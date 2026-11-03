@@ -3,6 +3,25 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.9.4
+**La vista de avión pasa a tener dos modos separados**, como me pediste:
+- **Persecución** (botón F2 de Touch Portal / del mod): detrás del avión, orbitando con los ejes. Aquí «marcador siguiente / anterior»
+  ya **no** cambian a las cámaras del avión: funcionan como en F11 y te llevan al marcador de F11 (y apagan la vista de avión).
+- **Onboard** (botón de la vista de objeto, Ctrl der.+F2): **cámaras fijas en el avión** tipo GoPro, en tus marcadores de ese tipo de
+  avión (los de la vista de objeto de DCS). Entra siempre en **la última cámara que usaste en ese avión**; «marcador siguiente /
+  anterior» cambian de cámara, «guardar» guarda la actual.
+- **Corregido: la cámara onboard no se quedaba fija en el avión.** Ahora va en los ejes del avión con su posición **y su giro**
+  previstos para el fotograma siguiente: en la prueba, con el avión girando y alabeando ±60°, la cámara se aparta menos de 2 cm y
+  0,06° de su sitio (sin prever el giro eran 59 cm y 1,6°). Además, en la v0.9.3 cualquier movimiento de los ejes (aunque fuera
+  pequeño) la sacaba del marcador y la devolvía a la persecución.
+- **Los ejes mueven la cámara onboard respecto al avión**: adelante / derecha / arriba en los ejes de la propia cámara y sus giros,
+  con dos opciones nuevas: `chase.onboard_speed` (5 m/s a fondo) y `chase.onboard_turn` (45°/s). Para quedarte una cámara, guárdala.
+- **Para instalar:** copia la carpeta `Scripts` y el `Camera6DOF.lua` que te mando (o añade `onboard_speed = 5, onboard_turn = 45` a
+  la línea `chase` del tuyo, en las dos instancias). El plugin de Touch Portal no cambia (tus botones F2 y Objeto ya hacen esto).
+- **Para probar:** onboard en un avión haciendo acrobacias (la cámara no debe moverse respecto al avión); cambiar de cámara; moverla
+  con los ejes y guardarla; pasar a otro avión y volver (debe salir la última cámara usada en cada uno); en persecución, marcador
+  siguiente (va al de F11).
+
 ## v0.9.3
 Fin del paso 3 del plan (modelo de movimiento único) y la **vista junto al avión**.
 - **Marcadores del avión en la vista de avión** (lo que me dijiste: la vista de objeto, Ctrl der.+F2, con los marcadores de cada

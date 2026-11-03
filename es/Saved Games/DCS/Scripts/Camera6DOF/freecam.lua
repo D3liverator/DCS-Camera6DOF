@@ -542,7 +542,7 @@ function FC.set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track,
 end
 
 FC.step = step
-function FC.axes() return { fwd = target.fwd, pan = target.pan, tilt = target.tilt } end
+function FC.axes() return { fwd = target.fwd, pan = target.pan, tilt = target.tilt, right = target.right, up = target.up, roll = target.roll } end
 function FC.mode() return curMode end
 function FC.stats() return nSteps, nOver end
 return FC

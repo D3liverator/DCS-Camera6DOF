@@ -50,6 +50,7 @@ return function(ctx)
     B.MSG.gotobad = 'No existe el marcador %d (hay %d)'
     B.MSG.gotoobj = 'Ir a marcador N solo funciona en la camara libre (F11)'
     B.MSG.hopone = 'No hay otro grupo de aviones'
+    B.MSG.noonboard = 'Onboard: %s no tiene camaras guardadas; colocala con los ejes y guardala con guardar marcador'
     B.M.MSG = B.MSG
 
     ---------------------------------------------------------------------------
@@ -349,6 +350,7 @@ return function(ctx)
             local ok, werr = B.writeList(path, list, header)
             if not ok then B.log('marcadores: no se pudo escribir ' .. path .. ': ' .. tostring(werr)); B.notifyFn(B.MSG.fileerr); return 'ok' end
             B.idx[key] = n + 1
+            if kind == 'chase' and CHm.setBmIdx then CHm.setBmIdx(n + 1) end
             B.log(string.format('marcadores: guardado %d en %s', n + 1, path))
             B.notifyFn(string.format(B.MSG.saved, n + 1, name), nil, nil, string.format('bm %d %d %s', n + 1, n + 1, tostring(name)))
             return 'ok'
@@ -396,7 +398,7 @@ return function(ctx)
                 B.notifyFn(string.format(B.MSG.goto_, i, n, tostring(e.name) .. ' (no valido)'), nil, nil, string.format('bm %d %d %s', i, n, tostring(e.name)))
                 return 'ok'
             end
-            CHm.goLocal(target, duration, B.ctx.now())
+            CHm.goLocal(target, duration, B.ctx.now(), i)
             B.log(string.format('marcadores: vista de avion, marcador %d/%d de %s (%s)', i, n, tostring(o.Name), tostring(e.name)))
             B.notifyFn(string.format(B.MSG.goto_, i, n, tostring(e.name)), e.fov, duration, string.format('bm %d %d %s', i, n, tostring(e.name)))
             return 'ok'
@@ -461,6 +463,25 @@ return function(ctx)
             return 'ok'
         end
         return 'err:accion'
+    end
+
+    -- Vista de avion en modo onboard (chase.lua, v0.9.4): camara (marcador del tipo de avion de o) que toca al entrar en el avion: la
+    -- preferida (la ultima usada en ese avion) o la ultima usada del tipo, o la primera. Lo avisa (FOV del marcador, en dur s).
+    -- Devuelve la pose local {p, F, U} y su numero, o nil si el tipo no tiene marcadores.
+    function B.M.onboardPick(o, preferI, dur)
+        if type(o) ~= 'table' then return nil end
+        local path, key = B.M.objectPath(o.Name), 'o:' .. tostring(o.Name)
+        local list = B.loadList(path)
+        local n = list and #list or 0
+        if n == 0 then B.notifyFn(string.format(B.MSG.noonboard, tostring(o.Name)), nil, nil, 'bm 0 0 '); return nil end
+        local i = math.floor(tonumber(preferI) or B.idx[key] or 1)
+        if i < 1 or i > n then i = 1 end
+        local e = list[i]
+        local t = B.poseFromObjectEntry(e)
+        if not t then return nil end
+        B.idx[key] = i
+        B.notifyFn(string.format(B.MSG.goto_, i, n, tostring(e.name)), e.fov, dur, string.format('bm %d %d %s', i, n, tostring(e.name)))
+        return t, i
     end
 
     -- Marcador N de la camara libre como destino de una transicion entre vistas (ir a marcador N desde F2 o Ctrl der.+F2):

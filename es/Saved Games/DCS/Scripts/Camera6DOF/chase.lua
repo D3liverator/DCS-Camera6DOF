@@ -10,10 +10,14 @@
 -- viaja suave (duracion de view_transition). Un marcador, un salto de grupo o salir de F11 la apagan.
 return function(C)
 local vec = C.vec
-local dot, cross, scale, sub, add3, unit, finiteVec = vec.dot, vec.cross, vec.scale, vec.sub, vec.add3, vec.unit, vec.finiteVec
+local dot, cross, scale, sub, add3, unit, finiteVec, rot = vec.dot, vec.cross, vec.scale, vec.sub, vec.add3, vec.unit, vec.finiteVec, vec.rot
 local quat, axes = vec.quat, vec.axes
 local CH = { on = false, wantPrev = false, id = nil, group = nil, unit = nil, az = 0, el = 0, dist = 0, off = nil, blend = nil,
-             lastT = nil, cur = { fwd = 0, pan = 0, tilt = 0 }, hand = 1, logs = 0 }
+             lastT = nil, cur = { fwd = 0, pan = 0, tilt = 0, right = 0, up = 0, roll = 0 }, hand = 1, logs = 0,
+             mode = 'chase', reqMode = nil, bmIdx = {} }
+-- v0.9.4: dos modos. 'chase' (boton F2): persecucion, orbitando con los ejes; los marcadores son los de F11. 'onboard' (boton de la
+-- vista de objeto, Ctrl der.+F2): "camaras GoPro" fijas en el avion en sus marcadores (CameraObject\<tipo>.lua), que los ejes mueven
+-- en los ejes del avion; marcador siguiente / anterior cambian de camara; al volver a un avion, la ultima que se uso en el.
 local UP = { x = 0, y = 1, z = 0 }
 
 local function log(msg) if CH.logs < 200 then CH.logs = CH.logs + 1; C.log('vista de avion: ' .. msg) end end
@@ -121,7 +125,21 @@ local function blendDur(d)
     return dur
 end
 local function notify()
-    C.hookSend('ch', CH.on and ('1 ' .. (tostring(CH.group):gsub('[\t\r\n]', ' ')) .. '\t' .. (tostring(CH.unit or ''):gsub('[\t\r\n]', ' '))) or '0')
+    C.hookSend('ch', CH.on and ('1 ' .. (tostring(CH.group):gsub('[\t\r\n]', ' ')) .. '\t' .. (tostring(CH.unit or ''):gsub('[\t\r\n]', ' '))
+        .. '\t' .. tostring(CH.mode)) or '0')
+end
+-- onboard: camara (marcador del avion) para el avion o: la ultima usada en ese avion, o la del tipo, o la primera; sin marcadores,
+-- detras y encima del avion mirando adelante (para colocarla con los ejes y guardarla)
+local function onboardPick(o, dur)
+    local pose, i
+    if C.BM and C.BM.onboardPick then pose, i = C.BM.onboardPick(o, CH.bmIdx[tostring(CH.unit)], dur) end
+    if pose then CH.bmIdx[tostring(CH.unit)] = i
+    else
+        pose = { p = { x = -15, y = 3, z = 0 }, F = { x = 1, y = 0, z = 0 }, U = { x = 0, y = 1, z = 0 } }
+        log('onboard: ' .. tostring(o and o.Name) .. ' no tiene marcadores; camara detras y encima (coloca una con los ejes y guardala)')
+    end
+    CH.bm = { p = pose.p, F = pose.F, U = pose.U }
+    CH.prevQf = nil
 end
 -- empieza a seguir a e (o cambia a e): viaje suave desde la pose actual
 local function follow(e, why, now)
@@ -145,11 +163,12 @@ local function follow(e, why, now)
         CH.blend = nil
         log(string.format('%s: %s (%s)', why, tostring(CH.group), tostring(CH.unit)))
     end
+    if CH.mode == 'onboard' then onboardPick(e.o, CH.blend and CH.blend.dur or 0) else CH.bm = nil end
     notify()
 end
 function CH.stop(why)
     if not CH.on then return end
-    CH.on, CH.blend, CH.off, CH.lastT, CH.prevOP, CH.bm = false, nil, nil, nil, nil, nil
+    CH.on, CH.blend, CH.off, CH.lastT, CH.prevOP, CH.bm, CH.mode = false, nil, nil, nil, nil, nil, 'chase'
     log('apagada (' .. tostring(why) .. ')')
     C.lastApplied = nil
     notify()
@@ -170,8 +189,9 @@ function CH.start(now)
     if not e and cam then e = lookedAt(cam, list) end
     if not e then log('no hay ningun avion delante de la camara (a menos de 20 km)'); C.hookSend('ch', '0'); return end
     CH.on = true
+    CH.mode, CH.reqMode = CH.reqMode or 'chase', nil
     CH.az, CH.el, CH.dist = cfg.azimuth, cfg.elevation, cfg.distance
-    CH.cur.fwd, CH.cur.pan, CH.cur.tilt = 0, 0, 0
+    for k in pairs(CH.cur) do CH.cur[k] = 0 end
     CH.lastT = now
     follow(e, 'ACTIVADA', now)
 end
@@ -183,8 +203,28 @@ function CH.set(want, now)
 end
 function CH.active() return CH.on end
 -- 'next' / 'prev': grupo siguiente / anterior en orden natural de los nombres (a su lider); 'leader': lider del grupo actual
+-- cambio de modo ('chase' / 'onboard'); con la vista apagada se guarda para cuando se encienda
+function CH.setMode(mode, now)
+    now = now or C.now()
+    if mode ~= 'onboard' then mode = 'chase' end
+    if not CH.on then CH.reqMode = mode; return end
+    if mode == CH.mode then return end
+    CH.mode = mode
+    local o = getObj(CH.id)
+    local dur = math.max(0, tonumber(C.cfg.bookmarks.duration) or 0)
+    if mode == 'onboard' and o then onboardPick(o, dur) else CH.bm, CH.off = nil, nil end
+    local cam = readCam()
+    if cam and dur > 0 then
+        local v, w
+        if C.camObs then v, w = C.camObs.vel(now) end
+        CH.blend = { p = cam.p, F = cam.F, U = cam.U, v = v, w = w, dur = dur }
+    else CH.blend = nil end
+    log('modo ' .. (mode == 'onboard' and 'onboard (camaras en el avion)' or 'persecucion'))
+    notify()
+end
 function CH.command(op, now)
     now = now or C.now()
+    if op == 'mode_chase' or op == 'mode_onboard' then CH.setMode(op == 'mode_onboard' and 'onboard' or 'chase', now); return 'ok' end
     if op == 'f2next' or op == 'f2prev' then
         -- desde F2: se elige el lider del grupo siguiente / anterior al avion de la F2; el hook pasa a F11 y enciende la vista de
         -- avion, que empieza en el (viaje suave desde la pose de la F2)
@@ -268,33 +308,32 @@ function CH.step(now, ax)
     local OP = CH.flt and CH.flt.p or Pm
     local dt = CH.lastT and math.max(0, math.min(0.1, now - CH.lastT)) or 0
     CH.lastT = now
-    -- marcador del avion (v0.9.3, "vista junto al avion"): mover los ejes vuelve a la vista de persecucion desde donde esta la camara
-    if CH.bm and ax and (math.abs(ax.fwd or 0) + math.abs(ax.pan or 0) + math.abs(ax.tilt or 0)) > 0.05 then
-        local cam = readCam()
-        local ref = CH.prevOP or OP
-        if cam then
-            local off = sub(cam.p, ref)
-            local d = math.sqrt(dot(off, off))
-            local fF, fR, fU = frameOf(o)
-            if d > 1 then
-                CH.dist = math.max(cfg.min_distance, math.min(cfg.max_distance, d))
-                CH.el = math.deg(math.asin(math.max(-1, math.min(1, dot(off, fU) / d))))
-                CH.az = math.deg(math.atan2(dot(off, fR), dot(off, fF)))
-            end
-            local v, w
-            if C.camObs then v, w = C.camObs.vel(now) end
-            CH.blend = { p = cam.p, F = cam.F, U = cam.U, v = v, w = w, dur = 0.6 }
-        end
-        CH.bm, CH.off = nil, nil
-        log('marcador del avion: se vuelve a la vista de persecucion (ejes)')
-    end
     -- ejes, con el suavizado general
     local a = (C.cfg.smoothing > 0) and (1 - math.exp(-dt / C.cfg.smoothing)) or 1
-    for _, k in ipairs({ 'fwd', 'pan', 'tilt' }) do CH.cur[k] = CH.cur[k] + ((ax and ax[k] or 0) - CH.cur[k]) * a end
-    CH.az = CH.az + CH.cur.pan * cfg.orbit_rate * dt
-    if CH.az > 180 then CH.az = CH.az - 360 elseif CH.az < -180 then CH.az = CH.az + 360 end
-    CH.el = math.max(-80, math.min(80, CH.el + CH.cur.tilt * cfg.orbit_rate * dt))
-    CH.dist = math.max(cfg.min_distance, math.min(cfg.max_distance, CH.dist * math.exp(-CH.cur.fwd * cfg.zoom_rate * dt)))
+    for k in pairs(CH.cur) do CH.cur[k] = CH.cur[k] + ((ax and tonumber(ax[k]) or 0) - CH.cur[k]) * a end
+    local c = CH.cur
+    if CH.mode == 'onboard' and CH.bm then
+        -- onboard: los ejes mueven la camara en los ejes del avion (adelante / derecha / arriba de la propia camara y sus giros)
+        local mv = (tonumber(cfg.onboard_speed) or 5) * dt
+        local tr = math.rad(tonumber(cfg.onboard_turn) or 45) * dt
+        local bF, bU = CH.bm.F, CH.bm.U
+        local bR = cross(bF, bU)
+        local moved = math.abs(c.fwd) + math.abs(c.right) + math.abs(c.up) + math.abs(c.pan) + math.abs(c.tilt) + math.abs(c.roll) > 0.002
+        if moved then
+            CH.bm.p = add3(CH.bm.p, add3(add3(scale(bF, c.fwd * mv), scale(bR, c.right * mv)), scale(bU, c.up * mv)))
+            if c.roll ~= 0 then bU = rot(bU, bF, c.roll * tr) end
+            if c.tilt ~= 0 then local R2 = cross(bF, bU); bF = rot(bF, R2, c.tilt * tr); bU = rot(bU, R2, c.tilt * tr) end
+            if c.pan ~= 0 then bF = rot(bF, bU, -c.pan * tr) end
+            bF = unit(bF); bU = bF and unit(sub(bU, scale(bF, dot(bF, bU))))
+            if bF and bU then CH.bm.F, CH.bm.U = bF, bU end
+            CH.blend = nil                                  -- el usuario la coloca: el viaje se acaba aqui
+        end
+    else
+        CH.az = CH.az + c.pan * cfg.orbit_rate * dt
+        if CH.az > 180 then CH.az = CH.az - 360 elseif CH.az < -180 then CH.az = CH.az + 360 end
+        CH.el = math.max(-80, math.min(80, CH.el + c.tilt * cfg.orbit_rate * dt))
+        CH.dist = math.max(cfg.min_distance, math.min(cfg.max_distance, CH.dist * math.exp(-c.fwd * cfg.zoom_rate * dt)))
+    end
     -- desplazamiento con retraso: la camara va con el avion y los giros del avion le llegan suavizados
     local want, upRef = offsetFor(o)
     if not CH.off or cfg.lag <= 0 then CH.off = want
@@ -311,6 +350,18 @@ function CH.step(now, ax)
         local fr = C.BM.objFrame(o)
         if fr then
             fr.p = OP
+            -- el giro del avion hasta el fotograma siguiente (con el que se dibuja esta camara), como la posicion prevista
+            local qf = quat(fr.x, fr.y)
+            local k = cfg.predict and C.aheadRatio and C.aheadRatio()
+            if k and CH.prevQf and CH.prevQfId == CH.id and C.motion then
+                local MO = C.motion
+                local dq = MO.qlog(MO.qmul(qf, MO.qconj(CH.prevQf)))
+                if dot(dq, dq) < 0.25 then
+                    local X, Y = axes(MO.qnorm(MO.qmul(MO.qexp(scale(dq, k)), MO.qnorm(qf))))
+                    fr.x, fr.y, fr.z = X, Y, cross(X, Y)
+                end
+            end
+            CH.prevQf, CH.prevQfId = qf, CH.id
             local bp, bF, bU = C.BM.localToWorld(fr, CH.bm.p, CH.bm.F, CH.bm.U)
             bF = unit(bF); bU = bF and unit(sub(bU, scale(bF, dot(bF, bU))))
             if bF and bU then p, F, U = bp, bF, bU end
@@ -368,9 +419,10 @@ function CH.step(now, ax)
     return true
 end
 -- ir a un marcador del avion (pose local t = {p, F, U}, en metros y ejes del avion) en dur segundos (bookmarks.lua, kind 'chase')
-function CH.goLocal(t, dur, now)
+function CH.goLocal(t, dur, now, i)
     if not CH.on or type(t) ~= 'table' then return false end
     now = now or C.now()
+    if i then CH.bmIdx[tostring(CH.unit)] = i end
     CH.bm = { p = t.p, F = t.F, U = t.U }
     local cam = readCam()
     if cam and (tonumber(dur) or 0) > 0 then
@@ -382,6 +434,8 @@ function CH.goLocal(t, dur, now)
 end
 -- avion seguido y su posicion con la que se puso la camara que se ve ahora (para guardar un marcador del avion)
 function CH.ref() if not CH.on then return nil end return CH.id, CH.refP end
+function CH.setBmIdx(i) if CH.on then CH.bmIdx[tostring(CH.unit)] = i end end
+function CH.mode_() return CH.on and CH.mode or nil end
 function CH.info() return CH.on, CH.group, CH.unit end
 return CH
 end

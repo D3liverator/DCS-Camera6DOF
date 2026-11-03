@@ -124,6 +124,8 @@ function C.aheadBegin()
 end
 -- paso de tiempo de simulacion previsto hasta el fotograma siguiente (s), o nil sin LoGetModelTime
 function C.aheadStep() return AH.nxt and AH.d and AH.d > 0 and AH.nxt / 1000 or nil end
+-- paso previsto / paso de este fotograma (para prever giros, onboard en chase.lua), o nil
+function C.aheadRatio() return AH.nxt and AH.d and AH.d > 0 and AH.nxt / AH.d or nil end
 -- id: clave del objeto; P: su posicion en este fotograma. Devuelve la prevista para el fotograma siguiente (o P tal cual).
 function C.ahead(id, P)
     if type(P) ~= 'table' or id == nil then return P end

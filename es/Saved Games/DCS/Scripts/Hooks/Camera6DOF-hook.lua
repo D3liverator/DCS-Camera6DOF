@@ -188,7 +188,8 @@ end
 local function bmKind()
     if H.curLayer == 'CameraObject' then return 'object' end
     -- vista de avion (v0.9.3): marcadores del avion seguido (los de su tipo, como la vista de objeto de DCS)
-    if H.curLayer == 'CameraFree' and H.CHASE and H.CHASE.on then return 'chase' end
+    -- (solo en el modo onboard; en persecucion los marcadores son los de F11 y apagan la vista de avion, v0.9.4)
+    if H.curLayer == 'CameraFree' and H.CHASE and H.CHASE.on and H.CHASE.mode == 'onboard' then return 'chase' end
     if H.curLayer == 'CameraFree' then return 'free' end
     return nil
 end
@@ -412,11 +413,11 @@ local function linkTick(now)
             -- vista de avion (chase.lua): '1 <grupo>\t<unidad>' = siguiendo a ese avion, '0' = apagada (por un marcador, al salir
             -- de F11, si el avion desaparece...): el boton se apaga tambien aqui
             local on, rest = data:match('^(%d)%s*(.*)$')
-            local g, u = (rest or ''):match('^([^\t]*)\t?(.*)$')
-            H.CHASE = { on = on == '1', group = g or '', unit = u or '' }
+            local g, u, md = (rest or ''):match('^([^\t]*)\t?([^\t]*)\t?(.*)$')
+            H.CHASE = { on = on == '1', group = g or '', unit = u or '', mode = (md ~= nil and md ~= '') and md or 'chase' }
             local f = H.FEATS.chase
             if on ~= '1' and f and (f.on or f.held) then f.on, f.held = false, false; H.log('vista de avion: desactivada por Export') end
-            if on == '1' then H.overlay('Vista de avion: ' .. tostring(g), 2, true) end
+            if on == '1' then H.overlay((md == 'onboard' and 'Onboard: ' or 'Vista de avion: ') .. tostring(g), 2, true) end
             if H.RM then H.RM.lastState = nil end
         elseif kind == 'rec' then
             -- grabador (recorder.lua de Export): '1 <archivo>' = grabando, '0 <archivo>' = parado

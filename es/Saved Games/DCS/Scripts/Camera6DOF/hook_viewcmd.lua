@@ -106,6 +106,8 @@ H.viewCmd = function(key)
     -- v0.9.0: la F2 y la vista de objeto (Ctrl der.+F2) de DCS ya no se usan. Los botones de esas vistas encienden la vista de avion
     -- en F11 (si no se esta en F11, se entra antes: la vista de avion empieza en el avion que se mira); el de F11 la apaga.
     if fch and (key == 'f2' or key == 'object') then
+        -- v0.9.4: F2 = vista de avion en persecucion; vista de objeto = onboard (camaras fijas en el avion, sus marcadores)
+        H.toExport(string.format('return Camera6DOF_Chase(%q)', key == 'object' and 'mode_onboard' or 'mode_chase'))
         if H.curLayer == 'CameraFree' then
             if not fch.on then fch.on, fch.pendT = true, nil; H.log('vista de avion: ACTIVADA (boton de vista ' .. key .. ')') end
             return
