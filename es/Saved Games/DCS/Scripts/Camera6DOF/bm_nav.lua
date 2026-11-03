@@ -39,6 +39,8 @@ return function(B)
         local id, o, d = B.nearest(cam.p)
         return id, o, d
     end
+    -- para la vista de avion (chase.lua): el objeto al que mira la camara en F2
+    function B.M.camTarget() return B.camNearest() end
     -- orden natural de los nombres ('#2 - X' antes que '#10 - Y'): los numeros se comparan como numeros
     local function natKey(s)
         return (tostring(s):lower():gsub('%d+', function(n) return string.format('%09d', tonumber(n) or 0) end))

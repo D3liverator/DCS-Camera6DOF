@@ -66,7 +66,8 @@ def main():
             elif k == 'C':
                 print('%8.2f s  comando de DCS: %s' % (rel, l[2:]))
             elif k == 'E':
-                _, kind, layer, owner = (l.split() + ['?'] * 4)[:4]
+                parts = l.split(' ', 3) + ['?'] * 4
+                _, kind, layer, owner = parts[:4]
                 if kind != last_kind or owner != last_owner:
                     print('%8.2f s  vista %s (capa %s), camara: %s' % (rel, kind, layer, owner))
                     last_kind, last_owner = kind, owner

@@ -3,6 +3,26 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.8.1
+- **Corregido: el avión vibraba adelante y atrás en la vista de avión.** Con tu grabación he visto de dónde sale: DCS da la posición
+  de los aviones a saltos de 1 ms de tiempo de simulación (a 90 fps, un fotograma de cada nueve avanza 12 ms en vez de 11), y el reloj
+  que tiene el mod (`os.clock`) también va a saltos de 1 ms, pero sin coincidir con los de la posición. Una cámara pegada a esa
+  posición, o que se mueve con esa hora, da un tirón de unos 12 cm cada pocos fotogramas, y con zoom se nota mucho. Ahora:
+  - el mod usa un **reloj suavizado** (la media de los últimos fotogramas, que en realidad duran todos lo mismo). Esto afecta a todo lo
+    que se mueve con la velocidad: también al **seguimiento en F11** y a los marcadores, así que puede notarse menos la vibración que
+    teníamos ahí;
+  - la vista de avión **filtra la posición del avión** (`chase.stabilize`, 0,85 en el paquete; 0 = tal cual).
+  Reproduciendo tu grabación, el recorrido de la cámara en la vista de avión es unas 4 veces más suave (los tirones pasan de 13 cm a
+  menos de 3 cm). Queda como prueba del mod.
+- **Nuevo: desde F2, avión siguiente / anterior con la vista de avión** (`chase.from_f2 = true`, lo que me dijiste que te
+  interesaba): en F2, «avión siguiente / anterior» pasan a F11 con la vista de avión sobre el líder del grupo siguiente / anterior,
+  con viaje suave desde la F2 y sin pasar por los aviones de en medio. Con `false`, como antes (F2 hasta llegar).
+- **Para instalar:** copia la carpeta `Scripts` y añade a la línea `chase` de tu `Config\Camera6DOF.lua` (las dos instancias)
+  `stabilize = 0.85, from_f2 = true` (o copia el del paquete). El plugin de Touch Portal no cambia.
+- **Para probar:** la vista de avión con zoom: el avión no debería vibrar. En F2, «avión siguiente / anterior»: debe pasar a F11 y
+  viajar hasta el líder del grupo siguiente / anterior. Y el seguimiento en F11 con zoom, a ver si se nota menos la vibración. Si no
+  te convence, una grabación (`debug.record = true`) me permite medirlo.
+
 ## v0.8.0
 Paso 2 del plan (`dev/PLAN.md`): **vista de avión propia dentro de F11**. Es la primera versión; convive con F2 y Ctrl der.+F2.
 - **Nuevo: vista de avión.** Con Touch Portal → *Cámara* → *Vista de avión* (estando en F11), la cámara libre sigue a un avión

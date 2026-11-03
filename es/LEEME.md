@@ -1,4 +1,4 @@
-# Camera6DOF v0.8.0
+# Camera6DOF v0.8.1
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -101,7 +101,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.8.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.8.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -303,10 +303,12 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `chase.azimuth` | número de -180 a 180 | 180 | 180 | Grados alrededor del avión al empezar (180 = detrás, 0 = delante, 90 = a la derecha) |
 | `chase.frame` | `'heading'` / `'world'` / `'attitude'` | `'heading'` | `'heading'` | `heading`: gira con el rumbo del avión; `world`: fija respecto al mapa; `attitude`: con el avión entero, también su alabeo |
 | `chase.lag` | número de 0 a 10 | 0.6 | 0.6 | Segundos de retraso con que la cámara sigue los giros del avión (0 = rígida) |
+| `chase.stabilize` | número de 0 a 1 | 0.85 | 0.85 | Suavizado de la posición del avión (0 = tal cual la da DCS, que va a saltos y hace vibrar la imagen; 1 = muy suave, con algo más de retraso al acelerar) |
 | `chase.orbit_rate` | número de 1 a 360 | 60 | 60 | Grados por segundo al orbitar con los ejes de giro y cabeceo |
 | `chase.zoom_rate` | número de 0.05 a 10 | 1 | 1 | Rapidez al acercarse / alejarse con el eje adelante (factor por segundo) |
 | `chase.min_distance` | número de 1 a 1000 | 10 | 10 | Distancia mínima al avión (m) |
 | `chase.max_distance` | número de 10 a 50000 | 3000 | 3000 | Distancia máxima al avión (m) |
+| `chase.from_f2` | `true` / `false` | `true` | `false` | En F2, «avión siguiente / anterior» pasan a F11 con la vista de avión sobre el líder del grupo siguiente / anterior (viaje suave, sin pasar por los aviones de en medio) |
 | `bookmarks.save` | botón | — | sin botón | Botón de guardar marcador |
 | `bookmarks.next` | botón | — | sin botón | Botón de marcador siguiente |
 | `bookmarks.prev` | botón | — | sin botón | Botón de marcador anterior |
@@ -624,6 +626,11 @@ los demás).
   que se sigue (la unidad de nombre más bajo: `Grupo-1`).
 - `chase.frame`: `heading` (la cámara gira con el rumbo del avión, sin inclinarse con él), `world` (fija respecto al mapa) o
   `attitude` (con el avión entero, también su alabeo). `chase.lag`: segundos con que sigue los giros del avión (0 = rígida).
+  `chase.stabilize` (0 a 1): suaviza la posición del avión, que DCS da a saltos; sin esto el avión vibra adelante y atrás en la
+  imagen (v0.8.1).
+- **Desde F2** (`chase.from_f2 = true`, v0.8.1): «avión siguiente / anterior» en F2 pasan a F11 con la vista de avión sobre el
+  **líder del grupo siguiente / anterior**, con viaje suave desde la F2 y sin pasar por los aviones de en medio. Con `false`, se pulsa
+  F2 hasta llegar al avión, como antes.
 - Se apaga con el mismo botón, con un **marcador** o un **salto de grupo**, y al **salir de F11**. En los logs: «vista de avion:
   ACTIVADA: <grupo> (<unidad>)…», «grupo siguiente…», «apagada (…)», y en el director «camara: vista de avion».
 - Convive con F2 y Ctrl der.+F2 (cada una con su botón). Cuando esta vista esté probada, decidiremos si las de DCS siguen.

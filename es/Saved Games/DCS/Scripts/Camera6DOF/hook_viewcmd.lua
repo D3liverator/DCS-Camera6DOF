@@ -103,6 +103,18 @@ H.viewCmd = function(key)
     local v = H.cfg.views
     local src
     local fch = H.FEATS.chase
+    if (key == 'next_aircraft' or key == 'prev_aircraft') and fch and H.cfg.chase.from_f2 and not H.curLayer and H.viewKind() == 'ext' then
+        -- F2 (chase.from_f2): en vez de pulsar F2 hasta el avion, se pasa a F11 con la vista de avion sobre el lider del grupo
+        -- siguiente / anterior (Export lo elige; viaje suave desde la F2)
+        local okA = H.toExport(string.format('return Camera6DOF_Chase(%q)', key == 'next_aircraft' and 'f2next' or 'f2prev'))
+        local c = vwResolve()
+        if okA and c.free then
+            H.log('vista de avion desde F2: ' .. (key == 'next_aircraft' and 'grupo siguiente' or 'grupo anterior') .. ' (pasa a F11)')
+            H.toExport(string.format('return Camera6DOF_BM(%q,%q,%q,0,0,%d,0)', 'view', 'free', '', c.free))
+            fch.on, fch.pendT = true, DCS.getRealTime()       -- encendida ya: la capa de F11 llega en unos fotogramas
+            return
+        end
+    end
     if (key == 'next_aircraft' or key == 'prev_aircraft') and H.curLayer == 'CameraFree' and fch and (fch.on or fch.held) then
         -- vista de avion: grupo siguiente / anterior (a su lider), sin salto de grupo
         src = string.format('return Camera6DOF_Chase(%q)', key == 'next_aircraft' and 'next' or 'prev')

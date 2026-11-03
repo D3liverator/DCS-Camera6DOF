@@ -17,7 +17,7 @@ local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end loc
 local function dist(a,b) local d={x=a.x-b.x,y=a.y-b.y,z=a.z-b.z}; return math.sqrt(dot(d,d)) end
 cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, external_views=true, "..
   "axes={ forward={src='JOY_Y'}, pan={src='JOY_RX'} }, bookmarks={duration=0.5}, view_transition={duration=1, duration_long=1, max_distance=20000}, "..
-  "chase={ toggle=true, distance=60, elevation=10, azimuth=180, frame='heading', lag=0, orbit_rate=60, zoom_rate=1, min_distance=10, max_distance=3000 } }")
+  "views={ codes={ f2=8, object=1708, free=158 } }, chase={ toggle=true, distance=60, elevation=10, azimuth=180, frame='heading', lag=0, stabilize=0, orbit_rate=60, zoom_rate=1, min_distance=10, max_distance=3000, from_f2=true } }")
 local W=newWorld(); W.obj.vel={x=0,y=0,z=0}; W.obj.dh=0
 local o0=W.obj.pos
 -- aviones volando hacia +x a 100 m/s: #1 (lider #1-1 y punto #1-2) y #2
@@ -73,6 +73,16 @@ W.leave(); W.frame(30)
 el=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('C9. salir de F11 la apaga', okOn and el:find('apagada (',1,true)~=nil and el:sub(-2000):find('apagada',1,true)~=nil, el:sub(-600))
 check('C10. el director anota quien lleva la camara', el:find('camara: vista de avion',1,true)~=nil)
+-- C12 (v0.8.1, chase.from_f2): en F2, avion siguiente pasa a F11 con la vista de avion sobre el lider del grupo siguiente
+do local q=pos(U[1]); W.cam={p={x=q.x-40,y=q.y+5,z=q.z},x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1}} end
+W.frame(90)
+W.cmds={}
+send('aircraft_next'); W.frame(3)
+local pressedF11=false; for _,c in ipairs(W.cmds) do if c.c==158 then pressedF11=true end end
+W.freecam(); W.frame(150)
+local c12, d12 = looks(203)
+el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+check('C12. desde F2: pulsa F11 y la vista de avion sigue al lider de #2 (sin pulsar F2 en bucle)', pressedF11 and c12>0.999 and math.abs(d12-60)<2 and el:find('desde F2 (siguiente)',1,true)~=nil, string.format('%s %.4f %.1f', tostring(pressedF11), c12, d12))
 check('C11. sin errores', not el:find('ERROR') and not hl:find('ERROR'), (el..hl):match('ERROR[^\n]*'))
 """)
 shutil.rmtree(DIR, ignore_errors=True)

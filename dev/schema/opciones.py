@@ -132,10 +132,12 @@ OPCIONES = [
     dict(p='chase.azimuth', t='num', d=180, lo=-180, hi=180, txt='Grados alrededor del avión al empezar (180 = detrás, 0 = delante, 90 = a la derecha)'),
     dict(p='chase.frame', t='enum', d='heading', v=['heading', 'world', 'attitude'], txt='`heading`: gira con el rumbo del avión; `world`: fija respecto al mapa; `attitude`: con el avión entero, también su alabeo'),
     dict(p='chase.lag', t='num', d=0.6, lo=0, hi=10, txt='Segundos de retraso con que la cámara sigue los giros del avión (0 = rígida)'),
+    dict(p='chase.stabilize', t='num', d=0.85, lo=0, hi=1, txt='Suavizado de la posición del avión (0 = tal cual la da DCS, que va a saltos y hace vibrar la imagen; 1 = muy suave, con algo más de retraso al acelerar)'),
     dict(p='chase.orbit_rate', t='num', d=60, lo=1, hi=360, txt='Grados por segundo al orbitar con los ejes de giro y cabeceo'),
     dict(p='chase.zoom_rate', t='num', d=1, lo=0.05, hi=10, txt='Rapidez al acercarse / alejarse con el eje adelante (factor por segundo)'),
     dict(p='chase.min_distance', t='num', d=10, lo=1, hi=1000, txt='Distancia mínima al avión (m)'),
     dict(p='chase.max_distance', t='num', d=3000, lo=10, hi=50000, txt='Distancia máxima al avión (m)'),
+    dict(p='chase.from_f2', t='bool', d=False, txt='En F2, «avión siguiente / anterior» pasan a F11 con la vista de avión sobre el líder del grupo siguiente / anterior (viaje suave, sin pasar por los aviones de en medio)'),
     # --- marcadores y vistas ---
     dict(p='bookmarks.save', t='button', txt='Botón de guardar marcador'),
     dict(p='bookmarks.next', t='button', txt='Botón de marcador siguiente'),

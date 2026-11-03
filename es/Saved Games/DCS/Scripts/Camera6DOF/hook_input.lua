@@ -443,7 +443,7 @@ function H.computeTargets()
     H.stickyFlag = featActive(H.FEATS.sticky) and 1 or 0
     -- vista de avion (solo en la camara libre): Export la lleva mientras el bit 16 este puesto
     local fch = H.FEATS.chase
-    if featActive(fch) and H.curLayer ~= 'CameraFree' then
+    if featActive(fch) and H.curLayer ~= 'CameraFree' and not (fch.pendT and DCS.getRealTime() - fch.pendT < 2) then
         fch.on, fch.held = false, false                    -- solo dentro de la camara libre
         H.overlay('Vista de avion: solo en la camara libre (F11)', 2, true)
         H.log('vista de avion: pedida fuera de la camara libre; se apaga')

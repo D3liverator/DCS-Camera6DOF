@@ -18,6 +18,7 @@ local CLK = 0
 local env = setmetatable({}, { __index = _G })
 env.os = setmetatable({ clock = function() return CLK end }, { __index = os })
 env.__Camera6DOF_replay = true
+if rawget(_G, 'RAWCLOCK') then env.__Camera6DOF_rawclock = true end
 local objs = {}
 local Rq, Gq, Sq, Pq, Wout, Cout = {}, {}, {}, {}, {}, {}
 local lastR, lastSet, lastG, lastS, lastP = nil, nil, 0, nil, nil
@@ -154,6 +155,8 @@ while true do
     local okF, errF = pcall(env.LuaExportAfterNextFrame)
     if not okF and #RESULT.errors < 10 then RESULT.errors[#RESULT.errors + 1] = string.format('fotograma %d: %s', idx, tostring(errF)) end
     RESULT.frames = idx
+    local DUMP = rawget(_G, 'DUMPF')
+    if DUMP then local w = Wout[#Wout]; if w then DUMP:write(string.format('%d %.17g %.6f %.6f %.6f %.7f %.7f %.7f\n', idx, fr.t, w.p.x, w.p.y, w.p.z, w.x.x, w.x.y, w.x.z)) else DUMP:write(string.format('%d %.17g -\n', idx, fr.t)) end end
     if nReads ~= nRrec then
         RESULT.readDiff = (RESULT.readDiff or 0) + 1
         if rawget(_G, 'DBGR') and RESULT.readDiff <= 12 then print('lecturas', idx, nReads, nRrec) end
@@ -184,3 +187,4 @@ while true do
     end
 end
 fh:close()
+if rawget(_G, "DUMPF") then DUMPF:close() end

@@ -13,7 +13,8 @@ t_canal.py pass=18 fail=0 err=0
 t_cfg38.py pass=12 fail=0 err=0
 t_cfgdef.py pass=2 fail=0 err=0
 t_cfgdef2.py pass=4 fail=0 err=0
-t_chase.py pass=7 fail=4 err=0
+t_chase.py pass=8 fail=4 err=0
+t_chase_real.py pass=2 fail=0 err=0
 t_combo.py pass=20 fail=0 err=0
 t_combo2.py pass=21 fail=0 err=0
 t_combo_q.py pass=20 fail=0 err=0
@@ -45,7 +46,7 @@ t_nodefaults.py pass=6 fail=0 err=0
 t_objpick.py pass=4 fail=0 err=0
 t_off.py pass=4 fail=0 err=0
 t_overlay.py pass=5 fail=0 err=0
-t_rec_real.py pass=4 fail=0 err=0
+t_rec_real.py pass=5 fail=0 err=0
 t_schema.py pass=11 fail=0 err=0
 t_shift.py pass=15 fail=0 err=0
 t_ss_cfg.py pass=4 fail=0 err=0

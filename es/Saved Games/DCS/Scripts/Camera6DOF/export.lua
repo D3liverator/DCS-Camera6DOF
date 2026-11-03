@@ -37,6 +37,25 @@ C.hookSend = hookSend
 local frameT = nil
 function C.now() return frameT or os.clock() end
 function C.setFrameTime(t) frameT = t end
+-- Reloj suavizado (v0.8.1). os.clock en DCS va a saltos de 1 ms: a 90 fotogramas por segundo los fotogramas miden 11 o 12 ms segun
+-- el redondeo, aunque en realidad son iguales. Con esa hora, todo lo que se mueve con la velocidad (seguimiento, vista de avion,
+-- marcadores) avanzaba un 9 % de mas o de menos en fotogramas sueltos y el avion "vibraba" adelante y atras en pantalla. La hora
+-- del fotograma sale de la media de los ultimos fotogramas y se corrige poco a poco hacia os.clock (sin acumular desfase).
+-- Tras una pausa (mas de 0.25 s) o si el reloj va hacia atras, se empieza de nuevo.
+local CLK = { raw = nil, t = nil, dt = 1 / 60 }
+function C.frameClock(raw)
+    if rawget((getfenv and getfenv(1)) or _G, '__Camera6DOF_rawclock') then return raw end   -- reproduccion fiel de grabaciones antiguas (dev/grabador)
+    if not CLK.raw or raw - CLK.raw > 0.25 or raw <= CLK.raw then
+        CLK.t = raw
+    else
+        local d = raw - CLK.raw
+        CLK.dt = CLK.dt + (d - CLK.dt) * 0.05
+        local pred = CLK.t + CLK.dt
+        CLK.t = pred + (raw - pred) * 0.02
+    end
+    CLK.raw = raw
+    return CLK.t
+end
 -- los datos que antes iban a archivos de Logs\: se escriben igual (write / close) y salen como un mensaje al cerrar
 local function hookFile(kind)
     local b = {}

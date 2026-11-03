@@ -38,7 +38,9 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
       `Lo*` y escribe `Logs\Camera6DOF_Rec_*.c6r` (formato en la cabecera del archivo). Herramientas en `dev/grabador/`
       (`resumen.py`, `reproducir.py`). Si Export pasa a leer otra API de DCS, envolverla también en `wrapAll()` y simularla en
       `dev/grabador/reproducir.lua`, o la reproducción dejará de coincidir (`t_grabador.py` R7). La hora en Export es
-      `C.now()` (la del comienzo del fotograma, desde v0.7.1): no usar `os.clock()` en código nuevo de Export.
+      `C.now()` (la del comienzo del fotograma, desde v0.7.1; desde v0.8.1 suavizada con `C.frameClock`, porque `os.clock` en DCS va a
+      saltos de 1 ms y hacía vibrar lo que se mueve con la velocidad): no usar `os.clock()` en código nuevo de Export. Las grabaciones
+      guardan la hora cruda; `reproducir.py --reloj-crudo` reproduce las anteriores a la v0.8.1.
     Un archivo nuevo de `Scripts/Camera6DOF/` hay que añadirlo a las listas de archivos que copian las pruebas.
   - `Scripts/Camera6DOF/bookmarks.lua` — marcadores (estado, `M.step`, `M.command`, `M.freeTarget`); desde v0.6.3 carga sus partes
     con `loadModule()` y comparten la tabla `B` (`B.M`, `B.log`, `B.ctx`, `B.trk`…; mismas reglas que `H` en el hook). Usa
