@@ -98,6 +98,8 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
   `LoSetCameraPosition` en ese fotograma (export.lua guarda la pose puesta y la devuelve al resto del mod; el arnés lo imita con
   `STALE_READ`); FOV mínimo real 3° (no se puede bajar); en F2 no hay capa de entrada (se detecta por distancia);
   `Type.level1 == 1` = aeronaves; marcadores F11 en `Config\View\Bookmarks\terrains\CameraBookmarks<Mapa>.lua` (km).
+  La `PositionAsMatrix` de los objetos NO vale (tercera componente = segunda): los ejes del avión salen de `Heading / Pitch / Bank`
+  (`objFrame` en bm_world.lua), que DCS pone al día uno de cada dos fotogramas.
 
 ## Entorno del usuario (para diagnosticar logs)
 

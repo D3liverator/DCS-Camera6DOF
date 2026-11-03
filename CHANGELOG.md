@@ -3,6 +3,27 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.9.5
+- **Corregido: la cámara onboard no iba fija en el avión (y el «detrás» de la persecución salía girado).** Con tu grabación he
+  encontrado la causa: la orientación del avión que da DCS en `PositionAsMatrix` no vale (su tercera componente repite la segunda y su
+  eje «adelante» no apunta hacia donde vuela el avión: coincide con la dirección del vuelo en un 25 %, frente al 99,5 % de
+  `Heading / Pitch / Bank`). El mod la usaba para los ejes del avión; ahora usa rumbo, cabeceo y alabeo. En el arnés de pruebas la
+  matriz era correcta y por eso no salía. Ahora las pruebas usan una matriz rota como la de DCS: con la v0.9.4 la cámara se iba a
+  kilómetros; con la v0.9.5 se aparta menos de 2 cm del sitio aunque el avión gire y alabee.
+- **El giro del avión se prevé aunque DCS lo dé a saltos:** DCS pone al día el rumbo / cabeceo / alabeo uno de cada dos fotogramas
+  (la posición, en todos). La cámara onboard mide el giro entre dos cambios y lo lleva hasta el fotograma en que se dibuja.
+- **Botones F2 / onboard sin mirar a ningún avión** (por ejemplo después de ir a un marcador de F11): antes no hacían nada (se encendía
+  y se apagaba en el mismo fotograma, lo vi en tu grabación entre los 23 y los 34 s); ahora vuelven al **último avión elegido**.
+- **Importante sobre tus cámaras guardadas:** las cámaras onboard que hayas **guardado con el mod** (en la vista de objeto con
+  versiones anteriores, o con la v0.9.3 / v0.9.4) se calcularon con esa orientación rota: puede que salgan descolocadas. Las que
+  guardaste con DCS van bien. Si alguna sale mal, colócala con los ejes y guárdala de nuevo (y borra la mala).
+- Los saltitos sueltos de unos 8–11 cm que quedan (vista de avión y onboard) son los fotogramas en que DCS da el paso de 12 ms uno
+  antes o después; he comprobado con tu grabación que antes de cada fotograma DCS todavía no sabe el paso que viene, así que no se
+  pueden quitar.
+- **Para instalar:** copia la carpeta `Scripts`. La configuración y el plugin de Touch Portal no cambian.
+- **Para probar:** onboard con el avión haciendo acrobacias (alabeos, looping): la cámara no debe moverse respecto al avión.
+  Persecución: la cámara debe quedar detrás del avión. Y los botones F2 / onboard justo después de ir a un marcador de F11.
+
 ## v0.9.4
 **La vista de avión pasa a tener dos modos separados**, como me pediste:
 - **Persecución** (botón F2 de Touch Portal / del mod): detrás del avión, orbitando con los ejes. Aquí «marcador siguiente / anterior»

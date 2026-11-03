@@ -93,17 +93,15 @@ end
 -- ejes de referencia de la vista: adelante (horizontal o del avion), derecha y arriba
 local function frameOf(o)
     local fr = C.cfg.chase.frame
-    local m = o.PositionAsMatrix
-    local Fw = (type(m) == 'table' and finiteVec(m.x)) and m.x or nil
+    if fr == 'world' then return { x = 1, y = 0, z = 0 }, { x = 0, y = 0, z = 1 }, UP end
+    -- ejes del avion de Heading / Pitch / Bank (bm_world.lua, v0.9.5: la PositionAsMatrix de DCS no vale)
+    local of = C.BM and C.BM.objFrame and C.BM.objFrame(o)
+    local Fw = of and of.x
     if not Fw then
         local h = tonumber(o.Heading) or 0
         Fw = { x = math.cos(h), y = 0, z = math.sin(h) }
     end
-    if fr == 'world' then return { x = 1, y = 0, z = 0 }, { x = 0, y = 0, z = 1 }, UP end
-    if fr == 'attitude' and type(m) == 'table' and finiteVec(m.y) then
-        local f = unit(Fw); local u = f and unit(sub(m.y, scale(f, dot(f, m.y))))
-        if f and u then return f, cross(f, u), u end
-    end
+    if fr == 'attitude' and of then return of.x, of.z, of.y end
     local fh = unit({ x = Fw.x, y = 0, z = Fw.z }) or { x = 1, y = 0, z = 0 }
     return fh, cross(fh, UP), UP
 end
@@ -139,12 +137,13 @@ local function onboardPick(o, dur)
         log('onboard: ' .. tostring(o and o.Name) .. ' no tiene marcadores; camara detras y encima (coloca una con los ejes y guardala)')
     end
     CH.bm = { p = pose.p, F = pose.F, U = pose.U }
-    CH.prevQf = nil
+    CH.att = nil
 end
 -- empieza a seguir a e (o cambia a e): viaje suave desde la pose actual
 local function follow(e, why, now)
     local cam = readCam()
     CH.id, CH.group, CH.unit = e.id, groupOf(e.o), e.o.UnitName or e.o.Name
+    CH.lastId = e.id                                   -- el avion elegido (para volver a el, v0.9.5)
     CH.flt = nil
     local off = offsetFor(e.o)
     CH.off = off
@@ -187,6 +186,8 @@ function CH.start(now)
     local tid = C.BM and C.BM.trackSeed and C.BM.trackSeed()
     if not e and tid then for _, x in ipairs(list) do if x.id == tid then e = x end end end
     if not e and cam then e = lookedAt(cam, list) end
+    -- si la camara no mira a ningun avion (p. ej. tras ir a un marcador de F11): el ultimo avion elegido (v0.9.5)
+    if not e and CH.lastId then for _, x in ipairs(list) do if x.id == CH.lastId then e = x end end end
     if not e then log('no hay ningun avion delante de la camara (a menos de 20 km)'); C.hookSend('ch', '0'); return end
     CH.on = true
     CH.mode, CH.reqMode = CH.reqMode or 'chase', nil
@@ -350,18 +351,29 @@ function CH.step(now, ax)
         local fr = C.BM.objFrame(o)
         if fr then
             fr.p = OP
-            -- el giro del avion hasta el fotograma siguiente (con el que se dibuja esta camara), como la posicion prevista
-            local qf = quat(fr.x, fr.y)
-            local k = cfg.predict and C.aheadRatio and C.aheadRatio()
-            if k and CH.prevQf and CH.prevQfId == CH.id and C.motion then
+            -- el giro del avion hasta el fotograma siguiente (con el que se dibuja esta camara), como la posicion prevista. DCS pone al
+            -- dia Heading / Pitch / Bank uno de cada dos fotogramas (grabacion del 3-11): el giro se mide entre dos cambios, con su
+            -- tiempo de simulacion, y se lleva hasta el fotograma siguiente desde el ultimo cambio
+            local qf = C.motion and C.motion.qnorm(quat(fr.x, fr.y))
+            local M, nxt = nil, nil
+            if C.aheadTime then M, nxt = C.aheadTime() end
+            if qf and M and cfg.predict then
                 local MO = C.motion
-                local dq = MO.qlog(MO.qmul(qf, MO.qconj(CH.prevQf)))
-                if dot(dq, dq) < 0.25 then
-                    local X, Y = axes(MO.qnorm(MO.qmul(MO.qexp(scale(dq, k)), MO.qnorm(qf))))
-                    fr.x, fr.y, fr.z = X, Y, cross(X, Y)
+                local A = CH.att
+                if not A or A.id ~= CH.id or M < A.M or M - A.M > 250 then
+                    CH.att = { id = CH.id, q = qf, M = M, w = nil }
+                else
+                    local d = MO.qlog(MO.qmul(qf, MO.qconj(A.q)))
+                    if dot(d, d) > 1e-14 then
+                        if M > A.M then A.w = scale(d, 1 / (M - A.M)) end      -- giro por ms
+                        A.q, A.M = qf, M
+                    end
+                    if A.w and dot(A.w, A.w) < 1e-4 then                      -- < ~0.6 grados por ms
+                        local X, Y = axes(MO.qnorm(MO.qmul(MO.qexp(scale(A.w, M + nxt - A.M)), A.q)))
+                        fr.x, fr.y, fr.z = X, Y, cross(X, Y)
+                    end
                 end
             end
-            CH.prevQf, CH.prevQfId = qf, CH.id
             local bp, bF, bU = C.BM.localToWorld(fr, CH.bm.p, CH.bm.F, CH.bm.U)
             bF = unit(bF); bU = bF and unit(sub(bU, scale(bF, dot(bF, bU))))
             if bF and bU then p, F, U = bp, bF, bU end

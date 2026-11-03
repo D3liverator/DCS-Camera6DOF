@@ -88,30 +88,32 @@ return function(B)
         return bid, best, math.sqrt(bd)
     end
 
-    -- Sistema de ejes del objeto (x adelante, y arriba, z derecha), todo en ejes del mundo
+    -- Sistema de ejes del objeto (x adelante, y arriba, z derecha), todo en ejes del mundo.
+    -- v0.9.5: de Heading / Pitch / Bank. La PositionAsMatrix que da LoGetObjectById no vale: en las grabaciones del 3-11 su tercera
+    -- componente repite la segunda (x = (Fx, Fy, Fy)...) y su eje x no va hacia donde vuela el avion (coseno medio 0,25 con la
+    -- velocidad, frente a 0,995 de Heading / Pitch); la camara onboard y el "detras" de la persecucion salian girados. La matriz
+    -- solo se usa si faltan Heading / Pitch / Bank y parece una rotacion de verdad.
     local warnedFrame = false
     function B.objFrame(o)
-        local m = o.PositionAsMatrix
-        local F, U
-        if type(m) == 'table' and B.finiteVec(m.x) and B.finiteVec(m.y) then
-            F = B.unit(m.x)
-            U = F and B.unit(B.sub(m.y, B.scale(F, B.dot(F, m.y))))
-        end
+        if type(o) ~= 'table' or not B.finiteVec(o.Position) then return nil end
         local h, p, b = tonumber(o.Heading), tonumber(o.Pitch), tonumber(o.Bank)
-        local F2, U2
+        local F, U
         if h and p and b and B.finite(h) and B.finite(p) and B.finite(b) then
-            F2 = { x = math.cos(p) * math.cos(h), y = math.sin(p), z = math.cos(p) * math.sin(h) }
-            local up = B.unit(B.sub({ x = 0, y = 1, z = 0 }, B.scale(F2, F2.y))) or { x = 1, y = 0, z = 0 }
-            U2 = B.rot(up, F2, b)
+            F = { x = math.cos(p) * math.cos(h), y = math.sin(p), z = math.cos(p) * math.sin(h) }
+            local up = B.unit(B.sub({ x = 0, y = 1, z = 0 }, B.scale(F, F.y))) or { x = 1, y = 0, z = 0 }
+            U = B.rot(up, F, b)
+        else
+            local m = o.PositionAsMatrix
+            if type(m) == 'table' and B.finiteVec(m.x) and B.finiteVec(m.y) and math.abs(B.dot(m.x, m.x) - 1) < 0.02
+               and math.abs(B.dot(m.y, m.y) - 1) < 0.02 and math.abs(B.dot(m.x, m.y)) < 0.02 then
+                F = B.unit(m.x)
+                U = F and B.unit(B.sub(m.y, B.scale(F, B.dot(F, m.y))))
+            elseif not warnedFrame then
+                warnedFrame = true
+                B.log('AVISO marcadores: el objeto no trae Heading / Pitch / Bank ni una PositionAsMatrix valida; no se puede saber su orientacion')
+            end
         end
-        if F and F2 and not warnedFrame and B.dot(F, F2) < 0.99 then
-            warnedFrame = true
-            B.log(string.format('AVISO marcadores: PositionAsMatrix y Heading/Pitch/Bank no coinciden (adelante %.2f/%.2f/%.2f vs %.2f/%.2f/%.2f); se usa la matriz',
-                F.x, F.y, F.z, F2.x, F2.y, F2.z))
-        end
-        if not F then F, U = F2, U2 end
         if not F or not U then return nil end
-        if not B.finiteVec(o.Position) then return nil end
         return { p = o.Position, x = F, y = U, z = B.cross(F, U) }
     end
     B.M.objFrame = B.objFrame

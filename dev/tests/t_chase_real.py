@@ -49,7 +49,7 @@ def run(predict, withT):
     g2.lineas = L
     p = tempfile.mktemp(suffix='.c6r'); c6r.escribir(g2, p)
     dump = tempfile.mktemp(suffix='.txt'); os.environ['C6R_DUMP'] = dump
-    r = reproducir.reproducir(p, SRC)
+    r = reproducir.reproducir(p, SRC, camara_mod=True)
     del os.environ['C6R_DUMP']
     W = {}
     for l in open(dump):
@@ -91,7 +91,7 @@ import numpy as np
 REC2 = os.path.join(T, 'fixtures', 'rec', 'real_20261103_104824_chase_t.c6r.gz')
 g2 = c6r.leer(REC2); fr2 = c6r.fotogramas(g2)
 dump = tempfile.mktemp(suffix='.txt'); os.environ['C6R_DUMP'] = dump
-r3 = reproducir.reproducir(REC2, SRC)
+r3 = reproducir.reproducir(REC2, SRC, camara_mod=True)
 del os.environ['C6R_DUMP']
 W2 = {}
 for l in open(dump):

@@ -105,6 +105,12 @@ pose al empezar cada fotograma); a bookmarks.lua le llega por `ctx.camVel`.
 - v0.9.4 (pedido por Arsen): dos modos separados en chase.lua (`CH.mode`): 'chase' (botón F2; los marcadores son los de F11) y
   'onboard' (botón de la vista de objeto; cámaras fijas en el avión en sus marcadores, la última usada en cada avión `CH.bmIdx`, los
   ejes la mueven en los ejes del avión, giro del avión previsto con `C.aheadRatio`). El hook sabe el modo por el mensaje `ch`.
+- Aprendido (v0.9.5, grabación del 3-11 de las 14:37): la `PositionAsMatrix` de `LoGetObjectById` no vale (tercera componente =
+  segunda; su eje x no sigue al vuelo). Los ejes del avión salen de `Heading / Pitch / Bank` (bm_world.lua `objFrame`), que DCS pone
+  al día uno de cada dos fotogramas (chase.lua `CH.att`: giro entre cambios con el tiempo de simulación). Las líneas `U` (tiempo de
+  simulación en `LuaExportBeforeNextFrame`) dan el mismo que el fotograma anterior: no hay forma de saber antes el paso que viene.
+- `reproducir.py --camara-mod`: la cámara de DCS de cada fotograma es la que puso el mod en el anterior (para reproducir con código que
+  mueve la cámara de otra forma sin que el mod vea saltos).
 - Pieza 3 (v0.9.2): seguimiento. Al empezar o al cambiar de objetivo (`TK.fresh` en freecam.lua), si hay que girar más de 3°, viaje de
   orientación (`TK.mt`) de max(0,4 s; 3 × `track.smoothing`; 1,875 × ángulo / `track.rate`) hacia mirar al objetivo de cada fotograma,
   saliendo con el giro de la cámara. Después, el seguimiento de siempre (compensación + amortiguación exponencial), que ya va con la

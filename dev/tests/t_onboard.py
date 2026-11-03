@@ -40,10 +40,14 @@ local function state(id, t)
   end
 end
 local NAMES={[201]={'#1 - Uno','#1 - Uno-1'}, [202]={'#2 - Dos','#2 - Dos-1'}}
+-- como DCS (grabacion del 3-11): Heading / Pitch / Bank se ponen al dia uno de cada dos fotogramas; la posicion, en todos
+local function attT() local k=math.floor(W.T*60+0.5); k=k-k%2; return math.floor(k/60*1000+1e-6)/1000 end
 local function world() local r={}
-  for id,nm in pairs(NAMES) do local p,F,Uu,h,b=state(id, model())
+  for id,nm in pairs(NAMES) do local p=state(id, model()); local _,F,Uu,h,b=state(id, attT())
+    -- como la de DCS (grabaciones del 3-11): la PositionAsMatrix no vale (la tercera componente repite la segunda); Heading / Pitch / Bank si
+    local Rr=cross(F,Uu)
     r[id]={Name='A-10A',GroupName=nm[1],UnitName=nm[2],Type={level1=1,level2=1},Position=p,Heading=h,Pitch=0,Bank=b,
-      PositionAsMatrix={x=F,y=Uu,z=cross(F,Uu),p=p}} end
+      PositionAsMatrix={x={x=F.x,y=F.y,z=F.y},y={x=Uu.x,y=Uu.y,z=Uu.y},z={x=Rr.x,y=Rr.y,z=Rr.y},p=p}} end
   return r end
 W.env.LoGetWorldObjects=world; LoGetWorldObjects=world
 W.env.LoGetObjectById=function(id) return world()[id] end; LoGetObjectById=W.env.LoGetObjectById
@@ -68,10 +72,13 @@ local okOn = el:find('ACTIVADA: #1 - Uno',1,true)~=nil
 send('bm_next'); W.frame(120)
 el=slurp(DIR..'Logs/Camera6DOF_Export.log')
 R1 = okOn and el:find('apagada (marcador o salto de grupo)',1,true)~=nil
--- 2) onboard sin camaras guardadas: detras y encima, fija en el avion mientras gira y alabea
-do local p,F=state(201, model()); W.cam={p={x=p.x-200*F.x,y=p.y+20,z=p.z-200*F.z},x=F,y={x=0,y=1,z=0},z=cross(F,{x=0,y=1,z=0})} end
+-- 2) onboard sin camaras guardadas: detras y encima, fija en el avion mientras gira y alabea. La camara no mira a ningun avion (esta
+-- en el marcador de F11): el boton onboard va al ultimo avion elegido
+do W.cam={p={x=o0.x,y=o0.y+3000,z=o0.z-9000},x={x=0,y=0,z=-1},y={x=0,y=1,z=0},z={x=1,y=0,z=0}} end
 W.frame(60)
-send('view_object'); W.frame(150)
+send('view_object'); W.frame(400)
+el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+R7 = select(2, el:gsub('ACTIVADA: #1 %- Uno', '')) >= 2
 el=slurp(DIR..'Logs/Camera6DOF_Export.log')
 R2a = el:find('modo onboard',1,true)~=nil or el:find('ACTIVADA',1,true)~=nil
 local L0=loc(201); local mp, ma = 0, 0
@@ -104,10 +111,11 @@ R6 = not el:find('ERROR') and not hl:find('ERROR')
 G = lua.globals()
 def chk(n, c, i=None): print(('PASS ' if c else 'FAIL ') + n + ('   [%s]' % (i,) if i is not None else ''))
 chk('O1. persecucion (boton F2): marcador siguiente va a los de F11 y apaga la vista de avion', G.R1)
-chk('O2. onboard: fija en el avion mientras gira y alabea (camara del fotograma N en los ejes del avion del N+1: < 3 cm, < 0.1 grados)', G.R2p < 0.03 and G.R2a2 < 0.1, (round(G.R2p, 4), round(G.R2a2, 4), dict(G.R2loc.items())))
+chk('O2. onboard: fija en el avion mientras gira y alabea (camara del fotograma N en los ejes del avion del N+1: < 3 cm, < 0.2 grados; DCS da el giro uno de cada dos fotogramas)', G.R2p < 0.03 and G.R2a2 < 0.2, (round(G.R2p, 4), round(G.R2a2, 4), dict(G.R2loc.items())))
 chk('O3. onboard: el eje adelante la mueve 5 m en 1 s en el eje del avion (sin desviarse aunque el avion gire y alabee)', abs(G.R3[1] - 5) < 0.3 and G.R3[2] < 0.05, (round(G.R3[1], 3), round(G.R3[2], 4)))
-chk('O4. onboard: guardar dos camaras y volver a la primera con marcador anterior', G.R4[1] < 0.05 and G.R4[2] < 0.1 and G.R4[3] > 1, tuple(round(x, 3) for x in G.R4.values()))
+chk('O4. onboard: guardar dos camaras y volver a la primera con marcador anterior', G.R4[1] < 0.05 and G.R4[2] < 0.2 and G.R4[3] > 1, tuple(round(x, 3) for x in G.R4.values()))
 chk('O5. avion siguiente sigue en onboard; al volver al avion anterior, la ultima camara usada en el', G.R5[1] and G.R5[2] < 0.05, (G.R5[1], round(G.R5[2], 3)))
 chk('O6. sin errores', G.R6)
+chk('O7. boton onboard sin mirar a ningun avion: va al ultimo avion elegido', G.R7)
 print(open(DIR+"Logs/Camera6DOF_Export.log").read()[-2500:]) if os.environ.get("DBGO") else None
 shutil.rmtree(DIR, ignore_errors=True)

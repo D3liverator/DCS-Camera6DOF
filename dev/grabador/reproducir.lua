@@ -98,6 +98,7 @@ while true do
     CLK = fr.t
     Rq, Gq, Sq, Pq, Wout, Cout = {}, {}, {}, {}, {}, {}
     Tq = {}
+    local prevSet = setThis
     nReads, setThis = 0, nil
     local Wrec, Crec, msgs = {}, {}, {}
     local firstR = nil
@@ -157,6 +158,9 @@ while true do
     for _, m in ipairs(msgs) do BUS.send(cfg.udp_port, 'C6L1 ' .. KEY .. ' ' .. m[1] .. ((m[2] ~= '' and (' ' .. m[2])) or '')) end
     local nRrec = #Rq
     if firstR then frameCam = firstR end
+    -- MODCAM (reproducir.py camara_mod=True): la camara de DCS al empezar el fotograma es la que puso el mod en el anterior, como
+    -- hace DCS en F11, en vez de la grabada (sirve cuando el codigo nuevo mueve la camara de otra forma: si no, el mod veria saltos)
+    if rawget(_G, 'MODCAM') and prevSet then frameCam = copyCam(prevSet) end
     local okF, errF = pcall(env.LuaExportAfterNextFrame)
     if not okF and #RESULT.errors < 10 then RESULT.errors[#RESULT.errors + 1] = string.format('fotograma %d: %s', idx, tostring(errF)) end
     RESULT.frames = idx

@@ -12,7 +12,7 @@ import c6r
 RAIZ = os.path.dirname(os.path.dirname(AQUI))
 
 
-def reproducir(ruta, src=None, maxf=0, tol_p=0.01, tol_grados=0.1, conservar=False, reloj_crudo=False):
+def reproducir(ruta, src=None, maxf=0, tol_p=0.01, tol_grados=0.1, conservar=False, reloj_crudo=False, camara_mod=False):
     from lupa.lua51 import LuaRuntime
     src = src or os.path.join(RAIZ, 'es', 'Saved Games', 'DCS') + '/'
     if not src.endswith('/'):
@@ -43,6 +43,7 @@ def reproducir(ruta, src=None, maxf=0, tol_p=0.01, tol_grados=0.1, conservar=Fal
         if os.environ.get('C6R_DBGR'): lua.execute('DBGR=true')
         if os.environ.get('C6R_DUMP'): lua.execute("DUMPF=io.open([[%s]], 'w')" % os.environ['C6R_DUMP'])
         if reloj_crudo: lua.execute('RAWCLOCK=true')
+        if camara_mod: lua.execute('MODCAM=true')
         lua.execute(open(os.path.join(RAIZ, 'dev', 'tests', 'harness_net.lua'), encoding='utf-8').read())
         lua.execute(open(os.environ.get('C6R_LUA', os.path.join(AQUI, 'reproducir.lua')), encoding='utf-8').read())
         R = G.RESULT
@@ -68,10 +69,11 @@ def main():
     ap.add_argument('grabacion')
     ap.add_argument('--src', help='carpeta Saved Games con el codigo a probar (por defecto, es/Saved Games/DCS del repo)')
     ap.add_argument('--max', type=int, default=0, help='fotogramas como mucho (0 = todos)')
+    ap.add_argument('--camara-mod', action='store_true', help='la camara de DCS de cada fotograma es la que puso el mod en el anterior (para codigo que mueve la camara de otra forma)')
     ap.add_argument('--reloj-crudo', action='store_true', help='sin el reloj suavizado de la v0.8.1 (para grabaciones de versiones anteriores)')
     ap.add_argument('--conservar', action='store_true', help='no borra la carpeta temporal (logs de la reproduccion en <carpeta>/Logs)')
     a = ap.parse_args()
-    r = reproducir(a.grabacion, a.src, a.max, conservar=a.conservar, reloj_crudo=a.reloj_crudo)
+    r = reproducir(a.grabacion, a.src, a.max, conservar=a.conservar, reloj_crudo=a.reloj_crudo, camara_mod=a.camara_mod)
     print('grabacion: v%s, %s, fin: %s' % (r['version'], r['fecha'], r['fin'] or '(cortada)'))
     print('fotogramas reproducidos: %d' % r['fotogramas'])
     print('fotogramas con la camara distinta: %d%s' % (r['distintos'], (' (primero: %s)' % r['primero']) if r['primero'] else ''))
