@@ -11,7 +11,7 @@ no esté hecho. Al terminar un paso: marcarlo aquí, con la versión y lo que qu
 |---|---|---|
 | 1 | Grabador de sesiones y reproducción en las pruebas | **Hecho** (v0.7.0–v0.7.4). Grabación real del 3-11 (v0.7.3, 7667 fotogramas) reproducida sin ninguna diferencia; queda como prueba `t_rec_real.py` |
 | 2 | Vistas de avión propias dentro de F11 (persecución, junto al avión) | **Hecho** (v0.8.0–v0.9.0). v0.8.2–v0.8.3 sin vibración (predicción del fotograma siguiente). v0.9.0: el mod deja de usar la F2 y la vista de objeto de DCS (decidido con Arsen el 3-11): sus botones encienden la vista de avión |
-| 3 | Modelo de movimiento único (desfase con el objetivo que se extingue en el tiempo dado, saliendo con la velocidad de la cámara) | **En curso**: v0.9.0 `motion.lua` + marcadores y saltos de grupo; v0.9.1 vista de avión (entrada y cambio de avión). Faltan: seguimiento (al empezar y al cambiar de objetivo), transiciones entre vistas de DCS |
+| 3 | Modelo de movimiento único (desfase con el objetivo que se extingue en el tiempo dado, saliendo con la velocidad de la cámara) | **Casi hecho**: v0.9.0 `motion.lua` + marcadores y saltos de grupo; v0.9.1 vista de avión; v0.9.2 seguimiento (al empezar y al cambiar de objetivo). Queda: transiciones entre las vistas de DCS (solo con el teclado) |
 | 4 | Hook como mensajero (toda la lógica de vistas en Export) | Pendiente; puede quedarse a medias |
 
 ## Por qué en este orden
@@ -96,7 +96,10 @@ pose al empezar cada fotograma); a bookmarks.lua le llega por `ctx.camVel`.
   fotograma antes (la pose de partida es la que ya se ve), con el desfase respecto al punto de la vista en ese momento. La orientación
   viaja a mirar al avión en la cuarta parte del tiempo. `t_motion.py` M10-M11.
 - Pieza 2b: transiciones entre las vistas de DCS (transition.lua): ya solo cuando se entra o sale de ellas con el teclado.
-- Pieza 3: seguimiento (giro hacia el objetivo con `track.smoothing` como tiempo del viaje de orientación, rehecho en cada fotograma).
+- Pieza 3 (v0.9.2): seguimiento. Al empezar o al cambiar de objetivo (`TK.fresh` en freecam.lua), si hay que girar más de 3°, viaje de
+  orientación (`TK.mt`) de max(0,4 s; 3 × `track.smoothing`; 1,875 × ángulo / `track.rate`) hacia mirar al objetivo de cada fotograma,
+  saliendo con el giro de la cámara. Después, el seguimiento de siempre (compensación + amortiguación exponencial), que ya va con la
+  posición prevista. `t_motion.py` M12-M13.
 
 ## Paso 4: hook como mensajero (opcional)
 

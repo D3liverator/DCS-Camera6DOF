@@ -1,4 +1,4 @@
-# Camera6DOF v0.9.1
+# Camera6DOF v0.9.2
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -101,7 +101,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.9.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.9.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -540,6 +540,9 @@ Guarda posiciones de cámara y vuelve a ellas con un botón, con transición sua
     grupo no parpadea (1 → 2 → 1 aviones) cuando alguien vuela justo en el borde.
 - `radius`: distancia máxima entre aviones para contar como el mismo grupo (**150 m** en el archivo del paquete, configurable de 20 a 5000 m).
 - `smoothing`: segundos de amortiguación del giro hacia el objetivo (0 = de golpe). `rate`: giro máximo en grados por segundo.
+- **Al encender el seguimiento o al cambiar de objetivo (v0.9.2)**, si la cámara tiene que girar más de 3°, el giro hasta el objetivo
+  es un viaje con el modelo de movimiento: sale con el giro que llevaba la cámara (sin arranque brusco) y llega en unas 3 veces
+  `smoothing` (más si `rate` no da para girar tanto). Después sigue como siempre.
 - `predict` (**true**, v0.8.2): **apunta al fotograma siguiente**. La cámara que pone el mod en un fotograma se dibuja en el
   siguiente, con los aviones ya un paso más allá, y ese paso no es igual en todos los fotogramas (el tiempo de simulación va en
   milisegundos enteros: a 90 fps, 11 ms en ocho fotogramas y 12 en el noveno). Apuntando a la posición de su fotograma, el avión

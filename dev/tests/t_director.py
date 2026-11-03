@@ -77,10 +77,16 @@ a, la = run(FIX + 'export_v0.5.1.lua')
 b, lb = run(SRC + 'Scripts/Camera6DOF/export.lua')
 A, B = a.split('\n'), b.split('\n')
 # v0.9.0: el viaje al marcador siguiente y los saltos de grupo (fotogramas 1019 a 1352) usan el modelo de movimiento nuevo (otra
-# curva); el resto tiene que salir igual
-TRAVEL = range(1019, 1353)
-diff = next((i for i in range(min(len(A), len(B))) if A[i] != B[i] and i not in TRAVEL), None)
-chk('D1. misma camara fotograma a fotograma que la v0.5.1 (%d fotogramas; salvo los viajes a marcador y de salto de grupo)' % len(A), len(A) == len(B) and diff is None,
+# curva); v0.9.2: tambien el giro al empezar el seguimiento (188 a 640). El resto tiene que salir igual
+TRAVEL = set(range(1019, 1353)) | set(range(188, 641))
+# despues del giro al empezar el seguimiento, el seguimiento normal (amortiguacion exponencial) se acerca al mismo sitio sin llegar
+# a ser identico: fuera de los viajes, como mucho 1 mm / 0.001 en los ejes
+def near(a, b):
+    if a == b: return True
+    x, y = a.split(), b.split()
+    return len(x) == len(y) and all(abs(float(u) - float(v)) <= 1e-3 for u, v in zip(x, y))
+diff = next((i for i in range(min(len(A), len(B))) if i not in TRAVEL and not near(A[i], B[i])), None)
+chk('D1. misma camara fotograma a fotograma que la v0.5.1 (%d fotogramas; salvo los viajes a marcador, de salto de grupo y el giro al empezar el seguimiento)' % len(A), len(A) == len(B) and diff is None,
     'fotograma %s: %s / %s' % (diff, A[diff] if diff is not None else '', B[diff] if diff is not None else ''))
 moved = len(set(A)) > 300
 h_old, _ = run(SRC + 'Scripts/Camera6DOF/export.lua', FIX + 'hook_v0.6.0.lua')
@@ -91,7 +97,7 @@ chk('D1b. hook en modulos: misma camara y mismo zoom que el hook de la v0.6.0', 
 fovs = set(l.split()[-1] for l in B)
 b_old, _ = run(SRC + 'Scripts/Camera6DOF/export.lua', None, FIX + 'bookmarks_v0.6.2.lua')
 BA = b_old.split('\n')
-bd = next((i for i in range(min(len(BA), len(B))) if BA[i] != B[i] and i not in TRAVEL), None)
+bd = next((i for i in range(min(len(BA), len(B))) if i not in TRAVEL and not near(BA[i], B[i])), None)
 chk('D1d. bookmarks.lua en modulos (bm_*.lua): misma camara que el de la v0.6.2 (marcadores, seguimiento, salto de grupo; salvo los viajes)', len(BA) == len(B) and bd is None,
     'fotograma %s: %s / %s' % (bd, BA[bd] if bd is not None else '', B[bd] if bd is not None else ''))
 chk('D1c. el recorrido usa el zoom', len(fovs) > 20, len(fovs))

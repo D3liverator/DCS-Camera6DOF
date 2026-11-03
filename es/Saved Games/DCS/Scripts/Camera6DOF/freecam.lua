@@ -14,7 +14,7 @@ local MAXDT = 0.1
 local moveMul, turnMul, levelCode = 1, 1, 0   -- multiplicadores de velocidad y nivelado (1 = cabeceo, 2 = alabeo)
 -- seguimiento: desplazamiento de encuadre (rad; TK.offFP / TK.offFT = fraccion del margen de encuadre, -1..1, modo relativo a la imagen)
 -- y posicion / velocidad de la camara y giro propio filtrado (compensacion del retraso)
-local TK = { offPan = 0, offTilt = 0, offFP = 0, offFT = 0, cam = nil, camV = nil, w = nil, seed = nil }
+local TK = { offPan = 0, offTilt = 0, offFP = 0, offFT = 0, cam = nil, camV = nil, w = nil, seed = nil, fresh = nil, mt = nil, mu = nil }
 local curFov = nil                       -- FOV horizontal actual (grados), lo manda el hook
 local azOn = false                      -- zoom automatico (publicar distancia)
 -- camara en mano: on = pedida; clean = pose limpia (sin vaiven) del ultimo paso; hold = pausa por cambio de avion; ref = posicion y
@@ -256,9 +256,9 @@ local function step()
                     local k = 1 - math.exp(-(now - lp.t) / 0.25)
                     TK.camV = TK.camV and add3(scale(TK.camV, 1 - k), scale(raw, k)) or raw
                 else TK.camV = nil end                      -- salto de la camara: se vuelve a medir
-            else TK.camV, TK.w = nil, nil end               -- el seguimiento no actuaba (transicion, otra vista): giro propio de cero
+            else TK.camV, TK.w, TK.fresh = nil, nil, true end   -- el seguimiento no actuaba (transicion, otra vista): giro propio de cero
             local sd = BM.trackSeed and BM.trackSeed()
-            if sd ~= TK.seed then TK.seed, TK.w = sd, nil end   -- otro objetivo: el giro propio del anterior no vale
+            if sd ~= TK.seed then TK.seed, TK.w, TK.fresh = sd, nil, true end   -- otro objetivo: el giro propio del anterior no vale
             TK.cam = { p = { x = cam.p.x, y = cam.p.y, z = cam.p.z }, t = now }
         end
         if now - tgtT >= 0.5 and BM.trackInfo then
@@ -318,7 +318,34 @@ local function step()
             -- detras del avion aunque el suavizado sea alto. compensate = 0..100 % (0 = como antes: va detras).
             local comp = cfg.track.compensate / 100
             if not (Vt and finiteVec(Vt)) then TK.w = nil end
-            if comp > 0 and Vt and finiteVec(Vt) then
+            -- v0.9.2 (modelo de movimiento, motion.lua): al empezar el seguimiento o al cambiar de objetivo, si hay que girar mas de 3
+            -- grados, el giro hasta el objetivo es un viaje: sale con el giro que llevaba la camara y llega en un tiempo que depende
+            -- de track.smoothing y track.rate (antes arrancaba de golpe, con el giro mas rapido al principio)
+            if TK.fresh then
+                TK.fresh = nil
+                local Fd0 = unit(sub(Tp, cam.p))
+                if Fd0 and C.motion then Fd0 = BM.aimDir(Fd0, U, TK.offPan, TK.offTilt) end
+                local a0 = Fd0 and math.acos(math.max(-1, math.min(1, dot(F, Fd0)))) or 0
+                if a0 > math.rad(3) then
+                    local dur = math.max(0.4, 3 * cfg.track.smoothing, 1.875 * a0 / math.max(0.01, math.rad(cfg.track.rate)))
+                    local _, w0, fdt = nil, nil, nil
+                    if C.camObs then _, w0, fdt = C.camObs.vel(now) end
+                    local Ud0 = unit(sub(U, scale(Fd0, dot(Fd0, U)))) or U
+                    TK.mt = C.motion.travel({ p = cam.p, q = C.vec.quat(F, U), w = w0 }, { p = cam.p, q = C.vec.quat(Fd0, Ud0) }, dur, now - (fdt or 0))
+                    TK.mu = U
+                end
+            end
+            if TK.mt then
+                -- viaje de giro en curso: el destino es mirar al objetivo de este fotograma (con el desplazamiento de encuadre)
+                local Fdm = unit(sub(Tp, cam.p))
+                if Fdm then Fdm = BM.aimDir(Fdm, TK.mu, TK.offPan, TK.offTilt) end
+                local Udm = Fdm and unit(sub(TK.mu, scale(Fdm, dot(Fdm, TK.mu))))
+                if Fdm and Udm then
+                    local _, q, done = C.motion.step(TK.mt, { p = cam.p, q = C.vec.quat(Fdm, Udm) }, now)
+                    F, U = C.vec.axes(q); acted = true
+                    if done then TK.mt = nil end
+                else TK.mt = nil end
+            elseif comp > 0 and Vt and finiteVec(Vt) then
                 local r = sub(Tp, cam.p)
                 local rr = dot(r, r)
                 if rr > 1 then
@@ -339,7 +366,7 @@ local function step()
                     end
                 end
             end
-            local Fd = unit(sub(Tp, cam.p))
+            local Fd = (not TK.mt) and unit(sub(Tp, cam.p)) or nil
             if Fd then
                 Fd = BM.aimDir(Fd, U, TK.offPan, TK.offTilt)
                 local c = dot(F, Fd)
@@ -472,7 +499,7 @@ function FC.set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track,
         SH.on = math.floor(flags / 4) % 2 == 1
         if BM and BM.setSticky then pcall(BM.setSticky, math.floor(flags / 8) % 2 == 1) end
         if trackOn and not want and BM then pcall(BM.trackReset) end
-        if not want then TK.offPan, TK.offTilt, TK.offFP, TK.offFT = 0, 0, 0, 0 end
+        if not want then TK.offPan, TK.offTilt, TK.offFP, TK.offFT, TK.mt = 0, 0, 0, 0, nil end
         trackOn = want
         if BM then pcall(BM.setTrack, want, cfg.track.radius, cfg.track.lead, cfg.track.stabilize) end
     end

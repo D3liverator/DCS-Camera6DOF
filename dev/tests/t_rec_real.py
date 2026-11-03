@@ -16,8 +16,10 @@ L = r['lista']
 chk('RR1. se reproducen los 7667 fotogramas sin errores', r['fotogramas'] == 7667 and not r['errores'], (r['fotogramas'], r['errores'][:2]))
 # v0.9.0: el viaje al marcador (61,9 s, fotograma 5566) y el salto de grupo (69 s) usan el modelo de movimiento nuevo (otra curva):
 # hasta ahi, exactamente igual; despues del salto de grupo (74 s), otra vez igual.
-chk('RR2. hasta el fotograma 5565 (antes del viaje al marcador), exactamente igual que en DCS', not L or L[0] >= 5566, L[:3])
-chk('RR3. solo cambian el viaje al marcador, el salto de grupo y lo que hay entre ellos (fotogramas 5566 a 6650); despues, igual', L and all(5566 <= i <= 6650 for i in L), (len(L), L[:1], L[-1:]))
+# v0.9.2: tambien el giro al empezar el seguimiento a los 43,5 s (fotogramas 3902 a 4200) y al retomarlo tras el salto de grupo
+chk('RR2. hasta el fotograma 3901 (antes de empezar el seguimiento), exactamente igual que en DCS', not L or L[0] >= 3902, L[:3])
+chk('RR3. solo cambian el giro al empezar el seguimiento (3902 a 4200), el viaje al marcador, el salto de grupo y lo que hay entre ellos (5566 a 6750); despues, igual',
+    L and all(3902 <= i <= 4200 or 5566 <= i <= 6750 for i in L), (len(L), L[:1], L[-1:]))
 chk('RR4. mismos comandos de DCS', r['comandos_distintos'] == 0, r['primer_comando'])
 r2 = reproducir.reproducir(REC, SRC)
 chk('RR5. con el reloj suavizado (v0.8.1) se reproduce sin errores y con los mismos comandos (como mucho un fotograma de diferencia)', not r2['errores'] and r2['fotogramas'] == 7667, (r2['errores'][:2], r2['comandos_distintos']))

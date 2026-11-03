@@ -3,6 +3,19 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.9.2
+Paso 3 del plan, tercera pieza: **el seguimiento usa el modelo de movimiento al empezar y al cambiar de objetivo.**
+- Al encender el seguimiento en F11, o cuando cambia de objetivo (otro grupo más cercano, avión siguiente / anterior), si la cámara
+  tiene que girar más de 3°, el giro arranca suave (con el giro que ya llevaba la cámara, normalmente parada) y llega mirando al
+  avión en unas 3 veces `track.smoothing` (con tu configuración, unos 3 s). Antes arrancaba de golpe: el giro era más rápido justo al
+  principio. Después sigue igual que siempre.
+- En la prueba: con el avión a 60°, el primer fotograma gira menos de 0,1°/s (antes, 117°/s de golpe) y al final apunta al avión.
+- Con esto el modelo de movimiento nuevo lleva ya los marcadores, el salto de grupo, la vista de avión y el seguimiento. Solo quedan
+  las transiciones entre las vistas de DCS (cuando entras o sales de F2 con el teclado).
+- **Para instalar:** copia la carpeta `Scripts`. La configuración y el plugin de Touch Portal no cambian.
+- **Para probar:** enciende el seguimiento con el avión lejos del centro de la imagen, y deja que cambie de grupo solo o con «avión
+  siguiente». El giro debe empezar y terminar suave.
+
 ## v0.9.1
 Paso 3 del plan, segunda pieza: **la vista de avión usa el modelo de movimiento nuevo.**
 - Al encender la vista de avión y al pasar a otro avión (siguiente / anterior / líder), el viaje **sale con la velocidad que llevaba
