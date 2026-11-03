@@ -33,11 +33,12 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
     - `vec.lua` — vectores y cuaterniones.
     - `motion.lua` — modelo de movimiento único (desde v0.9.0, paso 3 del plan): `travel` / `step` llevan a cero el desfase con un
       objetivo (que puede moverse) en el tiempo dado, saliendo con la velocidad de la cámara (`C.camObs`, medida por el director al
-      empezar cada fotograma; en bookmarks.lua `ctx.camVel`). Los viajes nuevos van con él (de momento marcadores y saltos de grupo).
+      empezar cada fotograma; en bookmarks.lua `ctx.camVel`). Todos los viajes van con él (marcadores, saltos de grupo, vista de avión, giro al empezar el seguimiento, transiciones).
     - `chase.lua` — vista de avión (desde v0.8.0, paso 2 del plan; desde v0.9.0 sustituye a la F2 y la vista de objeto de DCS, que el mod
       ya no usa: los botones de esas vistas la encienden): en F11 sigue a un avión por `LoGetObjectById` (bit 16 de los modos
       de `Camera6DOF_Set`; `Camera6DOF_Chase('next'|'prev'|'leader')`; avisa al hook con `ch`). El director le da la cámara antes
-      que a `FC.step`; un marcador / salto de grupo o salir de F11 la apagan.
+      que a `FC.step`; un salto de grupo o salir de F11 la apagan. Con ella encendida, los marcadores son los del avión seguido
+      (kind 'chase' en bookmarks.lua → `CH.goLocal`; archivos `CameraObject\<tipo>.lua`, los de la vista de objeto de DCS).
     - `recorder.lua` — grabador (desde v0.7.0): con `debug.record` o `Camera6DOF_Rec('on'|'off'|'toggle')` envuelve las API
       `Lo*` y escribe `Logs\Camera6DOF_Rec_*.c6r` (formato en la cabecera del archivo). Herramientas en `dev/grabador/`
       (`resumen.py`, `reproducir.py`). Si Export pasa a leer otra API de DCS, envolverla también en `wrapAll()` y simularla en

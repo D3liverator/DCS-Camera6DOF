@@ -186,6 +186,8 @@ do
             viewBusy = function() return C.trans ~= nil and C.trans.busy() end,
             -- velocidad de la camara al empezar este fotograma (m/s y rad/s; nil si no se sabe), para viajes sin tiron
             camVel = function() if C.camObs then return C.camObs.vel(C.now()) end return nil end,
+            -- vista de avion (chase.lua): con ella encendida, los marcadores son los del avion seguido (v0.9.3)
+            chase = function() return C.chase end,
             -- posicion prevista para el fotograma siguiente (seguimiento de objetivo, con track.predict)
             ahead = function(id, p) if C.cfg.track.predict and C.ahead then return C.ahead('tk:' .. tostring(id), p) end return p end })
         if okB and type(m) == 'table' then

@@ -244,7 +244,8 @@ local function vbTick(now)
                 return true
             elseif dist > 1 or dot(cam.F, RP.pose.F) < 0.9999 then
                 local stR = { orig = cam, dest = RP.pose, tj = now, dist = dist, oldKind = RP.from or 'object', newKind = 'free',
-                              qa = quat(cam.F, cam.U), qb = quat(RP.pose.F, RP.pose.U) }
+                              qa = quat(cam.F, cam.U), qb = quat(RP.pose.F, RP.pose.U),
+                              v0 = (VB.v and now - (VB.vT or -1e9) < 0.1) and VB.v or nil }
                 stR.oAnchor = vbNearest(cam.p, 3000, true)
                 stR.ret = true
                 stR.fov = RP.go and RP.go.fov or nil
@@ -370,9 +371,27 @@ local function vbTick(now)
         end
         local u = (now - st.t0) / (st.dur or vt.duration)
         if u >= 1 then vbFinish(st, now); return true end
-        local e = u * u * (3 - 2 * u)
+        local MO = C.motion
+        local e = MO and (1 - MO.H0(u)) or u * u * (3 - 2 * u)
         local pa, pb = vbPos(st.orig, st.oA), vbPos(st.dest, st.dA)
-        local p = add3(scale(pa, 1 - e), scale(pb, e))
+        local p
+        -- v0.9.3 (modelo de movimiento, motion.lua): la posicion viaja como desfase respecto a la pose de destino (que puede ir con
+        -- su avion) y sale con la velocidad que llevaba la camara en la vista anterior. Hace falta la velocidad del destino: si va con
+        -- un avion, se mide en el primer fotograma (en ese, la mezcla de antes, que al empezar es la pose de partida).
+        if MO and not st.mo then
+            local tv = nil
+            if not st.dA then tv = { x = 0, y = 0, z = 0 }
+            elseif st.pbPrev and now > st.pbPrevT then tv = scale(sub(pb, st.pbPrev), 1 / (now - st.pbPrevT)) end
+            if tv then
+                local fdt = (C.camObs and C.camObs.dt) or 0
+                local t0 = now - fdt
+                local start = (VB.prev and VB.prev.p) or pa                  -- la pose que se ve ahora
+                st.mo = MO.travel({ p = start, q = st.qa, v = st.v0 }, { p = sub(pb, scale(tv, fdt)), q = st.qb, v = tv },
+                    math.max(0.05, st.t0 + (st.dur or vt.duration) - t0), t0)
+            else st.pbPrev, st.pbPrevT = pb, now end
+        end
+        if st.mo then p = MO.step(st.mo, { p = pb, q = st.qb }, now)
+        else p = add3(scale(pa, 1 - e), scale(pb, e)) end
         local F, U
         if st.dcsAim then F, U = cam.F, cam.U
         elseif st.look then
@@ -422,7 +441,8 @@ local function vbTick(now)
         return false
     end
     -- salto: se guardan las dos poses (y el avion de cada una) y se espera / mira el aviso del cambio de vista
-    st = { orig = pv, dest = cam, tj = now, dist = dist, oldKind = V.layer, qa = quat(pv.F, pv.U), qb = quat(cam.F, cam.U) }
+    st = { orig = pv, dest = cam, tj = now, dist = dist, oldKind = V.layer, qa = quat(pv.F, pv.U), qb = quat(cam.F, cam.U),
+           v0 = (VB.v and now - (VB.vT or -1e9) < 0.1) and VB.v or nil }       -- velocidad de la camara antes del salto
     st.oAnchor = vbNearest(pv.p, 3000, true)
     st.dAnchor = vbNearest(cam.p, 3000, true)
     do
@@ -473,6 +493,9 @@ function T.endFrame()
     if not VB.st and C.cfg.view_transition and C.cfg.view_transition.duration > 0 then
         local c = vbRead()
         if c then c.t = C.now(); if V.layer == 'none' then c.map = V.mapLike(c) or V.map end; VB.prev = c end
+        -- velocidad de la camara al empezar este fotograma (si en el siguiente hay salto de vista, el viaje sale con ella)
+        local v = C.camObs and C.camObs.vel(C.now())
+        if v then VB.v, VB.vT = v, C.now() end
     end
 end
 return T

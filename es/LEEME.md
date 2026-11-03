@@ -1,4 +1,4 @@
-# Camera6DOF v0.9.2
+# Camera6DOF v0.9.3
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -101,7 +101,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.9.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.9.3 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -647,8 +647,15 @@ los demás).
 - **Fuera de F11** (si entras en la F2 de DCS con el teclado, o desde la cabina), «avión siguiente / anterior» pasan a F11 con la vista
   de avión sobre el **líder del grupo siguiente / anterior**, con viaje suave y sin pasar por los aviones de en medio (en la v0.8.1 era
   la opción `chase.from_f2`; desde la v0.9.0 es siempre así).
-- Se apaga con el mismo botón, con un **marcador** o un **salto de grupo**, y al **salir de F11**. En los logs: «vista de avion:
+- Se apaga con el mismo botón (o el de F11), con un **salto de grupo** y al **salir de F11** (un marcador ya no: ver «Marcadores del avión»). En los logs: «vista de avion:
   ACTIVADA: <grupo> (<unidad>)…», «grupo siguiente…», «apagada (…)», y en el director «camara: vista de avion».
+- **Marcadores del avión (v0.9.3, la «vista junto al avión»):** con la vista de avión encendida, los botones de marcadores
+  (guardar, siguiente, anterior, borrar, ir a marcador N) usan los **marcadores del tipo de avión seguido**: los mismos archivos que la
+  vista de objeto de DCS (`Config\View\Bookmarks\CameraObject\<tipo>.lua`), así que los que guardaste con Ctrl der.+F2 siguen
+  valiendo. La cámara viaja al marcador en `bookmarks.duration` (saliendo con la velocidad que llevaba) y se queda ahí, **en los ejes
+  del avión** (con su alabeo, como la vista de objeto de DCS), con la posición prevista del fotograma siguiente. Al cambiar de avión
+  se queda en el mismo marcador sobre el avión nuevo. Mover los ejes vuelve a la vista de persecución desde donde está la cámara.
+  Para usar los marcadores de F11, apaga antes la vista de avión.
 - Desde la v0.9.0 el mod **ya no usa la F2 ni la vista de objeto (Ctrl der.+F2) de DCS**: esta vista las sustituye. Las teclas de DCS
   siguen funcionando como siempre si las pulsas tú.
 

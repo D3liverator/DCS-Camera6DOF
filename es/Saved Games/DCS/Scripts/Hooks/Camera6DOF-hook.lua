@@ -187,6 +187,8 @@ local function mapName()
 end
 local function bmKind()
     if H.curLayer == 'CameraObject' then return 'object' end
+    -- vista de avion (v0.9.3): marcadores del avion seguido (los de su tipo, como la vista de objeto de DCS)
+    if H.curLayer == 'CameraFree' and H.CHASE and H.CHASE.on then return 'chase' end
     if H.curLayer == 'CameraFree' then return 'free' end
     return nil
 end

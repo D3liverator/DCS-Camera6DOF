@@ -3,6 +3,22 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.9.3
+Fin del paso 3 del plan (modelo de movimiento único) y la **vista junto al avión**.
+- **Marcadores del avión en la vista de avión** (lo que me dijiste: la vista de objeto, Ctrl der.+F2, con los marcadores de cada
+  avión). Con la vista de avión encendida, guardar / siguiente / anterior / borrar / ir a marcador N usan los marcadores del **tipo de
+  avión seguido**, en los **mismos archivos** que la vista de objeto de DCS (`Config\View\Bookmarks\CameraObject\<tipo>.lua`): los
+  que ya tenías guardados valen tal cual. La cámara viaja al marcador (`bookmarks.duration`, saliendo con la velocidad que llevaba) y
+  se queda pegada al avión en sus ejes, con su alabeo, como en la vista de objeto de DCS, y sin vibración (posición prevista). Al
+  cambiar de avión se queda en el mismo marcador sobre el avión nuevo. Si mueves los ejes, vuelve a la vista de persecución desde
+  donde está. Para los marcadores de F11, apaga antes la vista de avión. Antes, un marcador apagaba la vista de avión.
+- **Transiciones entre vistas de DCS con el modelo de movimiento** (las que hay al entrar o salir de F2 / Ctrl der.+F2 con el
+  teclado): salen con la velocidad que llevaba la cámara en la vista anterior y llegan al destino aunque vaya con su avión. Con esto
+  el modelo de movimiento nuevo lleva ya todo: marcadores, salto de grupo, vista de avión, seguimiento y transiciones.
+- **Para instalar:** copia la carpeta `Scripts`. La configuración y el plugin de Touch Portal no cambian.
+- **Para probar:** con la vista de avión, «marcador siguiente / anterior» (deben salir tus marcadores de Ctrl der.+F2 de ese avión);
+  guarda uno nuevo; cambia de avión estando en un marcador; mueve un eje para volver a la persecución.
+
 ## v0.9.2
 Paso 3 del plan, tercera pieza: **el seguimiento usa el modelo de movimiento al empezar y al cambiar de objetivo.**
 - Al encender el seguimiento en F11, o cuando cambia de objetivo (otro grupo más cercano, avión siguiente / anterior), si la cámara

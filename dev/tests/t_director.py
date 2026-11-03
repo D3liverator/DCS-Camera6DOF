@@ -78,7 +78,7 @@ b, lb = run(SRC + 'Scripts/Camera6DOF/export.lua')
 A, B = a.split('\n'), b.split('\n')
 # v0.9.0: el viaje al marcador siguiente y los saltos de grupo (fotogramas 1019 a 1352) usan el modelo de movimiento nuevo (otra
 # curva); v0.9.2: tambien el giro al empezar el seguimiento (188 a 640). El resto tiene que salir igual
-TRAVEL = set(range(1019, 1353)) | set(range(188, 641))
+TRAVEL = set(range(1019, 1353)) | set(range(188, 641)) | set(range(740, 950)) | set(range(1530, 1611))   # v0.9.3: y las transiciones entre vistas
 # despues del giro al empezar el seguimiento, el seguimiento normal (amortiguacion exponencial) se acerca al mismo sitio sin llegar
 # a ser identico: fuera de los viajes, como mucho 1 mm / 0.001 en los ejes
 def near(a, b):
@@ -86,7 +86,7 @@ def near(a, b):
     x, y = a.split(), b.split()
     return len(x) == len(y) and all(abs(float(u) - float(v)) <= 1e-3 for u, v in zip(x, y))
 diff = next((i for i in range(min(len(A), len(B))) if i not in TRAVEL and not near(A[i], B[i])), None)
-chk('D1. misma camara fotograma a fotograma que la v0.5.1 (%d fotogramas; salvo los viajes a marcador, de salto de grupo y el giro al empezar el seguimiento)' % len(A), len(A) == len(B) and diff is None,
+chk('D1. misma camara fotograma a fotograma que la v0.5.1 (%d fotogramas; salvo los viajes: marcador, salto de grupo, giro al empezar el seguimiento y transiciones entre vistas)' % len(A), len(A) == len(B) and diff is None,
     'fotograma %s: %s / %s' % (diff, A[diff] if diff is not None else '', B[diff] if diff is not None else ''))
 moved = len(set(A)) > 300
 h_old, _ = run(SRC + 'Scripts/Camera6DOF/export.lua', FIX + 'hook_v0.6.0.lua')

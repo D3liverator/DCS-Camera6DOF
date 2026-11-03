@@ -16,7 +16,7 @@ lua.execute(r"""
 local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
 local function dist(a,b) local d={x=a.x-b.x,y=a.y-b.y,z=a.z-b.z}; return math.sqrt(dot(d,d)) end
 cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, external_views=true, "..
-  "axes={ forward={src='JOY_Y'}, pan={src='JOY_RX'} }, bookmarks={duration=0.5}, view_transition={duration=1, duration_long=1, max_distance=20000}, "..
+  "axes={ forward={src='JOY_Y', invert=false}, pan={src='JOY_RX', invert=false}, tilt={src='JOY_RZ'}, roll={src='JOY_RY'}, up={src='JOY_Z'}, right={src='JOY_X'} }, bookmarks={duration=0.5}, view_transition={duration=1, duration_long=1, max_distance=20000}, "..
   "views={ codes={ f2=8, object=1708, free=158 } }, chase={ toggle=true, distance=60, elevation=10, azimuth=180, frame='heading', lag=0, stabilize=0, orbit_rate=60, zoom_rate=1, min_distance=10, max_distance=3000, from_f2=true } }")
 local W=newWorld(); W.obj.vel={x=0,y=0,z=0}; W.obj.dh=0
 local o0=W.obj.pos
@@ -60,15 +60,26 @@ local c6 = looks(201)
 check('C6. avion anterior: vuelve al lider de #1', c6>0.999, c6)
 local st=BUS.sent(47700); st=st[#st] or ''
 check('C7. el estado para Touch Portal lleva chase=1 y el grupo', st:find(' chase=1 ',1,true)~=nil and st:find('chase_grp=%231%20-%20Uno',1,true)~=nil, st:match('chase=[^ ]* chase_grp=[^ ]*'))
+-- v0.9.3: con la vista de avion, los marcadores son los del avion seguido (CameraObject\<tipo>.lua, como la vista de objeto de DCS)
+local function relA() local q=pos(U[3]); return {x=W.cam.p.x-q.x, y=W.cam.p.y-q.y, z=W.cam.p.z-q.z} end
+local r0=relA()
 send('bm_save'); W.frame(10)
-send('bm_next'); W.frame(5)
-local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log'); local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
-check('C8. un marcador apaga la vista de avion (y el boton del hook)', el:find('vista de avion: apagada (marcador o salto de grupo)',1,true)~=nil and hl:find('vista de avion: desactivada por Export',1,true)~=nil, el:match('[^\n]*apagada[^\n]*'))
+local bf=slurp(DIR..'Config/View/Bookmarks/CameraObject/A-10A.lua')
+W.axis('JOY_RX', 1); W.frame(60); W.axis('JOY_RX', 0); W.frame(30)
+local r1=relA()
+send('bm_next'); W.frame(200)
+local r2=relA()
+local el=slurp(DIR..'Logs/Camera6DOF_Export.log'); local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log')
+local function d3(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2+(a.z-b.z)^2) end
+check('C8. vista de avion: guardar marcador lo guarda en los del avion (CameraObject\\A-10A.lua) y la vista sigue encendida', bf:find('edge_pos',1,true)~=nil and not el:find('apagada (marcador',1,true), bf:sub(1,200))
+check('C8b. tras orbitar, marcador siguiente vuelve a esa pose respecto al avion (que sigue volando)', d3(r1,r0)>10 and d3(r2,r0)<0.5, string.format('%.1f %.2f', d3(r1,r0), d3(r2,r0)))
 W.frame(60)
 send('view_free'); W.frame(5)
 do local q=pos(U[3]); local cp={x=q.x-300,y=q.y,z=q.z}; W.cam={p=cp,x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1}} end; W.frame(10)
+local function nAct() local n=0; for _ in slurp(DIR..'Logs/Camera6DOF_Export.log'):gmatch('ACTIVADA:') do n=n+1 end; return n end
+local n0=nAct()
 send('chase'); W.frame(60)
-local okOn = slurp(DIR..'Logs/Camera6DOF_Export.log'):find('ACTIVADA: #2 - Dos',1,true)~=nil
+local okOn = nAct() > n0
 W.leave(); W.frame(30)
 el=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('C9. salir de F11 la apaga', okOn and el:find('apagada (',1,true)~=nil and el:sub(-2000):find('apagada',1,true)~=nil, el:sub(-600))
@@ -83,6 +94,7 @@ W.freecam(); W.frame(150)
 local c12, d12 = looks(203)
 el=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('C12. desde F2: pulsa F11 y la vista de avion sigue al lider de #2 (sin pulsar F2 en bucle)', pressedF11 and c12>0.999 and math.abs(d12-60)<2 and el:find('desde F2 (siguiente)',1,true)~=nil, string.format('%s %.4f %.1f', tostring(pressedF11), c12, d12))
+hl=slurp(DIR..'Logs/Camera6DOF_Hook.log'); el=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('C11. sin errores', not el:find('ERROR') and not hl:find('ERROR'), (el..hl):match('ERROR[^\n]*'))
 """)
 shutil.rmtree(DIR, ignore_errors=True)

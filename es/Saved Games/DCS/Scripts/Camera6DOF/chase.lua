@@ -149,7 +149,7 @@ local function follow(e, why, now)
 end
 function CH.stop(why)
     if not CH.on then return end
-    CH.on, CH.blend, CH.off, CH.lastT, CH.prevOP = false, nil, nil, nil, nil
+    CH.on, CH.blend, CH.off, CH.lastT, CH.prevOP, CH.bm = false, nil, nil, nil, nil, nil
     log('apagada (' .. tostring(why) .. ')')
     C.lastApplied = nil
     notify()
@@ -268,6 +268,26 @@ function CH.step(now, ax)
     local OP = CH.flt and CH.flt.p or Pm
     local dt = CH.lastT and math.max(0, math.min(0.1, now - CH.lastT)) or 0
     CH.lastT = now
+    -- marcador del avion (v0.9.3, "vista junto al avion"): mover los ejes vuelve a la vista de persecucion desde donde esta la camara
+    if CH.bm and ax and (math.abs(ax.fwd or 0) + math.abs(ax.pan or 0) + math.abs(ax.tilt or 0)) > 0.05 then
+        local cam = readCam()
+        local ref = CH.prevOP or OP
+        if cam then
+            local off = sub(cam.p, ref)
+            local d = math.sqrt(dot(off, off))
+            local fF, fR, fU = frameOf(o)
+            if d > 1 then
+                CH.dist = math.max(cfg.min_distance, math.min(cfg.max_distance, d))
+                CH.el = math.deg(math.asin(math.max(-1, math.min(1, dot(off, fU) / d))))
+                CH.az = math.deg(math.atan2(dot(off, fR), dot(off, fF)))
+            end
+            local v, w
+            if C.camObs then v, w = C.camObs.vel(now) end
+            CH.blend = { p = cam.p, F = cam.F, U = cam.U, v = v, w = w, dur = 0.6 }
+        end
+        CH.bm, CH.off = nil, nil
+        log('marcador del avion: se vuelve a la vista de persecucion (ejes)')
+    end
     -- ejes, con el suavizado general
     local a = (C.cfg.smoothing > 0) and (1 - math.exp(-dt / C.cfg.smoothing)) or 1
     for _, k in ipairs({ 'fwd', 'pan', 'tilt' }) do CH.cur[k] = CH.cur[k] + ((ax and ax[k] or 0) - CH.cur[k]) * a end
@@ -286,6 +306,16 @@ function CH.step(now, ax)
     local F = unit(sub(OP, p))
     if not F then return false end
     local U = unit(sub(upRef, scale(F, dot(F, upRef)))) or UP
+    if CH.bm and C.BM and C.BM.objFrame then
+        -- en un marcador del avion: pose fija en los ejes del avion (con su alabeo), como la vista de objeto de DCS
+        local fr = C.BM.objFrame(o)
+        if fr then
+            fr.p = OP
+            local bp, bF, bU = C.BM.localToWorld(fr, CH.bm.p, CH.bm.F, CH.bm.U)
+            bF = unit(bF); bU = bF and unit(sub(bU, scale(bF, dot(bF, bU))))
+            if bF and bU then p, F, U = bp, bF, bU end
+        end
+    end
     -- velocidad del avion (de su posicion prevista; el viaje la necesita para salir sin tiron)
     local tv = nil
     if CH.prevOP and CH.prevId == CH.id and dt > 0 then tv = scale(sub(OP, CH.prevOP), 1 / dt) end
@@ -315,11 +345,16 @@ function CH.step(now, ax)
             B.mo = MO.travel({ p = B.p, q = quat(B.F, B.U), v = B.v }, { p = sub(p, scale(tv, now - t0)), q = qT, v = tv }, B.dur, t0)
             local Fl0 = unit(sub(OP, B.p)) or F
             local Ul0 = unit(sub(upRef, scale(Fl0, dot(Fl0, upRef)))) or UP
-            B.mr = MO.travel({ p = B.p, q = quat(B.F, B.U), w = B.w }, { p = B.p, q = quat(Fl0, Ul0) }, B.dur * 0.25, t0)
+            if CH.bm then Fl0, Ul0 = F, U end                -- a un marcador del avion: gira a su orientacion en todo el viaje
+            B.fixedRot = CH.bm ~= nil
+            B.mr = MO.travel({ p = B.p, q = quat(B.F, B.U), w = B.w }, { p = B.p, q = quat(Fl0, Ul0) }, B.fixedRot and B.dur or B.dur * 0.25, t0)
         end
         local pc, _, done = MO.step(B.mo, { p = p, q = quat(F, U) }, now)
         local Fl = unit(sub(OP, pc))
-        if Fl then
+        if B.fixedRot and CH.bm then
+            local _, q = MO.step(B.mr, { p = pc, q = quat(F, U) }, now)
+            F, U = axes(q)
+        elseif Fl then
             local Ul = unit(sub(upRef, scale(Fl, dot(Fl, upRef)))) or UP
             local _, q = MO.step(B.mr, { p = pc, q = quat(Fl, Ul) }, now)
             F, U = axes(q)
@@ -328,9 +363,25 @@ function CH.step(now, ax)
         if done then CH.blend = nil end
     end
     setCam(p, F, U)
+    CH.refP = { x = OP.x, y = OP.y, z = OP.z }       -- posicion del avion con la que se ha puesto esta camara (marcadores)
     C.lastApplied = nil
     return true
 end
+-- ir a un marcador del avion (pose local t = {p, F, U}, en metros y ejes del avion) en dur segundos (bookmarks.lua, kind 'chase')
+function CH.goLocal(t, dur, now)
+    if not CH.on or type(t) ~= 'table' then return false end
+    now = now or C.now()
+    CH.bm = { p = t.p, F = t.F, U = t.U }
+    local cam = readCam()
+    if cam and (tonumber(dur) or 0) > 0 then
+        local v, w
+        if C.camObs then v, w = C.camObs.vel(now) end
+        CH.blend = { p = cam.p, F = cam.F, U = cam.U, v = v, w = w, dur = tonumber(dur) }
+    else CH.blend = nil end
+    return true
+end
+-- avion seguido y su posicion con la que se puso la camara que se ve ahora (para guardar un marcador del avion)
+function CH.ref() if not CH.on then return nil end return CH.id, CH.refP end
 function CH.info() return CH.on, CH.group, CH.unit end
 return CH
 end

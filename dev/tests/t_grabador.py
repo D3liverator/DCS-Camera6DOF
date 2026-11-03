@@ -60,13 +60,13 @@ chk('R5. la grabacion se lee: cabecera, configuracion, fotogramas y fin', g.vers
 chk('R6. graba lecturas y poses de la camara, objetos, mensajes del hook, vista y tiempo de simulacion', {'R', 'W', 'N', 'O', 'M', 'E', 'T', 'U'} <= kinds, sorted(kinds))
 r = reproducir.reproducir(rec, SRC)
 chk('R7. reproducida con el mismo codigo: ningun fotograma distinto', r['fotogramas'] == len(fr) and r['distintos'] == 0 and r['comandos_distintos'] == 0 and not r['errores'], r)
-# un cambio en el codigo (transicion lineal en vez de suave): la reproduccion lo detecta
+# un cambio en el codigo (la transicion con la mezcla de antes en vez del modelo de movimiento): la reproduccion lo detecta
 M = tempfile.mkdtemp(prefix='c6d_mut_') + '/'
 shutil.copytree(SRC + 'Scripts', M + 'Scripts')
 p = M + 'Scripts/Camera6DOF/transition.lua'
 t = open(p, encoding='utf-8').read()
-assert 'local e = u * u * (3 - 2 * u)' in t
-open(p, 'w', encoding='utf-8').write(t.replace('local e = u * u * (3 - 2 * u)', 'local e = u'))
+assert 'if st.mo then p = MO.step(' in t
+open(p, 'w', encoding='utf-8').write(t.replace('if st.mo then p = MO.step(', 'if false then p = MO.step('))
 r2 = reproducir.reproducir(rec, M)
 chk('R8. con un cambio en las transiciones: la reproduccion dice desde que fotograma cambia', r2['distintos'] > 10 and r2['primero'] and not r2['errores'], (r2['distintos'], r2['primero']))
 shutil.rmtree(M, ignore_errors=True)

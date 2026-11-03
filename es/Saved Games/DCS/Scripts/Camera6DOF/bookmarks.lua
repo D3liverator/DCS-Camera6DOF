@@ -286,12 +286,24 @@ return function(ctx)
             if kind == 'object' then B.pendingPick = (B.ctx.now() or 0) + 1.0 end
             return 'ok'
         end
-        if kind ~= 'free' and kind ~= 'object' then B.notifyFn(B.MSG.unsupported); return 'ok' end
+        -- v0.9.3: 'chase' = vista de avion (sustituye a la vista de objeto de DCS): los marcadores son los del tipo de avion seguido
+        -- (los mismos archivos CameraObject\<tipo>.lua), en sus ejes; el viaje lo hace chase.lua
+        local CHm = (kind == 'chase') and B.ctx.chase and B.ctx.chase() or nil
+        if kind == 'chase' and not (CHm and CHm.active()) then kind = 'free'; CHm = nil end
+        if kind ~= 'free' and kind ~= 'object' and kind ~= 'chase' then B.notifyFn(B.MSG.unsupported); return 'ok' end
         local cam, F, U, hand = B.readCamera()
         if not cam then B.notifyFn(B.MSG.nocamera); return 'ok' end
 
         local path, header, key, frame, o
-        if kind == 'object' then
+        if kind == 'chase' then
+            local cid, refP = CHm.ref()
+            o = cid and B.getObject(cid)
+            if not o then B.notifyFn(B.MSG.noobject); return 'ok' end
+            frame = B.objFrame(o)
+            if frame and refP then frame.p = refP end       -- la camara que se ve se puso con esta posicion del avion
+            if not frame then B.notifyFn(B.MSG.noobject); return 'ok' end
+            path, header, key = B.M.objectPath(o.Name), 'Object local camera, ' .. tostring(o.Name), 'o:' .. tostring(o.Name)
+        elseif kind == 'object' then
             if B.objId then o = B.getObject(B.objId) end
             if not o then B.objId, o = B.nearest(cam.p) end
             if not o then B.notifyFn(B.MSG.noobject); return 'ok' end
@@ -321,7 +333,7 @@ return function(ctx)
             while used[string.format(B.MSG.defname, k)] do k = k + 1 end
             local name = string.format(B.MSG.defname, k)
             local e
-            if kind == 'object' then
+            if kind == 'object' or kind == 'chase' then
                 local lp, lF, lU = B.worldToLocal(frame, cam.p, F, U)
                 do
                     local id2, o2, dd = B.nearest(cam.p, B.objId)
@@ -343,7 +355,7 @@ return function(ctx)
         end
 
         if action == 'delete' then
-            if kind == 'object' then
+            if kind == 'object' or kind == 'chase' then
                 -- el salto es de DCS y no sabemos a cual fue: se busca el marcador a menos de 1 m de la camara
                 local lp = B.worldToLocal(frame, cam.p, F, U)
                 local bestI, bestD = nil, 1          -- margen: 1 m (distancia al cuadrado)
@@ -369,6 +381,26 @@ return function(ctx)
         end
 
         if action == 'goto' and kind == 'object' then B.notifyFn(B.MSG.gotoobj); return 'ok' end
+        if kind == 'chase' and (action == 'next' or action == 'prev' or action == 'goto') then
+            if n == 0 then B.notifyFn(B.MSG.none, nil, nil, 'bm 0 0 '); return 'ok' end
+            local i
+            if action == 'goto' then
+                i = math.floor(tonumber(code2) or 0)
+                if i < 1 or i > n then B.notifyFn(string.format(B.MSG.gotobad, i, n)); return 'ok' end
+            elseif action == 'next' then i = cur and (cur % n + 1) or 1
+            else i = cur and ((cur - 2) % n + 1) or n end
+            local e = list[i]
+            local target = B.poseFromObjectEntry(e)
+            B.idx[key] = i
+            if not target then
+                B.notifyFn(string.format(B.MSG.goto_, i, n, tostring(e.name) .. ' (no valido)'), nil, nil, string.format('bm %d %d %s', i, n, tostring(e.name)))
+                return 'ok'
+            end
+            CHm.goLocal(target, duration, B.ctx.now())
+            B.log(string.format('marcadores: vista de avion, marcador %d/%d de %s (%s)', i, n, tostring(o.Name), tostring(e.name)))
+            B.notifyFn(string.format(B.MSG.goto_, i, n, tostring(e.name)), e.fov, duration, string.format('bm %d %d %s', i, n, tostring(e.name)))
+            return 'ok'
+        end
         if (action == 'next' or action == 'prev') and kind == 'object' then
             -- Object local camera: el salto lo hace DCS (su comando nativo solo va hacia delante; 'prev' = N-1 veces)
             if n == 0 then B.notifyFn(B.MSG.none, nil, nil, 'bm 0 0 '); return 'ok' end
