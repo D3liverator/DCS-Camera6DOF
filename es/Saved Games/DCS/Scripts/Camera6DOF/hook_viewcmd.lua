@@ -102,7 +102,12 @@ H.viewCmd = function(key)
     local c = vwResolve()
     local v = H.cfg.views
     local src
-    if (key == 'next_aircraft' or key == 'prev_aircraft') and H.curLayer == 'CameraFree' then
+    local fch = H.FEATS.chase
+    if (key == 'next_aircraft' or key == 'prev_aircraft') and H.curLayer == 'CameraFree' and fch and (fch.on or fch.held) then
+        -- vista de avion: grupo siguiente / anterior (a su lider), sin salto de grupo
+        src = string.format('return Camera6DOF_Chase(%q)', key == 'next_aircraft' and 'next' or 'prev')
+        H.log('vista de avion: ' .. (key == 'next_aircraft' and 'grupo siguiente' or 'grupo anterior'))
+    elseif (key == 'next_aircraft' or key == 'prev_aircraft') and H.curLayer == 'CameraFree' then
         -- camara libre (F11): salta al siguiente / anterior grupo de aviones y lo fija como objetivo del seguimiento
         src = string.format('return Camera6DOF_BM(%q,%q,%q,0,%.3f,0,0,0,0)', key == 'next_aircraft' and 'gonext' or 'goprev', 'free', '', H.cfg.bookmarks.duration)
         H.log('camara libre: salto de grupo (' .. key .. ')')

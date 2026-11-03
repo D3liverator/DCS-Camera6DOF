@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 14,
+  "version": 15,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -85,7 +85,7 @@
       "actions": [
         {
           "id": "camera6dof.act.camera",
-          "name": "Cámara: seguimiento, seguimiento fijo, nivelado, zoom automático, encuadre de grupo, cámara en mano, boost, grabador",
+          "name": "Cámara: seguimiento, seguimiento fijo, nivelado, zoom automático, encuadre de grupo, cámara en mano, boost, grabador, vista de avión",
           "type": "communicate",
           "lines": {
             "action": [
@@ -123,7 +123,8 @@
                 "Cámara en mano",
                 "Boost de traslación",
                 "Boost de giro",
-                "Grabador"
+                "Grabador",
+                "Vista de avión"
               ]
             },
             {
@@ -227,7 +228,8 @@
                 "Objeto (Ctrl der.+F2)",
                 "Cámara libre (F11)",
                 "Avión siguiente",
-                "Avión anterior"
+                "Avión anterior",
+                "Líder del grupo (vista de avión)"
               ]
             },
             {

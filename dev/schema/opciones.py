@@ -124,6 +124,18 @@ OPCIONES = [
     dict(p='shake.position', t='num', d=0.1, lo=0, hi=10, txt='Metros de vaivén'),
     dict(p='shake.frequency', t='num', d=0.4, lo=0.02, hi=5, txt='Ritmo (Hz)'),
     dict(p='shake.ramp', t='num', d=1, lo=0, hi=10, txt='Segundos de entrada y salida'),
+    # --- vista de avion (v0.8.0, chase.lua): la camara libre sigue a un avion, sin F2 ---
+    dict(p='chase.button', t='button', txt='Botón de la vista de avión (la cámara libre sigue al avión al que mira o al del seguimiento)'),
+    dict(p='chase.toggle', t='bool', d=True, txt='Un pulso activa y otro desactiva'),
+    dict(p='chase.distance', t='num', d=60, lo=5, hi=5000, txt='Metros del avión a la cámara al empezar'),
+    dict(p='chase.elevation', t='num', d=8, lo=-80, hi=80, txt='Grados por encima del avión al empezar (negativo = por debajo)'),
+    dict(p='chase.azimuth', t='num', d=180, lo=-180, hi=180, txt='Grados alrededor del avión al empezar (180 = detrás, 0 = delante, 90 = a la derecha)'),
+    dict(p='chase.frame', t='enum', d='heading', v=['heading', 'world', 'attitude'], txt='`heading`: gira con el rumbo del avión; `world`: fija respecto al mapa; `attitude`: con el avión entero, también su alabeo'),
+    dict(p='chase.lag', t='num', d=0.6, lo=0, hi=10, txt='Segundos de retraso con que la cámara sigue los giros del avión (0 = rígida)'),
+    dict(p='chase.orbit_rate', t='num', d=60, lo=1, hi=360, txt='Grados por segundo al orbitar con los ejes de giro y cabeceo'),
+    dict(p='chase.zoom_rate', t='num', d=1, lo=0.05, hi=10, txt='Rapidez al acercarse / alejarse con el eje adelante (factor por segundo)'),
+    dict(p='chase.min_distance', t='num', d=10, lo=1, hi=1000, txt='Distancia mínima al avión (m)'),
+    dict(p='chase.max_distance', t='num', d=3000, lo=10, hi=50000, txt='Distancia máxima al avión (m)'),
     # --- marcadores y vistas ---
     dict(p='bookmarks.save', t='button', txt='Botón de guardar marcador'),
     dict(p='bookmarks.next', t='button', txt='Botón de marcador siguiente'),

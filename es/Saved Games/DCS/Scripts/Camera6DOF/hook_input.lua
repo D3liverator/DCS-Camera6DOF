@@ -14,7 +14,7 @@ H.FEAT_LABEL = { boostMove = 'velocidad de traslacion aumentada', boostTurn = 'v
     instSwitch = 'pasar a la otra instancia de DCS', shift = 'shift',
     track = 'seguimiento de objetivo',
     vw_f2 = 'vista F2', vw_object = 'vista Object local camera (Ctrl der.+F2)', vw_free = 'vista camara libre (F11)',
-    autozoom = 'zoom automatico', groupFit = 'encuadre de grupo', shake = 'camara en mano', sticky = 'seguimiento fijo',
+    autozoom = 'zoom automatico', groupFit = 'encuadre de grupo', shake = 'camara en mano', sticky = 'seguimiento fijo', chase = 'vista de avion',
     vw_next_aircraft = 'avion siguiente', vw_prev_aircraft = 'avion anterior' }
 H.bookmarkCmd = nil  -- (se define tras el puente hook->Export)
 H.viewCmd = nil  -- (se define junto al diagnostico de comandos)
@@ -59,6 +59,7 @@ local function setupFeats()
     add('track', H.cfg.track)
     add('autozoom', H.cfg.autozoom)
     add('shake', H.cfg.shake)
+    add('chase', H.cfg.chase)
     add('groupFit', H.cfg.group_fit)
     add('sticky', H.cfg.sticky)
     for name, key in pairs({ bmSave = 'save', bmNext = 'next', bmPrev = 'prev', bmDelete = 'delete' }) do
@@ -440,6 +441,15 @@ function H.computeTargets()
     H.shakeFlag = featActive(H.FEATS.shake) and 1 or 0
     if H.shakeFlag == 1 then anyNonZero = true end
     H.stickyFlag = featActive(H.FEATS.sticky) and 1 or 0
+    -- vista de avion (solo en la camara libre): Export la lleva mientras el bit 16 este puesto
+    local fch = H.FEATS.chase
+    if featActive(fch) and H.curLayer ~= 'CameraFree' then
+        fch.on, fch.held = false, false                    -- solo dentro de la camara libre
+        H.overlay('Vista de avion: solo en la camara libre (F11)', 2, true)
+        H.log('vista de avion: pedida fuera de la camara libre; se apaga')
+    end
+    H.chaseFlag = (featActive(fch) and H.curLayer == 'CameraFree') and 1 or 0
+    if H.chaseFlag == 1 then anyNonZero = true end
     return anyNonZero
 end
 

@@ -462,7 +462,8 @@ function FC.set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track,
     V.mode = n(ext, 0, 0, 1)
     do local fv = tonumber(fov); if fv and finite(fv) and fv > 0 and fv < 180 then curFov = fv end end
     do
-        local flags = math.floor(n(track, 0, 0, 15))
+        local flags = math.floor(n(track, 0, 0, 31))
+        if C.chase then pcall(C.chase.set, math.floor(flags / 16) % 2 == 1, C.now()) end     -- vista de avion (chase.lua)
         local want = flags % 2 == 1
         azOn = math.floor(flags / 2) % 2 == 1
         SH.on = math.floor(flags / 4) % 2 == 1
@@ -511,6 +512,7 @@ function FC.set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track,
 end
 
 FC.step = step
+function FC.axes() return { fwd = target.fwd, pan = target.pan, tilt = target.tilt } end
 function FC.mode() return curMode end
 function FC.stats() return nSteps, nOver end
 return FC

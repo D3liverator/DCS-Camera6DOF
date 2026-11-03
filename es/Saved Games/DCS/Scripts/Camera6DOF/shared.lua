@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.7.4'
+M.VERSION = '0.8.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -110,6 +110,17 @@ local RULES = {
     { 'shake.position', 'num', 0.1, 0, 10 },
     { 'shake.frequency', 'num', 0.4, 0.02, 5 },
     { 'shake.ramp', 'num', 1, 0, 10 },
+    { 'chase.button', 'button' },
+    { 'chase.toggle', 'bool', true },
+    { 'chase.distance', 'num', 60, 5, 5000 },
+    { 'chase.elevation', 'num', 8, -80, 80 },
+    { 'chase.azimuth', 'num', 180, -180, 180 },
+    { 'chase.frame', 'enum', 'heading', { 'heading', 'world', 'attitude' } },
+    { 'chase.lag', 'num', 0.6, 0, 10 },
+    { 'chase.orbit_rate', 'num', 60, 1, 360 },
+    { 'chase.zoom_rate', 'num', 1, 0.05, 10 },
+    { 'chase.min_distance', 'num', 10, 1, 1000 },
+    { 'chase.max_distance', 'num', 3000, 10, 50000 },
     { 'bookmarks.save', 'button' },
     { 'bookmarks.next', 'button' },
     { 'bookmarks.prev', 'button' },

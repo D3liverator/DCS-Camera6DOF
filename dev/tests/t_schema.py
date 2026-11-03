@@ -9,15 +9,15 @@ def chk(n, ok, i=''):
     R.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (' | ' + str(i)[:600] if i != '' and not ok else ''))
 
 OPS = runpy.run_path(REPO + 'dev/schema/opciones.py')['OPCIONES']
-NEWOPT = ('cockpit_release', 'shift')          # opciones nuevas desde la v0.4.2 (se prueban en t_shift.py)
-OPS = [o for o in OPS if o['p'] not in NEWOPT and not (o['p'].startswith('zoom.') and o['t'] == 'removed')]
+NEWOPT = ('cockpit_release', 'shift', 'chase')          # opciones nuevas desde la v0.4.2 (se prueban en t_shift.py y t_chase.py)
+OPS = [o for o in OPS if o['p'].split('.')[0] not in NEWOPT and not (o['p'].startswith('zoom.') and o['t'] == 'removed')]
 ZOOM_OLD = ('set', 'threshold', 'proportional', 'period', 'axis_mode', 'rate', 'axis_symbol', 'axis_action', 'dump', 'in_cmd', 'out_cmd')   # quitadas en v0.6.3
 import re as _re
 def _zoomline(l):
     if not l.strip().startswith('zoom = {'): return l
     for k in ZOOM_OLD: l = _re.sub(r', %s = (\{[^}]*\}|[^,}\s]+)' % k, '', l)
     return l
-def strip(t): return '\n'.join(_zoomline(l) for l in t.splitlines() if not l.strip().startswith(NEWOPT) and 'boton shift' not in l)
+def strip(t): return '\n'.join(_zoomline(l) for l in t.splitlines() if not l.strip().startswith(NEWOPT) and 'boton shift' not in l and '-- vista de avion' not in l)
 LUA_ZOOM_OLD = "function(c) if type(c.zoom)=='table' then for _,k in ipairs({%s}) do c.zoom[k]=nil end; if c.zoom.mode=='keys' or c.zoom.mode=='auto' or c.zoom.mode=='axis' then c.zoom.mode='fov' end end return c end" % ','.join("'%s'" % k for k in ZOOM_OLD)
 OLD = FIX + 'shared_v0.4.2.lua'
 NEW = MOD + 'Scripts/Camera6DOF/shared.lua'
@@ -124,7 +124,7 @@ for i in range(400):
     cases.append(('fuzz%d' % i, 'return ' + lua_src(fuzz_cfg(valid=False))))
 bad = []
 for name, text in cases:
-    o_ = old.load(text); o_.cockpit_release = None; o_.shift = None; o_.debug.record = None; o_.debug.record_minutes = None; o_.debug.record_radius = None; a = old.ser(old.lua.eval(LUA_ZOOM_OLD)(o_)); n = new.load(text); n.cockpit_release = None; n.shift = None; n.debug.record = None; n.debug.record_minutes = None; n.debug.record_radius = None; b = new.ser(n)
+    o_ = old.load(text); o_.cockpit_release = None; o_.shift = None; o_.chase = None; o_.debug.record = None; o_.debug.record_minutes = None; o_.debug.record_radius = None; a = old.ser(old.lua.eval(LUA_ZOOM_OLD)(o_)); n = new.load(text); n.cockpit_release = None; n.shift = None; n.chase = None; n.debug.record = None; n.debug.record_minutes = None; n.debug.record_radius = None; b = new.ser(n)
     if a != b: bad.append((name, text[:400], a[:300], b[:300]))
 chk('S1. saneado igual que la v0.4.2 (paquete, vacio y %d al azar con valores fuera de limites)' % (len(cases) - 2), not bad, bad[:1])
 c = new.load("return { level = { pitch = 1, roll = false }, zoom = { dump = 'si' }, boost = { move = { toggle = 1 } } }")
@@ -149,7 +149,7 @@ with sync_playwright() as pw:
     pn, en = page(HTMLURL)
     # la v0.4.2 llevaba los valores del paquete de entonces: se le ponen los de ahora (cambiar la configuracion del paquete no es un
     # cambio del configurador)
-    po.evaluate("(d)=>{ for(const k of Object.keys(DEFAULTS)) delete DEFAULTS[k]; Object.assign(DEFAULTS, JSON.parse(JSON.stringify(d))); delete DEFAULTS.cockpit_release; delete DEFAULTS.shift; }", pn.evaluate("()=>__c6.DEFAULTS"))
+    po.evaluate("(d)=>{ for(const k of Object.keys(DEFAULTS)) delete DEFAULTS[k]; Object.assign(DEFAULTS, JSON.parse(JSON.stringify(d))); delete DEFAULTS.cockpit_release; delete DEFAULTS.shift; delete DEFAULTS.chase; }", pn.evaluate("()=>__c6.DEFAULTS"))
     run = "(x)=>__c6.toLua(__c6.mergeConfig(x))"
     ev = lambda pg, x: strip(pg.evaluate(run, x))
     pk_o = strip(po.evaluate("(t)=>__c6.toLua(__c6.mergeConfig(__c6.parseLua(t)))", strip(PKG)))

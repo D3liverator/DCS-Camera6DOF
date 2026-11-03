@@ -1,4 +1,4 @@
-# Camera6DOF v0.7.4
+# Camera6DOF v0.8.0
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -54,6 +54,7 @@ Saved Games/DCS/Scripts/
     Camera6DOF/freecam.lua        movimiento con los ejes, seguimiento, nivelado y cámara en mano
     Camera6DOF/vec.lua            cálculo de vectores y giros
     Camera6DOF/link.lua           canal UDP local entre el hook y Export
+    Camera6DOF/chase.lua          vista de avión: la cámara libre sigue a un avión
     Camera6DOF/recorder.lua       grabador de sesiones para diagnosticar fallos (solo graba si lo enciendes)
     Camera6DOF/switch_instance.ps1  vigilante que pasa el foco a otra instancia de DCS (solo si configuras el botón)
     Camera6DOF/Camera6DOF-SwitchHelper.cmd  lanzador del vigilante (lo ejecutas tú, una vez)
@@ -100,7 +101,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.7.4 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.8.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -295,6 +296,17 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `shake.position` | número de 0 a 10 | 0 | 0.1 | Metros de vaivén |
 | `shake.frequency` | número de 0.02 a 5 | 0.15 | 0.4 | Ritmo (Hz) |
 | `shake.ramp` | número de 0 a 10 | 2 | 1 | Segundos de entrada y salida |
+| `chase.button` | botón | — | sin botón | Botón de la vista de avión (la cámara libre sigue al avión al que mira o al del seguimiento) |
+| `chase.toggle` | `true` / `false` | `true` | `true` | Un pulso activa y otro desactiva |
+| `chase.distance` | número de 5 a 5000 | 60 | 60 | Metros del avión a la cámara al empezar |
+| `chase.elevation` | número de -80 a 80 | 8 | 8 | Grados por encima del avión al empezar (negativo = por debajo) |
+| `chase.azimuth` | número de -180 a 180 | 180 | 180 | Grados alrededor del avión al empezar (180 = detrás, 0 = delante, 90 = a la derecha) |
+| `chase.frame` | `'heading'` / `'world'` / `'attitude'` | `'heading'` | `'heading'` | `heading`: gira con el rumbo del avión; `world`: fija respecto al mapa; `attitude`: con el avión entero, también su alabeo |
+| `chase.lag` | número de 0 a 10 | 0.6 | 0.6 | Segundos de retraso con que la cámara sigue los giros del avión (0 = rígida) |
+| `chase.orbit_rate` | número de 1 a 360 | 60 | 60 | Grados por segundo al orbitar con los ejes de giro y cabeceo |
+| `chase.zoom_rate` | número de 0.05 a 10 | 1 | 1 | Rapidez al acercarse / alejarse con el eje adelante (factor por segundo) |
+| `chase.min_distance` | número de 1 a 1000 | 10 | 10 | Distancia mínima al avión (m) |
+| `chase.max_distance` | número de 10 a 50000 | 3000 | 3000 | Distancia máxima al avión (m) |
 | `bookmarks.save` | botón | — | sin botón | Botón de guardar marcador |
 | `bookmarks.next` | botón | — | sin botón | Botón de marcador siguiente |
 | `bookmarks.prev` | botón | — | sin botón | Botón de marcador anterior |
@@ -596,6 +608,26 @@ golpe al terminar, para que el vaivén no se mezcle con el salto.
 `amplitude` = grados de balanceo (0.1 en el archivo del paquete), `position` = metros de vaivén (0), `frequency` = ritmo en Hz (0.15),
 `ramp` = segundos de entrada y salida (2).
 
+## Vista de avión (v0.8.0)
+
+Una vista de persecución propia del mod, **dentro de la cámara libre (F11)**: la cámara sigue a un avión leyendo su posición, sin
+usar F2 ni Ctrl der.+F2 (así no tiene sus límites: transiciones a cualquier distancia, cambio directo de avión, sin pasar por
+los demás).
+
+- **Encenderla:** Touch Portal → *Cámara* → *Vista de avión* (o un botón en `chase.button`), estando en F11. Sigue al avión del
+  seguimiento si está activo; si no, al avión al que mira la cámara (hasta 20 km). La cámara viaja suave hasta detrás y por encima
+  de él (`chase.distance`, `chase.elevation`, `chase.azimuth`) con la duración de las transiciones entre vistas, y lo mira siempre.
+- **Mandos:** giro y cabeceo **orbitan** alrededor del avión (`chase.orbit_rate`); adelante / atrás **acercan y alejan**
+  (`chase.zoom_rate`, entre `chase.min_distance` y `chase.max_distance`). El zoom (FOV) funciona como siempre.
+- **Avión siguiente / anterior** (botones, Touch Portal) pasan al **líder del grupo siguiente / anterior** en el orden natural de los
+  nombres (`#1`, `#2`… `#10`), con viaje suave. Touch Portal → *Vista* → *Líder del grupo (vista de avión)* pasa al líder del grupo
+  que se sigue (la unidad de nombre más bajo: `Grupo-1`).
+- `chase.frame`: `heading` (la cámara gira con el rumbo del avión, sin inclinarse con él), `world` (fija respecto al mapa) o
+  `attitude` (con el avión entero, también su alabeo). `chase.lag`: segundos con que sigue los giros del avión (0 = rígida).
+- Se apaga con el mismo botón, con un **marcador** o un **salto de grupo**, y al **salir de F11**. En los logs: «vista de avion:
+  ACTIVADA: <grupo> (<unidad>)…», «grupo siguiente…», «apagada (…)», y en el director «camara: vista de avion».
+- Convive con F2 y Ctrl der.+F2 (cada una con su botón). Cuando esta vista esté probada, decidiremos si las de DCS siguen.
+
 ## Vistas y cambio de avión
 
 Botones nuevos (configurador → *Botones* → «Vistas y cambio de avión», o `views` en `Config\Camera6DOF.lua`):
@@ -791,12 +823,13 @@ orden:  C6R1 <ms> <funcion> <op>
         ms      = hora de envío en milisegundos desde 1970 (UTC); se descartan las de más de 5 s
         funcion = boost_move boost_turn level track sticky autozoom group_fit shake move_up move_down turn_up turn_down
                   bm_save bm_next bm_prev bm_delete bm_goto view_f2 view_object view_free aircraft_next aircraft_prev
-                  instance_switch speed_reset record ping   (record = grabador: tap / toggle, on, off)
+                  instance_switch speed_reset record chase chase_leader ping
+                  (record = grabador y chase = vista de avión: tap / toggle, on, off; chase_leader = al líder del grupo)
         op      = tap | toggle | on | off | down | up   (down se repite cada 0,5 s mientras se mantiene)
                   bm_goto lleva el número del marcador en lugar de op: C6R1 <ms> bm_goto 3
 estado: C6S1 <puerto de órdenes> inst=<carpeta> mission=0|1 view=free|object|external|other|none track=0|1 sticky=0|1 level=0|1
         boost_move=0|1 boost_turn=0|1 autozoom=0|1 group_fit=0|1 shake=0|1 speed_move=<m/s> speed_turn=<grados/s> ver=<versión>
-        rec=0|1 (grabador) bm=<i>/<n> bm_name=<texto> grp=<i>/<n> grp_name=<texto> msg=<último aviso en pantalla>
+        rec=0|1 (grabador) chase=0|1 chase_grp=<grupo de la vista de avión> bm=<i>/<n> bm_name=<texto> grp=<i>/<n> grp_name=<texto> msg=<último aviso en pantalla>
         tgt=<grupo seguido> tgt_type=<tipo> tgt_n=<aviones> tgt_dist=<m> tgt_alt=<m sobre el mar> tgt_agl=<m sobre el suelo>
         tgt_spd=<m/s>   (sin seguimiento: tgt vacío y -1)
         vmode=free|ext|none veh=<grupo en vista> veh_unit=<unidad> veh_type=<tipo> veh_n=<aviones del grupo>
@@ -821,9 +854,9 @@ la instancia en la que haces clic con el ratón pase a ser el destino de los bot
 
 | Acción | Opciones | Mantener pulsado (pestaña *On Hold*) |
 |---|---|---|
-| Cámara | Seguimiento, Seguimiento fijo, Nivelado, Zoom automático, Encuadre de grupo, Cámara en mano, Boost de traslación, Boost de giro, Grabador × Alternar / Encender / Apagar | activo solo mientras se pulsa (útil para el boost) |
+| Cámara | Seguimiento, Seguimiento fijo, Nivelado, Zoom automático, Encuadre de grupo, Cámara en mano, Boost de traslación, Boost de giro, Grabador, Vista de avión × Alternar / Encender / Apagar | activo solo mientras se pulsa (útil para el boost) |
 | Velocidad base | Traslación + / −, Giro + / −, Restablecer | se repite mientras se pulsa |
-| Vista | F2, Objeto (Ctrl der.+F2), Cámara libre (F11), Avión siguiente, Avión anterior | — |
+| Vista | F2, Objeto (Ctrl der.+F2), Cámara libre (F11), Avión siguiente, Avión anterior, Líder del grupo (vista de avión) | — |
 | Marcadores | Guardar, Siguiente, Anterior, Borrar | — |
 | Ir a marcador N (cámara libre F11) | número del marcador (1, 2, 3…). Entra en F11 si hace falta | — |
 | Instancia de destino | Instancia 1, Instancia 2, Alternar | — |

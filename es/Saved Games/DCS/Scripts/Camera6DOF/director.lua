@@ -38,9 +38,10 @@ local function viewWrite(now)
 end
 
 
-local function note(now, vb)
+local function note(now, vb, chaseOwn)
     local owner = 'normal'
     if vb then owner = 'transicion'
+    elseif chaseOwn then owner = 'vista de avion'
     elseif BM and BM.active() then owner = 'marcador'
     elseif BM and BM.navActive and BM.navActive() then owner = 'navegacion' end
     local kind = V.kind()
@@ -81,7 +82,18 @@ function D.frame()
     end
     local okV, vb = pcall(T.tick, now)
     if not okV then C.noteError('transicion de vista: ' .. tostring(vb)); T.abort(); vb = false end
-    if not vb and (FC.mode() or C.cfg.apply_mode) ~= 'direct' then
+    -- vista de avion (chase.lua): lleva la camara en F11 salvo durante una transicion entre vistas; un marcador o un salto de
+    -- grupo, o salir de F11, la apagan
+    local CHs, chaseOwn = C.chase, false
+    if CHs and CHs.active() then
+        if V.layer ~= 'free' then CHs.stop('fuera de la camara libre')
+        elseif BM and (BM.active() or (BM.navActive and BM.navActive())) then CHs.stop('marcador o salto de grupo')
+        elseif not vb then
+            local okC, cs = pcall(CHs.step, now, FC.axes())
+            if not okC then C.noteError('vista de avion: ' .. tostring(cs)); CHs.stop('error') elseif cs then chaseOwn = true end
+        end
+    end
+    if not vb and not chaseOwn and (FC.mode() or C.cfg.apply_mode) ~= 'direct' then
         local ok, res = pcall(FC.step)
         if not ok then
             C.noteError('step: ' .. tostring(res))
@@ -90,7 +102,7 @@ function D.frame()
         end
     end
     T.endFrame()
-    local okN, owner, kind = pcall(note, now, vb)
+    local okN, owner, kind = pcall(note, now, vb, chaseOwn)
     if C.rec then pcall(C.rec.frameEnd, okN and kind or '?', V.layer, okN and owner or '?') end
     C.setFrameTime(nil)
     if C.frameCamReset then C.frameCamReset() end

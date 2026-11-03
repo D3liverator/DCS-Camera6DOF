@@ -267,6 +267,8 @@ function toLua(cfg){
   L.push('    autozoom = ' + inl(cfg.autozoom, ORDER.autozoom) + ',');
   L.push('    group_fit = ' + inl(cfg.group_fit, ORDER.group_fit) + ',');
   L.push('    shake = ' + inl(cfg.shake, ORDER.shake) + ',');
+  L.push('    -- vista de avion: la camara libre (F11) sigue a un avion sin usar F2 (giro / cabeceo = orbitar, adelante = acercarse)');
+  L.push('    chase = ' + inl(cfg.chase, ORDER.chase) + ',');
   L.push('    -- marcadores de camara (F11 y Object local camera): botones y duracion de la transicion (0 = instantanea)');
   L.push('    bookmarks = ' + inl(cfg.bookmarks, ORDER.bookmarks) + ',');
   L.push('    -- vistas (F2, Ctrl der.+F2, F11) y avion siguiente / anterior por nombre de grupo Prefijo-N; codes fuerza el codigo de comando de DCS');

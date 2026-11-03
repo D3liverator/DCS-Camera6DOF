@@ -1,0 +1,78 @@
+# v0.8.0: vista de avion propia en F11 (chase.lua): seguir al avion, orbitar con los ejes, grupo siguiente / anterior y lider, y se apaga con un marcador o al salir de F11
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from c6dpaths import *
+import shutil, tempfile
+from lupa.lua51 import LuaRuntime
+SRC = sys.argv[1] if len(sys.argv) > 1 else MOD
+DIR = tempfile.mkdtemp(prefix='dcs_chase_') + '/'
+for sub in ('Scripts/Hooks', 'Scripts/Camera6DOF', 'Logs', 'Config'): os.makedirs(DIR + sub, exist_ok=True)
+for rel in ('Scripts/Hooks/Camera6DOF-hook.lua', 'Scripts/Camera6DOF/shared.lua', 'Scripts/Camera6DOF/export.lua', 'Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/vec.lua','Scripts/Camera6DOF/views.lua','Scripts/Camera6DOF/transition.lua','Scripts/Camera6DOF/freecam.lua','Scripts/Camera6DOF/director.lua','Scripts/Camera6DOF/recorder.lua','Scripts/Camera6DOF/chase.lua','Scripts/Camera6DOF/hook_input.lua','Scripts/Camera6DOF/hook_instance.lua','Scripts/Camera6DOF/hook_zoom.lua','Scripts/Camera6DOF/hook_viewcmd.lua','Scripts/Camera6DOF/hook_remote.lua','Scripts/Camera6DOF/bm_files.lua','Scripts/Camera6DOF/bm_world.lua','Scripts/Camera6DOF/bm_nav.lua','Scripts/Camera6DOF/bm_track.lua','Scripts/Camera6DOF/bm_groups.lua',
+            'Scripts/Camera6DOF/bookmarks.lua', 'Scripts/Camera6DOF/switch_instance.ps1'):
+    shutil.copy(SRC + rel, DIR + rel)
+lua = LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR = DIR
+lua.globals().PYMK = lambda p: (os.makedirs(p, exist_ok=True), True)[1]
+T = os.path.dirname(os.path.abspath(__file__))
+lua.execute(open(T + '/harness_net.lua').read()); lua.execute(open(T + '/harness_bm.lua').read())
+lua.execute(r"""
+local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
+local function dist(a,b) local d={x=a.x-b.x,y=a.y-b.y,z=a.z-b.z}; return math.sqrt(dot(d,d)) end
+cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, external_views=true, "..
+  "axes={ forward={src='JOY_Y'}, pan={src='JOY_RX'} }, bookmarks={duration=0.5}, view_transition={duration=1, duration_long=1, max_distance=20000}, "..
+  "chase={ toggle=true, distance=60, elevation=10, azimuth=180, frame='heading', lag=0, orbit_rate=60, zoom_rate=1, min_distance=10, max_distance=3000 } }")
+local W=newWorld(); W.obj.vel={x=0,y=0,z=0}; W.obj.dh=0
+local o0=W.obj.pos
+-- aviones volando hacia +x a 100 m/s: #1 (lider #1-1 y punto #1-2) y #2
+local U={ {id=201,g='#1 - Uno',u='#1 - Uno-1',p={x=o0.x,y=o0.y+500,z=o0.z}}, {id=202,g='#1 - Uno',u='#1 - Uno-2',p={x=o0.x-20,y=o0.y+500,z=o0.z+20}},
+          {id=203,g='#2 - Dos',u='#2 - Dos-1',p={x=o0.x,y=o0.y+500,z=o0.z+3000}} }
+local function pos(e) return {x=e.p.x+100*W.T,y=e.p.y,z=e.p.z} end
+local function world() local r={}
+  for _,e in ipairs(U) do local p=pos(e); r[e.id]={Name='A-10A',GroupName=e.g,UnitName=e.u,Type={level1=1,level2=1},Position=p,Heading=0,Pitch=0,Bank=0,
+    PositionAsMatrix={x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1},p=p}} end
+  return r end
+W.env.LoGetWorldObjects=world; LoGetWorldObjects=world
+W.env.LoGetObjectById=function(id) return world()[id] end; LoGetObjectById=W.env.LoGetObjectById
+W.freecam(); W.frame(30); local p1=pos(U[1])
+do local cp={x=p1.x-800,y=p1.y+50,z=p1.z-300}; local d={x=p1.x-cp.x,y=p1.y-cp.y,z=p1.z-cp.z}; local n=math.sqrt(dot(d,d)); local F={x=d.x/n,y=d.y/n,z=d.z/n}
+  local R=cross(F,{x=0,y=1,z=0}); local rn=math.sqrt(dot(R,R)); R={x=R.x/rn,y=R.y/rn,z=R.z/rn}; local Up=cross(R,F)
+  W.cam={p=cp,x=F,y=Up,z=cross(F,Up)} end
+local function send(f, op) BUS.send(47713, string.format('C6R1 %d %s %s', os.time()*1000, f, op or 'tap')) end
+local function looks(id) local e; for _,x in ipairs(U) do if x.id==id then e=x end end; local q=pos(e); local d={x=q.x-W.cam.p.x,y=q.y-W.cam.p.y,z=q.z-W.cam.p.z}; local n=math.sqrt(dot(d,d)); return dot(d,W.cam.x)/n, n end
+send('chase'); W.frame(20)
+local c0, d0 = looks(201)
+W.frame(120)
+local c1, d1 = looks(201)
+local rel={x=W.cam.p.x-pos(U[1]).x, y=W.cam.p.y-pos(U[1]).y, z=W.cam.p.z-pos(U[1]).z}
+check('C1. vista de avion: viaja suave hasta detras del lider de #1 (60 m, 10 grados arriba) y lo mira', d0>100 and math.abs(d1-60)<1 and c1>0.999 and rel.x<-55 and rel.y>8 and rel.y<12, string.format('%.0f %.1f %.4f (%.1f %.1f %.1f)', d0, d1, c1, rel.x, rel.y, rel.z))
+W.frame(60)
+local c2, d2 = looks(201)
+check('C2. lo sigue mientras vuela (100 m/s)', math.abs(d2-60)<1 and c2>0.999, string.format('%.1f %.4f', d2, c2))
+W.axis('JOY_RX', 1); W.frame(90); W.axis('JOY_RX', 0); W.frame(10)
+local c3, d3 = looks(201)
+local rel3={x=W.cam.p.x-pos(U[1]).x, z=W.cam.p.z-pos(U[1]).z}
+check('C3. el eje de giro orbita alrededor del avion (sigue mirandolo y a la misma distancia)', math.abs(d3-60)<1.5 and c3>0.999 and math.abs(rel3.z)>20, string.format('%.1f %.4f z=%.1f', d3, c3, rel3.z))
+W.axis('JOY_Y', 1); W.frame(60); W.axis('JOY_Y', 0); W.frame(10)
+local c4, d4 = looks(201)
+check('C4. el eje adelante acerca la camara', d4 < 40 and d4 >= 10 and c4>0.999, string.format('%.1f', d4))
+send('aircraft_next'); W.frame(150)
+local c5, d5 = looks(203)
+check('C5. avion siguiente: pasa al lider del grupo siguiente (#2) con un viaje suave', c5>0.999 and d5 < 80, string.format('%.4f %.1f', c5, d5))
+send('aircraft_prev'); W.frame(150)
+local c6 = looks(201)
+check('C6. avion anterior: vuelve al lider de #1', c6>0.999, c6)
+local st=BUS.sent(47700); st=st[#st] or ''
+check('C7. el estado para Touch Portal lleva chase=1 y el grupo', st:find(' chase=1 ',1,true)~=nil and st:find('chase_grp=%231%20-%20Uno',1,true)~=nil, st:match('chase=[^ ]* chase_grp=[^ ]*'))
+send('bm_save'); W.frame(10)
+send('bm_next'); W.frame(5)
+local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log'); local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+check('C8. un marcador apaga la vista de avion (y el boton del hook)', el:find('vista de avion: apagada (marcador o salto de grupo)',1,true)~=nil and hl:find('vista de avion: desactivada por Export',1,true)~=nil, el:match('[^\n]*apagada[^\n]*'))
+W.frame(60)
+send('view_free'); W.frame(5)
+do local q=pos(U[3]); local cp={x=q.x-300,y=q.y,z=q.z}; W.cam={p=cp,x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1}} end; W.frame(10)
+send('chase'); W.frame(60)
+local okOn = slurp(DIR..'Logs/Camera6DOF_Export.log'):find('ACTIVADA: #2 - Dos',1,true)~=nil
+W.leave(); W.frame(30)
+el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+check('C9. salir de F11 la apaga', okOn and el:find('apagada (',1,true)~=nil and el:sub(-2000):find('apagada',1,true)~=nil, el:sub(-600))
+check('C10. el director anota quien lleva la camara', el:find('camara: vista de avion',1,true)~=nil)
+check('C11. sin errores', not el:find('ERROR') and not hl:find('ERROR'), (el..hl):match('ERROR[^\n]*'))
+""")
+shutil.rmtree(DIR, ignore_errors=True)

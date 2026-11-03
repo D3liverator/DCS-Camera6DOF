@@ -102,8 +102,8 @@ function renderMain(focusId){
   }
   if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'Al guardar un archivo de marcadores, la primera vez que se reescribe uno que no era de Camera6DOF se guarda una copia como .c6d_backup. Sin carpeta conectada, «Guardar» descarga el archivo: cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11) o \\CameraObject (Object local camera). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda todo.')));
   else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.7.4 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
-    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.7.4. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
+    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.8.0 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
+    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.8.0. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });
@@ -253,7 +253,7 @@ const CW_BTN = [
   ['boost.move.button', 'Velocidad de traslación aumentada'], ['boost.turn.button', 'Velocidad de giro aumentada'],
   ['speed_step.move.up', 'Subir velocidad de traslación'], ['speed_step.move.down', 'Bajar velocidad de traslación'],
   ['speed_step.turn.up', 'Subir velocidad de giro'], ['speed_step.turn.down', 'Bajar velocidad de giro'],
-  ['level.button', 'Nivelar con el horizonte'], ['track.button', 'Seguimiento de objetivo'], ['sticky.button', 'Seguimiento fijo'], ['autozoom.button', 'Zoom automático'], ['group_fit.button', 'Encuadre de grupo'], ['shake.button', 'Cámara en mano'],
+  ['level.button', 'Nivelar con el horizonte'], ['track.button', 'Seguimiento de objetivo'], ['sticky.button', 'Seguimiento fijo'], ['autozoom.button', 'Zoom automático'], ['group_fit.button', 'Encuadre de grupo'], ['shake.button', 'Cámara en mano'], ['chase.button', 'Vista de avión'],
   ['bookmarks.save', 'Marcador: guardar'], ['bookmarks.next', 'Marcador: siguiente'], ['bookmarks.prev', 'Marcador: anterior'], ['bookmarks.delete', 'Marcador: borrar'],
   ['views.f2', 'Vista F2'], ['views.object', 'Vista Ctrl der.+F2'], ['views.free', 'Vista F11'],
   ['views.next_aircraft', 'Avión siguiente'], ['views.prev_aircraft', 'Avión anterior'],

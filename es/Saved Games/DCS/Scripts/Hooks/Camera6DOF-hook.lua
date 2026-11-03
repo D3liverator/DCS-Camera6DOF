@@ -320,7 +320,7 @@ local function send(force)
     local code = string.format('return Camera6DOF_Set(%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%q,%.4f,%.4f,%d,%d,%d,%.3f)',
         H.targets.forward or 0, H.targets.up or 0, H.targets.right or 0,
         H.targets.pan or 0, H.targets.tilt or 0, H.targets.roll or 0, H.cfg.apply_mode,
-        H.BOOST.move * H.ADJ.move, H.BOOST.turn * H.ADJ.turn, H.levelCode, H.trackFlag + 2 * H.azFlag + 4 * H.shakeFlag + 8 * H.stickyFlag, H.freecam and 0 or 1, fov)
+        H.BOOST.move * H.ADJ.move, H.BOOST.turn * H.ADJ.turn, H.levelCode, H.trackFlag + 2 * H.azFlag + 4 * H.shakeFlag + 8 * H.stickyFlag + 16 * (H.chaseFlag or 0), H.freecam and 0 or 1, fov)
     local now = DCS.getRealTime()
     if not force and H.cfg.apply_mode ~= 'direct' and code == lastCode and now - lastCodeT < H.cfg.watchdog * 0.3 then return true end
     lastCode, lastCodeT = code, now
@@ -346,7 +346,7 @@ end
 -- pelearse con DCS por la posicion de la camara en la otra vista.
 local function sendStop()
     H.zeroTargets()
-    H.levelCode, H.trackFlag, H.azFlag, H.shakeFlag, H.azDist, H.azFit = -1, 0, 0, 0, false, false
+    H.levelCode, H.trackFlag, H.azFlag, H.shakeFlag, H.azDist, H.azFit, H.chaseFlag = -1, 0, 0, 0, false, false, 0
     send(true)
     H.levelCode = 0
 end
@@ -406,6 +406,16 @@ local function linkTick(now)
             elseif ret == '1' and to and okC and tonumber(cur) and math.abs(to - tonumber(cur)) > 0.3 then
                 H.fovT = { from = tonumber(cur), to = to, t0 = now, dur = dur }
             end
+        elseif kind == 'ch' then
+            -- vista de avion (chase.lua): '1 <grupo>\t<unidad>' = siguiendo a ese avion, '0' = apagada (por un marcador, al salir
+            -- de F11, si el avion desaparece...): el boton se apaga tambien aqui
+            local on, rest = data:match('^(%d)%s*(.*)$')
+            local g, u = (rest or ''):match('^([^\t]*)\t?(.*)$')
+            H.CHASE = { on = on == '1', group = g or '', unit = u or '' }
+            local f = H.FEATS.chase
+            if on ~= '1' and f and (f.on or f.held) then f.on, f.held = false, false; H.log('vista de avion: desactivada por Export') end
+            if on == '1' then H.overlay('Vista de avion: ' .. tostring(g), 2, true) end
+            if H.RM then H.RM.lastState = nil end
         elseif kind == 'rec' then
             -- grabador (recorder.lua de Export): '1 <archivo>' = grabando, '0 <archivo>' = parado
             local on, name = data:match('^(%d)%s*(.*)$')
@@ -699,6 +709,8 @@ local ok, err = pcall(function()
         pcall(sendStop)
         simOn = false                           -- fuera de mision no se manda nada (antes seguia mandando ordenes que fallaban en el menu)
         H.REC = nil                             -- Export para el grabador al terminar la mision
+        H.CHASE = nil
+        if H.FEATS.chase then H.FEATS.chase.on, H.FEATS.chase.held = false, false end
         H.extActive, extMap = false, false
         H.LK.last, H.LK.lastT = {}, {}              -- lo ultimo que publico Export era de esta mision
         H.freecam = false

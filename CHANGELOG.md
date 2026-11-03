@@ -3,6 +3,29 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.8.0
+Paso 2 del plan (`dev/PLAN.md`): **vista de avión propia dentro de F11**. Es la primera versión; convive con F2 y Ctrl der.+F2.
+- **Nuevo: vista de avión.** Con Touch Portal → *Cámara* → *Vista de avión* (estando en F11), la cámara libre sigue a un avión
+  leyendo su posición, sin F2: viaja suave hasta detrás y un poco por encima de él (60 m, 8°) y lo mira siempre. Sigue al avión del
+  seguimiento si está activo; si no, al que mira la cámara. Con los ejes: giro y cabeceo **orbitan** alrededor del avión, adelante /
+  atrás **acercan y alejan**. Al no depender de la F2 de DCS no tiene su límite de 200 m: el viaje es suave desde cualquier
+  distancia (hasta `view_transition.max_distance`).
+- **Avión siguiente / anterior en la vista de avión:** pasan directamente al **líder** del grupo siguiente / anterior (orden de los
+  nombres: #1, #2… #10), con viaje suave y **sin pasar por los aviones de en medio**. Es lo que pediste el 2-11 («saltar al líder del
+  grupo»). Touch Portal → *Vista* → *Líder del grupo (vista de avión)* pasa al líder del grupo que se sigue.
+- Se apaga con el mismo botón, con un marcador, con un salto de grupo y al salir de F11.
+- **Opciones** (`chase` en `Config\Camera6DOF.lua` y en el configurador, *Botones* → *Vista de avión*): distancia, altura y ángulo al
+  empezar, referencia (`heading`: gira con el rumbo; `world`: fija; `attitude`: también con el alabeo), retraso, velocidad de órbita
+  y de acercamiento, distancias mínima y máxima.
+- **Plugin de Touch Portal v15**: *Vista de avión* en *Cámara* y *Líder del grupo (vista de avión)* en *Vista*. **Hay que
+  reimportarlo.** El estado lleva `chase` y `chase_grp`.
+- **Para instalar:** copia la carpeta `Scripts`, reimporta el plugin y añade a tu `Config\Camera6DOF.lua` (las dos instancias) la línea
+  `chase = { toggle = true, distance = 60, elevation = 8, azimuth = 180, frame = 'heading', lag = 0.6, orbit_rate = 60, zoom_rate = 1, min_distance = 10, max_distance = 3000 },`
+  (o copia el del paquete).
+- **Para probar:** en F11, mira a un avión y activa *Vista de avión*: debe viajar detrás de él y seguirlo. Orbita con el stick,
+  acércate y aléjate, prueba *Avión siguiente / anterior* (al líder de cada grupo) y *Líder del grupo*. Si algo no va bien, graba con
+  `debug.record = true` y mándame el `.c6r`: con la grabación veo exactamente qué hizo cada fotograma.
+
 ## v0.7.4
 - **El grabador está terminado: tu grabación de las 09:29 se reproduce entera, 7667 fotogramas, sin ninguna diferencia** con lo que
   hizo DCS (diferencia máxima 1 mm, del redondeo del archivo). Queda guardada como prueba del mod: cada cambio futuro se comprueba

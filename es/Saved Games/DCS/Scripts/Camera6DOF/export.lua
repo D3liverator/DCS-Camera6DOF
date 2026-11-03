@@ -125,6 +125,7 @@ local okMods, errMods = pcall(function()
     C.views = module('views.lua')(C)
     C.trans = module('transition.lua')(C)
     C.free = module('freecam.lua')(C)
+    C.chase = module('chase.lua')(C)
     C.director = module('director.lua')(C)
     C.rec = module('recorder.lua')(C)
 end)
@@ -159,6 +160,14 @@ do
         if _G ~= ENV and rawget(_G, 'LoSetCameraPosition') == realSet then _G.LoSetCameraPosition = set end
     end
     function C.frameCamReset() camSet = nil end
+end
+
+-- Vista de avion (chase.lua): op = next | prev | leader
+function Camera6DOF_Chase(op)
+    if not cfg.enabled then return 'ok' end
+    local ok, res = pcall(C.chase.command, tostring(op), C.now())
+    if not ok then noteError('vista de avion: ' .. tostring(res)); return 'err:' .. tostring(res) end
+    return 'ok'
 end
 
 -- Grabador (recorder.lua): op = on | off | toggle
@@ -238,7 +247,7 @@ end
 ---------------------------------------------------------------------------
 -- Las ordenes NO se pasan a loadstring: se analizan con un tokenizador estricto (solo numeros y cadenas simples entre
 -- comillas) y se llama a la funcion directamente. Asi no cabe ninguna otra sintaxis aunque otro proceso escriba en el puerto.
-local BRIDGE_FN = { Camera6DOF_Set = true, Camera6DOF_BM = true, Camera6DOF_Rec = true }
+local BRIDGE_FN = { Camera6DOF_Set = true, Camera6DOF_BM = true, Camera6DOF_Rec = true, Camera6DOF_Chase = true }
 local function parseCall(src)
     if src:find('^return Camera6DOF_Reload and Camera6DOF_Reload%(%) or "[%w _]*"$')
         or src == 'return Camera6DOF_Reload and Camera6DOF_Reload()' then

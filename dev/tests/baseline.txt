@@ -13,6 +13,7 @@ t_canal.py pass=18 fail=0 err=0
 t_cfg38.py pass=12 fail=0 err=0
 t_cfgdef.py pass=2 fail=0 err=0
 t_cfgdef2.py pass=4 fail=0 err=0
+t_chase.py pass=7 fail=4 err=0
 t_combo.py pass=20 fail=0 err=0
 t_combo2.py pass=21 fail=0 err=0
 t_combo_q.py pass=20 fail=0 err=0

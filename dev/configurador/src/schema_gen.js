@@ -35,6 +35,7 @@ const DEFAULTS = {
   autozoom: { toggle: true, auto: false, strength: 75, smoothing: 1, fit: 75 },
   group_fit: { toggle: true, auto: false },
   shake: { toggle: true, amplitude: 0.1, position: 0, frequency: 0.15, ramp: 2 },
+  chase: { toggle: true, distance: 60, elevation: 8, azimuth: 180, frame: 'heading', lag: 0.6, orbit_rate: 60, zoom_rate: 1, min_distance: 10, max_distance: 3000 },
   bookmarks: { duration: 5, native_gap: 0.2 },
   views: { next_aircraft: { src: 'JOY_BTN2' }, prev_aircraft: { src: 'JOY_BTN1' }, aircraft_gap: 0.1 },
   view_transition: { duration: 5, duration_long: 10, max_distance: 20000, look_origin: true, track_origin: true },
@@ -138,6 +139,17 @@ const RULES = [
   ['shake.position', 'num', 0.1, 0, 10],
   ['shake.frequency', 'num', 0.4, 0.02, 5],
   ['shake.ramp', 'num', 1, 0, 10],
+  ['chase.button', 'button'],
+  ['chase.toggle', 'bool', true],
+  ['chase.distance', 'num', 60, 5, 5000],
+  ['chase.elevation', 'num', 8, -80, 80],
+  ['chase.azimuth', 'num', 180, -180, 180],
+  ['chase.frame', 'enum', 'heading', ['heading', 'world', 'attitude']],
+  ['chase.lag', 'num', 0.6, 0, 10],
+  ['chase.orbit_rate', 'num', 60, 1, 360],
+  ['chase.zoom_rate', 'num', 1, 0.05, 10],
+  ['chase.min_distance', 'num', 10, 1, 1000],
+  ['chase.max_distance', 'num', 3000, 10, 50000],
   ['bookmarks.save', 'button'],
   ['bookmarks.next', 'button'],
   ['bookmarks.prev', 'button'],
@@ -185,6 +197,7 @@ const ORDER = {
   "autozoom": ['button', 'toggle', 'auto', 'strength', 'smoothing', 'fit'],
   "group_fit": ['button', 'toggle', 'auto'],
   "shake": ['button', 'toggle', 'amplitude', 'position', 'frequency', 'ramp'],
+  "chase": ['button', 'toggle', 'distance', 'elevation', 'azimuth', 'frame', 'lag', 'orbit_rate', 'zoom_rate', 'min_distance', 'max_distance'],
   "bookmarks": ['save', 'next', 'prev', 'delete', 'duration', 'native_gap'],
   "views": ['f2', 'object', 'free', 'next_aircraft', 'prev_aircraft', 'aircraft_gap', 'aircraft_max', 'codes'],
   "view_transition": ['duration', 'duration_long', 'max_distance', 'look_origin', 'track_origin'],
@@ -193,4 +206,4 @@ const ORDER = {
   "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
-const KNOWN_KEYS = ['enabled', 'device_patterns', 'active_layers', 'external_views', 'external_min_distance', 'cockpit_release', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
+const KNOWN_KEYS = ['enabled', 'device_patterns', 'active_layers', 'external_views', 'external_min_distance', 'cockpit_release', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];

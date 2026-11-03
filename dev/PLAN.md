@@ -10,7 +10,7 @@ no esté hecho. Al terminar un paso: marcarlo aquí, con la versión y lo que qu
 | Paso | Qué | Estado |
 |---|---|---|
 | 1 | Grabador de sesiones y reproducción en las pruebas | **Hecho** (v0.7.0–v0.7.4). Grabación real del 3-11 (v0.7.3, 7667 fotogramas) reproducida sin ninguna diferencia; queda como prueba `t_rec_real.py` |
-| 2 | Vistas de avión propias dentro de F11 (persecución, junto al avión) | **Siguiente** |
+| 2 | Vistas de avión propias dentro de F11 (persecución, junto al avión) | **En curso**: v0.8.0 primera versión (`chase.lua`; persecución, órbita con los ejes, siguiente / anterior / líder). Falta probarla en DCS y decidir con Arsen sobre F2 |
 | 3 | Modelo de movimiento único (muelle amortiguado hacia un objetivo) | Pendiente |
 | 4 | Hook como mensajero (toda la lógica de vistas en Export) | Pendiente; puede quedarse a medias |
 
