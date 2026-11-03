@@ -65,3 +65,4 @@ del mod tras cambiar de avión en F2 (el log de la cancelación dice ahora fotog
 ## Observaciones pendientes (revisar más adelante)
 
 - Ninguna abierta (la del FOV de 78° se arregló en la v0.6.3).
+- Plan de los siguientes pasos (grabador, vistas propias, modelo de movimiento único): `dev/PLAN.md`.

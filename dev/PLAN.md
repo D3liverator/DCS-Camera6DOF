@@ -1,0 +1,82 @@
+# Plan de actuación v0.7 – v0.9
+
+Acordado con Arsen el 3-11-2026, tras la revisión completa de la v0.6.7. El mod se **modifica por partes** (no se empieza de
+cero): cada paso es una versión que se prueba en DCS antes de pasar al siguiente, y las pruebas de `dev/tests` (con las
+comparaciones fotograma a fotograma contra versiones anteriores) avisan si algo cambia sin querer.
+
+Al empezar una sesión de trabajo sobre este plan: leer este archivo, mirar la tabla de estado y seguir por el primer paso que
+no esté hecho. Al terminar un paso: marcarlo aquí, con la versión y lo que quede pendiente.
+
+| Paso | Qué | Estado |
+|---|---|---|
+| 1 | Grabador de sesiones y reproducción en las pruebas | En curso (v0.7.0) |
+| 2 | Vistas de avión propias dentro de F11 (persecución, junto al avión) | Pendiente |
+| 3 | Modelo de movimiento único (muelle amortiguado hacia un objetivo) | Pendiente |
+| 4 | Hook como mensajero (toda la lógica de vistas en Export) | Pendiente; puede quedarse a medias |
+
+## Por qué en este orden
+
+- El **grabador** solo añade código y sirve para probar todo lo que viene después con lo que hace DCS de verdad.
+- Las **vistas propias** quitan la dependencia de la F2 de DCS (que se queda con la distancia del viaje, recoloca la cámara por
+  su cuenta y solo cambia de avión pulsando F2 en bucle). Resuelven de raíz el límite de 200 m de las transiciones hacia F2 y el
+  «ir al líder del grupo» que se pidió el 2-11 y se dejó aparcado.
+- El **modelo de movimiento único** sustituye a las tres piezas que hoy se reparten la cámara (transición, marcador / salto de
+  grupo, ejes y seguimiento) por un objetivo que se persigue con la misma inercia. Es más fácil con las vistas propias hechas,
+  porque ya no hay vistas de DCS que «peleen».
+- El **hook como mensajero** es lo más invasivo y con los pasos 2 y 3 pierde buena parte de su sentido; se decide al llegar.
+
+## Paso 1: grabador (v0.7.0)
+
+Objetivo: dejar de deducir los fallos de los logs. El grabador guarda, fotograma a fotograma, lo que Export lee de DCS y lo que
+hace el mod, y una prueba lo reproduce con el código actual.
+
+- `Scripts/Camera6DOF/recorder.lua` (Export). Se enciende con `debug.record = true` (desde el inicio de cada misión) o con la
+  función `record` (botón, control remoto `record tap|on|off`, Touch Portal → Cámara → «Grabador»). Escribe
+  `Logs\Camera6DOF_Rec_<fecha>_<hora>.c6r` (texto, una línea por registro) y se para solo a los `debug.record_minutes` minutos.
+- Qué se graba en cada fotograma (`F`): hora (`os.clock`), cámara que da DCS al empezar el fotograma, cámara con la que lo deja
+  el mod, vista (`V.kind()`), capa, quién lleva la cámara (director). Aeronaves a menos de `debug.record_radius` m de la cámara
+  (y el objeto de la vista de objeto / el seguido) con su posición y su matriz (`O`); cada objeto se describe una vez (`N`:
+  nombre, grupo, unidad, tipo). Mensajes del hook que llegan por el canal (`M`, tal cual) y comandos de DCS que pulsa el mod (`C`).
+- `dev/grabador/resumen.py <archivo.c6r>`: línea de tiempo (cambios de vista y de dueño de la cámara, saltos de DCS, peleas con
+  DCS, órdenes del hook) para leer una grabación del usuario.
+- `dev/grabador/reproducir.py <archivo.c6r>`: carga `export.lua` en Lua 5.1 (lupa) con `LoGetCameraPosition`,
+  `LoGetWorldObjects`, `LoGetObjectById` y `os.clock` sacados de la grabación, le pasa los mensajes del hook en su fotograma y
+  compara la cámara que pone el mod con la grabada (diferencias de más de 1 cm o 0,1°). Con el código de la versión grabada
+  debe dar cero diferencias; con un cambio, dice desde qué fotograma y cuánto se aparta.
+- Limitación conocida: la reproducción usa la cámara que DCS dio en la grabación; si el código nuevo mueve la cámara de otra
+  forma, DCS habría reaccionado distinto (sirve para ver dónde diverge, no para simular DCS).
+
+## Paso 2: vistas de avión propias en F11 (v0.8.x)
+
+Idea: una vista de persecución que vive dentro de F11 y sigue a una aeronave leyendo su posición (`LoGetObjectById`), sin usar
+F2 ni Ctrl der.+F2.
+
+1. Módulo nuevo `chase.lua` (Export): pose relativa al avión (distancia, ángulos, altura) en sus ejes o en los del mundo
+   (opción: con o sin alabeo del avión), con retraso suave configurable. Ejes del mando: orbitar alrededor del avión, acercar /
+   alejar, subir / bajar.
+2. Botones / Touch Portal: «vista de avión» (la del avión seguido o el más cercano), «avión siguiente / anterior» directos por
+   la lista de grupos (sin pulsar F2 en bucle), «líder del grupo» (unidad de número más bajo, `Grupo-1`).
+3. Transiciones entre la F11 libre y la vista de avión, y entre aviones, a cualquier distancia (se reutiliza transition.lua
+   hasta el paso 3).
+4. Al principio convive con la F2 nativa (cada una con su botón). Cuando la nueva funcione en DCS, se decide con Arsen si la F2
+   nativa se queda o se retira (y qué pasa con los marcadores de la vista de objeto, que hoy son los de DCS).
+- Pruebas: arnés con varias aeronaves moviéndose; grabaciones del paso 1.
+
+## Paso 3: modelo de movimiento único (v0.9.x)
+
+Una sola cámara con inercia (muelle críticamente amortiguado en posición y orientación) que persigue un objetivo. Transición,
+marcador, salto de grupo, seguimiento y vista de avión solo fijan el objetivo (y su rigidez / duración). Se sustituye pieza a
+pieza: primero los marcadores y saltos de grupo, luego las transiciones, luego el seguimiento. En cada pieza, prueba
+fotograma a fotograma contra la versión anterior (diferencias esperadas y acotadas) y grabaciones reales.
+
+## Paso 4: hook como mensajero (opcional)
+
+El hook solo lee mandos y botones y los pasa; Export decide la vista y todo lo demás. Se decide al terminar el paso 3.
+
+## Ideas apuntadas (sin fecha)
+
+- Recorridos de cámara: varios marcadores encadenados en una toma (tiempo total), desde Touch Portal.
+- Tomas predefinidas sobre el grupo seguido: órbita, pasada lateral, grúa.
+- Seguimiento con anticipación (mirar algo por delante del avión según su velocidad).
+- Realización con las dos instancias como dos cámaras, con corte en OBS (repo OBS-DCS-Streaming-tools).
+- Ajustes en directo (velocidades, suavizado, zoom) desde el configurador o Touch Portal sin recargar la misión.
