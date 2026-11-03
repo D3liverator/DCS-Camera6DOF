@@ -26,7 +26,10 @@ local function viewWrite(now)
     if vi then
         local function c(x) return (tostring(x or ''):gsub('[\t\r\n]', ' ')) end
         -- marcadores (F11 y vista de objeto): actual, siguiente y anterior
-        local bp = (BM.bmPreview and (V.layer == 'free' or V.layer == 'object')) and BM.bmPreview(V.layer) or nil
+        -- (vista de avion en modo onboard: los del avion seguido, v0.9.6)
+        local bl = V.layer
+        if bl == 'free' and C.chase and C.chase.mode_ and C.chase.mode_() == 'onboard' then bl = 'chase' end
+        local bp = (BM.bmPreview and (bl == 'free' or bl == 'object' or bl == 'chase')) and BM.bmPreview(bl) or nil
         bp = bp or { n = 0, cur = 0, next_i = 0, next = '', prev_i = 0, prev = '' }
         f:write(string.format('%s\t%s\t%s\t%s\t%d\t%s\t%d\t%s\t%d\t%d\t%d\t%d\t%s\t%d\t%s\n', mode, c(vi.group), c(vi.unit), c(vi.type), tonumber(vi.n) or 0,
             c(vi.next), tonumber(vi.next_n) or 0, c(vi.prev), tonumber(vi.prev_n) or 0,

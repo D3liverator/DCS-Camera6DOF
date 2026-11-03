@@ -1,4 +1,4 @@
-# Camera6DOF v0.9.5
+# Camera6DOF v0.9.6
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -101,7 +101,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.9.5 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.9.6 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -488,6 +488,8 @@ Guarda posiciones de cámara y vuelve a ellas con un botón, con transición sua
   configurador). En F11 viaja al marcador con la transición de siguiente/anterior (`bookmarks.duration`). **Desde F2 o Ctrl
   der.+F2** entra en F11 y viaja al marcador con las reglas de las transiciones hacia F11: duración de `view_transition`, mirando
   al avión de partida (`look_origin`), FOV suave hasta el del marcador y, al llegar, seguimiento de ese grupo (`track_origin`).
+  **Desde la vista de avión** (persecución u onboard, v0.9.6) es siempre el marcador N de **F11**: apaga la vista de avión y la cámara
+  viaja al marcador desde donde está.
   Si esa transición no se puede hacer (desde la cabina, a más de `max_distance`…), salta al marcador como en F11. Desde otras
   vistas entra en F11 y salta directamente. Si el marcador no existe, avisa y no mueve la cámara. Los marcadores de la vista de
   objeto no se pueden elegir por número (allí los saltos los hace DCS y solo sabe ir al siguiente).
@@ -657,7 +659,8 @@ los demás).
   - **Onboard** (botón de la vista de objeto, Ctrl der.+F2, del mod o de Touch Portal): **cámaras fijas en el avión**, como cámaras
     GoPro, en los **marcadores del tipo de avión** (los mismos archivos que la vista de objeto de DCS,
     `Config\View\Bookmarks\CameraObject\<tipo>.lua`: los que guardaste con Ctrl der.+F2 valen tal cual). Entra siempre en **la última
-    cámara que usaste en ese avión**. «Marcador siguiente / anterior» cambian de cámara (con viaje), «guardar» guarda la cámara actual
+    cámara que usaste en ese avión**. «Marcador siguiente / anterior» cambian de cámara (con viaje; los textos de esos botones en
+    Touch Portal son los nombres de las cámaras del avión, v0.9.6), «guardar» guarda la cámara actual
     y «borrar» la que tienes delante. La cámara va en los ejes del avión, con su alabeo y su cabeceo, con la posición y el giro previstos
     para el fotograma siguiente (no se queda atrás aunque el avión alabee deprisa). **Los ejes la mueven respecto al avión**: adelante /
     derecha / arriba en los ejes de la propia cámara (`chase.onboard_speed` m/s a fondo) y giro, cabeceo y alabeo
@@ -846,7 +849,8 @@ Está activado por defecto y no hace falta configurar nada:
   el programa que la envía deja de repetirla (por ejemplo, si se cierra con el botón pulsado).
 - Los cambios de vista (F2, Ctrl der.+F2, F11, avión siguiente / anterior, ir a marcador N) que llegan a menos de 0,35 s de otro
   se ignoran (v0.6.7): varios seguidos se pisaban a mitad del cambio de vista. En el log: «orden … ignorada (llego … s despues de
-  otro cambio de vista)».
+  otro cambio de vista)». En F11, el botón de F11 e «ir a marcador N» no cuentan como cambio de vista (v0.9.6): un botón
+  de Touch Portal que mande los dos seguidos hace las dos cosas.
 
 Opciones (`Config\Camera6DOF.lua`; normalmente no hacen falta):
 

@@ -102,6 +102,9 @@ local VIEWCMD = { view_f2 = true, view_object = true, view_free = true, aircraft
 local VIEW_GAP = 0.35
 local function viewBurst(name, now)
     if not VIEWCMD[name] then return false end
+    -- v0.9.6: en F11, el boton de F11 (apaga la vista de avion) e ir a marcador N (viaje) no cambian de vista: no bloquean la
+    -- orden siguiente ni los bloquea la anterior (un boton de Touch Portal con «F11» + «ir a marcador N» seguidos hace las dos)
+    if (name == 'view_free' or name == 'bm_goto') and H.curLayer == 'CameraFree' then return false end
     if now - (H.RM.viewT or -1e9) < VIEW_GAP then
         H.RM.burst = (H.RM.burst or 0) + 1
         if H.RM.burst <= 10 then H.log(string.format('control remoto: orden %s ignorada (llego %.2f s despues de otro cambio de vista)', name, now - H.RM.viewT)) end

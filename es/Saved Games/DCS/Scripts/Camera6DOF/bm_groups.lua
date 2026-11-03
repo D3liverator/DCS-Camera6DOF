@@ -201,7 +201,7 @@ return function(B)
         local c = listCache[path]
         if c and c.m == m and c.sz == sz then return c.list end
         local list = B.loadList(path) or {}
-        listCache[path] = { m = m, sz = sz, list = list }
+        if m or sz then listCache[path] = { m = m, sz = sz, list = list } end   -- sin datos del archivo (no existe): se relee
         return list
     end
     function B.M.bmPreview(layer)
@@ -235,6 +235,15 @@ return function(B)
                 if bestI then B.objLast[key] = bestI end
             end
             cur = B.objLast[key]
+        elseif layer == 'chase' then
+            -- v0.9.6: vista de avion en modo onboard: los marcadores del tipo de avion seguido (los que recorren siguiente / anterior)
+            local CHm = B.ctx.chase and B.ctx.chase()
+            local cid = CHm and CHm.active() and CHm.ref()
+            local o = cid and B.getObject(cid)
+            if not o or type(o.Name) ~= 'string' then return r end
+            key = 'o:' .. o.Name
+            list = cachedList(B.M.objectPath(o.Name))
+            cur = B.idx[key]
         else
             return r
         end

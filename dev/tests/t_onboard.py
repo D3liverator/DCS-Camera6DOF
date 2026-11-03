@@ -64,6 +64,7 @@ end
 local function dd(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2+(a.z-b.z)^2) end
 local function ang(a,b) local d=dot(a,b); if d>1 then d=1 end; return math.deg(math.acos(d)) end
 W.frame(60)
+F11P = {x=W.cam.p.x, y=W.cam.p.y, z=W.cam.p.z}
 -- 1) persecucion (boton F2) y un marcador de F11: va al marcador de F11 y apaga la vista de avion
 send('bm_save'); W.frame(10)
 send('view_f2'); W.frame(150)
@@ -105,6 +106,24 @@ send('bm_next'); W.frame(120)                        -- en #2: camara 2
 send('aircraft_prev'); W.frame(200)
 local Cb=loc(201)
 R5 = {on2, dd(Cb.p, B.p)}
+-- 8) v0.9.6: en onboard, los textos de los botones de marcador (Touch Portal: siguiente / anterior) son las camaras del avion
+W.frame(90)
+local function lastState() local r=BUS.sent(47700); return r[#r] or '' end
+R8 = lastState():match('bmv_n=(%d+)') .. ' ' .. (lastState():match('bmv_next=(%S*)') or '?')
+local bmMsg = BUS.msg('bm') or ''
+R8b = bmMsg; R8c = BUS.msg("view") or "nil"
+-- 9) v0.9.6: «Centro Airshow» (boton de Touch Portal con F11 + ir a marcador 1, seguidos) desde onboard: apaga la vista de avion y
+-- viaja al marcador 1 de F11 (el guardado en el paso 1)
+send('view_free'); BUS.send(47713, string.format('C6R1 %d bm_goto 1', os.time()*1000)); W.frame(200)
+el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+local hl9=slurp(DIR..'Logs/Camera6DOF_Hook.log')
+R9 = { el:find('Marcador 1/1',1,true)~=nil, el:find('vista de avion: apagada',1,true)~=nil, hl9:find('ignorada',1,true)==nil, dd(W.cam.p, F11P) }
+-- 10) lo mismo desde persecucion (boton F2), solo con ir a marcador 1
+send('view_f2'); W.frame(200)
+W.cam.p = {x=W.cam.p.x, y=W.cam.p.y, z=W.cam.p.z}
+local pon = dd(W.cam.p, F11P)
+BUS.send(47713, string.format('C6R1 %d bm_goto 1', os.time()*1000)); W.frame(200)
+R10 = { pon, dd(W.cam.p, F11P) }
 local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log')
 R6 = not el:find('ERROR') and not hl:find('ERROR')
 """)
@@ -116,6 +135,9 @@ chk('O3. onboard: el eje adelante la mueve 5 m en 1 s en el eje del avion (sin d
 chk('O4. onboard: guardar dos camaras y volver a la primera con marcador anterior', G.R4[1] < 0.05 and G.R4[2] < 0.2 and G.R4[3] > 1, tuple(round(x, 3) for x in G.R4.values()))
 chk('O5. avion siguiente sigue en onboard; al volver al avion anterior, la ultima camara usada en el', G.R5[1] and G.R5[2] < 0.05, (G.R5[1], round(G.R5[2], 3)))
 chk('O6. sin errores', G.R6)
+chk('O8. onboard: los textos de marcador siguiente / anterior (Touch Portal) son las camaras del avion (2) y el aviso llega al hook', G.R8.startswith('2 ') and 'Marcador' in G.R8b, (G.R8, G.R8b, G.R8c))
+chk('O9. desde onboard, F11 + ir a marcador 1 seguidos («Centro Airshow»): apaga la vista de avion y viaja al marcador 1 de F11', G.R9[1] and G.R9[2] and G.R9[3] and G.R9[4] < 0.5, tuple(G.R9.values()))
+chk('O10. desde persecucion, ir a marcador 1: apaga la vista de avion y viaja al marcador', G.R10[1] > 50 and G.R10[2] < 0.5, tuple(round(x, 3) for x in G.R10.values()))
 chk('O7. boton onboard sin mirar a ningun avion: va al ultimo avion elegido', G.R7)
 print(open(DIR+"Logs/Camera6DOF_Export.log").read()[-2500:]) if os.environ.get("DBGO") else None
 shutil.rmtree(DIR, ignore_errors=True)

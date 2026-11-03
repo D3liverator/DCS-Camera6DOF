@@ -3,6 +3,20 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.9.6
+- **Corregido: el botón «Centro Airshow» (ir a marcador N) no funcionaba desde la vista de avión.** En tu grabación se ve que al
+  pulsarlo se apagaba la vista de avión pero la orden de ir al marcador nunca llegaba: el botón manda «F11» y justo después «ir a
+  marcador N», y el mod tomaba los dos como cambios de vista seguidos e ignoraba el segundo (regla de los 0,35 s). Antes no pasaba
+  porque desde la F2 de DCS el primero sí era un cambio de vista de verdad. Ahora, en F11, el botón de F11 e «ir a marcador N» no
+  cuentan como cambio de vista. Además, desde la vista de avión (persecución **y** onboard) «ir a marcador N» es siempre el marcador
+  de **F11**: apaga la vista de avión y la cámara viaja al marcador desde donde esté (en onboard iba a la cámara N del avión).
+- **Corregido: en onboard, los textos de los botones de marcador siguiente / anterior** de Touch Portal mostraban los marcadores de
+  F11 (o nada); ahora muestran las cámaras del avión que vas a ver (nombre y «2/3»).
+- **Para instalar:** copia la carpeta `Scripts`. La configuración y el plugin de Touch Portal no cambian.
+- **Para probar:** desde persecución y desde onboard, el botón «Centro Airshow»: debe apagar la vista de avión y llevarte al marcador
+  de F11. En onboard, los textos de los botones de marcador siguiente / anterior. Si «Centro Airshow» sigue sin ir, mándame
+  `Logs\Camera6DOF_Hook.log` (ahí se ve si la orden llega).
+
 ## v0.9.5
 - **Corregido: la cámara onboard no iba fija en el avión (y el «detrás» de la persecución salía girado).** Con tu grabación he
   encontrado la causa: la orientación del avión que da DCS en `PositionAsMatrix` no vale (su tercera componente repite la segunda y su

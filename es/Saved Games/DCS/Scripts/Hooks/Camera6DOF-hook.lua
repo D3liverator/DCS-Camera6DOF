@@ -233,8 +233,14 @@ function H.bookmarkGoto(n)
     if n < 1 then return end
     if H.curLayer == 'CameraFree' then
         BMG = nil
-        H.log(string.format('boton remoto: ir a marcador %d', n))
-        H.bookmarkCmd('goto', n)
+        -- v0.9.6: desde la vista de avion (persecucion u onboard) el marcador N es siempre el de F11: se apaga la vista de avion
+        -- y la camara viaja al marcador desde donde esta
+        local fch = H.FEATS and H.FEATS.chase
+        local chaseOn = (H.CHASE and H.CHASE.on) or (fch and (fch.on or fch.held))
+        if fch and (fch.on or fch.held) then fch.on, fch.held, fch.pendT = false, false, nil end
+        H.log(string.format('boton remoto: ir a marcador %d%s', n, chaseOn and ' (se apaga la vista de avion)' or ''))
+        H.fovT = nil
+        bmSendRaw('goto', 'free', n)
     elseif simOn and H.cfg.view_transition.duration > 0 and (H.curLayer == 'CameraObject' or (H.extActive and not extMap)) then
         -- desde F2 o Ctrl der.+F2: el marcador es el destino de la transicion hacia F11, con las reglas de las transiciones a F11
         -- (mirando al avion de partida, FOV suave, seguimiento al llegar). Si no se puede, Export salta al marcador como siempre.
