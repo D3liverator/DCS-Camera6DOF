@@ -21,6 +21,14 @@ local CFG = "return { smoothing=0.15, deadzone=0, expo=0, device_patterns={'Spac
   "view_transition={duration=0}, axes={zoom={src='JOY_Z'}} }"
 writeFile(DIR..'Config/Camera6DOF.lua',CFG)
 local W=newWorld(); W.freecam(); W.obj.vel={x=80,y=0,z=10}; W.obj.dh=0.02
+if OLDHOOK then   -- hook de la v0.6.0: mandaba los botones como Camera6DOF_BM; desde la v0.11.0 van por Camera6DOF_Btn
+  local orig=W.env.Camera6DOF_BM
+  W.env.Camera6DOF_BM=function(a,k,m,f,d)
+    if a=='enter' then return orig(a,k,m,f,d,0) end
+    if a=='gonext' or a=='goprev' then return W.env.Camera6DOF_Btn(a=='gonext' and 'next_aircraft' or 'prev_aircraft','',f,m,0) end
+    return W.env.Camera6DOF_Btn('bm_'..a,'',f,m,0)
+  end
+end
 local out={}
 local function rec(n) for i=1,n do W.frame(1)
   local c=W.cam; out[#out+1]=string.format('%.5f %.5f %.5f %.6f %.6f %.6f %.6f %.6f %.6f %.3f',c.p.x,c.p.y,c.p.z,c.x.x,c.x.y,c.x.z,c.y.x,c.y.y,c.y.z,W.fov) end end
@@ -39,8 +47,8 @@ W.axis('JOY_X',0.5); rec(40); W.axis('JOY_X',0); rec(30)
 W.axis('JOY_Z',0.6); rec(40); W.axis('JOY_Z',0); rec(20); W.axis('JOY_Z',-0.4); rec(30); W.axis('JOY_Z',0); rec(20)   -- zoom
 press(5008); rec(60)
 press(5005); rec(90)                       -- marcador siguiente
-W.env.Camera6DOF_BM('gonext','free','',0,1,0,0,0,0); rec(120)   -- salto de grupo (F11)
-W.env.Camera6DOF_BM('goprev','free','',0,1,0,0,0,0); rec(120)
+W.env.Camera6DOF_Btn('next_aircraft','',0,'',0); rec(120)   -- salto de grupo (F11)
+W.env.Camera6DOF_Btn('prev_aircraft','',0,'',0); rec(120)
 W.axis('JOY_Y',0.5); rec(30); W.axis('JOY_Y',0); rec(30)
 press(5006); rec(30)
 TRACE=table.concat(out,'\n')
@@ -66,12 +74,14 @@ def run(export_src, hook_src=None, bm_src=None):
     if a3 in esrc:
         esrc = esrc.replace(a3, a3.replace(' }', ', Camera6DOF_Btn = true }'), 1)
         esrc += ("\nfunction Camera6DOF_Btn(name, arg, fov, map) local a = tostring(name):match('^bm_(%a+)$'); "
-                 "if a then return Camera6DOF_BM(a, 'free', map, fov, 1, 0, 0, tonumber(arg) or 0) end return 'ok' end\n")
+                 "if a then return Camera6DOF_BM(a, 'free', map, fov, 1, 0, 0, tonumber(arg) or 0) end "
+                 "if name == 'next_aircraft' or name == 'prev_aircraft' then return Camera6DOF_BM(name == 'next_aircraft' and 'gonext' or 'goprev', 'free', '', 0, 1, 0, 0, 0, 0) end return 'ok' end\n")
     open(DIR + 'Scripts/Camera6DOF/export.lua', 'w', encoding='utf-8').write(esrc)
     if bm_src: shutil.copy(bm_src, DIR + 'Scripts/Camera6DOF/bookmarks.lua')
     lua = LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR = DIR
     lua.globals().PYMK = lambda p: (os.makedirs(p, exist_ok=True), True)[1]
     lua.execute(open(T + '/harness_net.lua').read()); lua.execute(open(T + '/harness_bm.lua').read())
+    lua.globals().OLDHOOK = bool(hook_src)
     lua.execute(SCEN)
     tr = lua.globals().TRACE
     log = open(DIR + 'Logs/Camera6DOF_Export.log', encoding='utf-8', errors='replace').read()

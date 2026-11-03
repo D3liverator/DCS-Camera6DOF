@@ -160,13 +160,14 @@ return function(ctx)
     function B.M.active() return B.tr ~= nil end
 
     ---------------------------------------------------------------------------
-    -- Orden del hook: action = save | next | prev | goto | delete | enter | view | gonext | goprev ; kind = free | chase
+    -- Orden (control.lua y el aviso de vista del hook): action = save | next | prev | goto | delete | enter | gonext | goprev ;
+    -- kind = free | chase
     ---------------------------------------------------------------------------
     -- Las ordenes se ejecutan dentro del fotograma de Export (LuaExportAfterNextFrame), el mismo
     -- momento en que se mueve la camara en las transiciones: asi la camara y el objeto se leen con la
     -- misma sincronizacion al guardar y al volver (si no, la posicion guardada queda desfasada
     -- velocidad x retraso del estado de simulacion, es decir, unos metros "por detras").
-    -- n = numero del marcador ('goto') o comando de DCS de la vista ('view')
+    -- n = numero del marcador ('goto')
     function B.M.command(action, kind, map, fov, duration, n)
         if tostring(action) == 'enter' then return run(action, kind, map, fov, duration, n) end
         queue[#queue + 1] = { action, kind, map, fov, duration, n }
@@ -176,11 +177,6 @@ return function(ctx)
     run = function(action, kind, map, fov, duration, nGo)
         action, kind = tostring(action), tostring(kind)
         if map ~= nil and tostring(map) ~= '' then B.curMap = tostring(map) end
-        if action == 'view' then
-            local code = tonumber(nGo)
-            if code and code > 0 and B.ctx.command then pcall(B.ctx.command, code); B.log('vistas: comando ' .. tostring(code) .. ' (' .. kind .. ')') end
-            return 'ok'
-        end
         if action == 'gonext' or action == 'goprev' then
             local du = tonumber(duration) or 1
             if not B.finite(du) or du < 0 then du = 0 elseif du > 30 then du = 30 end

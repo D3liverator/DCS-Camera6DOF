@@ -179,7 +179,7 @@ function CH.start(now)
     local cam = readCam()
     local e
     -- objetivo: el del seguimiento si lo hay; si no, el avion al que mira la camara
-    -- desde fuera de F11 (avion siguiente / anterior en F2 o en la cabina): el lider que se eligio, si es reciente
+    -- desde fuera de F11 (avion siguiente / anterior en la cabina o una vista de DCS): el lider que se eligio, si es reciente
     local pend = CH.pend
     CH.pend = nil
     if pend and now - pend.t < 5 then for _, x in ipairs(list) do if x.id == pend.id then e = x end end end
@@ -220,7 +220,7 @@ end
 function CH.command(op, now)
     now = now or C.now()
     if op == 'mode_chase' or op == 'mode_onboard' then CH.setMode(op == 'mode_onboard' and 'onboard' or 'chase', now); return 'ok' end
-    if op == 'f2next' or op == 'f2prev' then
+    if op == 'out_next' or op == 'out_prev' then
         -- desde fuera de F11 (cabina, vistas de DCS): se elige el lider del grupo siguiente / anterior al avion que se ve; el hook
         -- pasa a F11 y enciende la vista de avion, que empieza en el (viaje suave desde donde este la camara)
         local list = aircraft()
@@ -235,7 +235,7 @@ function CH.command(op, now)
             local cur
             for i, x in ipairs(groups) do if x.g == g then cur = i end end
             if cur then
-                local j = cur + (op == 'f2prev' and -1 or 1)
+                local j = cur + (op == 'out_prev' and -1 or 1)
                 if j > #groups then j = 1 elseif j < 1 then j = #groups end
                 tg = groups[j].g
             end
@@ -243,7 +243,7 @@ function CH.command(op, now)
         local e = tg and leaderOf(list, tg)
         if e then
             CH.pend = { id = e.id, t = now }
-            log(string.format('desde fuera de F11 (%s): de %s al lider de %s (%s)', op == 'f2prev' and 'anterior' or 'siguiente', tostring(g), tostring(tg), tostring(e.o.UnitName)))
+            log(string.format('desde fuera de F11 (%s): de %s al lider de %s (%s)', op == 'out_prev' and 'anterior' or 'siguiente', tostring(g), tostring(tg), tostring(e.o.UnitName)))
         else
             log('desde fuera de F11: no encuentro el avion de la vista')
         end

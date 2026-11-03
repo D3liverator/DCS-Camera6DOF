@@ -185,7 +185,6 @@ do
     local okM, modOrErr = pcall(function() return dofile(lfs.writedir() .. 'Scripts/Camera6DOF/bookmarks.lua') end)
     if okM and type(modOrErr) == 'function' then
         local okB, m = pcall(modOrErr, { log = log, now = function() return C.now() end,
-            command = function(code) if type(LoSetCommand) == 'function' then LoSetCommand(code) end end,
             -- velocidad de la camara al empezar este fotograma (m/s y rad/s; nil si no se sabe), para viajes sin tiron
             camVel = function() if C.camObs then return C.camObs.vel(C.now()) end return nil end,
             -- vista de avion (chase.lua): con ella encendida, los marcadores son los del avion seguido (v0.9.3)
@@ -294,14 +293,6 @@ function Camera6DOF_Btn(name, arg, fov, map, freeCode)
     return res
 end
 
--- Vista de avion (chase.lua): op = next | prev | leader
-function Camera6DOF_Chase(op)
-    if not cfg.enabled then return 'ok' end
-    local ok, res = pcall(C.chase.command, tostring(op), C.now())
-    if not ok then noteError('vista de avion: ' .. tostring(res)); return 'err:' .. tostring(res) end
-    return 'ok'
-end
-
 -- Grabador (recorder.lua): op = on | off | toggle
 function Camera6DOF_Rec(op)
     op = tostring(op)
@@ -330,21 +321,20 @@ function Camera6DOF_Reload()
 end
 
 ---------------------------------------------------------------------------
--- Marcadores de camara y vistas: return Camera6DOF_BM(accion, tipo, mapa, fov, duracion, n)
---   accion = save | next | prev | delete | goto (n = numero) | enter (capa nueva) | view (n = comando de DCS) | gonext | goprev
---   tipo = free | chase (vista de avion onboard: los marcadores del avion) | none / object (solo con 'enter')
+-- Vista nueva: return Camera6DOF_BM('enter', capa, mapa, fov, duracion, 0). El hook avisa de la capa de entrada de DCS
+-- (free = F11, object = vista de objeto de DCS, none = cualquier otra), que solo ve el. Desde la v0.11.0 es lo unico que hace
+-- Camera6DOF_BM: los botones (marcadores, vistas, vista de avion) van por Camera6DOF_Btn (control.lua).
 ---------------------------------------------------------------------------
 function Camera6DOF_BM(action, kind, map, fov, duration, n)
     if not cfg.enabled then return 'ok' end
-    if action == 'enter' then
-        local k = (kind == 'free' or kind == 'object') and kind or 'none'
-        if k ~= V.layer then
-            if BM and BM.setView then pcall(BM.setView, k) end
-            V.setLayer(k)
-        end
+    if action ~= 'enter' then return 'err:Camera6DOF_BM solo admite enter (los botones van por Camera6DOF_Btn)' end
+    local k = (kind == 'free' or kind == 'object') and kind or 'none'
+    if k ~= V.layer then
+        if BM and BM.setView then pcall(BM.setView, k) end
+        V.setLayer(k)
     end
     if not BM then return 'ok' end
-    local ok, res = pcall(BM.command, action, kind, map, fov, duration, n)
+    local ok, res = pcall(BM.command, 'enter', k, map, fov, duration, n)
     if not ok then
         noteError('marcadores: ' .. tostring(res))
         return 'err:' .. tostring(res)
@@ -354,12 +344,12 @@ end
 
 ---------------------------------------------------------------------------
 -- Ordenes del hook por el canal (link.lua): 'call <sesion> <n>\t<llamada>'. Solo se ejecutan las de numero nuevo de cada sesion
--- del hook y solo si son llamadas exactas a Camera6DOF_Set/Cmd/BM/Reload. Si la llamada no devuelve 'ok', se le contesta
+-- del hook y solo si son llamadas exactas a Camera6DOF_Set/BM/Btn/Rec/Reload. Si la llamada no devuelve 'ok', se le contesta
 -- 'res <n>\t<resultado>' para que lo anote.
 ---------------------------------------------------------------------------
 -- Las ordenes NO se pasan a loadstring: se analizan con un tokenizador estricto (solo numeros y cadenas simples entre
 -- comillas) y se llama a la funcion directamente. Asi no cabe ninguna otra sintaxis aunque otro proceso escriba en el puerto.
-local BRIDGE_FN = { Camera6DOF_Set = true, Camera6DOF_BM = true, Camera6DOF_Rec = true, Camera6DOF_Chase = true, Camera6DOF_Btn = true }
+local BRIDGE_FN = { Camera6DOF_Set = true, Camera6DOF_BM = true, Camera6DOF_Rec = true, Camera6DOF_Btn = true }
 local function parseCall(src)
     if src:find('^return Camera6DOF_Reload and Camera6DOF_Reload%(%) or "[%w _]*"$')
         or src == 'return Camera6DOF_Reload and Camera6DOF_Reload()' then

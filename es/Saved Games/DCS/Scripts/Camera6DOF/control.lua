@@ -71,7 +71,7 @@ end
 -- se pasa a F11 con la vista de avion sobre el lider del grupo siguiente / anterior al avion que se ve
 local function aircraft(dir)
     if not inFree() then
-        chaseCmd(dir > 0 and 'f2next' or 'f2prev')
+        chaseCmd(dir > 0 and 'out_next' or 'out_prev')
         enterFree({ chase = true }, dir > 0 and 'avion siguiente' or 'avion anterior')
     elseif chaseOn() then
         chaseCmd(dir > 0 and 'next' or 'prev')

@@ -30,6 +30,82 @@ local curMode = nil                     -- modo de aplicacion que manda el hook 
 local lastMoveLog, firstCam = -1e9, true
 local nSteps, nOver, nOverLogged = 0, 0, 0
 
+-- Partes de step() que van aparte (v0.11.1): asi step() no se acerca al limite de 60 upvalues de Lua 5.1.
+-- Datos del objetivo para el plugin de Touch Portal (el hook los lee y los publica con el estado), cada 0.5 s
+local function publishTarget(now, cam)
+    tgtT = now
+    local ti = BM.trackInfo()
+    local f = S.hookFile('tgt')
+    if f then
+        if ti and ti.p and finiteVec(ti.p) then
+            local d = sub(ti.p, cam.p)
+            local agl = -1
+            if type(LoGetAltitude) == 'function' then
+                local okA, g = pcall(LoGetAltitude, ti.p.x, ti.p.z)
+                if okA and tonumber(g) then agl = ti.p.y - tonumber(g) end
+            end
+            local spd = (ti.v and finiteVec(ti.v)) and math.sqrt(dot(ti.v, ti.v)) or -1
+            f:write(string.format('%s\t%s\t%d\t%.0f\t%.0f\t%.0f\t%.1f\n', (tostring(ti.group):gsub('[\t\r\n]', ' ')),
+                (tostring(ti.type):gsub('[\t\r\n]', ' ')), ti.n, math.sqrt(dot(d, d)), ti.p.y, agl, spd))
+        else f:write('-\n') end
+        f:close()
+        tgtLive = true
+    end
+end
+-- Zoom automatico: distancia al objetivo y FOV que necesita el grupo, para el hook (10 veces / s)
+local function publishAutozoom(now, cam, Tp, F, U)
+    local cfg = C.cfg
+    azT, azSeq = now, azSeq + 1
+    local dd = sub(Tp, cam.p)
+    -- FOV horizontal minimo para que todo el grupo quepa en el autozoom.fit % central de la imagen (-1 = sin limite).
+    -- Se mide con la direccion actual de la camara: incluye el desplazamiento de encuadre (pan / tilt).
+    local need = -1
+    local fit = cfg.autozoom.fit / 100
+    if fit > 0.05 and BM.trackMembers then
+        local mem = BM.trackMembers()
+        if mem and #mem > 0 then
+            local Rc = cross(F, U)
+            local th, tv = 0, 0                                       -- tangentes maximas (horizontal / vertical)
+            for _, mp in ipairs(mem) do
+                local r = sub(mp, cam.p)
+                local z = dot(r, F)
+                local dist = math.sqrt(dot(r, r))
+                -- a mas de ~80 grados del eje (o detras: la camara entre los aviones) no se puede encuadrar: no cuenta
+                if z > dist * 0.17 then
+                    local pad = AZ_PAD / z                                -- tamano del propio avion
+                    th = math.max(th, math.abs(dot(r, Rc)) / z + pad)
+                    tv = math.max(tv, math.abs(dot(r, U)) / z + pad)
+                end
+            end
+            local t = math.max(th, tv * S.ASPECT) / fit                  -- tan(FOV/2) necesaria
+            if t > 0 then need = math.deg(2 * math.atan(t)) end
+        end
+    end
+    local f = S.hookFile('az')
+    if f then f:write(string.format('%d %s %.2f %.3f\n', azSeq, tostring(BM.trackSeed and BM.trackSeed() or '-'), math.sqrt(dot(dd, dd)), need)); f:close() end
+end
+-- Camara en mano: devuelve la orientacion con el vaiven (y mueve cam.p)
+local function applyShake(now, cam, F, U, sk)
+    -- suma de senos de frecuencias no multiplas (movimiento organico, sin repetirse)
+    local w = 2 * math.pi * sk.frequency
+    local function nz(a, b, c) return (0.6 * math.sin(w * now + a) + 0.3 * math.sin(w * 2.31 * now + b) + 0.4 * math.sin(w * 0.53 * now + c)) / 1.3 end
+    local A = math.rad(sk.amplitude) * SH.w
+    local P = sk.position * SH.w
+    local sp = { y = A * nz(0.0, 1.7, 4.1), t = A * nz(2.3, 0.4, 5.2), r = 0.5 * A * nz(4.4, 3.1, 0.9) }
+    F = unit(F); U = F and unit(sub(U, scale(F, dot(F, U))))
+    if F and U then
+        SH.clean = { p = { x = cam.p.x, y = cam.p.y, z = cam.p.z }, F = F, U = U }
+        local R0 = cross(F, U)
+        local off = add3(add3(scale(R0, P * nz(1.1, 2.9, 0.2)), scale(U, P * nz(3.6, 0.8, 2.2))), scale(F, 0.5 * P * nz(5.0, 1.3, 3.3)))
+        F = rot(F, R0, sp.t); U = rot(U, R0, sp.t); F = rot(F, U, sp.y); U = rot(U, F, sp.r)
+        cam.p = { x = cam.p.x + off.x, y = cam.p.y + off.y, z = cam.p.z + off.z }
+        sp.p = off
+        SH.p = sp
+        if BM and BM.setShakeOffset then BM.setShakeOffset(off) end
+    end
+    return F, U
+end
+
 local function step()
     local cfg = C.cfg
     local now = C.now()
@@ -217,57 +293,8 @@ local function step()
             if sd ~= TK.seed then TK.seed, TK.w, TK.fresh = sd, nil, true end   -- otro objetivo: el giro propio del anterior no vale
             TK.cam = { p = { x = cam.p.x, y = cam.p.y, z = cam.p.z }, t = now }
         end
-        if now - tgtT >= 0.5 and BM.trackInfo then
-            -- datos del objetivo para el plugin de Touch Portal (el hook los lee y los publica con el estado)
-            tgtT = now
-            local ti = BM.trackInfo()
-            local f = S.hookFile('tgt')
-            if f then
-                if ti and ti.p and finiteVec(ti.p) then
-                    local d = sub(ti.p, cam.p)
-                    local agl = -1
-                    if type(LoGetAltitude) == 'function' then
-                        local okA, g = pcall(LoGetAltitude, ti.p.x, ti.p.z)
-                        if okA and tonumber(g) then agl = ti.p.y - tonumber(g) end
-                    end
-                    local spd = (ti.v and finiteVec(ti.v)) and math.sqrt(dot(ti.v, ti.v)) or -1
-                    f:write(string.format('%s\t%s\t%d\t%.0f\t%.0f\t%.0f\t%.1f\n', (tostring(ti.group):gsub('[\t\r\n]', ' ')),
-                        (tostring(ti.type):gsub('[\t\r\n]', ' ')), ti.n, math.sqrt(dot(d, d)), ti.p.y, agl, spd))
-                else f:write('-\n') end
-                f:close()
-                tgtLive = true
-            end
-        end
-        if Tp and azOn and now - azT >= 0.1 then
-            azT, azSeq = now, azSeq + 1
-            local dd = sub(Tp, cam.p)
-            -- FOV horizontal minimo para que todo el grupo quepa en el autozoom.fit % central de la imagen (-1 = sin limite).
-            -- Se mide con la direccion actual de la camara: incluye el desplazamiento de encuadre (pan / tilt).
-            local need = -1
-            local fit = cfg.autozoom.fit / 100
-            if fit > 0.05 and BM.trackMembers then
-                local mem = BM.trackMembers()
-                if mem and #mem > 0 then
-                    local Rc = cross(F, U)
-                    local th, tv = 0, 0                                       -- tangentes maximas (horizontal / vertical)
-                    for _, mp in ipairs(mem) do
-                        local r = sub(mp, cam.p)
-                        local z = dot(r, F)
-                        local dist = math.sqrt(dot(r, r))
-                        -- a mas de ~80 grados del eje (o detras: la camara entre los aviones) no se puede encuadrar: no cuenta
-                        if z > dist * 0.17 then
-                            local pad = AZ_PAD / z                                -- tamano del propio avion
-                            th = math.max(th, math.abs(dot(r, Rc)) / z + pad)
-                            tv = math.max(tv, math.abs(dot(r, U)) / z + pad)
-                        end
-                    end
-                    local t = math.max(th, tv * S.ASPECT) / fit                  -- tan(FOV/2) necesaria
-                    if t > 0 then need = math.deg(2 * math.atan(t)) end
-                end
-            end
-            local f = S.hookFile('az')
-            if f then f:write(string.format('%d %s %.2f %.3f\n', azSeq, tostring(BM.trackSeed and BM.trackSeed() or '-'), math.sqrt(dot(dd, dd)), need)); f:close() end
-        end
+        if now - tgtT >= 0.5 and BM.trackInfo then publishTarget(now, cam) end
+        if Tp and azOn and now - azT >= 0.1 then publishAutozoom(now, cam, Tp, F, U) end
         if Tp then
             -- Compensacion del retraso: la camara gira por si sola con la velocidad angular con que el objetivo se mueve visto
             -- desde ella (w = r x v / r^2). Asi la amortiguacion (smoothing) solo corrige lo que falta y la camara no se queda
@@ -376,25 +403,7 @@ local function step()
         end
     end
 
-    if shaking and SH.w > 0 then
-        -- camara en mano: suma de senos de frecuencias no multiplas (movimiento organico, sin repetirse)
-        local w = 2 * math.pi * sk.frequency
-        local function nz(a, b, c) return (0.6 * math.sin(w * now + a) + 0.3 * math.sin(w * 2.31 * now + b) + 0.4 * math.sin(w * 0.53 * now + c)) / 1.3 end
-        local A = math.rad(sk.amplitude) * SH.w
-        local P = sk.position * SH.w
-        local sp = { y = A * nz(0.0, 1.7, 4.1), t = A * nz(2.3, 0.4, 5.2), r = 0.5 * A * nz(4.4, 3.1, 0.9) }
-        F = unit(F); U = F and unit(sub(U, scale(F, dot(F, U))))
-        if F and U then
-            SH.clean = { p = { x = cam.p.x, y = cam.p.y, z = cam.p.z }, F = F, U = U }
-            local R0 = cross(F, U)
-            local off = add3(add3(scale(R0, P * nz(1.1, 2.9, 0.2)), scale(U, P * nz(3.6, 0.8, 2.2))), scale(F, 0.5 * P * nz(5.0, 1.3, 3.3)))
-            F = rot(F, R0, sp.t); U = rot(U, R0, sp.t); F = rot(F, U, sp.y); U = rot(U, F, sp.r)
-            cam.p = { x = cam.p.x + off.x, y = cam.p.y + off.y, z = cam.p.z + off.z }
-            sp.p = off
-            SH.p = sp
-            if BM and BM.setShakeOffset then BM.setShakeOffset(off) end
-        end
-    end
+    if shaking and SH.w > 0 then F, U = applyShake(now, cam, F, U, sk) end
     if not acted then                           -- nivelado ya en el horizonte y sin movimiento: no se toca
         C.lastApplied = { x = cam.p.x, y = cam.p.y, z = cam.p.z }
         return 'ok'

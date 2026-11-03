@@ -3,6 +3,20 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.11.1
+**Mejoras pequeñas por dentro** (no cambia nada de lo que ves):
+- **Fuera las órdenes antiguas.** Export ya no acepta las órdenes de marcador y de vista de avión del formato de antes del paso 4
+  (`Camera6DOF_Chase` desaparece y `Camera6DOF_BM` solo avisa de la vista): todo va por los botones (`Camera6DOF_Btn`). Las grabaciones
+  anteriores se siguen reproduciendo: la herramienta de reproducción pasa sus órdenes al formato de ahora.
+- **Nombres:** lo que aún se llamaba «F2» sin tener que ver con ella (avión siguiente desde fuera de F11) se llama ahora por lo que es.
+- **`freecam.lua`:** la función que mueve la cámara en cada fotograma tenía 43 de las 60 variables que admite Lua 5.1; con el objetivo
+  para Touch Portal, el zoom automático y la cámara en mano en funciones aparte se queda en 39, con margen para lo que venga.
+- Quitado el código que pulsaba comandos de vista de DCS desde los marcadores (ya no se usaba: el único comando que pulsa el mod, entrar en F11, lo pulsan los botones).
+- **Touch Portal no cambia.** No he renombrado «Externa / Objeto» a «Persecución / Onboard» en el estado de la vista: tus botones
+  usan esos valores en sus eventos y dejarían de funcionar hasta que los cambiaras uno a uno.
+- **Para instalar:** copia la carpeta `Scripts`. La configuración y el plugin no cambian.
+- **Para probar:** lo mismo que la v0.11.0 (todos los botones de Touch Portal y del mando, desde la cabina y desde F11).
+
 ## v0.11.0
 **Paso 4 del plan: el hook pasa a ser solo el mensajero.** Hasta ahora el hook (la parte del mod que lee los mandos) decidía qué hacía
 cada botón de vista o de marcador según la vista, y la vista de avión era un interruptor del hook que se tenía que sincronizar con

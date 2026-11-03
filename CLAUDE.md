@@ -43,8 +43,8 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
       ir a marcador N). `K.tick` en el director.
     - `chase.lua` — vista de avión (desde v0.8.0, paso 2 del plan; desde v0.9.0 sustituye a la F2 y la vista de objeto de DCS, que el mod
       ya no usa: los botones de esas vistas la encienden): en F11 sigue a un avión por `LoGetObjectById` (la encienden y apagan
-      los botones, control.lua; `CH.command('next'|'prev'|'leader'|'mode_chase'|'mode_onboard'|'f2next')`; avisa al hook con `ch`). El director le da la cámara antes
-      que a `FC.step`; un salto de grupo o salir de F11 la apagan. Desde v0.9.4 dos modos (`CH.mode`, `Camera6DOF_Chase('mode_chase'|'mode_onboard')`):
+      los botones, control.lua; `CH.command('next'|'prev'|'leader'|'mode_chase'|'mode_onboard'|'out_next'|'out_prev')`; avisa al hook con `ch`). El director le da la cámara antes
+      que a `FC.step`; un salto de grupo o salir de F11 la apagan. Desde v0.9.4 dos modos (`CH.mode`, `CH.command('mode_chase'|'mode_onboard')`):
       persecución (botón F2; marcadores de F11) y onboard (botón de la vista de objeto; cámaras fijas en el avión: los marcadores del avión,
       kind 'chase' en bookmarks.lua → `CH.goLocal`, archivos `CameraObject\<tipo>.lua`, los de la vista de objeto de DCS).
     - `recorder.lua` — grabador (desde v0.7.0): con `debug.record` o `Camera6DOF_Rec('on'|'off'|'toggle')` envuelve las API
@@ -91,19 +91,19 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
   configurador recortan igual.
 - El hook y Export se comunican SOLO por el canal UDP local de `Scripts/Camera6DOF/link.lua` (desde v0.4.0; nada de
   `net.dostring_in('export')` ni archivos en `Logs\`): Export escucha en `udp_port`, el hook en `udp_port + 200`. Hook → Export:
-  mensajes `call` con la llamada `return Camera6DOF_X(...)` (`Set`, `BM`, `Btn`, `Rec`, `Chase`, `Reload`; `Cmd` se quitó en v0.6.3; el hook de ahora solo manda `Set`, `BM` 'enter', `Btn`, `Rec` y `Reload`: `BM` y `Chase` siguen para las grabaciones), que Export analiza con un tokenizador estricto (`parseCall`): si se
+  mensajes `call` con la llamada `return Camera6DOF_X(...)` (`Set`, `BM` —solo 'enter', el aviso de la capa—, `Btn`, `Rec`, `Reload`; `Cmd` se quitó en v0.6.3 y `Chase` en v0.11.1), que Export analiza con un tokenizador estricto (`parseCall`): si se
   añade una función o un argumento, revisar `BRIDGE_FN` y el límite de argumentos. Export → hook: `hello`, `alive`, `res`,
   `bm`, `tgt`, `view`, `az`, `rec` (grabador: `1|0 <archivo>`), `ch` (vista de avión: `1 <grupo>\t<unidad>\t<modo chase|onboard>` o `0`), `vk` (vista común: `<vista> <capa>`, la manda `director.lua`; en el hook,
   `H.exportView()` y `H.viewKind()`, que es la vista que hay que usar) (en Export, `hookSend(tipo, datos)` o `S.hookFile(tipo)`; en el hook, `linkTick` y
-  `LK.last`). Lua 5.1 admite como mucho 60 upvalues por función: `step()` de freecam.lua tiene unos 42 (el estado va en tablas
-  como `TK` y `SH`; no añadir variables sueltas).
+  `LK.last`). Lua 5.1 admite como mucho 60 upvalues por función: `step()` de freecam.lua tiene 39 (v0.11.1: lo del objetivo para Touch
+  Portal, el zoom automático y la cámara en mano van en funciones aparte; el estado va en tablas como `TK` y `SH`; no añadir variables sueltas).
 - Codificaciones que hay que conservar: `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2;
   `switch_instance.ps1` ASCII; `*.cmd` CRLF (ver `.gitattributes`); `LEEME.md` UTF-8.
 - Plugin de Touch Portal: al cambiarlo, subir `"version"` en `entry.tp` y el `plugin vN` del log de `plugin.ps1`, y decir al
   usuario que lo reimporte. Un evento de plugin de Touch Portal solo admite **un** desplegable (`$val`).
 - Orden de los argumentos: `Camera6DOF_Set(fwd, up, right, pan, tilt, roll, modo, mmul, tmul, nivelado, banderas, fov)` (banderas:
   1 seguimiento, 2 zoom automático, 4 cámara en mano, 8 seguimiento fijo; el 16, vista de avión, se quitó en v0.11.0),
-  `Camera6DOF_BM(accion, tipo, mapa, fov, duracion, n)` (v0.10.0; n = número del marcador o comando de DCS de 'view') y
+  `Camera6DOF_BM('enter', capa, mapa, fov, duracion, 0)` (desde v0.11.1 solo 'enter'; las demás acciones dan error) y
   `Camera6DOF_Btn(nombre, arg, fov, mapa, codigoF11)` (v0.11.0). `dev/grabador/reproducir.lua`
   pasa al formato actual las órdenes de las grabaciones anteriores (`oldCall`): si cambia el formato, añadir allí la conversión.
 - Datos conocidos de DCS: `LoGetCameraPosition` devuelve la cámara del comienzo del fotograma aunque ya se haya llamado a

@@ -83,6 +83,25 @@ local function oldCall(kind, data)
         local n = (act == '"view"' and a[6]) or ((act == '"goto"' or act == '"gotoview"') and (a[8] or '0')) or '0'
         a = { a[1], a[2], a[3], a[4], a[5], n }
     end
+    -- v0.11.0: los botones van por Camera6DOF_Btn; Camera6DOF_BM solo avisa de la vista ('enter') y Camera6DOF_Chase ya no existe
+    if fn == 'Camera6DOF_BM' and a[1] ~= '"enter"' then
+        local act = (a[1] or ''):gsub('"', '')
+        local b
+        if act == 'save' or act == 'next' or act == 'prev' or act == 'delete' then b = { '"bm_' .. act .. '"', '""', a[4], a[3] }
+        elseif act == 'goto' or act == 'gotoview' then b = { '"bm_goto"', '"' .. tostring(math.floor(tonumber(a[6]) or 0)) .. '"', a[4], a[3] }
+        elseif act == 'gonext' or act == 'goprev' then b = { act == 'gonext' and '"next_aircraft"' or '"prev_aircraft"', '""', a[4], a[3] }
+        elseif act == 'view' and a[2] == '"free"' then b = { '"view_free"', '""', '0', '""', a[6] }      -- con el comando de F11
+        end
+        if not b then return nil end                -- (vistas de DCS, navegacion por F2...: ya no existen)
+        fn, a = 'Camera6DOF_Btn', b
+        for i = #a + 1, 5 do a[i] = (i == 5) and '0' or '""' end
+    elseif fn == 'Camera6DOF_Chase' then
+        local op = (a[1] or ''):gsub('"', '')
+        local name = ({ next = 'next_aircraft', prev = 'prev_aircraft', f2next = 'next_aircraft', f2prev = 'prev_aircraft', leader = 'leader',
+            mode_chase = 'view_f2', mode_onboard = 'view_object' })[op]
+        if not name then return nil end
+        fn, a = 'Camera6DOF_Btn', { '"' .. name .. '"', '""', '0', '""', '0' }
+    end
     local sess, num, rest = head:match('^(%S+) (%d+)(\t)$')
     local src = 'return ' .. fn .. '(' .. table.concat(a, ',') .. ')'
     if not sess then chaseBit = false; return head .. src end   -- (linea Y: sin numero de orden; la vista de avion se enciende con la primera orden)
@@ -101,7 +120,7 @@ while true do
     if l:sub(1, 2) == 'Z ' then pre.Z = split(l:sub(3))
     elseif l:sub(1, 2) == 'Y ' then pre.Y = oldCall('call', unesc(l:sub(3)))
     elseif l:sub(1, 2) == 'M ' then local kind, data = l:match('^M (%S+) ?(.*)$')
-        if kind then local d1, d2 = oldCall(kind, unesc(data)); pre.msgs[#pre.msgs + 1] = { kind, d1 }; if d2 then pre.msgs[#pre.msgs + 1] = { kind, d2 } end end end
+        if kind then local d1, d2 = oldCall(kind, unesc(data)); if d1 then pre.msgs[#pre.msgs + 1] = { kind, d1 } end; if d2 then pre.msgs[#pre.msgs + 1] = { kind, d2 } end end end
 end
 local function nextFrame()
     -- devuelve la hora y las lineas del fotograma siguiente
@@ -176,7 +195,7 @@ while true do
         elseif k == 'P' then local v = l:sub(3); Pq[#Pq + 1] = (v ~= '-') and tonumber(v) or false
         elseif k == 'C' then Crec[#Crec + 1] = l:sub(3)
         elseif k == 'M' then local kind, data = l:match('^M (%S+) ?(.*)$')
-            if kind then local d1, d2 = oldCall(kind, unesc(data)); msgs[#msgs + 1] = { kind, d1 }; if d2 then msgs[#msgs + 1] = { kind, d2 } end end
+            if kind then local d1, d2 = oldCall(kind, unesc(data)); if d1 then msgs[#msgs + 1] = { kind, d1 } end; if d2 then msgs[#msgs + 1] = { kind, d2 } end end
         end
     end
     if not loaded then
