@@ -334,11 +334,11 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `remote.port` | ver texto | — | — | Puerto del control remoto (por defecto `udp_port` + 100) |
 | `remote.notify_port` | entero de 1024 a 65535 | — | 47700 | Puerto al que se manda el estado (plugin de Touch Portal) |
 | `remote.state_hz` | número de 0.2 a 20 | — | 2 | Envíos de estado por segundo |
-| `debug.overlay` | `true` / `false` | `false` | `false` | Indicador de depuración en pantalla |
+| `debug.overlay` | `true` / `false` | `true` | `false` | Indicador de depuración en pantalla |
 | `debug.journal` | `true` / `false` | — | `true` | Diario de arranque en %TEMP%\Camera6DOF_boot_journal.log |
 | `debug.max_log_lines` | número de 100 a 100000 | — | 3000 | Líneas máximas de cada log del mod |
 | `debug.overlay_period` | número de 0.1 a 10 | — | 0.5 | Segundos entre actualizaciones del indicador |
-| `debug.record` | `true` / `false` | `false` | `false` | Grabador: graba cada misión desde que empieza en `Logs\Camera6DOF_Rec_*.c6r` (también se enciende y apaga con Touch Portal o el control remoto `record`) |
+| `debug.record` | `true` / `false` | `true` | `false` | Grabador: graba cada misión desde que empieza en `Logs\Camera6DOF_Rec_*.c6r` (también se enciende y apaga con Touch Portal o el control remoto `record`) |
 | `debug.record_minutes` | número de 1 a 120 | 10 | 10 | Minutos máximos de cada grabación (después se para sola) |
 | `debug.record_radius` | número de 1000 a 100000 | 20000 | 20000 | Metros alrededor de la cámara dentro de los que se graban las aeronaves (los demás objetos, a 3 km) |
 

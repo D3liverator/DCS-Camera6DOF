@@ -70,7 +70,7 @@ return {
     instance = { switch = { src = 'JOY_BTN10' } },
 
     -- grabador (debug.record = true: graba cada mision en Logs\Camera6DOF_Rec_*.c6r; tambien desde Touch Portal)
-    debug = { overlay = false, record = false, record_minutes = 10, record_radius = 20000 },
+    debug = { overlay = true, record = true, record_minutes = 10, record_radius = 20000 },
 
     apply_mode = 'export_frame',
     udp_port = 47613,
