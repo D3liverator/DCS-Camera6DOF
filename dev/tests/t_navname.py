@@ -5,7 +5,7 @@ from lupa.lua51 import LuaRuntime
 SRC = sys.argv[1] if len(sys.argv) > 1 else MOD
 DIR = tempfile.mkdtemp(prefix='dcs_nav_') + '/'
 for sub in ('Scripts/Hooks', 'Scripts/Camera6DOF', 'Logs', 'Config'): os.makedirs(DIR + sub, exist_ok=True)
-for rel in ('Scripts/Hooks/Camera6DOF-hook.lua', 'Scripts/Camera6DOF/shared.lua', 'Scripts/Camera6DOF/export.lua', 'Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/vec.lua','Scripts/Camera6DOF/views.lua','Scripts/Camera6DOF/transition.lua','Scripts/Camera6DOF/freecam.lua','Scripts/Camera6DOF/director.lua','Scripts/Camera6DOF/recorder.lua','Scripts/Camera6DOF/chase.lua','Scripts/Camera6DOF/hook_input.lua','Scripts/Camera6DOF/hook_instance.lua','Scripts/Camera6DOF/hook_zoom.lua','Scripts/Camera6DOF/hook_viewcmd.lua','Scripts/Camera6DOF/hook_remote.lua','Scripts/Camera6DOF/bm_files.lua','Scripts/Camera6DOF/bm_world.lua','Scripts/Camera6DOF/bm_nav.lua','Scripts/Camera6DOF/bm_track.lua','Scripts/Camera6DOF/bm_groups.lua',
+for rel in ('Scripts/Hooks/Camera6DOF-hook.lua', 'Scripts/Camera6DOF/shared.lua', 'Scripts/Camera6DOF/export.lua', 'Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/vec.lua','Scripts/Camera6DOF/views.lua','Scripts/Camera6DOF/transition.lua','Scripts/Camera6DOF/freecam.lua','Scripts/Camera6DOF/director.lua','Scripts/Camera6DOF/recorder.lua','Scripts/Camera6DOF/chase.lua', 'Scripts/Camera6DOF/motion.lua','Scripts/Camera6DOF/hook_input.lua','Scripts/Camera6DOF/hook_instance.lua','Scripts/Camera6DOF/hook_zoom.lua','Scripts/Camera6DOF/hook_viewcmd.lua','Scripts/Camera6DOF/hook_remote.lua','Scripts/Camera6DOF/bm_files.lua','Scripts/Camera6DOF/bm_world.lua','Scripts/Camera6DOF/bm_nav.lua','Scripts/Camera6DOF/bm_track.lua','Scripts/Camera6DOF/bm_groups.lua',
             'Scripts/Camera6DOF/bookmarks.lua', 'Scripts/Camera6DOF/switch_instance.ps1'):
     shutil.copy(SRC + rel, DIR + rel)
 lua = LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR = DIR
@@ -34,7 +34,8 @@ local function camOn(k) local p=P[k]; W.cam={p={x=p.x-40,y=p.y,z=p.z},x={x=1,y=0
 local presses=0
 W.env.LoSetCommand=function(c) W.cmds[#W.cmds+1]={c=c}; if c==8 then presses=presses+1; cur=cur%#ORDER+1; camOn(ORDER[cur]) end end
 camOn('A'); W.frame(30)
-local function send(f) BUS.send(47713, string.format('C6R1 %d %s tap', os.time()*1000, f)) end
+-- v0.9.0: el hook ya no usa este cambio de avion pulsando F2 (la F2 de DCS se dejo de usar); se prueba la orden de Export directamente
+local function send(f) W.env.Camera6DOF_BM(f=='aircraft_next' and 'acnext' or 'acprev','any','',0,0,8,0.1,0,60,0) end
 presses=0; send('aircraft_next'); W.frame(120)
 check('A1. siguiente desde #1 (con #3 en formacion a 15 m): llega a #2 aunque DCS pase antes por otros', ORDER[cur]=='B' and presses==3, ORDER[cur]..' '..presses)
 presses=0; send('aircraft_prev'); W.frame(120)

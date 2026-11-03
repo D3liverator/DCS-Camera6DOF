@@ -67,6 +67,15 @@ function D.frame()
     if C.frameCamReset then C.frameCamReset() end     -- camara puesta por el mod en este fotograma (export.lua)
     if C.rec then pcall(C.rec.frameBegin, raw) end      -- se graba la hora de os.clock: la reproduccion la suaviza igual
     if C.aheadBegin then pcall(C.aheadBegin) end         -- tiempo de simulacion (prediccion del fotograma siguiente, export.lua)
+    if C.camObs then                                     -- camara al empezar el fotograma: velocidad para el modelo de movimiento
+        pcall(function()
+            local c = type(LoGetCameraPosition) == 'function' and LoGetCameraPosition()
+            if type(c) == 'table' and C.vec.finiteVec(c.p) and C.vec.finiteVec(c.x) and C.vec.finiteVec(c.y) then
+                local F = C.vec.unit(c.x); local U = F and C.vec.unit(C.vec.sub(c.y, C.vec.scale(F, C.vec.dot(F, c.y))))
+                if F and U then C.camObs.feed(now, { x = c.p.x, y = c.p.y, z = c.p.z }, C.vec.quat(F, U)) end
+            end
+        end)
+    end
     if BM and BM.newFrame then BM.newFrame() end         -- la lista de objetos del mundo se vuelve a pedir en este fotograma
     local okE, errE = pcall(V.poll, now)
     if not okE then C.noteError('extPoll: ' .. tostring(errE)) end

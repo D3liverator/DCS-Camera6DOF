@@ -4,7 +4,7 @@ from lupa.lua51 import LuaRuntime
 SRC=sys.argv[1] if len(sys.argv)>1 else MOD
 DIR=tempfile.mkdtemp(prefix='dcs_bm_')+'/'
 for sub in ('Scripts/Hooks','Scripts/Camera6DOF','Logs','Config'): os.makedirs(DIR+sub,exist_ok=True)
-for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/vec.lua','Scripts/Camera6DOF/views.lua','Scripts/Camera6DOF/transition.lua','Scripts/Camera6DOF/freecam.lua','Scripts/Camera6DOF/director.lua','Scripts/Camera6DOF/recorder.lua','Scripts/Camera6DOF/chase.lua','Scripts/Camera6DOF/hook_input.lua','Scripts/Camera6DOF/hook_instance.lua','Scripts/Camera6DOF/hook_zoom.lua','Scripts/Camera6DOF/hook_viewcmd.lua','Scripts/Camera6DOF/hook_remote.lua','Scripts/Camera6DOF/bm_files.lua','Scripts/Camera6DOF/bm_world.lua','Scripts/Camera6DOF/bm_nav.lua','Scripts/Camera6DOF/bm_track.lua','Scripts/Camera6DOF/bm_groups.lua','Scripts/Camera6DOF/bookmarks.lua','Scripts/Camera6DOF/switch_instance.ps1'): shutil.copy(SRC+rel,DIR+rel)
+for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/vec.lua','Scripts/Camera6DOF/views.lua','Scripts/Camera6DOF/transition.lua','Scripts/Camera6DOF/freecam.lua','Scripts/Camera6DOF/director.lua','Scripts/Camera6DOF/recorder.lua','Scripts/Camera6DOF/chase.lua', 'Scripts/Camera6DOF/motion.lua','Scripts/Camera6DOF/hook_input.lua','Scripts/Camera6DOF/hook_instance.lua','Scripts/Camera6DOF/hook_zoom.lua','Scripts/Camera6DOF/hook_viewcmd.lua','Scripts/Camera6DOF/hook_remote.lua','Scripts/Camera6DOF/bm_files.lua','Scripts/Camera6DOF/bm_world.lua','Scripts/Camera6DOF/bm_nav.lua','Scripts/Camera6DOF/bm_track.lua','Scripts/Camera6DOF/bm_groups.lua','Scripts/Camera6DOF/bookmarks.lua','Scripts/Camera6DOF/switch_instance.ps1'): shutil.copy(SRC+rel,DIR+rel)
 lua=LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR=DIR
 def pymk(p): os.makedirs(p,exist_ok=True); return True
 lua.globals().PYMK=pymk
@@ -26,7 +26,7 @@ local function press(ev) W.button(true,ev); W.frame(2); W.button(false,ev); W.fr
 local function codes() local r={} for _,c in ipairs(W.cmds) do r[#r+1]=c.c end return table.concat(r,',') end
 W.leave(); W.frame(10)
 W.cmds={}; press(5004); W.frame(10)
-check('N1. sin comando avion siguiente: en F2 repite el comando de la vista (11)', codes():find('11',1,true)~=nil, codes())
+check('N1. fuera de F11 (v0.9.0): avion siguiente entra en F11 (13) con la vista de avion, sin buscar el comando de DCS', codes()=='13', codes())
 local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('V6. sin errores en Export/hook', not el:find('ERROR') and not slurp(DIR..'Logs/Camera6DOF_Hook.log'):find('ERROR'), el:match('ERROR[^\n]*'))
 print("HOOK:", slurp(DIR.."Logs/Camera6DOF_Hook.log"):sub(-1500)); print("CMD:", slurp(DIR.."Logs/Camera6DOF_Commands.log"):sub(-1500))

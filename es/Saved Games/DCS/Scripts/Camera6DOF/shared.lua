@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.8.3'
+M.VERSION = '0.9.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -124,7 +124,7 @@ local RULES = {
     { 'chase.zoom_rate', 'num', 1, 0.05, 10 },
     { 'chase.min_distance', 'num', 10, 1, 1000 },
     { 'chase.max_distance', 'num', 3000, 10, 50000 },
-    { 'chase.from_f2', 'bool', false },
+    { 'chase.from_f2', 'removed' },
     { 'bookmarks.save', 'button' },
     { 'bookmarks.next', 'button' },
     { 'bookmarks.prev', 'button' },

@@ -12,11 +12,11 @@ return function(ctx)
     B.ctx = ctx
     B.lfs = require('lfs')
     -- Carga un modulo de esta carpeta con el mismo entorno que este archivo
-    local function loadModule(name)
+    local function loadModule(name, ...)
         local f, e = loadfile(B.lfs.writedir() .. 'Scripts/Camera6DOF/' .. name)
         if not f then error(name .. ': ' .. tostring(e)) end
         if setfenv and getfenv then setfenv(f, getfenv(1)) end
-        return f()
+        return f(...)
     end
     B.log = B.ctx.log
     B.M = {}
@@ -65,6 +65,15 @@ return function(ctx)
     end
     local fromQuat, slerp = VEC.axes, VEC.slerp
     B.M.toQuat, B.M.fromQuat, B.M.slerp = B.toQuat, fromQuat, slerp
+    -- modelo de movimiento (motion.lua, v0.9.0): el viaje a un marcador o a otro grupo sale con la velocidad que llevaba la camara
+    local MO = loadModule('motion.lua', VEC)
+    B.MO = MO
+    -- viaje de la pose a (con cuaternion qa) a la b (qb): sale con la velocidad de la camara si se conoce (ctx.camVel)
+    function B.newTravel(a, qa, b, qb, dur, now, moving)
+        local v, w
+        if moving and B.ctx.camVel then v, w = B.ctx.camVel() end
+        return MO.travel({ p = a.p, q = qa, v = v, w = w }, { p = b.p, q = qb }, dur, now)
+    end
 
     loadModule('bm_files.lua')(B)   -- Archivos de marcadores (formato nativo de DCS) y conversion marcador <-> pose.
 
@@ -187,9 +196,10 @@ return function(ctx)
         local t = B.tr.dur > 0 and (now - B.tr.t0) / B.tr.dur or 1
         local done = t >= 1
         if done then t = 1 end
-        local e = t * t * (3 - 2 * t)
-        local p = B.add(B.scale(B.tr.a.p, 1 - e), B.scale(B.tr.b.p, e))
-        local F, U = fromQuat(slerp(B.tr.qa, B.tr.qb, e))
+        local e = 1 - MO.H0(t)
+        if not B.tr.mo then B.tr.mo = B.newTravel(B.tr.a, B.tr.qa, B.tr.b, B.tr.qb, B.tr.dur, B.tr.t0, false) end
+        local p, q = MO.step(B.tr.mo, { p = B.tr.b.p, q = B.tr.qb }, now)
+        local F, U = fromQuat(q)
         if B.tr.kind == 'free' and B.trackWanted then
             -- seguimiento de objetivo activo: la orientacion guardada se ignora y la camara apunta al objetivo durante todo el trayecto
             -- (la mezcla inicial de 0.5 s evita un giro brusco si el seguimiento acababa de activarse)
@@ -411,6 +421,8 @@ return function(ctx)
             end
             B.tr = { kind = kind, objId = B.objId, a = start, b = target, qa = B.toQuat(start.F, start.U), qb = B.toQuat(target.F, target.U),
                    t0 = B.ctx.now(), dur = duration, settle = 3 }
+            -- camara libre: sale con la velocidad que llevaba (en la vista de objeto la pose es relativa al objeto: desde parada)
+            B.tr.mo = B.newTravel(B.tr.a, B.tr.qa, B.tr.b, B.tr.qb, duration, B.tr.t0, kind == 'free')
             B.M.step(B.tr.t0)           -- primer paso ya (con duracion 0 queda colocada en este mismo fotograma)
             B.notifyFn(string.format(B.MSG.goto_, i, n, tostring(e.name)), e.fov, duration, string.format('bm %d %d %s', i, n, tostring(e.name)))
             return 'ok'

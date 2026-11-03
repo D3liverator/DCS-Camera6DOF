@@ -158,7 +158,7 @@ function CH.start(now)
     local cam = readCam()
     local e
     -- objetivo: el del seguimiento si lo hay; si no, el avion al que mira la camara
-    -- desde F2 (avion siguiente / anterior con chase.from_f2): el lider que se eligio en F2, si es reciente
+    -- desde fuera de F11 (avion siguiente / anterior en F2 o en la cabina): el lider que se eligio, si es reciente
     local pend = CH.pend
     CH.pend = nil
     if pend and now - pend.t < 5 then for _, x in ipairs(list) do if x.id == pend.id then e = x end end end

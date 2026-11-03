@@ -103,9 +103,27 @@ H.viewCmd = function(key)
     local v = H.cfg.views
     local src
     local fch = H.FEATS.chase
-    if (key == 'next_aircraft' or key == 'prev_aircraft') and fch and H.cfg.chase.from_f2 and not H.curLayer and H.viewKind() == 'ext' then
-        -- F2 (chase.from_f2): en vez de pulsar F2 hasta el avion, se pasa a F11 con la vista de avion sobre el lider del grupo
-        -- siguiente / anterior (Export lo elige; viaje suave desde la F2)
+    -- v0.9.0: la F2 y la vista de objeto (Ctrl der.+F2) de DCS ya no se usan. Los botones de esas vistas encienden la vista de avion
+    -- en F11 (si no se esta en F11, se entra antes: la vista de avion empieza en el avion que se mira); el de F11 la apaga.
+    if fch and (key == 'f2' or key == 'object') then
+        if H.curLayer == 'CameraFree' then
+            if not fch.on then fch.on, fch.pendT = true, nil; H.log('vista de avion: ACTIVADA (boton de vista ' .. key .. ')') end
+            return
+        end
+        if c.free then
+            H.log('vista de avion: se entra en F11 (boton de vista ' .. key .. ')')
+            H.toExport(string.format('return Camera6DOF_BM(%q,%q,%q,0,0,%d,0)', 'view', 'free', '', c.free))
+            fch.on, fch.pendT = true, DCS.getRealTime()       -- encendida ya: la capa de F11 llega en unos fotogramas
+            return
+        end
+    end
+    if fch and key == 'free' and H.curLayer == 'CameraFree' then
+        if fch.on then fch.on = false; H.log('vista de avion: desactivada (boton de F11)') end
+        return
+    end
+    if (key == 'next_aircraft' or key == 'prev_aircraft') and fch and H.curLayer ~= 'CameraFree' then
+        -- fuera de F11 (F2 o vista de objeto de DCS con el teclado, cabina...): en vez de pulsar F2 hasta el avion, se pasa a F11 con la
+        -- vista de avion sobre el lider del grupo siguiente / anterior (Export lo elige; viaje suave desde donde este la camara)
         local okA = H.toExport(string.format('return Camera6DOF_Chase(%q)', key == 'next_aircraft' and 'f2next' or 'f2prev'))
         local c = vwResolve()
         if okA and c.free then

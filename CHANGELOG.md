@@ -3,6 +3,25 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.9.0
+Fin del paso 2 del plan y primera pieza del paso 3 (`dev/PLAN.md`).
+- **El mod deja de usar la F2 y la vista de objeto (Ctrl der.+F2) de DCS**, como decidimos. Los botones de esas vistas (en el mando y
+  en Touch Portal → *Vista* → F2 / Objeto) **encienden la vista de avión** en F11: si no estás en F11, entran antes y la vista empieza
+  en el avión que miras. El botón F11 la apaga (la cámara se queda donde está). Fuera de F11 (si entras en la F2 de DCS con el
+  teclado, o desde la cabina), «avión siguiente / anterior» pasan siempre a F11 con la vista de avión sobre el líder del grupo
+  siguiente / anterior. Ya no se pulsa F2 en bucle para cambiar de avión. La opción `chase.from_f2` desaparece (ahora es siempre así).
+  Las teclas de DCS siguen funcionando si las pulsas tú.
+- **Nuevo modelo de movimiento (paso 3, primera pieza): marcadores y salto de grupo.** El viaje a un marcador o a otro grupo **sale
+  con la velocidad que llevaba la cámara** (si la estabas moviendo con los ejes, o iba a mitad de otro viaje, ya no se para en seco
+  para volver a arrancar) y llega sin velocidad justo al terminar `bookmarks.duration`. Pedir otro marcador a mitad de viaje empieza
+  un viaje nuevo desde donde va la cámara, con su velocidad. La curva es algo más suave al salir y al llegar que la de antes. Las
+  transiciones entre vistas, la entrada en la vista de avión y el seguimiento pasarán a este modelo en las siguientes versiones.
+- **Para instalar:** copia la carpeta `Scripts` (hay un archivo nuevo, `motion.lua`) y quita `from_f2 = true` de la línea `chase` de
+  tu `Config\Camera6DOF.lua` (o usa el que te mando; si lo dejas no pasa nada, se ignora). El plugin de Touch Portal no cambia.
+- **Para probar:** en F11, los botones F2 / Objeto de Touch Portal (vista de avión) y F11 (la apaga); desde la cabina o la F2 de DCS,
+  «avión siguiente». Marcadores y salto de grupo: mientras mueves la cámara con el mando, pide un marcador; y pide otro a mitad de
+  viaje. Debe salir y cambiar de rumbo sin tirones.
+
 ## v0.8.3
 - **Vista de avión: menos saltos sueltos.** Con tu grabación de la v0.8.2 he medido lo que queda: la cámara va con el avión del
   fotograma siguiente con menos de 2 mm de diferencia en casi todos los fotogramas. Los saltos sueltos salen de dos sitios:

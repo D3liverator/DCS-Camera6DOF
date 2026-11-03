@@ -184,6 +184,8 @@ do
             command = function(code) if type(LoSetCommand) == 'function' then LoSetCommand(code) end end,
             -- transicion entre vistas en curso (la camara viaja: no se vuelve a elegir el objeto de la vista de objeto)
             viewBusy = function() return C.trans ~= nil and C.trans.busy() end,
+            -- velocidad de la camara al empezar este fotograma (m/s y rad/s; nil si no se sabe), para viajes sin tiron
+            camVel = function() if C.camObs then return C.camObs.vel(C.now()) end return nil end,
             -- posicion prevista para el fotograma siguiente (seguimiento de objetivo, con track.predict)
             ahead = function(id, p) if C.cfg.track.predict and C.ahead then return C.ahead('tk:' .. tostring(id), p) end return p end })
         if okB and type(m) == 'table' then
@@ -227,6 +229,13 @@ local function module(name)
 end
 local okMods, errMods = pcall(function()
     C.vec = module('vec.lua')
+    do      -- modelo de movimiento (motion.lua; recibe vec.lua)
+        local f, err = loadfile(lfs.writedir() .. 'Scripts/Camera6DOF/motion.lua')
+        if not f then error('motion.lua: ' .. tostring(err)) end
+        if setfenv then setfenv(f, ENV) end
+        C.motion = f(C.vec)
+        C.camObs = C.motion.observer()
+    end
     C.views = module('views.lua')(C)
     C.trans = module('transition.lua')(C)
     C.free = module('freecam.lua')(C)

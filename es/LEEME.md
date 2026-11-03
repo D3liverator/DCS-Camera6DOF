@@ -1,4 +1,4 @@
-# Camera6DOF v0.8.3
+# Camera6DOF v0.9.0
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -101,7 +101,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.8.3 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.9.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -310,7 +310,6 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `chase.zoom_rate` | número de 0.05 a 10 | 1 | 1 | Rapidez al acercarse / alejarse con el eje adelante (factor por segundo) |
 | `chase.min_distance` | número de 1 a 1000 | 10 | 10 | Distancia mínima al avión (m) |
 | `chase.max_distance` | número de 10 a 50000 | 3000 | 3000 | Distancia máxima al avión (m) |
-| `chase.from_f2` | `true` / `false` | `true` | `false` | En F2, «avión siguiente / anterior» pasan a F11 con la vista de avión sobre el líder del grupo siguiente / anterior (viaje suave, sin pasar por los aviones de en medio) |
 | `bookmarks.save` | botón | — | sin botón | Botón de guardar marcador |
 | `bookmarks.next` | botón | — | sin botón | Botón de marcador siguiente |
 | `bookmarks.prev` | botón | — | sin botón | Botón de marcador anterior |
@@ -490,7 +489,10 @@ Guarda posiciones de cámara y vuelve a ellas con un botón, con transición sua
   Si esa transición no se puede hacer (desde la cabina, a más de `max_distance`…), salta al marcador como en F11. Desde otras
   vistas entra en F11 y salta directamente. Si el marcador no existe, avisa y no mueve la cámara. Los marcadores de la vista de
   objeto no se pueden elegir por número (allí los saltos los hace DCS y solo sabe ir al siguiente).
-- `bookmarks.duration`: segundos de la transición en la cámara libre (0 = salto instantáneo; 2 en el archivo del paquete). Mover un eje la cancela.
+- `bookmarks.duration`: segundos de la transición en la cámara libre (0 = salto instantáneo; 5 en el archivo del paquete). Mover un eje la cancela.
+- **Viaje (v0.9.0, modelo de movimiento nuevo):** el viaje a un marcador y el salto de grupo **salen con la velocidad que llevaba la
+  cámara** (si la estabas moviendo con los ejes, o estaba a mitad de otro viaje, no hay parón ni tirón) y llegan sin velocidad, justo al
+  terminar `bookmarks.duration`. Pedir otro marcador a mitad de viaje empieza un viaje nuevo desde donde va la cámara, con su velocidad.
 - Se guarda también el **FOV**. Funcionan en la vista libre (F11) y en la *Object local camera* (RCtrl+F2); los botones
   funcionan en ambas aunque `active_layers` no incluya `CameraObject` (para *mover* en esa vista sí debe incluirla).
 - Archivos (nativos de DCS, en `Saved Games\DCS\Config\View\Bookmarks\`):
@@ -634,18 +636,27 @@ los demás).
   `chase.predict` (**true**, v0.8.2): la cámara va con la posición que tendrá el avión en el fotograma siguiente, que es con el que
   se dibuja; así va rígida con el avión y no vibra adelante y atrás. `chase.stabilize` (0 a 1, **0** desde v0.8.2): el suavizado
   de la v0.8.1, que cambiaba la vibración por un diente de sierra; déjalo en 0 salvo para probar.
-- **Desde F2** (`chase.from_f2 = true`, v0.8.1): «avión siguiente / anterior» en F2 pasan a F11 con la vista de avión sobre el
-  **líder del grupo siguiente / anterior**, con viaje suave desde la F2 y sin pasar por los aviones de en medio. Con `false`, se pulsa
-  F2 hasta llegar al avión, como antes.
+- **Botones de vista (v0.9.0):** los botones «vista F2» y «Ctrl der.+F2» del mod (y los de Touch Portal → *Vista* → F2 / Objeto)
+  encienden esta vista; si no estás en F11, entran antes en F11 y la vista empieza en el avión que se mira. El botón F11 la apaga
+  (la cámara se queda donde está).
+- **Fuera de F11** (si entras en la F2 de DCS con el teclado, o desde la cabina), «avión siguiente / anterior» pasan a F11 con la vista
+  de avión sobre el **líder del grupo siguiente / anterior**, con viaje suave y sin pasar por los aviones de en medio (en la v0.8.1 era
+  la opción `chase.from_f2`; desde la v0.9.0 es siempre así).
 - Se apaga con el mismo botón, con un **marcador** o un **salto de grupo**, y al **salir de F11**. En los logs: «vista de avion:
   ACTIVADA: <grupo> (<unidad>)…», «grupo siguiente…», «apagada (…)», y en el director «camara: vista de avion».
-- Convive con F2 y Ctrl der.+F2 (cada una con su botón). Cuando esta vista esté probada, decidiremos si las de DCS siguen.
+- Desde la v0.9.0 el mod **ya no usa la F2 ni la vista de objeto (Ctrl der.+F2) de DCS**: esta vista las sustituye. Las teclas de DCS
+  siguen funcionando como siempre si las pulsas tú.
 
 ## Vistas y cambio de avión
 
-Botones nuevos (configurador → *Botones* → «Vistas y cambio de avión», o `views` en `Config\Camera6DOF.lua`):
+**Desde la v0.9.0 el mod ya no usa la F2 ni la vista de objeto (Ctrl der.+F2) de DCS**: sus botones encienden la **vista de avión**
+dentro de F11 (ver «Vista de avión») y el botón F11 la apaga. Lo que sigue sobre F2 y la vista de objeto vale para cuando entras en
+ellas con las teclas de DCS (transiciones, ir a marcador desde F2).
 
-- `views.f2`, `views.object`, `views.free`: saltan a la vista **F2**, a **Object local camera** (Ctrl der.+F2) y a la **cámara libre** (F11).
+Botones (configurador → *Botones* → «Vistas y cambio de avión», o `views` en `Config\Camera6DOF.lua`):
+
+- `views.f2`, `views.object`: encienden la vista de avión (si no estás en F11, entran antes). `views.free`: entra en la **cámara
+  libre** (F11); si ya estás en ella con la vista de avión, la apaga.
 - **F11 del mod = «F11 Jump to free camera»** (`iCommandViewFreeJump`): entra en la cámara libre desde la vista actual, como la
   tecla F11. «F11 Airport free camera» (la F11 del perfil por defecto de DCS) lleva la cámara a un aeropuerto, pierde el objeto
   de F2 y después Ctrl der.+F2 no entra. `views.codes.free` lo cambia.
@@ -653,7 +664,9 @@ Botones nuevos (configurador → *Botones* → «Vistas y cambio de avión», o 
 - **De vuelta de Ctrl der.+F2 o de F2 a F11** la cámara viaja suave hasta la posición de F11 que tenías antes de salir de F11
   (DCS la dejaría donde estaba la otra vista). No vuelve si DCS lleva la cámara libre a otro sitio al entrar en F11, ni al
   volver desde la cabina.
-- `views.next_aircraft` / `views.prev_aircraft`: **avión siguiente / anterior** en las vistas F2, Ctrl der.+F2 y Ctrl izq.+F3. Se
+- `views.next_aircraft` / `views.prev_aircraft`: con la **vista de avión**, el líder del grupo siguiente / anterior; **fuera de F11**
+  pasan a F11 con la vista de avión sobre el líder del grupo siguiente / anterior (v0.9.0). Lo que sigue en este punto (pulsar el comando
+  de DCS hasta llegar) es como funcionaba hasta la v0.8.3, y ya no lo usan los botones: en las vistas F2, Ctrl der.+F2 y Ctrl izq.+F3. Se
   basa en el nombre del **grupo** con patrón `Prefijo-N` (`VTS-1`, `VTS-2`, `Piloto-5`…): se sigue el orden **numérico de N dentro
   del mismo prefijo** (VTS-1 → VTS-2 → VTS-3 → VTS-10 → vuelta a VTS-1), no el orden de DCS. El mod pulsa el comando nativo de DCS
   «avión siguiente» hasta que la cámara sigue al grupo que toca (pausa `views.aircraft_gap`, 0,1 s en el archivo del paquete, mínimo 0,05; tope `views.aircraft_max`, 60 pulsaciones).

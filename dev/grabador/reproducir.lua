@@ -183,7 +183,7 @@ while true do
     end
     if bad then
         RESULT.diffFrames = RESULT.diffFrames + 1
-        if RESULT.diffFrames <= 1000 then RESULT.diffList[RESULT.diffFrames] = idx end
+        if RESULT.diffFrames <= 20000 then RESULT.diffList[RESULT.diffFrames] = idx end
         if not RESULT.firstDiff then RESULT.firstDiff = string.format('fotograma %d (t=%.3f): %s', idx, fr.t, why) end
     end
     if table.concat(Cout, ';') ~= table.concat(Crec, ';') then

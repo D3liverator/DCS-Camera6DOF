@@ -41,6 +41,7 @@ t_inobj.py pass=5 fail=0 err=0
 t_inst_cfg.py pass=9 fail=0 err=0
 t_link.py pass=12 fail=0 err=0
 t_logalt.py pass=5 fail=0 err=0
+t_motion.py pass=9 fail=0 err=0
 t_navname.py pass=6 fail=0 err=0
 t_nocfg.py pass=2 fail=0 err=0
 t_nodefaults.py pass=6 fail=0 err=0
@@ -56,8 +57,8 @@ t_track2.py pass=8 fail=0 err=0
 t_track8.py pass=6 fail=0 err=0
 t_trk38.py pass=15 fail=0 err=0
 t_vburst.py pass=4 fail=0 err=0
-t_viewfree.py pass=5 fail=0 err=0
-t_views.py pass=6 fail=0 err=0
+t_viewfree.py pass=6 fail=0 err=0
+t_views.py pass=7 fail=0 err=0
 t_views_cfg.py pass=10 fail=0 err=0
 t_views_nocode.py pass=2 fail=0 err=0
 t_viewsync.py pass=6 fail=0 err=0

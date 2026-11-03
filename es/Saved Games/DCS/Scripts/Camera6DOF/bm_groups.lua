@@ -130,6 +130,7 @@ return function(B)
         B.trk.force, B.trk.ids, B.trk.nextT = to.members[1].id, nil, 0
         B.trk.forceUntil = (not B.trk.sticky and B.trackHopHold > 0) and (B.ctx.now() + B.trackHopHold) or nil
         B.tr = { kind = 'free', a = start, b = target, qa = B.toQuat(F, U), qb = B.toQuat(Fd, Ud), t0 = B.ctx.now(), dur = duration, settle = 3, level = true }
+        B.tr.mo = B.newTravel(start, B.tr.qa, target, B.tr.qb, duration, B.tr.t0, true)
         B.log(string.format('saltar de grupo (%s): %d/%d %s (%d aviones) -> %d/%d %s (%d aviones), de izquierda a derecha', dir > 0 and 'derecha' or 'izquierda',
             ci, n, tostring(from.name), #from.members, cn, n, tostring(to.name), #to.members))
         B.M.step(B.tr.t0)

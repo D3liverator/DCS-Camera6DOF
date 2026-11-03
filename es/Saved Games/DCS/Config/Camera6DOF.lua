@@ -1,4 +1,4 @@
--- Camera6DOF v0.8.3 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
+-- Camera6DOF v0.9.0 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Es la configuracion completa del mod: el mod no lleva valores por defecto propios. Pensada para un mando ('Controller'),
 -- pedales Saitek Pro (alabeo y zoom); marcadores, seguimiento, zoom automatico y camara en mano sin boton
@@ -54,8 +54,8 @@ return {
     shake = { toggle = true, amplitude = 0.1, position = 0, frequency = 0.15, ramp = 2 },
     -- vista de avion: la camara libre (F11) sigue a un avion sin usar F2 (giro / cabeceo = orbitar, adelante = acercarse);
     -- sin boton, desde Touch Portal; avion siguiente / anterior pasan al grupo siguiente / anterior, a su lider;
-    -- from_f2 = true: en F2, avion siguiente / anterior pasan a F11 con la vista de avion sobre ese lider
-    chase = { toggle = true, distance = 60, elevation = 8, azimuth = 180, frame = 'heading', lag = 0.6, stabilize = 0, predict = true, orbit_rate = 60, zoom_rate = 1, min_distance = 10, max_distance = 3000, from_f2 = true },
+    -- los botones de vista F2 / objeto la encienden (desde v0.9.0 no se usan la F2 ni la vista de objeto de DCS); el de F11 la apaga
+    chase = { toggle = true, distance = 60, elevation = 8, azimuth = 180, frame = 'heading', lag = 0.6, stabilize = 0, predict = true, orbit_rate = 60, zoom_rate = 1, min_distance = 10, max_distance = 3000 },
     -- marcadores de camara (F11 y Object local camera): botones y duracion de la transicion (0 = instantanea)
     bookmarks = { duration = 5, native_gap = 0.2 },
     -- vistas (F2, Ctrl der.+F2, F11) y avion siguiente / anterior por nombre de grupo Prefijo-N; codes fuerza el codigo de comando de DCS

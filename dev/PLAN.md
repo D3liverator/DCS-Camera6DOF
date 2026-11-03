@@ -10,8 +10,8 @@ no esté hecho. Al terminar un paso: marcarlo aquí, con la versión y lo que qu
 | Paso | Qué | Estado |
 |---|---|---|
 | 1 | Grabador de sesiones y reproducción en las pruebas | **Hecho** (v0.7.0–v0.7.4). Grabación real del 3-11 (v0.7.3, 7667 fotogramas) reproducida sin ninguna diferencia; queda como prueba `t_rec_real.py` |
-| 2 | Vistas de avión propias dentro de F11 (persecución, junto al avión) | **En curso**: v0.8.0 primera versión (`chase.lua`; persecución, órbita con los ejes, siguiente / anterior / líder); v0.8.1 desde F2; v0.8.2 sin vibración (predicción del fotograma siguiente). Falta que Arsen confirme en DCS y decidir sobre F2 |
-| 3 | Modelo de movimiento único (muelle amortiguado hacia un objetivo) | Pendiente |
+| 2 | Vistas de avión propias dentro de F11 (persecución, junto al avión) | **Hecho** (v0.8.0–v0.9.0). v0.8.2–v0.8.3 sin vibración (predicción del fotograma siguiente). v0.9.0: el mod deja de usar la F2 y la vista de objeto de DCS (decidido con Arsen el 3-11): sus botones encienden la vista de avión |
+| 3 | Modelo de movimiento único (desfase con el objetivo que se extingue en el tiempo dado, saliendo con la velocidad de la cámara) | **En curso**: v0.9.0 `motion.lua` + marcadores y saltos de grupo. Faltan: transiciones entre vistas, vista de avión (entrada y cambio de avión), seguimiento |
 | 4 | Hook como mensajero (toda la lógica de vistas en Export) | Pendiente; puede quedarse a medias |
 
 ## Por qué en este orden
@@ -84,6 +84,16 @@ Una sola cámara con inercia (muelle críticamente amortiguado en posición y or
 marcador, salto de grupo, seguimiento y vista de avión solo fijan el objetivo (y su rigidez / duración). Se sustituye pieza a
 pieza: primero los marcadores y saltos de grupo, luego las transiciones, luego el seguimiento. En cada pieza, prueba
 fotograma a fotograma contra la versión anterior (diferencias esperadas y acotadas) y grabaciones reales.
+
+Hecho así (v0.9.0): en vez de un muelle (que no respeta una duración fija y sale con un acelerón), `motion.lua` lleva a cero el
+**desfase** entre la cámara y el objetivo con una curva de quinto grado en el tiempo dado: sale con la velocidad (y el giro) que
+llevaba la cámara, llega sin velocidad ni aceleración y, si el objetivo se mueve, la cámara acaba yendo con él. Cambiar de objetivo a
+mitad es empezar otro viaje desde la pose y la velocidad de ese momento. La velocidad de la cámara la mide `C.camObs` (director: la
+pose al empezar cada fotograma); a bookmarks.lua le llega por `ctx.camVel`.
+- Pieza 1 (v0.9.0): marcadores (F11) y saltos de grupo. `t_motion.py`; en `t_director.py` y `t_rec_real.py` solo cambian esos viajes.
+- Pieza 2: transiciones entre vistas (transition.lua) y la entrada en la vista de avión / cambio de avión (chase.lua `CH.blend`), con
+  el objetivo moviéndose (posición prevista, `C.ahead`).
+- Pieza 3: seguimiento (giro hacia el objetivo con `track.smoothing` como tiempo del viaje de orientación, rehecho en cada fotograma).
 
 ## Paso 4: hook como mensajero (opcional)
 
