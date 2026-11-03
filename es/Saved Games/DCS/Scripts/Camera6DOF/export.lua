@@ -186,8 +186,6 @@ do
     if okM and type(modOrErr) == 'function' then
         local okB, m = pcall(modOrErr, { log = log, now = function() return C.now() end,
             command = function(code) if type(LoSetCommand) == 'function' then LoSetCommand(code) end end,
-            -- transicion entre vistas en curso (la camara viaja: no se vuelve a elegir el objeto de la vista de objeto)
-            viewBusy = function() return C.trans ~= nil and C.trans.busy() end,
             -- velocidad de la camara al empezar este fotograma (m/s y rad/s; nil si no se sabe), para viajes sin tiron
             camVel = function() if C.camObs then return C.camObs.vel(C.now()) end return nil end,
             -- vista de avion (chase.lua): con ella encendida, los marcadores son los del avion seguido (v0.9.3)
@@ -243,7 +241,6 @@ local okMods, errMods = pcall(function()
         C.camObs = C.motion.observer()
     end
     C.views = module('views.lua')(C)
-    C.trans = module('transition.lua')(C)
     C.free = module('freecam.lua')(C)
     C.chase = module('chase.lua')(C)
     C.director = module('director.lua')(C)
@@ -253,7 +250,7 @@ if not okMods then
     log('ERROR: no se pudieron cargar los modulos de Camera6DOF (' .. tostring(errMods) .. '). Reinstala la carpeta Scripts\\Camera6DOF completa.')
     return                       -- sin el mod, pero sin romper Export.lua ni a los demas scripts
 end
-local V, T, FC, D, REC = C.views, C.trans, C.free, C.director, C.rec
+local V, FC, D, REC = C.views, C.free, C.director, C.rec
 ENV.__Camera6DOF_C = C          -- contexto comun, para reproducir grabaciones (dev/grabador) y depurar
 
 -- Camara dentro del fotograma. DCS devuelve en LoGetCameraPosition la camara del comienzo del fotograma aunque el mod ya la haya
@@ -305,7 +302,6 @@ function Camera6DOF_Reload()
     cfg = S.load()
     C.cfg = cfg
     if BM then pcall(BM.reset) end
-    T.reset()
     if BM and BM.setTrackParams then pcall(BM.setTrackParams, cfg.track.approach, cfg.track.switch_margin / 100, cfg.track.hop_hold) end
     pcall(openLink)
     if cfg.debug.record and not REC.active() then
@@ -318,41 +314,21 @@ function Camera6DOF_Reload()
 end
 
 ---------------------------------------------------------------------------
--- Marcadores de camara: net.dostring_in('export', 'return Camera6DOF_BM(accion, tipo, mapa, fov, duracion)')
---   accion = save | next | prev | delete | enter ; tipo = free | object ; code = comando nativo 'siguiente marcador'
+-- Marcadores de camara y vistas: return Camera6DOF_BM(accion, tipo, mapa, fov, duracion, n)
+--   accion = save | next | prev | delete | goto (n = numero) | enter (capa nueva) | view (n = comando de DCS) | gonext | goprev
+--   tipo = free | chase (vista de avion onboard: los marcadores del avion) | none / object (solo con 'enter')
 ---------------------------------------------------------------------------
-function Camera6DOF_BM(action, kind, map, fov, duration, code, gap, code2, maxn, after)
-    if not cfg.enabled or not BM then return 'ok' end
-    if action == 'gotoview' then
-        -- ir a marcador N desde F2 o Ctrl der.+F2: el marcador es el destino de la transicion hacia F11 (mismas reglas que la
-        -- vuelta a la F11 de antes: mirando al avion de partida, FOV suave, seguimiento al llegar). El hook pulsa F11 despues.
-        local okT, pose, bfov = pcall(BM.freeTarget, map, code2)
-        if okT and pose then
-            T.gotoView(pose, bfov, { 'goto', 'free', map, fov, duration, code, gap, code2 })
-            log(string.format('transicion de vista: ir al marcador %s al entrar en F11', tostring(code2)))
-        end
-        return 'ok'
-    end
-    if action == 'goto_pending' then
-        -- ir a marcador N desde otra vista: la entrada en F11 que viene no lleva transicion de vista (el marcador manda)
-        T.skipEntry(3)
-        return 'ok'
-    end
-    if action == 'goto' then T.cancel() end
-    if action == 'view' then
-        local k = ({ f2 = 'none', object = 'object', free = 'free' })[tostring(kind)]
-        if k then pcall(T.expectView, k) end
-    end
+function Camera6DOF_BM(action, kind, map, fov, duration, n)
+    if not cfg.enabled then return 'ok' end
     if action == 'enter' then
         local k = (kind == 'free' or kind == 'object') and kind or 'none'
-        if k ~= 'none' then V.mode = 0 end
         if k ~= V.layer then
-            pcall(T.onLayer, V.layer, k)
-            if BM.setView then pcall(BM.setView, k == 'none' and 'ext' or k) end
-            V.setLayer(k)                               -- al salir de F11 / vista de objeto: la vista externa se mide desde cero
+            if BM and BM.setView then pcall(BM.setView, k) end
+            V.setLayer(k)
         end
     end
-    local ok, res = pcall(BM.command, action, kind, map, fov, duration, code, gap, code2, maxn, after)
+    if not BM then return 'ok' end
+    local ok, res = pcall(BM.command, action, kind, map, fov, duration, n)
     if not ok then
         noteError('marcadores: ' .. tostring(res))
         return 'err:' .. tostring(res)

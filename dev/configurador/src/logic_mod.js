@@ -12,7 +12,6 @@ const AXIS_INFO = [
 const AXIS_NAMES = ['JOY_X','JOY_Y','JOY_Z','JOY_RX','JOY_RY','JOY_RZ','JOY_SLIDER1','JOY_SLIDER2'];
 const BUTTON_NAMES = Array.from({ length:32 }, (_, i) => 'JOY_BTN' + (i+1)).concat(['U','UR','R','DR','D','DL','L','UL'].map(d => 'JOY_BTN_POV1_' + d));
 const DEVICE_HINTS = ['spacemouse','gamepad','controller','joystick','xbox','8bitdo','throttle'];
-const KNOWN_LAYERS = [['CameraFree','Cámara libre (F11)'],['CameraObject','Vistas externas (F2, F3, F4…)']];
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function isObj(v){ return v && typeof v === 'object' && !Array.isArray(v); }
 function getPath(o, p){ return p.split('.').reduce((a,k)=> a==null?undefined:a[k], o); }
@@ -170,7 +169,6 @@ function mergeConfig(user){
     } else if(v!==null) cfg[k] = v;
   }
   if(!Array.isArray(cfg.device_patterns)) cfg.device_patterns = clone(DEFAULTS.device_patterns);
-  if(!Array.isArray(cfg.active_layers)) cfg.active_layers = clone(DEFAULTS.active_layers);
   for(const k of ['zoom','views','instance']) if(!isObj(cfg[k])) cfg[k] = {};
   applyRules(cfg);
   /* lo que no cabe en una regla (igual que en sanitize()) */
@@ -179,7 +177,7 @@ function mergeConfig(user){
     const z = cfg.zoom; if(n(z.fov_min) && n(z.fov_max) && z.fov_max <= z.fov_min){ z.fov_min = 5; z.fov_max = 120; }
     for(const k of ['move','turn']){ const c = cfg.speed_step && cfg.speed_step[k]; if(isObj(c) && n(c.min) && n(c.max) && c.min > c.max){ const m = c.min; c.min = c.max; c.max = m; } }
     const l = cfg.level; if(isObj(l) && l.pitch === false && l.roll === false) l.roll = true; }
-  if(isObj(cfg.views.codes)){ for(const k of Object.keys(cfg.views.codes)){ const n = Number(cfg.views.codes[k]); if(!(Number.isFinite(n) && n > 0 && n < 100000) || !['f2','object','free','aircraft_next','aircraft_prev'].includes(k)) delete cfg.views.codes[k]; else cfg.views.codes[k] = Math.floor(n); } if(!Object.keys(cfg.views.codes).length) delete cfg.views.codes; } else delete cfg.views.codes;
+  if(isObj(cfg.views.codes)){ for(const k of Object.keys(cfg.views.codes)){ const n = Number(cfg.views.codes[k]); if(!(Number.isFinite(n) && n > 0 && n < 100000) || !['free'].includes(k)) delete cfg.views.codes[k]; else cfg.views.codes[k] = Math.floor(n); } if(!Object.keys(cfg.views.codes).length) delete cfg.views.codes; } else delete cfg.views.codes;
   if(cfg.instance.autostart !== true) delete cfg.instance.autostart;
   return cfg;
 }
@@ -227,10 +225,7 @@ function toLua(cfg){
   const known = KNOWN_KEYS;
   L.push('    enabled = ' + val(cfg.enabled) + ',');
   L.push('    device_patterns = ' + val(cfg.device_patterns) + ',   -- dispositivos usados por los ejes sin "device"');
-  L.push('    active_layers = ' + val(cfg.active_layers) + ',   -- capas de entrada en las que se mueve la camara');
-  L.push('    external_views = ' + val(cfg.external_views) + ',   -- tambien en las vistas externas del avion propio (F2, F3...)');
-  L.push('    external_min_distance = ' + val(cfg.external_min_distance) + ',   -- metros de la camara al avion propio a partir de los cuales cuenta como vista externa');
-  if(cfg.cockpit_release !== undefined) L.push('    cockpit_release = ' + val(cfg.cockpit_release) + ',   -- en la cabina (F1) el mod suelta sus ejes y botones para que los use DCS');
+  if(cfg.cockpit_release !== undefined) L.push('    cockpit_release = ' + val(cfg.cockpit_release) + ',   -- fuera de F11 (cabina, vistas de DCS, mapa) el mod suelta sus ejes y botones para que los use DCS');
   L.push('');
   L.push('    speed = ' + inl(cfg.speed, ORDER.speed) + ',   -- metros/s y grados/s a fondo de eje');
   L.push('    smoothing = ' + val(cfg.smoothing) + ',   -- suavizado en segundos (0 = sin suavizado)');
@@ -269,11 +264,12 @@ function toLua(cfg){
   L.push('    shake = ' + inl(cfg.shake, ORDER.shake) + ',');
   L.push('    -- vista de avion: la camara libre (F11) sigue a un avion sin usar F2 (giro / cabeceo = orbitar, adelante = acercarse; predict = con el avion del fotograma siguiente)');
   L.push('    chase = ' + inl(cfg.chase, ORDER.chase) + ',');
-  L.push('    -- marcadores de camara (F11 y Object local camera): botones y duracion de la transicion (0 = instantanea)');
+  L.push('    -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo)');
   L.push('    bookmarks = ' + inl(cfg.bookmarks, ORDER.bookmarks) + ',');
-  L.push('    -- vistas (F2, Ctrl der.+F2, F11) y avion siguiente / anterior por nombre de grupo Prefijo-N; codes fuerza el codigo de comando de DCS');
+  L.push('    -- botones de vista: f2 = vista de avion en persecucion, object = onboard, free = F11 (apaga la vista de avion), avion siguiente / anterior;');
+  L.push('    -- codes = { free = n } fuerza el codigo de comando de DCS para entrar en F11');
   L.push('    views = ' + inl(cfg.views, ORDER.views) + ',');
-  L.push('    -- transicion suave al cambiar entre F2, Ctrl der.+F2 y F11 (duration 0 = cambio instantaneo; max_distance = metros;');
+  L.push('    -- viaje al encender la vista de avion o cambiar de avion (duration 0 = salto instantaneo; max_distance = metros;');
   L.push('    -- duration_long = segundos en max_distance: los viajes de mas de 1 km tardan mas, hasta ese valor)');
   L.push('    view_transition = ' + inl(cfg.view_transition, ORDER.view_transition) + ',');
   L.push('    -- varias instancias de DCS: boton que pasa el foco a la siguiente instancia (hace falta Camera6DOF-SwitchHelper.cmd en marcha; autostart = que lo lance DCS)');

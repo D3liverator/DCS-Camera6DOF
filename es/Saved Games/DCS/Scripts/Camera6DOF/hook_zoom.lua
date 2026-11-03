@@ -1,6 +1,6 @@
 -- Camera6DOF - hook_zoom.lua   (entorno GUI de DCS; lo carga Scripts\Hooks\Camera6DOF-hook.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
--- Zoom: campo de vision (DCS.setCurrentFOV), limites de View.lua, cambio de vista y zoom automatico.
+-- Zoom: campo de vision (DCS.setCurrentFOV), limites de View.lua, cambio de vista y zoom automatico (solo en la camara libre).
 -- H = estado comun del hook y sus modulos (ver Camera6DOF-hook.lua).
 return function(H)
 
@@ -15,39 +15,6 @@ function H.zoomWanted()
 end
 
 function H.fmt(v) return v ~= nil and tostring(v) or '-' end
-
--- Carga directa de los archivos de perfiles de entrada. Los comandos de zoom de
--- las vistas (incluida la camara libre) no estan en el perfil CameraFree sino en
--- el perfil general de vista (Aircrafts/Default). Input.Data solo tiene perfiles
--- cuando DCS los ha registrado en ese estado, asi que se leen los archivos con la
--- misma funcion que usa DCS (resuelve iCommand* a su codigo numerico).
-local DIRECT_DIRS = { './Config/Input/CameraFree/', './Config/Input/Aircrafts/Default/' }
-local DIRECT_TYPES = { { 'keyboard', 'Keyboard' }, { 'mouse', 'Mouse' }, { 'joystick', nil },
-                       { 'headtracker', nil }, { 'trackir', nil } }
-function H.loadCameraFreeDirect(InputData, dirs)
-    local keys, axes = {}, {}
-    if type(InputData.loadDeviceProfileFromFile) ~= 'function' then
-        H.logCmd('carga directa: Input.Data no ofrece loadDeviceProfileFromFile')
-        return keys, axes
-    end
-    for _, dir in ipairs(dirs or DIRECT_DIRS) do
-        for _, sub in ipairs(DIRECT_TYPES) do
-            local folder = dir .. sub[1] .. '/'
-            local ok, res, err = pcall(InputData.loadDeviceProfileFromFile, folder .. 'default.lua', sub[2], folder)
-            if not ok then
-                H.logCmd(string.format('carga directa %s: error: %s', folder, tostring(res)))
-            elseif type(res) ~= 'table' then
-                H.logCmd(string.format('carga directa %s: sin archivo (%s)', folder, tostring(err)))
-            else
-                local nk, na = 0, 0
-                for _, c in ipairs(res.keyCommands or {}) do keys[#keys + 1] = c; nk = nk + 1 end
-                for _, c in ipairs(res.axisCommands or {}) do axes[#axes + 1] = c; na = na + 1 end
-                H.logCmd(string.format('carga directa %s: %d comandos de tecla, %d de eje', folder, nk, na))
-            end
-        end
-    end
-    return keys, axes
-end
 
 -- Codigos de los comandos de DCS por su nombre simbolico (Input.getEnvTable().Actions); lo usan las vistas (hook_viewcmd.lua)
 function H.getActions()
@@ -104,39 +71,12 @@ end
 -- que cruza el cambio parece "atascado". Se termina el movimiento (el siguiente parte del FOV de la vista nueva), se olvidan
 -- los limites aprendidos (vuelven los de View.lua) y durante 1.5 s no se aprende ninguno.
 local zoomViewT = -1e9
--- Al pedir una vista por boton o desde Touch Portal (F2, Ctrl der.+F2, F11, avion siguiente...) tampoco se aprende nada durante
+-- Al pedir una vista por boton o desde Touch Portal (F11, vista de avion, avion siguiente...) tampoco se aprende nada durante
 -- 1.5 s: DCS pone el FOV de la vista nueva antes de que el hook vea el cambio de capa (la mira cada 0.05 s) y, si el zoom estaba en
 -- marcha, ese FOV parecia un limite (el "no deja bajar de 78 grados" del 30-10).
 function H.zoomViewRequested(now) zoomViewT = now or DCS.getRealTime() end
--- FOV de las ultimas fracciones de segundo (para saber el de la vista anterior al cambiar de vista: DCS pone el de la nueva al
--- instante) y el de la ultima F11, al que se vuelve con la camara.
-H.VF = { before = nil, t = -1e9, freeFov = nil }
--- muestras del FOV en un anillo fijo (se toma una por fotograma; sin crear tablas nuevas)
-local VFN = 40
-local vfT, vfF, vfI, vfCount = {}, {}, 0, 0
-function H.vfSample(now)
-    local ok, f = pcall(DCS.getCurrentFOV)
-    f = ok and tonumber(f) or nil
-    if not f or f <= 0 then return end
-    vfI = vfI % VFN + 1
-    vfT[vfI], vfF[vfI] = now, f
-    if vfCount < VFN then vfCount = vfCount + 1 end
-end
-local function vfBefore(now)
-    -- el FOV de hace 0.1 s (el aviso del cambio de vista llega hasta 0.05 s despues del salto de DCS); si no hay ninguna tan
-    -- antigua, la mas antigua que haya
-    if vfCount == 0 then return nil end
-    local i = vfI
-    for _ = 1, vfCount do
-        if vfT[i] <= now - 0.1 then return vfF[i] end
-        i = (i - 2) % VFN + 1
-    end
-    return vfF[(vfI - vfCount) % VFN + 1]
-end
 function H.zoomViewChanged(now, oldLayer)
     zoomViewT = now
-    H.VF.before, H.VF.t = vfBefore(now), now
-    if oldLayer == 'CameraFree' and H.VF.before then H.VF.freeFov = H.VF.before end
     if FZ.on then
         FZ.on = false
         H.log('zoom fov: movimiento cortado por el cambio de vista; sigue desde el FOV de la vista nueva')

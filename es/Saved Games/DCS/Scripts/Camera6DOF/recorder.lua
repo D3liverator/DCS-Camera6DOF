@@ -231,7 +231,7 @@ function R.start(why)
     -- estado que el hook ya habia mandado antes de empezar a grabar: capa y vista externa, y la ultima orden de movimiento
     -- (modos de seguimiento, nivelado...). La reproduccion lo restaura antes del primer fotograma.
     local V = C.views
-    put(string.format('Z %s %s %s %s', tostring(V.layer), tostring(V.ext), tostring(V.map), tostring(V.mode)))
+    put(string.format('Z %s false false 0', tostring(V.layer)))      -- (los tres ultimos campos, de la vista externa F2, ya no se usan: v0.10.0)
     if C.lastSetSrc then put('Y ' .. esc(C.lastSetSrc)) end
     flush(true)
     wrapAll()

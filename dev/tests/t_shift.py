@@ -5,7 +5,7 @@ from lupa.lua51 import LuaRuntime
 SRC = sys.argv[1] if len(sys.argv) > 1 else MOD
 DIR = tempfile.mkdtemp(prefix='dcs_shift_') + '/'
 for sub in ('Scripts/Hooks', 'Scripts/Camera6DOF', 'Logs', 'Config'): os.makedirs(DIR + sub, exist_ok=True)
-for rel in ('Scripts/Hooks/Camera6DOF-hook.lua', 'Scripts/Camera6DOF/shared.lua', 'Scripts/Camera6DOF/export.lua', 'Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/vec.lua','Scripts/Camera6DOF/views.lua','Scripts/Camera6DOF/transition.lua','Scripts/Camera6DOF/freecam.lua','Scripts/Camera6DOF/director.lua','Scripts/Camera6DOF/recorder.lua','Scripts/Camera6DOF/chase.lua', 'Scripts/Camera6DOF/motion.lua','Scripts/Camera6DOF/hook_input.lua','Scripts/Camera6DOF/hook_instance.lua','Scripts/Camera6DOF/hook_zoom.lua','Scripts/Camera6DOF/hook_viewcmd.lua','Scripts/Camera6DOF/hook_remote.lua','Scripts/Camera6DOF/bm_files.lua','Scripts/Camera6DOF/bm_world.lua','Scripts/Camera6DOF/bm_nav.lua','Scripts/Camera6DOF/bm_track.lua','Scripts/Camera6DOF/bm_groups.lua',
+for rel in ('Scripts/Hooks/Camera6DOF-hook.lua', 'Scripts/Camera6DOF/shared.lua', 'Scripts/Camera6DOF/export.lua', 'Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/vec.lua','Scripts/Camera6DOF/views.lua','Scripts/Camera6DOF/freecam.lua','Scripts/Camera6DOF/director.lua','Scripts/Camera6DOF/recorder.lua','Scripts/Camera6DOF/chase.lua', 'Scripts/Camera6DOF/motion.lua','Scripts/Camera6DOF/hook_input.lua','Scripts/Camera6DOF/hook_instance.lua','Scripts/Camera6DOF/hook_zoom.lua','Scripts/Camera6DOF/hook_viewcmd.lua','Scripts/Camera6DOF/hook_remote.lua','Scripts/Camera6DOF/bm_files.lua','Scripts/Camera6DOF/bm_world.lua','Scripts/Camera6DOF/bm_track.lua','Scripts/Camera6DOF/bm_groups.lua',
             'Scripts/Camera6DOF/bookmarks.lua', 'Scripts/Camera6DOF/switch_instance.ps1'):
     shutil.copy(SRC + rel, DIR + rel)
 lua = LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR = DIR
@@ -56,25 +56,25 @@ check('B4. el boton shift solo no activa nada', not L:find('ACTIVADO') and not L
 local keys = {}; for _, e in ipairs(W.keys) do keys[e] = true end
 check('B5. el boton shift se enlaza en la capa', keys[5008] == true)
 
--- cockpit_release
-cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, external_views=true, "..
-  "external_min_distance=12, cockpit_release=true, axes={ forward={src='JOY_Y'} }, level={button={src='JOY_BTN7'},toggle=true}, bookmarks={duration=1} }")
+-- cockpit_release (v0.10.0: fuera de F11, en cualquier vista de DCS: cabina, F2, mapa)
+cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, "..
+  "cockpit_release=true, axes={ forward={src='JOY_Y'} }, level={button={src='JOY_BTN7'},toggle=true}, bookmarks={duration=1} }")
 W=newWorld(); W.obj.vel={x=0,y=0,z=0}; W.obj.dh=0
 local o=W.obj.pos; W.cam={p={x=o.x+1,y=o.y+0.5,z=o.z},x=W.cam.x,y=W.cam.y,z=W.cam.z}
 W.frame(20)
 check('K1. recien empezada la mision la capa esta', W.layers['Camera6DOF'] == true)
 W.frame(60)
 local log = slurp(DIR..'Logs/Camera6DOF_Hook.log')
-check('K2. en cabina (F1) se quita la capa del mod', W.layers['Camera6DOF'] == nil and log:find('cabina %(F1%): capa del mod quitada'), log:sub(-400))
+check('K2. fuera de F11 (cabina) se quita la capa del mod', W.layers['Camera6DOF'] == nil and log:find('fuera de F11: capa del mod quitada'), log:sub(-400))
 W.frame(120)
-check('K3. en cabina no se vuelve a crear (la comprobacion de cada segundo la respeta)', W.layers['Camera6DOF'] == nil)
+check('K3. no se vuelve a crear (la comprobacion de cada segundo la respeta)', W.layers['Camera6DOF'] == nil)
 W.cam={p={x=o.x+300,y=o.y+50,z=o.z},x=W.cam.x,y=W.cam.y,z=W.cam.z}; W.frame(60)
-log = slurp(DIR..'Logs/Camera6DOF_Hook.log')
-check('K4. en vista externa (F2) la capa vuelve', W.layers['Camera6DOF'] == true and log:find('capa construida %(fuera de cabina%)'), log:sub(-400))
-W.cam={p={x=o.x+1,y=o.y+0.5,z=o.z},x=W.cam.x,y=W.cam.y,z=W.cam.z}; W.frame(90)
-check('K5. de vuelta en cabina se quita otra vez', W.layers['Camera6DOF'] == nil)
+check('K4. en una vista externa de DCS (F2) tampoco esta (el mod no actua alli)', W.layers['Camera6DOF'] == nil)
 W.freecam(); W.frame(10)
-check('K6. al pasar a F11 la capa vuelve enseguida', W.layers['Camera6DOF'] == true)
+log = slurp(DIR..'Logs/Camera6DOF_Hook.log')
+check('K6. al pasar a F11 la capa vuelve enseguida', W.layers['Camera6DOF'] == true and log:find('capa construida %(camara libre%)'))
+for i = #W.stack, 1, -1 do if W.stack[i] == 'CameraFree' then table.remove(W.stack, i) end end; W.frame(60)
+check('K5. al salir de F11 se quita otra vez', W.layers['Camera6DOF'] == nil)
 
 cfgfile("return { device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, axes={ forward={src='JOY_Y'} }, bookmarks={duration=1} }")
 W=newWorld(); W.obj.vel={x=0,y=0,z=0}; W.obj.dh=0

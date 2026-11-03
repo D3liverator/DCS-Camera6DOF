@@ -1,6 +1,6 @@
 -- Camera6DOF - bm_world.lua   (entorno Export; lo carga bookmarks.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
--- Objetos del mundo: lista por fotograma, objeto por id, el mas cercano y sus ejes (Object local camera).
+-- Objetos del mundo: lista por fotograma, objeto por id, el mas cercano, el que se mira, su grupo y sus ejes.
 -- B = estado comun de bookmarks.lua y sus partes.
 return function(B)
 
@@ -128,5 +128,40 @@ return function(B)
         return B.add(fr.p, W(lp)), W(lF), W(lU)
     end
     B.M.worldToLocal, B.M.localToWorld = B.worldToLocal, B.localToWorld
+
+    -- Grupo de un objeto (nombre del editor de misiones; sin grupo, el de la unidad) y su patron Prefijo-N si lo tiene
+    function B.groupInfo(o)
+        local g = o.GroupName
+        if type(g) ~= 'string' or g == '' then g = o.UnitName end
+        if type(g) ~= 'string' or g == '' then return nil end
+        local pre, n = g:match('^(.-)%-(%d+)$')
+        if pre and pre ~= '' then return g, pre, tonumber(n) end
+        return g, nil, nil
+    end
+    -- Objeto al que mira la camara: entre los objetos a menos de 400 m, el mas cercano a la linea de vista (angulo pequeno y cerca).
+    -- Con aviones de distintos grupos en formacion, el mas cercano a la camara puede no ser el que se mira. Si no hay ninguno
+    -- delante, el mas cercano.
+    function B.camNearest()
+        local cam, F = B.readCamera()
+        if not cam then return nil end
+        local bid, bo, bs, bd = nil, nil, 1e30, nil
+        B.eachObject(function(k, o)
+            if type(o) ~= 'table' or type(o.Name) ~= 'string' or not B.finiteVec(o.Position) then return end
+            local t = o.Type
+            if type(t) == 'table' and t.level1 == 4 then return end
+            local v = B.sub(o.Position, cam.p)
+            local d = math.sqrt(B.dot(v, v))
+            if d > 400 or d < 0.5 then return end
+            local c = B.dot(v, F) / d
+            if c < 0.5 then return end                                -- detras o muy de lado (mas de 60 grados)
+            local score = (1 - c) * 50 + d / 400                     -- sobre todo el angulo; la distancia desempata
+            if score < bs then bid, bo, bs, bd = k, o, score, d end
+        end)
+        if bo then return bid, bo, bd end
+        local id, o, d = B.nearest(cam.p)
+        return id, o, d
+    end
+    -- para la vista de avion (chase.lua): el objeto al que mira la camara (avion siguiente / anterior fuera de F11)
+    function B.M.camTarget() return B.camNearest() end
 
 end

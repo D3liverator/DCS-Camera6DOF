@@ -14,10 +14,10 @@ with sync_playwright() as p:
     d=pg.evaluate("()=>__c6.toLua(__c6.mergeConfig(__c6.parseLua('return {}')))")
     dv=[l for l in pg.evaluate("()=>__c6.toLua(__c6.DEFAULTS)").split('\n') if l.strip().startswith('views =')]
     chk('1. por defecto views = los DEFAULTS', dv and dv[0] in d, dv)
-    src='return { views={ f2={src="JOY_BTN1",device="gamepad"}, next_aircraft={src="JOY_BTN5"}, aircraft_gap=0.5, aircraft_max=30, codes={ aircraft_next=1234, bogus=5, f2=-1 } } }'
+    src='return { views={ f2={src="JOY_BTN1",device="gamepad"}, next_aircraft={src="JOY_BTN5"}, aircraft_gap=0.5, codes={ free=1234, aircraft_next=7, bogus=5, f2=-1 } } }'   # v0.10.0: aircraft_gap y los codigos de F2 se quitan
     r=pg.evaluate("(s)=>{const t=__c6.toLua(__c6.mergeConfig(__c6.parseLua(s))); const c=__c6.mergeConfig(__c6.parseLua(t)); return [t.match(/views = [^\\n]*/)[0], c.views]}", src)
     v=r[1]
-    chk('2. ida y vuelta', v['f2']['src']=='JOY_BTN1' and v['next_aircraft']['src']=='JOY_BTN5' and v['aircraft_gap']==0.5 and v['aircraft_max']==30 and v['codes']=={'aircraft_next':1234}, r)
+    chk('2. ida y vuelta', v['f2']['src']=='JOY_BTN1' and v['next_aircraft']['src']=='JOY_BTN5' and 'aircraft_gap' not in v and v['codes']=={'free':1234}, r)
     bad=pg.evaluate("()=>JSON.stringify(__c6.mergeConfig(__c6.parseLua('return { views={ f2=7, aircraft_gap=\"x\", codes=5 } }')).views)")
     chk('3. valores invalidos se descartan', '"f2"' not in bad and 'codes' not in bad and '"x"' not in bad, bad)
     txt=pg.locator('#sec-botones').inner_text()

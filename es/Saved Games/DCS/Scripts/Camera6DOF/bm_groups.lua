@@ -139,19 +139,7 @@ return function(B)
 
     -- Datos para el control remoto (Touch Portal): la aeronave / grupo que se ve y a cual iria "avion siguiente / anterior".
     -- mode 'free' (F11): grupos de aviones cercanos entre si, en el orden del salto de grupo (derecha / izquierda en pantalla).
-    -- mode 'ext' (F2, Ctrl der.+F2): el objeto mas cercano a la camara y los grupos Prefijo-N siguiente / anterior (orden numerico).
     -- Los nombres son SIEMPRE los del editor de misiones (nombre de grupo y de unidad), nunca el tipo de aeronave.
-    local function groupCount(g)
-        local n = 0
-        if not g or g == '' then return 0 end
-        B.eachObject(function(k, o)
-            if type(o) == 'table' and B.finiteVec(o.Position) and B.groupInfo(o) == g then
-                local t = o.Type
-                if not (type(t) == 'table' and t.level1 == 4) then n = n + 1 end
-            end
-        end)
-        return n
-    end
     function B.M.viewInfo(mode)
         local cam, F = B.readCamera()
         if not cam then return nil end
@@ -171,28 +159,12 @@ return function(B)
             if prv then r.prev, r.prev_n = cl[prv].name or '', #cl[prv].members end
             return r
         end
-        local id, o = B.camNearest()
-        if not o then return r end
-        local g, pre, num = B.groupInfo(o)
-        r.group = g or ''
-        r.unit = (type(o.UnitName) == 'string') and o.UnitName or ''
-        r.type = (type(o.Name) == 'string') and o.Name or ''
-        r.n = groupCount(g)
-        local tn, tp
-        if pre then
-            tn, tp = B.navTargetGroup(pre, num, 1), B.navTargetGroup(pre, num, -1)
-        elseif g then
-            tn, tp = B.navTargetAny(g, 1), B.navTargetAny(g, -1)       -- sin patron: orden natural de los nombres
-        end
-        if tn and tn.g ~= g then r.next, r.next_n = tn.g, groupCount(tn.g) end
-        if tp and tp.g ~= g then r.prev, r.prev_n = tp.g, groupCount(tp.g) end
         return r
     end
 
-    -- Vista previa de marcadores para el control remoto: el actual y a cual irian "marcador siguiente / anterior".
-    -- F11: el indice que lleva el mod (sin ninguno aun: siguiente = 1, anterior = el ultimo, como al pulsar).
-    -- Vista de objeto: el salto lo hace DCS, asi que el actual es el marcador en el que esta la camara (a menos de 2 m) o, si
-    -- se ha movido, el ultimo en el que estuvo. Los archivos se releen solo cuando cambian.
+    -- Vista previa de marcadores para el control remoto: el actual y a cual irian "marcador siguiente / anterior" (F11 o, en la vista
+    -- de avion onboard, las camaras del avion): el indice que lleva el mod (sin ninguno aun: siguiente = 1, anterior = el ultimo, como
+    -- al pulsar). Los archivos se releen solo cuando cambian.
     local listCache = {}
     local function cachedList(path)
         local okM, m = pcall(B.lfs.attributes, path, 'modification')
@@ -212,29 +184,6 @@ return function(B)
             key = 'f:' .. B.curMap
             list = cachedList(B.M.freePath(B.curMap))
             cur = B.idx[key]
-        elseif layer == 'object' then
-            local cam, F, U = B.readCamera()
-            if not cam then return r end
-            local o
-            if B.objId then o = B.getObject(B.objId) end
-            if not o then local _; _, o = B.nearest(cam.p) end
-            if not o or type(o.Name) ~= 'string' then return r end
-            key = 'o:' .. o.Name
-            list = cachedList(B.M.objectPath(o.Name))
-            local frame = B.objFrame(o)
-            if frame then
-                local lp = B.worldToLocal(frame, cam.p, F, U)
-                local bestI, bestD = nil, 4          -- 2 m (distancia al cuadrado)
-                for i, e in ipairs(list) do
-                    local t = B.poseFromObjectEntry(e)
-                    if t then
-                        local d = B.sub(t.p, lp); d = B.dot(d, d)
-                        if d < bestD then bestI, bestD = i, d end
-                    end
-                end
-                if bestI then B.objLast[key] = bestI end
-            end
-            cur = B.objLast[key]
         elseif layer == 'chase' then
             -- v0.9.6: vista de avion en modo onboard: los marcadores del tipo de avion seguido (los que recorren siguiente / anterior)
             local CHm = B.ctx.chase and B.ctx.chase()

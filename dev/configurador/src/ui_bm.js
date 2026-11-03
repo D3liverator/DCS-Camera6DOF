@@ -12,7 +12,7 @@ const BM = {
   noFS:'Este navegador no permite acceder a carpetas (usa Chrome o Edge para guardar directamente). Puedes importar archivos, editarlos y descargarlos.',
   needDir:'Conecta la carpeta Saved Games\\DCS\\Config (botón de arriba) para ver y guardar directamente los marcadores de DCS. Sin carpeta puedes importar archivos, crear otros nuevos y descargarlos.',
   noneFree:'No hay marcadores de cámara libre. Guárdalos en el juego con el botón «guardar», o crea un archivo para un mapa con «Nuevo archivo».',
-  noneObj:'No hay marcadores de Object local camera.',
+  noneObj:'No hay cámaras onboard (marcadores de avión).',
   readErr:'No se pudieron leer los marcadores: ', writeErr:'Error con los marcadores: ',
   kindFree:'Mapa ', kindObj:'Unidad ', cnt:' marcador(es)'
 };
@@ -290,7 +290,7 @@ function bmFiles(){
     h('button', { type:'button', class:'btn sm', id:'bmImport', onclick: () => inp.click() }, svg('open'), 'Importar archivo…'),
     h('button', { type:'button', class:'btn sm', id:'bmExportAll', onclick:bmExportAll }, svg('down'), 'Exportar todos'), inp));
   if(bmForm){
-    const kindSel = h('select', { id:'bmNewKind', 'aria-label':'Tipo de archivo' }, h('option', { value:'free' }, 'Cámara libre (F11): un mapa'), h('option', { value:'obj' }, 'Object local camera: un tipo de unidad'));
+    const kindSel = h('select', { id:'bmNewKind', 'aria-label':'Tipo de archivo' }, h('option', { value:'free' }, 'Cámara libre (F11): un mapa'), h('option', { value:'obj' }, 'Onboard (cámaras del avión): un tipo de unidad'));
     kindSel.value = bmForm.kind;
     const nm = h('input', { type:'text', id:'bmNewName', value:bmForm.label, list:bmForm.kind === 'free' ? 'dl-maps' : null, autocomplete:'off', spellcheck:'false', placeholder:bmForm.kind === 'free' ? 'Mapa (p. ej. Caucasus)' : 'Unidad (p. ej. F-16C_50)', 'aria-label':'Nombre del mapa o de la unidad' });
     kindSel.addEventListener('change', () => { bmForm.kind = kindSel.value; bmForm.label = nm.value; bmPaint(); $('#bmNewName').focus(); });
@@ -329,11 +329,11 @@ function bmPaint1(){
 }
 function renderBm(){
   return [
-    sec('bmarchivos', 'Editor de marcadores de cámara', 'Los marcadores de la cámara libre (F11, un archivo por mapa) y de Object local camera (un archivo por tipo de unidad), en el formato nativo de DCS. Edita nombres, coordenadas, orientación y zoom, cambia el orden (el número es el de «Ir a marcador N» en Touch Portal), añade marcadores y mapas nuevos, impórtalos y expórtalos. Los cambios no se escriben hasta que pulsas «Guardar». El mod vuelve a leer el archivo en cada salto de F11, así que lo guardado vale en cuanto saltas; DCS lee sus propios marcadores al cargar la misión.',
+    sec('bmarchivos', 'Editor de marcadores de cámara', 'Los marcadores de la cámara libre (F11, un archivo por mapa) y las cámaras onboard de la vista de avión (un archivo por tipo de unidad, los mismos que la vista de objeto de DCS), en el formato nativo de DCS. Edita nombres, coordenadas, orientación y zoom, cambia el orden (el número es el de «Ir a marcador N» en Touch Portal), añade marcadores y mapas nuevos, impórtalos y expórtalos. Los cambios no se escriben hasta que pulsas «Guardar». El mod vuelve a leer el archivo en cada salto de F11, así que lo guardado vale en cuanto saltas; DCS lee sus propios marcadores al cargar la misión.',
       h('div', { id:'bmFiles' })),
     sec('bmlibre', 'Cámara libre (F11)', 'Coordenadas del mundo de DCS en metros: X hacia el norte, altitud sobre el nivel del mar y Z hacia el este. Rumbo en grados desde el norte (90 = este) y cabeceo (negativo = mirando hacia abajo). Sin alabeo: la cámara llega nivelada. «Formato DCS» es la misma posición en kilómetros, como la escribe DCS: puedes pegar ahí una posición copiada del juego.',
       h('div', { id:'bmFree' })),
-    sec('bmobjeto', 'Object local camera (Ctrl der.+F2)', 'Posición respecto al objeto, en metros (delante, arriba, derecha) y orientación respecto a él. En esta vista los saltos los hace DCS con sus propios marcadores.',
+    sec('bmobjeto', 'Onboard (cámaras del avión)', 'Posición respecto al avión, en metros (delante, arriba, derecha) y orientación respecto a él. Las usa la vista de avión en modo onboard (botón Ctrl der.+F2).',
       h('div', { id:'bmObj' }))];
 }
 function bmModInfo(){

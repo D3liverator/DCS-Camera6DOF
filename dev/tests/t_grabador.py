@@ -5,7 +5,7 @@ from lupa.lua51 import LuaRuntime
 SRC = sys.argv[1] if len(sys.argv) > 1 else MOD
 DIR = tempfile.mkdtemp(prefix='dcs_rec_') + '/'
 for sub in ('Scripts/Hooks', 'Scripts/Camera6DOF', 'Logs', 'Config'): os.makedirs(DIR + sub, exist_ok=True)
-for rel in ('Scripts/Hooks/Camera6DOF-hook.lua', 'Scripts/Camera6DOF/shared.lua', 'Scripts/Camera6DOF/export.lua', 'Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/vec.lua','Scripts/Camera6DOF/views.lua','Scripts/Camera6DOF/transition.lua','Scripts/Camera6DOF/freecam.lua','Scripts/Camera6DOF/director.lua','Scripts/Camera6DOF/recorder.lua','Scripts/Camera6DOF/chase.lua', 'Scripts/Camera6DOF/motion.lua','Scripts/Camera6DOF/hook_input.lua','Scripts/Camera6DOF/hook_instance.lua','Scripts/Camera6DOF/hook_zoom.lua','Scripts/Camera6DOF/hook_viewcmd.lua','Scripts/Camera6DOF/hook_remote.lua','Scripts/Camera6DOF/bm_files.lua','Scripts/Camera6DOF/bm_world.lua','Scripts/Camera6DOF/bm_nav.lua','Scripts/Camera6DOF/bm_track.lua','Scripts/Camera6DOF/bm_groups.lua',
+for rel in ('Scripts/Hooks/Camera6DOF-hook.lua', 'Scripts/Camera6DOF/shared.lua', 'Scripts/Camera6DOF/export.lua', 'Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/vec.lua','Scripts/Camera6DOF/views.lua','Scripts/Camera6DOF/freecam.lua','Scripts/Camera6DOF/director.lua','Scripts/Camera6DOF/recorder.lua','Scripts/Camera6DOF/chase.lua', 'Scripts/Camera6DOF/motion.lua','Scripts/Camera6DOF/hook_input.lua','Scripts/Camera6DOF/hook_instance.lua','Scripts/Camera6DOF/hook_zoom.lua','Scripts/Camera6DOF/hook_viewcmd.lua','Scripts/Camera6DOF/hook_remote.lua','Scripts/Camera6DOF/bm_files.lua','Scripts/Camera6DOF/bm_world.lua','Scripts/Camera6DOF/bm_track.lua','Scripts/Camera6DOF/bm_groups.lua',
             'Scripts/Camera6DOF/bookmarks.lua', 'Scripts/Camera6DOF/switch_instance.ps1'):
     shutil.copy(SRC + rel, DIR + rel)
 lua = LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR = DIR
@@ -15,8 +15,8 @@ lua.execute(open(T + '/harness_net.lua').read()); lua.execute(open(T + '/harness
 lua.execute(r"""
 local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
 local function dist(a,b) local d={x=a.x-b.x,y=a.y-b.y,z=a.z-b.z}; return math.sqrt(dot(d,d)) end
-cfgfile("return { smoothing=0.1, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, external_views=true, "..
-  "external_min_distance=12, axes={ forward={src='JOY_Y'}, pan={src='JOY_RX'} }, bookmarks={duration=1}, view_transition={duration=1.5, duration_long=1.5, max_distance=20000}, "..
+cfgfile("return { smoothing=0.1, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, "..
+  "axes={ forward={src='JOY_Y'}, pan={src='JOY_RX'} }, bookmarks={duration=1}, view_transition={duration=1.5, duration_long=1.5, max_distance=20000}, "..
   "debug={record=true, record_minutes=5, record_radius=20000} }")
 local W=newWorld(); W.obj.vel={x=60,y=0,z=0}; W.obj.dh=0.05
 W.env.LoGetModelTime=function() return math.floor(W.T*1000+1e-6)/1000 end    -- v0.8.2: tiempo de simulacion (lineas T)
@@ -33,12 +33,10 @@ W.axis('JOY_Y',0.6); W.axis('JOY_RX',0.3); W.frame(60); W.axis('JOY_Y',0); W.axi
 BUS.send(47713, string.format('C6R1 %d bm_save tap', os.time()*1000)); W.frame(10)
 W.axis('JOY_Y',-0.8); W.frame(40); W.axis('JOY_Y',0); W.frame(20)
 BUS.send(47713, string.format('C6R1 %d bm_next tap', os.time()*1000)); W.frame(90)
--- vista de objeto con transicion y vuelta a F11
-BUS.send(47713, string.format('C6R1 %d view_object tap', os.time()*1000)); W.frame(1)
-W.leave(); W.objcam(); local P3={x=W.obj.pos.x+30,y=W.obj.pos.y+10,z=W.obj.pos.z+30}
-W.cam={p=P3,x={x=-1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=-1}}; W.attach(); W.frame(150)
-BUS.send(47713, string.format('C6R1 %d view_free tap', os.time()*1000)); W.frame(1)
-W.att=nil; W.leave(); W.freecam(); W.frame(150)
+-- vista de avion (persecucion, v0.10.0: dentro de F11) y se apaga con el boton de F11
+do local q=W.obj.pos; W.cam={p={x=q.x-300,y=q.y+20,z=q.z},x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1}} end
+BUS.send(47713, string.format('C6R1 %d view_f2 tap', os.time()*1000)); W.frame(150)
+BUS.send(47713, string.format('C6R1 %d view_free tap', os.time()*1000)); W.frame(150)
 W.cb.onSimulationStop(); W.env.LuaExportStop()
 local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
 local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log')
@@ -60,22 +58,23 @@ chk('R5. la grabacion se lee: cabecera, configuracion, fotogramas y fin', g.vers
 chk('R6. graba lecturas y poses de la camara, objetos, mensajes del hook, vista y tiempo de simulacion', {'R', 'W', 'N', 'O', 'M', 'E', 'T', 'U'} <= kinds, sorted(kinds))
 r = reproducir.reproducir(rec, SRC)
 chk('R7. reproducida con el mismo codigo: ningun fotograma distinto', r['fotogramas'] == len(fr) and r['distintos'] == 0 and r['comandos_distintos'] == 0 and not r['errores'], r)
-# un cambio en el codigo (la transicion con la mezcla de antes en vez del modelo de movimiento): la reproduccion lo detecta
+# un cambio en el codigo (otra curva en el modelo de movimiento: marcador y vista de avion): la reproduccion lo detecta
 M = tempfile.mkdtemp(prefix='c6d_mut_') + '/'
 shutil.copytree(SRC + 'Scripts', M + 'Scripts')
-p = M + 'Scripts/Camera6DOF/transition.lua'
+p = M + 'Scripts/Camera6DOF/motion.lua'
 t = open(p, encoding='utf-8').read()
-assert 'if st.mo then p = MO.step(' in t
-open(p, 'w', encoding='utf-8').write(t.replace('if st.mo then p = MO.step(', 'if false then p = MO.step('))
+a0 = 'local function H0(s) return 1 - s * s * s * (10 - 15 * s + 6 * s * s) end'
+assert a0 in t
+open(p, 'w', encoding='utf-8').write(t.replace(a0, 'local function H0(s) return 1 - s * s * (3 - 2 * s) end'))
 r2 = reproducir.reproducir(rec, M)
-chk('R8. con un cambio en las transiciones: la reproduccion dice desde que fotograma cambia', r2['distintos'] > 10 and r2['primero'] and not r2['errores'], (r2['distintos'], r2['primero']))
+chk('R8. con un cambio en el modelo de movimiento: la reproduccion dice desde que fotograma cambia', r2['distintos'] > 10 and r2['primero'] and not r2['errores'], (r2['distintos'], r2['primero']))
 shutil.rmtree(M, ignore_errors=True)
 r3 = subprocess.run([sys.executable, os.path.join(os.path.dirname(T), 'grabador', 'resumen.py'), rec], capture_output=True, text=True)
-chk('R9. resumen.py: linea de tiempo de la grabacion', r3.returncode == 0 and 'vista object' in r3.stdout and 'transicion' in r3.stdout, (r3.stdout[-600:] + r3.stderr[-400:]))
+chk('R9. resumen.py: linea de tiempo de la grabacion', r3.returncode == 0 and 'vista de avion' in r3.stdout and 'marcador' in r3.stdout, (r3.stdout[-600:] + r3.stderr[-400:]))
 # R10-R12: grabador desde el control remoto (Touch Portal): 'record tap' empieza y para; el estado lleva rec=1 mientras graba
 lua.execute(r'''
 local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
-cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, debug={record=false} }")
+cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, debug={record=false} }")
 local W=newWorld(); W.freecam(); W.frame(20)
 local function st() local r=BUS.sent(47700); return r[#r] or '' end
 BUS.send(47713, string.format('C6R1 %d record tap', os.time()*1000)); W.frame(20)

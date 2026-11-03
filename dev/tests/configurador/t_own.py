@@ -31,10 +31,11 @@ with sync_playwright() as p:
     # cargar ese texto en la UI: chips y aviso de desconocidas
     pg.evaluate("(t)=>__c6.loadText(t,'x.lua',null)", r['t'])
     chk('desconocidas listadas en Avanzado', 'foo' in pg.locator('#sec-avanzado').inner_text() and pg.locator('#sec-ejes').count()==1)
-    chk('capa desconocida como chip', 'Otra' in pg.locator('#sec-dispositivos').inner_text())
-    # editar capas/patrones
-    pg.locator('#sec-dispositivos .f').nth(1).locator('.chip button').first.click()
-    chk('quitar chip actualiza estado', 'CameraFree' not in pg.evaluate("()=>__c6.state.active_layers"))
+    chk('patron de dispositivo propio como chip', 'a b' in pg.locator('#sec-dispositivos').inner_text())
+    chk('active_layers (quitada en la v0.10.0) no se conserva', pg.evaluate("()=>__c6.state.active_layers===undefined"))
+    # editar patrones
+    pg.locator('#sec-dispositivos .f').nth(0).locator('.chip button').first.click()
+    chk('quitar chip actualiza estado', 'a b' not in pg.evaluate("()=>__c6.state.device_patterns"))
     # zoom toggle estructural + minus
     pg.evaluate("()=>{__c6.loadText('return {}','y.lua',null)}")
     pg.locator('#axis_zoom_on').check(); chk('activar zoom crea eje', pg.evaluate("()=>!!__c6.state.axes.zoom"))

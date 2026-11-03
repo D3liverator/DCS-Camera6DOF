@@ -28,9 +28,8 @@ def inTravel(idx):            # idx: fotograma de la reproduccion (1 = el primer
     i = idx - 1
     # 5566-6750: marcador, salto de grupo y, entre ellos, los centimetros que desde la v0.7.4 ya no se deshacen (6015-6205)
     return any(i - 140 <= j <= i + 5 for j in trav) or 3901 <= i <= 4200 or 5565 <= i <= 6750
-chk('RR2. hasta el fotograma 1870 (la primera transicion entre vistas), exactamente igual que en DCS', not L or L[0] >= 1871, L[:3])
-bad = [i for i in L if not inTravel(i)]
-chk('RR3. solo cambian los viajes (marcador, salto de grupo, transiciones entre vistas, giro al empezar el seguimiento)', L and not bad, (len(L), bad[:5]))
-chk('RR4. mismos comandos de DCS', r['comandos_distintos'] == 0, r['primer_comando'])
+# v0.10.0: el mod ya no actua en la F2 ni en la vista de objeto de DCS (la grabacion pasa por ellas desde el fotograma 1869) ni
+# hace transiciones con ellas, asi que desde ahi la camara y los comandos ya no son los de entonces; hasta ahi, exactamente igual
+chk('RR2. hasta el fotograma 1869 (la primera transicion entre vistas de DCS), exactamente igual que en DCS', not L or L[0] >= 1869, L[:3])
 r2 = reproducir.reproducir(REC, SRC)
 chk('RR5. con el reloj suavizado (v0.8.1) se reproduce sin errores y con los mismos comandos (como mucho un fotograma de diferencia)', not r2['errores'] and r2['fotogramas'] == 7667, (r2['errores'][:2], r2['comandos_distintos']))

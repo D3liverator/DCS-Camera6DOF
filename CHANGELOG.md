@@ -3,6 +3,32 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.10.0
+**Limpieza: el mod ya solo actúa en la cámara libre (F11).** Desde la v0.9.0 la vista de avión del mod (persecución y onboard)
+sustituye a la F2 y a la vista de objeto de DCS, así que he quitado todo lo que quedaba para esas vistas:
+- **Las vistas de DCS son de DCS.** En la cabina, la F2, la vista de objeto (Ctrl der.+F2) y el mapa (F10) el mod no mueve la cámara ni
+  el zoom, no hace transiciones al entrar o salir y no pulsa comandos de DCS. Si entras en ellas con las teclas de DCS, funcionan como
+  en DCS sin el mod. El único comando de DCS que pulsa el mod es el de entrar en F11.
+- **Fuera:** las transiciones suaves entre F2, Ctrl der.+F2 y F11 (y la vuelta a la F11 de antes), «ir a marcador N» con transición
+  desde F2, el cambio de avión pulsando F2 en bucle, los marcadores nativos de la vista de objeto, el seguimiento y el nivelado en la
+  vista de objeto y la detección de la F2 y del mapa.
+- **Opciones quitadas** (si siguen en tu archivo, el mod las ignora y el configurador las quita al guardar): `active_layers`,
+  `external_views`, `external_min_distance`, `level.in_object`, `track.in_object`, `bookmarks.native_gap`, `views.aircraft_gap`,
+  `views.aircraft_max`, `view_transition.look_origin` y `view_transition.track_origin`. De `views.codes` solo queda `free`.
+  `view_transition` (`duration`, `duration_long`, `max_distance`) sigue: es el viaje al encender la vista de avión o cambiar de avión.
+- **`cockpit_release` (lo tienes activado):** ahora suelta los mandos a DCS en cualquier vista fuera de F11 (antes, solo en la cabina).
+  Touch Portal sigue funcionando en todas: sus botones de F2, onboard e ir a marcador entran en F11.
+- **Touch Portal:** el estado de la vista da la vista de avión como la de su botón: persecución = *vista externa activa* (botón F2),
+  onboard = *vista de objeto activa*, F11 sin vista de avión = *vista F11 activa*. Así los botones F2 / ONBOARD / F11 se iluminan con la
+  vista de avión. El plugin no cambia.
+- Por dentro: unas 1100 líneas menos (`transition.lua` y `bm_nav.lua` desaparecen) y órdenes más cortas entre el hook y Export. Las
+  grabaciones anteriores se siguen pudiendo reproducir.
+- **Para instalar:** copia la carpeta `Scripts` **entera** (borra antes `Scripts\Camera6DOF\transition.lua` y `bm_nav.lua` si quieres;
+  ya no se usan) y `Config\Camera6DOF.lua` (te mando tu configuración actualizada: solo quita las opciones que ya no existen). El
+  plugin de Touch Portal no cambia.
+- **Para probar:** F11 con los ejes, marcadores, seguimiento, salto de grupo; los botones F2 / ONBOARD / F11 / avión siguiente de Touch
+  Portal desde la cabina y desde F11; que en la cabina y en la F2 de DCS los mandos sean de DCS; «Centro Airshow».
+
 ## v0.9.6
 - **Corregido: el botón «Centro Airshow» (ir a marcador N) no funcionaba desde la vista de avión.** En tu grabación se ve que al
   pulsarlo se apagaba la vista de avión pero la orden de ir al marcador nunca llegaba: el botón manda «F11» y justo después «ir a

@@ -227,8 +227,8 @@ function CH.command(op, now)
     now = now or C.now()
     if op == 'mode_chase' or op == 'mode_onboard' then CH.setMode(op == 'mode_onboard' and 'onboard' or 'chase', now); return 'ok' end
     if op == 'f2next' or op == 'f2prev' then
-        -- desde F2: se elige el lider del grupo siguiente / anterior al avion de la F2; el hook pasa a F11 y enciende la vista de
-        -- avion, que empieza en el (viaje suave desde la pose de la F2)
+        -- desde fuera de F11 (cabina, vistas de DCS): se elige el lider del grupo siguiente / anterior al avion que se ve; el hook
+        -- pasa a F11 y enciende la vista de avion, que empieza en el (viaje suave desde donde este la camara)
         local list = aircraft()
         local _, o = nil, nil
         if C.BM and C.BM.camTarget then _, o = C.BM.camTarget() end
@@ -249,10 +249,9 @@ function CH.command(op, now)
         local e = tg and leaderOf(list, tg)
         if e then
             CH.pend = { id = e.id, t = now }
-            log(string.format('desde F2 (%s): de %s al lider de %s (%s)', op == 'f2prev' and 'anterior' or 'siguiente', tostring(g), tostring(tg), tostring(e.o.UnitName)))
-            if C.trans and C.trans.skipEntry then pcall(C.trans.skipEntry, 3) end     -- la entrada en F11 que viene no vuelve a la F11 de antes
+            log(string.format('desde fuera de F11 (%s): de %s al lider de %s (%s)', op == 'f2prev' and 'anterior' or 'siguiente', tostring(g), tostring(tg), tostring(e.o.UnitName)))
         else
-            log('desde F2: no encuentro el avion de la vista')
+            log('desde fuera de F11: no encuentro el avion de la vista')
         end
         return 'ok'
     end

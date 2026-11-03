@@ -13,13 +13,13 @@ H.FEAT_LABEL = { boostMove = 'velocidad de traslacion aumentada', boostTurn = 'v
     bmSave = 'guardar marcador de camara', bmNext = 'marcador siguiente', bmPrev = 'marcador anterior', bmDelete = 'borrar marcador',
     instSwitch = 'pasar a la otra instancia de DCS', shift = 'shift',
     track = 'seguimiento de objetivo',
-    vw_f2 = 'vista F2', vw_object = 'vista Object local camera (Ctrl der.+F2)', vw_free = 'vista camara libre (F11)',
+    vw_f2 = 'vista de avion: persecucion (boton F2)', vw_object = 'vista de avion: onboard (boton Ctrl der.+F2)', vw_free = 'vista camara libre (F11)',
     autozoom = 'zoom automatico', groupFit = 'encuadre de grupo', shake = 'camara en mano', sticky = 'seguimiento fijo', chase = 'vista de avion',
     vw_next_aircraft = 'avion siguiente', vw_prev_aircraft = 'avion anterior' }
 H.bookmarkCmd = nil  -- (se define tras el puente hook->Export)
 H.viewCmd = nil  -- (se define junto al diagnostico de comandos)
 H.switchInstance = nil  -- (se define mas abajo)
-H.bmLayerNow = nil              -- capa de camara con marcadores (CameraFree / CameraObject) mas alta de la pila
+H.bmLayerNow = nil              -- capa de camara de DCS (CameraFree / CameraObject) mas alta de la pila
 local STEP_LABEL = { move = { 'Velocidad de traslacion', 'm/s' }, turn = { 'Velocidad de giro', 'grados/s' } }
 
 -- Sube (dir = 1) o baja (dir = -1) la velocidad base de traslacion o de giro
@@ -60,6 +60,10 @@ local function setupFeats()
     add('autozoom', H.cfg.autozoom)
     add('shake', H.cfg.shake)
     add('chase', H.cfg.chase)
+    -- los botones de vista F2 / Ctrl der.+F2 encienden la vista de avion: con ellos, la funcion existe aunque no tenga boton propio
+    if not H.FEATS.chase and (H.cfg.views.f2 or H.cfg.views.object or H.cfg.views.next_aircraft or H.cfg.views.prev_aircraft) then
+        H.FEATS.chase = { name = 'chase', conf = H.cfg.chase, spec = nil, toggle = true, on = false, held = false }
+    end
     add('groupFit', H.cfg.group_fit)
     add('sticky', H.cfg.sticky)
     for name, key in pairs({ bmSave = 'save', bmNext = 'next', bmPrev = 'prev', bmDelete = 'delete' }) do
@@ -77,12 +81,10 @@ local function setupFeats()
     if H.cfg.shift then H.FEATS.shift = { name = 'shift', spec = H.cfg.shift, toggle = false, on = false, held = false, isShift = true } end
 end
 
-H.curLayer = nil                         -- ultima capa de camara con marcadores vista (CameraFree / CameraObject)
+H.curLayer = nil                         -- ultima capa de camara vista (CameraFree / CameraObject)
 
 local function featActive(f)
     if not f then return false end
-    -- nivelado y seguimiento no actuan en la vista de objeto (F4) salvo in_object = true
-    if H.curLayer == 'CameraObject' and (f.name == 'level' or f.name == 'track') and H.cfg[f.name].in_object ~= true then return false end
     if f.toggle then return f.on end
     return f.held
 end
@@ -298,10 +300,10 @@ end
 H.lastStackSig, H.stackLogs = nil, 0
 -- La pila se mira en cada fotograma: si es la misma que en el anterior (lo normal) se devuelve el resultado guardado sin crear
 -- tablas ni textos nuevos.
-local SK = { st = {}, n = -1, fc = false, hit = nil, bm = nil, cfgLayers = nil }
+local SK = { st = {}, n = -1, fc = false, hit = nil, bm = nil }
 local function stackSame(st)
     local n = #st
-    if n ~= SK.n or SK.cfgLayers ~= H.cfg.active_layers then return false end
+    if n ~= SK.n then return false end
     for i = 1, n do if st[i] ~= SK.st[i] then return false end end
     return true
 end
@@ -325,14 +327,11 @@ function H.isFreeCam()
     for i = 1, #st do
         if st[i] == 'CameraFree' or st[i] == 'CameraObject' then H.bmLayerNow = st[i]; break end   -- la mas alta de la pila
     end
-    local fc, hit = false, nil
-    for _, name in pairs(st) do
-        for _, want in ipairs(H.cfg.active_layers) do
-            if name == want then fc, hit = true, name; break end
-        end
-        if fc then break end
-    end
-    SK.n, SK.cfgLayers, SK.fc, SK.hit, SK.bm = #st, H.cfg.active_layers, fc, hit, H.bmLayerNow
+    -- el mod actua en la camara libre (F11): la capa CameraFree es la mas alta de las de camara (en la vista de objeto de DCS,
+    -- Ctrl der.+F2, va encima CameraObject)
+    local fc = H.bmLayerNow == 'CameraFree'
+    local hit = fc and 'CameraFree' or nil
+    SK.n, SK.fc, SK.hit, SK.bm = #st, fc, hit, H.bmLayerNow
     for i = 1, #st do SK.st[i] = st[i] end
     for i = #st + 1, #SK.st do SK.st[i] = nil end
     return fc, hit

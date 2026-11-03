@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.9.6'
+M.VERSION = '0.10.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -15,13 +15,13 @@ local CONFIG_REL = 'Config/Camera6DOF.lua'
 -- que se entrega con el paquete. Aqui solo quedan los valores de seguridad que usa sanitize() si falta una opcion:
 -- salen del esquema unico de opciones (dev/schema/opciones.py), igual que los limites del configurador.
 ---------------------------------------------------------------------------
-local FALLBACK_LAYERS = { 'CameraFree' }
 -- >>> ESQUEMA (generado por dev/schema/build.py desde dev/schema/opciones.py: no editar a mano)
 -- { ruta, tipo, valor de seguridad, lo / valores, hi, ruta del valor de seguridad }: ver applyRules()
 local RULES = {
     { 'enabled', 'bool', true },
-    { 'external_views', 'bool', true },
-    { 'external_min_distance', 'num', 12, 3, 500 },
+    { 'active_layers', 'removed' },
+    { 'external_views', 'removed' },
+    { 'external_min_distance', 'removed' },
     { 'cockpit_release', 'bool', false },
     { 'shift', 'button' },
     { 'apply_mode', 'enum', 'export_frame', { 'export_frame', 'direct' } },
@@ -77,7 +77,7 @@ local RULES = {
     { 'level.pitch', 'bool', false },
     { 'level.rate', 'num', 90, 5, 720 },
     { 'level.smoothing', 'num', 0.3, 0, 5 },
-    { 'level.in_object', 'bool', false },
+    { 'level.in_object', 'removed' },
     { 'track.button', 'button' },
     { 'track.toggle', 'bool', true },
     { 'track.radius', 'num', 100, 20, 5000 },
@@ -86,7 +86,7 @@ local RULES = {
     { 'track.lead', 'num', 0, 0, 2 },
     { 'track.offset_max', 'num', 30, 0, 90 },
     { 'track.offset_return', 'num', 1.5, 0, 10 },
-    { 'track.in_object', 'bool', false },
+    { 'track.in_object', 'removed' },
     { 'track.stabilize', 'num', 0.2, 0, 2 },
     { 'track.predict', 'bool', true },
     { 'track.approach', 'num', 4, 0, 15 },
@@ -132,20 +132,20 @@ local RULES = {
     { 'bookmarks.prev', 'button' },
     { 'bookmarks.delete', 'button' },
     { 'bookmarks.duration', 'num', 1, 0, 30 },
-    { 'bookmarks.native_gap', 'num', 0.1, 0.02, 1 },
+    { 'bookmarks.native_gap', 'removed' },
     { 'bookmarks.native_next', 'removed' },
     { 'views.f2', 'button' },
     { 'views.object', 'button' },
     { 'views.free', 'button' },
     { 'views.next_aircraft', 'button' },
     { 'views.prev_aircraft', 'button' },
-    { 'views.aircraft_gap', 'num', 0.4, 0.05, 3 },
-    { 'views.aircraft_max', 'int', 60, 1, 500 },
+    { 'views.aircraft_gap', 'removed' },
+    { 'views.aircraft_max', 'removed' },
     { 'view_transition.duration', 'num', 0.8, 0, 5 },
     { 'view_transition.duration_long', 'num', nil, 0, 10, 'view_transition.duration' },
     { 'view_transition.max_distance', 'num', 3000, 10, 100000 },
-    { 'view_transition.look_origin', 'bool', false },
-    { 'view_transition.track_origin', 'bool', false },
+    { 'view_transition.look_origin', 'removed' },
+    { 'view_transition.track_origin', 'removed' },
     { 'instance.switch', 'button' },
     { 'remote.enabled', 'bool', true },
     { 'remote.notify_port', 'int', 47700, 1024, 65535 },
@@ -248,18 +248,16 @@ local function applyRules(cfg)
 end
 
 local function sanitize(cfg)
-    for _, k in ipairs({ 'axes', 'device_patterns', 'active_layers', 'zoom', 'views', 'instance', 'remote' }) do
+    for _, k in ipairs({ 'axes', 'device_patterns', 'zoom', 'views', 'instance', 'remote' }) do
         if type(cfg[k]) ~= 'table' then cfg[k] = {} end
     end
-    -- listas de textos: se descartan los elementos que no sean texto. device_patterns vacio = cualquier dispositivo;
-    -- active_layers vacio = solo la camara libre (CameraFree)
-    for _, k in ipairs({ 'device_patterns', 'active_layers' }) do
+    -- lista de textos: se descartan los elementos que no sean texto (device_patterns vacio = cualquier dispositivo)
+    do
         local clean = {}
-        for _, p in ipairs(cfg[k]) do
+        for _, p in ipairs(cfg.device_patterns) do
             if type(p) == 'string' and p ~= '' then clean[#clean + 1] = p end
         end
-        if #clean == 0 and k == 'active_layers' then clean = copy(FALLBACK_LAYERS) end
-        cfg[k] = clean
+        cfg.device_patterns = clean
     end
     applyRules(cfg)          -- todas las opciones sencillas (numeros, si/no, listas de valores, botones): ver el esquema
 
@@ -275,10 +273,8 @@ local function sanitize(cfg)
     do
         local v = cfg.views
         if type(v.codes) ~= 'table' then v.codes = {} end
-        for _, k in ipairs({ 'f2', 'object', 'free', 'aircraft_next', 'aircraft_prev' }) do
-            local n = tonumber(v.codes[k])
-            v.codes[k] = (n and n == n and n > 0 and n < 100000) and math.floor(n) or nil
-        end
+        local n = tonumber(v.codes.free)          -- desde la v0.10.0 solo hace falta el de F11 (los demas se quitan)
+        v.codes = { free = (n and n == n and n > 0 and n < 100000) and math.floor(n) or nil }
     end
     do
         local r = cfg.remote

@@ -4,13 +4,13 @@ from lupa.lua51 import LuaRuntime
 SRC=sys.argv[1] if len(sys.argv)>1 else MOD
 DIR=tempfile.mkdtemp(prefix='dcs_bm_')+'/'
 for sub in ('Scripts/Hooks','Scripts/Camera6DOF','Logs','Config'): os.makedirs(DIR+sub,exist_ok=True)
-for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/vec.lua','Scripts/Camera6DOF/views.lua','Scripts/Camera6DOF/transition.lua','Scripts/Camera6DOF/freecam.lua','Scripts/Camera6DOF/director.lua','Scripts/Camera6DOF/recorder.lua','Scripts/Camera6DOF/chase.lua', 'Scripts/Camera6DOF/motion.lua','Scripts/Camera6DOF/hook_input.lua','Scripts/Camera6DOF/hook_instance.lua','Scripts/Camera6DOF/hook_zoom.lua','Scripts/Camera6DOF/hook_viewcmd.lua','Scripts/Camera6DOF/hook_remote.lua','Scripts/Camera6DOF/bm_files.lua','Scripts/Camera6DOF/bm_world.lua','Scripts/Camera6DOF/bm_nav.lua','Scripts/Camera6DOF/bm_track.lua','Scripts/Camera6DOF/bm_groups.lua','Scripts/Camera6DOF/bookmarks.lua','Scripts/Camera6DOF/switch_instance.ps1'): shutil.copy(SRC+rel,DIR+rel)
+for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/vec.lua','Scripts/Camera6DOF/views.lua','Scripts/Camera6DOF/freecam.lua','Scripts/Camera6DOF/director.lua','Scripts/Camera6DOF/recorder.lua','Scripts/Camera6DOF/chase.lua', 'Scripts/Camera6DOF/motion.lua','Scripts/Camera6DOF/hook_input.lua','Scripts/Camera6DOF/hook_instance.lua','Scripts/Camera6DOF/hook_zoom.lua','Scripts/Camera6DOF/hook_viewcmd.lua','Scripts/Camera6DOF/hook_remote.lua','Scripts/Camera6DOF/bm_files.lua','Scripts/Camera6DOF/bm_world.lua','Scripts/Camera6DOF/bm_track.lua','Scripts/Camera6DOF/bm_groups.lua','Scripts/Camera6DOF/bookmarks.lua','Scripts/Camera6DOF/switch_instance.ps1'): shutil.copy(SRC+rel,DIR+rel)
 lua=LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR=DIR
 def pymk(p): os.makedirs(p,exist_ok=True); return True
 lua.globals().PYMK=pymk
 lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'harness_net.lua')).read()); lua.execute(open(os.path.join(os.path.dirname(__file__),'harness_bm.lua')).read())
 lua.execute(r'''
-local CFG = "return { view_transition={duration=0}, smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, level={button={src='JOY_BTN8'},toggle=true,roll=true,pitch=false,rate=90,smoothing=0.2}, bookmarks={ duration=%s, save={src='JOY_BTN4'}, next={src='JOY_BTN5'}, prev={src='JOY_BTN6'}, delete={src='JOY_BTN7'} } }"
+local CFG = "return { view_transition={duration=0}, smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, level={button={src='JOY_BTN8'},toggle=true,roll=true,pitch=false,rate=90,smoothing=0.2}, bookmarks={ duration=%s, save={src='JOY_BTN4'}, next={src='JOY_BTN5'}, prev={src='JOY_BTN6'}, delete={src='JOY_BTN7'} } }"
 local BMDIR=DIR..'Config/View/Bookmarks/'
 local function exists(p) local f=io.open(p,'rb'); if f then f:close() return true end return false end
 local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
@@ -66,60 +66,23 @@ check('L3. y el nivelado se retoma despues (alabeo -> 0)', math.abs(W.cam.y.x*W.
 local lg=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('L4. sin errores en Export', not lg:find('ERROR'), lg:match('ERROR[^\n]*'))
 
-print('== Objeto: cambio de objetivo de DCS')
-W=setup(0,'object')
-W.frame(90)   -- enter + pick tras 1 s
--- DCS pasa a seguir a otro objeto: la camara salta junto a 'Otro' y deja de seguir al principal
-W.att=nil
-local o=W.obj
-W.cam={p={x=o.pos.x+5000-12,y=o.pos.y+3,z=o.pos.z+6},x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1}}
-W.frame(30)
-press(W,SAVE)
-local lg2=slurp(DIR..'Logs/Camera6DOF_Export.log')
-check('O1. detecta el salto y cambia de objeto', lg2:find('salto',1,true) ~= nil, lg2:match('marcadores: la camara[^\n]*'))
-check('O2. guarda contra el objeto nuevo', exists(BMDIR..'CameraObject/Otro.lua') and not exists(OBJF), slurp(BMDIR..'CameraObject/Otro.lua'):sub(1,200))
-check('O4. el log registra el diagnostico del guardado', lg2:find('guardado en Otro',1,true) ~= nil, lg2:match('marcadores: guardado[^\n]*'))
--- movimiento normal del mod (rapido) no provoca cambio
-W=setup(0,'object'); W.frame(90)
-W.axis('JOY_Y',1); W.frame(120); W.axis('JOY_Y',0); W.frame(10)
-local lg3=slurp(DIR..'Logs/Camera6DOF_Export.log')
-check('O5. mover la camara con el mod no cambia de objeto', not lg3:find('salto',1,true), lg3:match('marcadores: la camara[^\n]*'))
-
-print('== nativo siempre')
-CFG = "return { view_transition={duration=0}, smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, bookmarks={ duration=0, save={src='JOY_BTN4'}, next={src='JOY_BTN5'}, prev={src='JOY_BTN6'}, delete={src='JOY_BTN7'} } }"
-rmall(); writeFile(DIR..'Config/Camera6DOF.lua',CFG)
-local W=newWorld(); W.att={p={x=-12,y=4,z=7},x={x=1,y=0,z=0},y={x=0,y=1,z=0}}; W.cam=W.fromLocal(W.att); W.objcam(); W.frame(90)
-press(W,SAVE); local n0=#W.cmds
-press(W,NEXT)
-check('N1. el boton next lanza el comando nativo (LoSetCommand)', #W.cmds==n0+1 and W.cmds[#W.cmds].c==1895, #W.cmds-n0)
-check('N2. y no se mueve la camara con el salto propio', true)
-
--- acumulacion de pulsaciones (n=4)
-for i=1,3 do W.att={p={x=-12-i*3,y=4,z=7},x={x=1,y=0,z=0},y={x=0,y=1,z=0}}; W.cam=W.fromLocal(W.att); W.frame(40); press(W,SAVE) end
-W.frame(30)
-local function cnt(f) local a=#W.cmds; f(); W.frame(120); return #W.cmds-a end
-check('N3. prev con n=4 son 3 pulsaciones', cnt(function() press(W,PREV) end)==3)
-check('N4. dos prev seguidos: neto 6 mod 4 = 2', cnt(function() press(W,PREV); W.frame(3); press(W,PREV) end)==2)
-check('N5. next+prev rapidos: 1+3 pulsaciones (neto 0 mod 4)', cnt(function() press(W,NEXT); W.frame(2); press(W,PREV) end)==4)
-check('N6. tres next rapidos: 3 pulsaciones', cnt(function() press(W,NEXT); W.frame(2); press(W,NEXT); W.frame(2); press(W,NEXT) end)==3)
-
+-- (v0.10.0: la vigilancia del objeto de la vista de objeto de DCS y sus marcadores nativos ya no existen)
 
 print('== LoGetObjectById')
 local function runMode(mode)
   BYID_MODE=mode
-  local W=setup(0,'object'); W.frame(90); W.worldCalls=0; W.byIdCalls=0
+  local W=setup(0,'free'); W.frame(30)
+  BUS.send(47713, string.format('C6R1 %d track on', os.time()*1000)); W.frame(60); W.worldCalls=0; W.byIdCalls=0   -- el seguimiento lee el objetivo por id
   W.frame(600)                                  -- 10 s de vigilancia
   local lg=slurp(DIR..'Logs/Camera6DOF_Export.log')
   return W, lg
 end
 local W,lg=runMode(nil)
-check('B1. valido: se usa ById y la lista completa solo para el control remoto (2 veces/s)', W.byIdCalls>=30 and W.worldCalls<=22, W.byIdCalls..' / '..W.worldCalls)
+check('B1. valido: se usa ById y la lista completa solo para elegir objetivo y el control remoto (unas 4 veces/s)', W.byIdCalls>=30 and W.worldCalls<=45, W.byIdCalls..' / '..W.worldCalls)
 check('B2. el log dice que es valido y da los campos y costes', lg:find('LoGetObjectById VALIDO',1,true) and lg:find('campos:',1,true) and lg:find('coste por llamada',1,true), lg:match('marcadores: LoGetObjectById[^\n]*'))
-press(W,SAVE)
-check('B3. guardar funciona con ById', exists(OBJF), slurp(OBJF):sub(1,80))
+
 W,lg=runMode('wrong')
 check('B4. ById con posicion distinta: se descarta y se usa la lista', lg:find('NO valido',1,true) and W.worldCalls>=30, W.worldCalls)
-press(W,SAVE); check('B5. y guardar sigue funcionando', exists(OBJF))
 W,lg=runMode('absent')
 check('B6. sin LoGetObjectById: lista completa, sin errores', W.worldCalls>=30 and not lg:find('ERROR'), W.worldCalls)
 W,lg=runMode('nilret')

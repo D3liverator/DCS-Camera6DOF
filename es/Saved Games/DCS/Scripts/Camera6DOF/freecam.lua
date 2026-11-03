@@ -3,7 +3,7 @@
 -- Movimiento de la camara con los ejes: suavizado, velocidad, nivelado, seguimiento de objetivo, zoom automatico (datos para el
 -- hook) y camara en mano. FC.set = ordenes del hook (Camera6DOF_Set); FC.step = un paso (una vez por fotograma o por orden).
 return function(C)
-local vec, V, T, BM, S = C.vec, C.views, C.trans, C.BM, C.S
+local vec, BM, S = C.vec, C.BM, C.S
 local finite, finiteVec, dot, cross, scale, sub, add3, unit, rot = vec.finite, vec.finiteVec, vec.dot, vec.cross, vec.scale, vec.sub, vec.add3, vec.unit, vec.rot
 local FC = {}
 local KEYS = { 'fwd', 'up', 'right', 'pan', 'tilt', 'roll' }
@@ -29,9 +29,6 @@ local lastSet, lastStep = -1e9, nil
 local curMode = nil                     -- modo de aplicacion que manda el hook (si no, el de la config)
 local lastMoveLog, firstCam = -1e9, true
 local nSteps, nOver, nOverLogged = 0, 0, 0
--- F2 y mapa (F10): si DCS mueve la camara a saltos por su cuenta (animacion del mapa al abrirse, cambio de objeto...), el mod no
--- la escribe hasta 0.5 s despues del ultimo salto: si no, la imagen alterna entre la camara de DCS y la del mod (tiembla)
-local dcsHold, dcsHoldP, dcsHoldLogs = nil, nil, 0
 
 local function step()
     local cfg = C.cfg
@@ -41,19 +38,7 @@ local function step()
     if dt <= 0 then return 'ok' end
     if dt > MAXDT then dt = MAXDT end
 
-    V.poll(now)
-    if T.busy() then                                  -- transicion entre vistas en curso: no se toca la camara
-        SH.w, SH.p, SH.ref, SH.clean, SH.hold, C.lastApplied = 0, nil, nil, nil, true, nil
-        if BM and BM.setShakeOffset then BM.setShakeOffset(nil) end
-        return 'ok'
-    end
     local active = (now - lastSet) <= cfg.watchdog
-    if V.mode == 1 and not V.ext and (active or levelW > 0) then
-        -- vista externa terminada (cabina): parada en seco, sin acabar suavizados
-        for _, k in ipairs(KEYS) do cur[k] = 0 end
-        levelW, C.lastApplied, active = 0, nil, false
-    end
-    if active and V.mode == 1 and not V.ext then active = false end      -- modo vista externa (F2...) pero la camara esta en cabina
     local a = 1
     if cfg.smoothing > 0 then a = 1 - math.exp(-dt / cfg.smoothing) end
 
@@ -73,29 +58,28 @@ local function step()
     -- al terminar vuelve a subir de forma suave.
     local bmBusy = BM and BM.active()
     if bmBusy then levelW, C.lastApplied = 0, nil end
-    local onMap = V.map and V.layer == 'none'      -- mapa F10: solo ejes y zoom
-    local lvlWant = active and levelCode ~= 0 and not bmBusy and not onMap
+    local lvlWant = active and levelCode ~= 0 and not bmBusy
     if lvlWant then levelLast = levelCode end
     local ls = cfg.level.smoothing
     local aL = ls > 0 and (1 - math.exp(-dt / ls)) or 1
     levelW = levelW + ((lvlWant and 1 or 0) - levelW) * aL
     if not lvlWant and levelW < 0.002 then levelW = 0 end
     local leveling = levelW > 0
-    local tracking = trackOn and active and BM ~= nil and not bmBusy and not onMap
+    local tracking = trackOn and active and BM ~= nil and not bmBusy
     if not trackOn and tgtLive then                 -- sin seguimiento: el control remoto deja de mostrar el objetivo
         tgtLive = false
         local f = S.hookFile('tgt')
         if f then f:write('-\n'); f:close() end
     end
     local sk = cfg.shake
-    -- mientras se cambia de avion o de grupo (transicion o navegacion por comandos de DCS) la camara en mano se corta de golpe
-    -- y no se toca la camara en absoluto (la coloca la transicion o DCS); al terminar vuelve de golpe
-    local changing = BM and (BM.active() or (BM.navActive and BM.navActive()))
+    -- mientras se cambia de marcador o de grupo la camara en mano se corta de golpe y no se toca la camara en absoluto (la coloca
+    -- bookmarks.lua); al terminar vuelve de golpe
+    local changing = BM and BM.active()
     if changing then
         SH.w, SH.p, SH.ref, SH.clean, SH.hold = 0, nil, nil, nil, true
         if BM.setShakeOffset then BM.setShakeOffset(nil) end
     else
-        local shWant = (SH.on and active and not onMap) and 1 or 0
+        local shWant = (SH.on and active) and 1 or 0
         if SH.hold then SH.hold = false; if shWant == 1 then SH.w = 1 end end
         if sk.ramp > 0 then SH.w = SH.w + (shWant - SH.w) * (1 - math.exp(-dt / sk.ramp)) else SH.w = shWant end
         if shWant == 0 and SH.w < 0.002 then SH.w = 0 end
@@ -116,11 +100,7 @@ local function step()
         return 'err:camara_no_finita'                  -- nunca se reescribe una camara con NaN/inf
     end
 
-    -- Diagnostico: si DCS recoloca la camara por su cuenta (p. ej. en cabina o en
-    -- vistas externas ligadas a un objeto), la posicion leida no coincide con la
-    -- que fijamos en el paso anterior.
-    local dcsJump = 25 + 700 * dt
-    local dcsJumped = false
+    -- Diagnostico: si DCS recoloca la camara por su cuenta, la posicion leida no coincide con la que fijamos en el paso anterior.
     if C.lastApplied then
         nSteps = nSteps + 1
         local dx, dy, dz = cam.p.x - C.lastApplied.x, cam.p.y - C.lastApplied.y, cam.p.z - C.lastApplied.z
@@ -132,30 +112,6 @@ local function step()
                 C.log(string.format('AVISO: DCS movio la camara por su cuenta %.1f m desde nuestra ultima orden (%d de %d pasos)', d, nOver, nSteps))
             end
         end
-        dcsJumped = d > dcsJump
-    elseif dcsHold and dcsHoldP and now < dcsHold then
-        local d = sub(cam.p, dcsHoldP)
-        dcsJumped = math.sqrt(dot(d, d)) > dcsJump
-    end
-    if V.layer == 'none' then
-        if dcsJumped then
-            if not dcsHold and dcsHoldLogs < 20 then
-                dcsHoldLogs = dcsHoldLogs + 1
-                C.log(string.format('vista externa%s: DCS mueve la camara por su cuenta; el mod espera a que termine', V.map and ' (mapa F10)' or ''))
-            end
-            dcsHold = now + 0.5
-        end
-        if dcsHold then
-            dcsHoldP = { x = cam.p.x, y = cam.p.y, z = cam.p.z }
-            if now < dcsHold then
-                for _, k in ipairs(KEYS) do cur[k] = 0 end
-                C.lastApplied = nil
-                return 'ok'
-            end
-            dcsHold, dcsHoldP = nil, nil
-        end
-    else
-        dcsHold, dcsHoldP = nil, nil
     end
 
     local F = unit(cam.x)
@@ -470,7 +426,7 @@ end
 -- API para el hook: net.dostring_in('export', 'return Camera6DOF_Set(...)')
 -- Valores ya procesados (zona muerta y curva), de -1 a 1.
 ---------------------------------------------------------------------------
-function FC.set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track, ext, fov)
+function FC.set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track, fov)
     local cfg = C.cfg
     if not cfg.enabled then return 'ok' end
     local function n(v, d, lo, hi)
@@ -489,7 +445,6 @@ function FC.set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track,
     turnMul  = n(tmul, 1, 0, 100)
     if mode == 'direct' or mode == 'export_frame' then curMode = mode end
     levelCode = n(level, 0, -1, 3)
-    V.mode = n(ext, 0, 0, 1)
     do local fv = tonumber(fov); if fv and finite(fv) and fv > 0 and fv < 180 then curFov = fv end end
     do
         local flags = math.floor(n(track, 0, 0, 31))

@@ -195,12 +195,12 @@ local function remoteCmd(data, now)
     end
 end
 
+-- vista para el plugin: en F11, la vista de avion cuenta como la vista de su boton (persecucion = 'external', el de F2;
+-- onboard = 'object', el de Ctrl der.+F2) para que esos botones se iluminen; fuera de F11 (vistas de DCS), 'none'
 local function remoteView()
-    if H.curLayer == 'CameraFree' then return 'free' end
-    if H.curLayer == 'CameraObject' then return 'object' end
-    if H.freecam then return 'other' end
-    if H.cfg.external_views and H.extActive then return 'external' end
-    return 'none'
+    if H.curLayer ~= 'CameraFree' then return 'none' end
+    if H.CHASE and H.CHASE.on then return H.CHASE.mode == 'onboard' and 'object' or 'external' end
+    return 'free'
 end
 -- datos que Export publica por el canal dos veces por segundo; si dejan de llegar (mas de 3 s), se dan por vacios
 local function linkLine(kind, now) if H.RM.mission and H.LK.last[kind] and now - (H.LK.lastT[kind] or -1e9) < 3 then return H.LK.last[kind] end return nil end

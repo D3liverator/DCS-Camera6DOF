@@ -1,35 +1,33 @@
 -- Camera6DOF - director.lua   (entorno Export)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
--- Director de camara: decide en cada fotograma quien mueve la camara, por orden de prioridad:
---   1. transicion entre vistas (transition.lua)
---   2. marcador o salto de grupo / cambio de avion (bookmarks.lua)
+-- Director de camara: decide en cada fotograma quien mueve la camara, por orden de prioridad (solo en la camara libre, F11):
+--   1. marcador o salto de grupo (bookmarks.lua)
+--   2. vista de avion (chase.lua)
 --   3. movimiento con los ejes, seguimiento, nivelado y camara en mano (freecam.lua)
---   (si nadie la mueve, la camara es la de DCS)
+--   (si nadie la mueve, o fuera de F11, la camara es la de DCS)
 -- Cada cambio de "quien lleva la camara" y de vista queda en Camera6DOF_Export.log (lineas "director:").
 -- La vista (V.kind() y la capa que avisa el hook) se manda al hook ('vk <vista> <capa>') al cambiar y cada segundo: el hook la
--- usa para distinguir cabina, F2 y mapa, y para comprobar que Export tiene la misma capa que el.
+-- usa para comprobar que Export tiene la misma capa que el.
 return function(C)
-local V, T, FC, BM = C.views, C.trans, C.free, C.BM
+local V, FC, BM = C.views, C.free, C.BM
 local D = { owner = nil, kind = nil, logs = 0, vkT = -1e9, vkSent = nil }
 local viewT = -1e9
 
--- Para el control remoto: la aeronave o el grupo que se ve y a cual irian "avion siguiente / anterior" (nombres del editor
--- de misiones). F11 = grupos cercanos (orden del salto de grupo); F2 / Ctrl der.+F2 = objeto mas cercano y grupos Prefijo-N.
--- En cabina u otras vistas se escribe "-".
+-- Para el control remoto: el grupo que se ve y a cual irian "avion siguiente / anterior" (nombres del editor de misiones; grupos
+-- cercanos, en el orden del salto de grupo) y los marcadores. Fuera de F11 se escribe "-".
 local function viewWrite(now)
     if now - viewT < 0.5 then return end
     viewT = now
-    local mode = (V.layer == 'free' and 'free') or ((V.layer == 'object' or (V.layer == 'none' and V.ext)) and 'ext') or nil
+    local mode = (V.layer == 'free') and 'free' or nil
     local vi = (mode and BM and BM.viewInfo) and BM.viewInfo(mode) or nil
     local f = C.S.hookFile('view')
     if not f then return end
     if vi then
         local function c(x) return (tostring(x or ''):gsub('[\t\r\n]', ' ')) end
-        -- marcadores (F11 y vista de objeto): actual, siguiente y anterior
-        -- (vista de avion en modo onboard: los del avion seguido, v0.9.6)
-        local bl = V.layer
-        if bl == 'free' and C.chase and C.chase.mode_ and C.chase.mode_() == 'onboard' then bl = 'chase' end
-        local bp = (BM.bmPreview and (bl == 'free' or bl == 'object' or bl == 'chase')) and BM.bmPreview(bl) or nil
+        -- marcadores: actual, siguiente y anterior (vista de avion en modo onboard: los del avion seguido, v0.9.6)
+        local bl = 'free'
+        if C.chase and C.chase.mode_ and C.chase.mode_() == 'onboard' then bl = 'chase' end
+        local bp = BM.bmPreview and BM.bmPreview(bl) or nil
         bp = bp or { n = 0, cur = 0, next_i = 0, next = '', prev_i = 0, prev = '' }
         f:write(string.format('%s\t%s\t%s\t%s\t%d\t%s\t%d\t%s\t%d\t%d\t%d\t%d\t%s\t%d\t%s\n', mode, c(vi.group), c(vi.unit), c(vi.type), tonumber(vi.n) or 0,
             c(vi.next), tonumber(vi.next_n) or 0, c(vi.prev), tonumber(vi.prev_n) or 0,
@@ -41,14 +39,11 @@ local function viewWrite(now)
 end
 
 
-local function note(now, vb, chaseOwn)
+local function note(now, chaseOwn)
     local owner = 'normal'
-    if vb then owner = 'transicion'
-    elseif chaseOwn then owner = 'vista de avion'
-    elseif BM and BM.active() then owner = 'marcador'
-    elseif BM and BM.navActive and BM.navActive() then owner = 'navegacion' end
+    if chaseOwn then owner = 'vista de avion'
+    elseif BM and BM.active() then owner = 'marcador' end
     local kind = V.kind()
-    if kind == 'pending' then return owner, kind end  -- vista sin capa aun sin medir: se espera a saber cual es
     if (owner ~= D.owner or kind ~= D.kind) and D.logs < 300 then
         D.logs = D.logs + 1
         C.log(string.format('director: vista %s, camara: %s', kind, owner == 'normal' and 'ejes / DCS' or owner))
@@ -80,8 +75,6 @@ function D.frame()
         end)
     end
     if BM and BM.newFrame then BM.newFrame() end         -- la lista de objetos del mundo se vuelve a pedir en este fotograma
-    local okE, errE = pcall(V.poll, now)
-    if not okE then C.noteError('extPoll: ' .. tostring(errE)) end
     local okW, errW = pcall(viewWrite, now)
     if not okW then C.noteError('datos de vista: ' .. tostring(errW)) end
     local okB, errB = pcall(C.linkTick, now)
@@ -94,20 +87,17 @@ function D.frame()
         local okP, errP = pcall(C.prevAfter)
         if not okP then C.noteError('LuaExportAfterNextFrame encadenado: ' .. tostring(errP)) end
     end
-    local okV, vb = pcall(T.tick, now)
-    if not okV then C.noteError('transicion de vista: ' .. tostring(vb)); T.abort(); vb = false end
-    -- vista de avion (chase.lua): lleva la camara en F11 salvo durante una transicion entre vistas; un marcador o un salto de
-    -- grupo, o salir de F11, la apagan
+    -- vista de avion (chase.lua): lleva la camara en F11; un marcador o un salto de grupo, o salir de F11, la apagan
     local CHs, chaseOwn = C.chase, false
     if CHs and CHs.active() then
         if V.layer ~= 'free' then CHs.stop('fuera de la camara libre')
-        elseif BM and (BM.active() or (BM.navActive and BM.navActive())) then CHs.stop('marcador o salto de grupo')
-        elseif not vb then
+        elseif BM and BM.active() then CHs.stop('marcador o salto de grupo')
+        else
             local okC, cs = pcall(CHs.step, now, FC.axes())
             if not okC then C.noteError('vista de avion: ' .. tostring(cs)); CHs.stop('error') elseif cs then chaseOwn = true end
         end
     end
-    if not vb and not chaseOwn and (FC.mode() or C.cfg.apply_mode) ~= 'direct' then
+    if V.layer == 'free' and not chaseOwn and (FC.mode() or C.cfg.apply_mode) ~= 'direct' then
         local ok, res = pcall(FC.step)
         if not ok then
             C.noteError('step: ' .. tostring(res))
@@ -115,8 +105,7 @@ function D.frame()
             C.noteError(res)
         end
     end
-    T.endFrame()
-    local okN, owner, kind = pcall(note, now, vb, chaseOwn)
+    local okN, owner, kind = pcall(note, now, chaseOwn)
     if C.rec then pcall(C.rec.frameEnd, okN and kind or '?', V.layer, okN and owner or '?') end
     C.setFrameTime(nil)
     if C.frameCamReset then C.frameCamReset() end

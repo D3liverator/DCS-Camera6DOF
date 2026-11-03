@@ -17,23 +17,25 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
     - `hook_input.lua` — botones (`FEATS`, `featPress`, shift), capa de entrada (`buildLayer`, `poll`, `isFreeCam`), ejes
       (`computeTargets`), velocidad aumentada y subir / bajar.
     - `hook_zoom.lua` — zoom por campo de visión (único modo desde v0.6.3; `'off'` lo desactiva), límites de View.lua `DZ`
-      (no se aprenden durante 1,5 s tras un cambio de vista o tras pedir una vista con `H.zoomViewRequested`), cambio de vista
-      `VF` y zoom automático (`AZ`).
-    - `hook_viewcmd.lua` — comandos de vista de DCS (`vwResolve`, `viewCmd`).
+      (no se aprenden durante 1,5 s tras un cambio de vista o tras pedir una vista con `H.zoomViewRequested`) y zoom automático
+      (`AZ`).
+    - `hook_viewcmd.lua` — botones de vista (`viewCmd`): F11 (único comando de DCS que pulsa el mod, `vwResolve`), vista de avión
+      (persecución / onboard) y avión siguiente / anterior.
     - `hook_remote.lua` — control remoto UDP (Touch Portal).
     - `hook_instance.lua` — cambio de instancia (`switchInstance`).
   - `Scripts/Camera6DOF/export.lua` — entorno Export (desde v0.6.0 solo la entrada): carga los módulos con el entorno de
     Export (`module()`), canal con el hook, API `Camera6DOF_*` y encadenado con otros scripts. Los módulos reciben el contexto
-    común `C` (`C.cfg`, `C.log`, `C.S`, `C.BM`, `C.hookSend`, `C.noteError`, `C.lastApplied`, `C.vec`, `C.views`, `C.trans`, `C.free`):
-    - `director.lua` — cada fotograma (`D.frame`): orden fijo vista → canal → marcadores → transición → movimiento; anota en el log
+    común `C` (`C.cfg`, `C.log`, `C.S`, `C.BM`, `C.hookSend`, `C.noteError`, `C.lastApplied`, `C.vec`, `C.views`, `C.free`, `C.chase`, `C.motion`, `C.camObs`):
+    - `director.lua` — cada fotograma (`D.frame`): orden fijo canal → marcadores → vista de avión → movimiento (solo en F11); anota en el log
       «director: vista …, camara: …» cuando cambia la vista o quién lleva la cámara.
-    - `views.lua` — máquina de estados de las vistas: `V.layer` (lo que avisa el hook), `V.ext`, `V.map`, `V.mode`, `V.kind()`.
-    - `transition.lua` — transiciones entre vistas (`VB`), vuelta a la F11 de antes, ir a marcador desde F2.
+    - `views.lua` — vista en la que está la cámara: `V.layer` / `V.kind()` = `'free'` / `'object'` / `'none'` (lo que avisa el hook). Desde
+      v0.10.0 el mod solo actúa en F11: no detecta F2 ni mapa ni hace transiciones con las vistas de DCS (`transition.lua` y `bm_nav.lua`
+      se quitaron).
     - `freecam.lua` — `FC.step` (ejes, seguimiento, nivelado, cámara en mano) y `FC.set` (= `Camera6DOF_Set`).
     - `vec.lua` — vectores y cuaterniones.
     - `motion.lua` — modelo de movimiento único (desde v0.9.0, paso 3 del plan): `travel` / `step` llevan a cero el desfase con un
       objetivo (que puede moverse) en el tiempo dado, saliendo con la velocidad de la cámara (`C.camObs`, medida por el director al
-      empezar cada fotograma; en bookmarks.lua `ctx.camVel`). Todos los viajes van con él (marcadores, saltos de grupo, vista de avión, giro al empezar el seguimiento, transiciones).
+      empezar cada fotograma; en bookmarks.lua `ctx.camVel`). Todos los viajes van con él (marcadores, saltos de grupo, vista de avión, giro al empezar el seguimiento).
     - `chase.lua` — vista de avión (desde v0.8.0, paso 2 del plan; desde v0.9.0 sustituye a la F2 y la vista de objeto de DCS, que el mod
       ya no usa: los botones de esas vistas la encienden): en F11 sigue a un avión por `LoGetObjectById` (bit 16 de los modos
       de `Camera6DOF_Set`; `Camera6DOF_Chase('next'|'prev'|'leader')`; avisa al hook con `ch`). El director le da la cámara antes
@@ -50,10 +52,10 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
       con `LoGetModelTime`, que el grabador guarda como líneas `T`; desde v0.8.3 también en `LuaExportBeforeNextFrame`, líneas `U`), porque la cámara de un fotograma se dibuja con los aviones del siguiente. Las grabaciones
       guardan la hora cruda; `reproducir.py --reloj-crudo` reproduce las anteriores a la v0.8.1.
     Un archivo nuevo de `Scripts/Camera6DOF/` hay que añadirlo a las listas de archivos que copian las pruebas.
-  - `Scripts/Camera6DOF/bookmarks.lua` — marcadores (estado, `M.step`, `M.command`, `M.freeTarget`); desde v0.6.3 carga sus partes
+  - `Scripts/Camera6DOF/bookmarks.lua` — marcadores (estado, `M.step`, `M.command`, `M.onboardPick`); desde v0.6.3 carga sus partes
     con `loadModule()` y comparten la tabla `B` (`B.M`, `B.log`, `B.ctx`, `B.trk`…; mismas reglas que `H` en el hook). Usa
     `vec.lua` para vectores y cuaterniones. Partes: `bm_files.lua` (archivos y marcador ↔ pose), `bm_world.lua` (objetos del
-    mundo, `objFrame`), `bm_nav.lua` (avión siguiente / anterior por Prefijo-N), `bm_track.lua` (seguimiento de objetivo),
+    mundo, `objFrame`, el avión al que mira la cámara `camNearest`, `groupInfo`), `bm_track.lua` (seguimiento de objetivo),
     `bm_groups.lua` (grupos cercanos, salto de grupo, `viewInfo`, `bmPreview`).
   - `Scripts/Camera6DOF/shared.lua` — carga y saneado de la configuración, logs, `M.VERSION`.
   - `Scripts/Camera6DOF/switch_instance.ps1` + `Camera6DOF-SwitchHelper.cmd` — vigilante que cambia de ventana de DCS y
@@ -86,7 +88,7 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
   `net.dostring_in('export')` ni archivos en `Logs\`): Export escucha en `udp_port`, el hook en `udp_port + 200`. Hook → Export:
   mensajes `call` con la llamada `return Camera6DOF_X(...)` (`Set`, `BM`, `Rec`, `Chase`, `Reload`; `Cmd` se quitó en v0.6.3), que Export analiza con un tokenizador estricto (`parseCall`): si se
   añade una función o un argumento, revisar `BRIDGE_FN` y el límite de argumentos. Export → hook: `hello`, `alive`, `res`,
-  `ext`, `bm`, `tgt`, `view`, `az`, `req`, `rec` (grabador: `1|0 <archivo>`), `ch` (vista de avión: `1 <grupo>\t<unidad>\t<modo chase|onboard>` o `0`), `vk` (vista común: `<vista> <capa>`, la manda `director.lua`; en el hook,
+  `bm`, `tgt`, `view`, `az`, `rec` (grabador: `1|0 <archivo>`), `ch` (vista de avión: `1 <grupo>\t<unidad>\t<modo chase|onboard>` o `0`), `vk` (vista común: `<vista> <capa>`, la manda `director.lua`; en el hook,
   `H.exportView()` y `H.viewKind()`, que es la vista que hay que usar) (en Export, `hookSend(tipo, datos)` o `S.hookFile(tipo)`; en el hook, `linkTick` y
   `LK.last`). Lua 5.1 admite como mucho 60 upvalues por función: `step()` de freecam.lua tiene unos 42 (el estado va en tablas
   como `TK` y `SH`; no añadir variables sueltas).
@@ -94,9 +96,12 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
   `switch_instance.ps1` ASCII; `*.cmd` CRLF (ver `.gitattributes`); `LEEME.md` UTF-8.
 - Plugin de Touch Portal: al cambiarlo, subir `"version"` en `entry.tp` y el `plugin vN` del log de `plugin.ps1`, y decir al
   usuario que lo reimporte. Un evento de plugin de Touch Portal solo admite **un** desplegable (`$val`).
+- Orden de los argumentos (v0.10.0): `Camera6DOF_Set(fwd, up, right, pan, tilt, roll, modo, mmul, tmul, nivelado, banderas, fov)` y
+  `Camera6DOF_BM(accion, tipo, mapa, fov, duracion, n)` (n = número del marcador o comando de DCS de 'view'). `dev/grabador/reproducir.lua`
+  pasa al formato actual las órdenes de las grabaciones anteriores (`oldCall`): si cambia el formato, añadir allí la conversión.
 - Datos conocidos de DCS: `LoGetCameraPosition` devuelve la cámara del comienzo del fotograma aunque ya se haya llamado a
   `LoSetCameraPosition` en ese fotograma (export.lua guarda la pose puesta y la devuelve al resto del mod; el arnés lo imita con
-  `STALE_READ`); FOV mínimo real 3° (no se puede bajar); en F2 no hay capa de entrada (se detecta por distancia);
+  `STALE_READ`); FOV mínimo real 3° (no se puede bajar); en F2 no hay capa de entrada (el mod no la usa desde v0.10.0);
   `Type.level1 == 1` = aeronaves; marcadores F11 en `Config\View\Bookmarks\terrains\CameraBookmarks<Mapa>.lua` (km).
   La `PositionAsMatrix` de los objetos NO vale (tercera componente = segunda): los ejes del avión salen de `Heading / Pitch / Bank`
   (`objFrame` en bm_world.lua), que DCS pone al día uno de cada dos fotogramas.

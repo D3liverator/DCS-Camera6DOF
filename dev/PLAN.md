@@ -12,6 +12,7 @@ no esté hecho. Al terminar un paso: marcarlo aquí, con la versión y lo que qu
 | 1 | Grabador de sesiones y reproducción en las pruebas | **Hecho** (v0.7.0–v0.7.4). Grabación real del 3-11 (v0.7.3, 7667 fotogramas) reproducida sin ninguna diferencia; queda como prueba `t_rec_real.py` |
 | 2 | Vistas de avión propias dentro de F11 (persecución, junto al avión) | **Hecho** (v0.8.0–v0.9.0). v0.8.2–v0.8.3 sin vibración (predicción del fotograma siguiente). v0.9.0: el mod deja de usar la F2 y la vista de objeto de DCS (decidido con Arsen el 3-11): sus botones encienden la vista de avión |
 | 3 | Modelo de movimiento único (desfase con el objetivo que se extingue en el tiempo dado, saliendo con la velocidad de la cámara) | **Hecho** (v0.9.0–v0.9.3): marcadores y saltos de grupo, vista de avión, seguimiento, transiciones entre vistas de DCS. v0.9.3: marcadores del avión en la vista de avión (la «vista junto al avión», = la vista de objeto de DCS con sus marcadores) |
+| 3b | Limpieza: fuera lo de la F2 y la vista de objeto de DCS | **Hecho** (v0.10.0): el mod solo actúa en F11; sin transiciones entre vistas de DCS, sin detección de F2 / mapa, sin marcadores nativos de la vista de objeto ni navegación pulsando F2 |
 | 4 | Hook como mensajero (toda la lógica de vistas en Export) | Pendiente; puede quedarse a medias |
 
 ## Por qué en este orden
@@ -115,6 +116,16 @@ pose al empezar cada fotograma); a bookmarks.lua le llega por `ctx.camVel`.
   orientación (`TK.mt`) de max(0,4 s; 3 × `track.smoothing`; 1,875 × ángulo / `track.rate`) hacia mirar al objetivo de cada fotograma,
   saliendo con el giro de la cámara. Después, el seguimiento de siempre (compensación + amortiguación exponencial), que ya va con la
   posición prevista. `t_motion.py` M12-M13.
+
+## Limpieza (v0.10.0)
+
+Decidido con Arsen el 3-11 (no hace falta que quede nada para cuando se entra con el teclado en F2 o Ctrl der.+F2): el mod solo actúa en
+la cámara libre. Fuera `transition.lua` (transiciones con las vistas de DCS, vuelta a la F11 de antes, ir a marcador desde F2),
+`bm_nav.lua` (avión siguiente pulsando F2 en bucle; `groupInfo` y `camNearest` pasan a bm_world.lua), la detección de F2 y del mapa en
+views.lua, los marcadores nativos de la vista de objeto (bookmarks.lua kind 'object') y las opciones `active_layers`, `external_views`,
+`external_min_distance`, `level/track.in_object`, `bookmarks.native_gap`, `views.aircraft_gap/max` y `view_transition.look_origin/
+track_origin`. `cockpit_release` suelta la capa fuera de F11 (antes, solo en la cabina). Órdenes más cortas: `Camera6DOF_Set` sin la vista
+externa y `Camera6DOF_BM(accion, tipo, mapa, fov, duracion, n)`; `reproducir.lua` convierte las de grabaciones anteriores.
 
 ## Paso 4: hook como mensajero (opcional)
 

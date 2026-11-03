@@ -49,6 +49,36 @@ local S = dofile(DIR .. 'Scripts/Camera6DOF/shared.lua')
 local cfg = S.load()
 local KEY = S.instanceKey()
 
+-- Ordenes del hook de grabaciones anteriores a la v0.10.0 (otro formato): Camera6DOF_Set llevaba la vista externa (argumento 12 de
+-- 13) y Camera6DOF_BM el comando nativo y la pausa (accion, tipo, mapa, fov, duracion, codigo, pausa, n...). Se pasan al formato
+-- de ahora para que el codigo actual las entienda; las que no existen ya (vistas de DCS) se quedan como estan y Export las ignora.
+local function argsOf(body)
+    local t, pos = {}, 1
+    while pos <= #body do
+        local q = body:match('^"[^"]*"', pos)
+        local tok = q or body:match('^[^,]*', pos)
+        t[#t + 1] = tok
+        pos = pos + #tok
+        if body:sub(pos, pos) == ',' then pos = pos + 1 else break end
+    end
+    return t
+end
+local function oldCall(kind, data)
+    if kind ~= 'call' then return data end
+    local head, fn, body = data:match('^(.-)return (Camera6DOF_%a+)%((.*)%)$')
+    if not head then return data end
+    local a = argsOf(body)
+    if fn == 'Camera6DOF_Set' and #a == 13 then
+        table.remove(a, 12)
+    elseif fn == 'Camera6DOF_BM' and #a >= 7 then
+        local act = a[1]
+        local n = (act == '"view"' and a[6]) or ((act == '"goto"' or act == '"gotoview"') and (a[8] or '0')) or '0'
+        a = { a[1], a[2], a[3], a[4], a[5], n }
+    else
+        return data
+    end
+    return head .. 'return ' .. fn .. '(' .. table.concat(a, ',') .. ')'
+end
 local fh = assert(io.open(FRAMES, 'rb'))
 -- lineas antes del primer fotograma: estado inicial (Z, Y) y mensajes del hook que llegaron al empezar a grabar (M)
 local pre = { msgs = {} }
@@ -58,8 +88,8 @@ while true do
     if not l then break end
     if l:sub(1, 2) == 'F ' then fh:seek('set', pos); break end
     if l:sub(1, 2) == 'Z ' then pre.Z = split(l:sub(3))
-    elseif l:sub(1, 2) == 'Y ' then pre.Y = unesc(l:sub(3))
-    elseif l:sub(1, 2) == 'M ' then local kind, data = l:match('^M (%S+) ?(.*)$'); if kind then pre.msgs[#pre.msgs + 1] = { kind, unesc(data) } end end
+    elseif l:sub(1, 2) == 'Y ' then pre.Y = oldCall('call', unesc(l:sub(3)))
+    elseif l:sub(1, 2) == 'M ' then local kind, data = l:match('^M (%S+) ?(.*)$'); if kind then pre.msgs[#pre.msgs + 1] = { kind, oldCall(kind, unesc(data)) } end end
 end
 local function nextFrame()
     -- devuelve la hora y las lineas del fotograma siguiente
@@ -133,7 +163,7 @@ while true do
         elseif k == 'S' then local t = split(l:sub(3)); Sq[#Sq + 1] = (t[1] ~= '-') and { Position = vec(t, 1) } or false
         elseif k == 'P' then local v = l:sub(3); Pq[#Pq + 1] = (v ~= '-') and tonumber(v) or false
         elseif k == 'C' then Crec[#Crec + 1] = l:sub(3)
-        elseif k == 'M' then local kind, data = l:match('^M (%S+) ?(.*)$'); if kind then msgs[#msgs + 1] = { kind, unesc(data) } end
+        elseif k == 'M' then local kind, data = l:match('^M (%S+) ?(.*)$'); if kind then msgs[#msgs + 1] = { kind, oldCall(kind, unesc(data)) } end
         end
     end
     if not loaded then

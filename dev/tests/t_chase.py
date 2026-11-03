@@ -5,7 +5,7 @@ from lupa.lua51 import LuaRuntime
 SRC = sys.argv[1] if len(sys.argv) > 1 else MOD
 DIR = tempfile.mkdtemp(prefix='dcs_chase_') + '/'
 for sub in ('Scripts/Hooks', 'Scripts/Camera6DOF', 'Logs', 'Config'): os.makedirs(DIR + sub, exist_ok=True)
-for rel in ('Scripts/Hooks/Camera6DOF-hook.lua', 'Scripts/Camera6DOF/shared.lua', 'Scripts/Camera6DOF/export.lua', 'Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/vec.lua','Scripts/Camera6DOF/views.lua','Scripts/Camera6DOF/transition.lua','Scripts/Camera6DOF/freecam.lua','Scripts/Camera6DOF/director.lua','Scripts/Camera6DOF/recorder.lua','Scripts/Camera6DOF/chase.lua', 'Scripts/Camera6DOF/motion.lua','Scripts/Camera6DOF/hook_input.lua','Scripts/Camera6DOF/hook_instance.lua','Scripts/Camera6DOF/hook_zoom.lua','Scripts/Camera6DOF/hook_viewcmd.lua','Scripts/Camera6DOF/hook_remote.lua','Scripts/Camera6DOF/bm_files.lua','Scripts/Camera6DOF/bm_world.lua','Scripts/Camera6DOF/bm_nav.lua','Scripts/Camera6DOF/bm_track.lua','Scripts/Camera6DOF/bm_groups.lua',
+for rel in ('Scripts/Hooks/Camera6DOF-hook.lua', 'Scripts/Camera6DOF/shared.lua', 'Scripts/Camera6DOF/export.lua', 'Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/vec.lua','Scripts/Camera6DOF/views.lua','Scripts/Camera6DOF/freecam.lua','Scripts/Camera6DOF/director.lua','Scripts/Camera6DOF/recorder.lua','Scripts/Camera6DOF/chase.lua', 'Scripts/Camera6DOF/motion.lua','Scripts/Camera6DOF/hook_input.lua','Scripts/Camera6DOF/hook_instance.lua','Scripts/Camera6DOF/hook_zoom.lua','Scripts/Camera6DOF/hook_viewcmd.lua','Scripts/Camera6DOF/hook_remote.lua','Scripts/Camera6DOF/bm_files.lua','Scripts/Camera6DOF/bm_world.lua','Scripts/Camera6DOF/bm_track.lua','Scripts/Camera6DOF/bm_groups.lua',
             'Scripts/Camera6DOF/bookmarks.lua', 'Scripts/Camera6DOF/switch_instance.ps1'):
     shutil.copy(SRC + rel, DIR + rel)
 lua = LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR = DIR
@@ -15,7 +15,7 @@ lua.execute(open(T + '/harness_net.lua').read()); lua.execute(open(T + '/harness
 lua.execute(r"""
 local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
 local function dist(a,b) local d={x=a.x-b.x,y=a.y-b.y,z=a.z-b.z}; return math.sqrt(dot(d,d)) end
-cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, external_views=true, "..
+cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, "..
   "axes={ forward={src='JOY_Y', invert=false}, pan={src='JOY_RX', invert=false}, tilt={src='JOY_RZ'}, roll={src='JOY_RY'}, up={src='JOY_Z'}, right={src='JOY_X'} }, bookmarks={duration=0.5}, view_transition={duration=1, duration_long=1, max_distance=20000}, "..
   "views={ codes={ f2=8, object=1708, free=158 } }, chase={ toggle=true, distance=60, elevation=10, azimuth=180, frame='heading', lag=0, stabilize=0, orbit_rate=60, zoom_rate=1, min_distance=10, max_distance=3000, from_f2=true } }")
 local W=newWorld(); W.obj.vel={x=0,y=0,z=0}; W.obj.dh=0
@@ -96,7 +96,7 @@ local pressedF11=false; for _,c in ipairs(W.cmds) do if c.c==158 then pressedF11
 W.freecam(); W.frame(150)
 local c12, d12 = looks(203)
 el=slurp(DIR..'Logs/Camera6DOF_Export.log')
-check('C12. desde F2: pulsa F11 y la vista de avion sigue al lider de #2 (sin pulsar F2 en bucle)', pressedF11 and c12>0.999 and math.abs(d12-60)<2 and el:find('desde F2 (siguiente)',1,true)~=nil, string.format('%s %.4f %.1f', tostring(pressedF11), c12, d12))
+check('C12. fuera de F11: pulsa F11 y la vista de avion sigue al lider de #2 (sin pulsar F2 en bucle)', pressedF11 and c12>0.999 and math.abs(d12-60)<2 and el:find('desde fuera de F11 (siguiente)',1,true)~=nil, string.format('%s %.4f %.1f', tostring(pressedF11), c12, d12))
 hl=slurp(DIR..'Logs/Camera6DOF_Hook.log'); el=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('C11. sin errores', not el:find('ERROR') and not hl:find('ERROR'), (el..hl):match('ERROR[^\n]*'))
 """)

@@ -18,8 +18,21 @@ def _zoomline(l):
     if not l.strip().startswith('zoom = {'): return l
     for k in ZOOM_OLD: l = _re.sub(r', %s = (\{[^}]*\}|[^,}\s]+)' % k, '', l)
     return l
-def strip(t): return '\n'.join(_zoomline(l) for l in t.splitlines() if not l.strip().startswith(NEWOPT) and 'boton shift' not in l and '-- vista de avion' not in l)
+V010_TOP = ('active_layers', 'external_views', 'external_min_distance')      # quitadas en la v0.10.0
+V010_SUB = ('in_object', 'native_gap', 'aircraft_gap', 'aircraft_max', 'look_origin', 'track_origin')
+def _v010(l):
+    for k in V010_SUB: l = _re.sub(r',? %s = [^,}\s]+' % k, '', l)
+    l = l.replace('{ ,', '{').replace('{  }', '{}')
+    return _re.sub(r'\s+--.*$', '', l)                                    # comentarios al final de la linea (cambian entre versiones)
+def strip(t): return '\n'.join(_v010(_zoomline(l)) for l in t.splitlines() if not l.strip().startswith(NEWOPT) and not l.strip().startswith(V010_TOP) and not l.strip().startswith('--') and 'boton shift' not in l and '-- vista de avion' not in l)
 LUA_ZOOM_OLD = "function(c) if type(c.zoom)=='table' then for _,k in ipairs({%s}) do c.zoom[k]=nil end; if c.zoom.mode=='keys' or c.zoom.mode=='auto' or c.zoom.mode=='axis' then c.zoom.mode='fov' end end return c end" % ','.join("'%s'" % k for k in ZOOM_OLD)
+# v0.10.0: opciones de las vistas de DCS quitadas (F2, vista de objeto); de views.codes solo queda free
+LUA_V010 = """function(c) c.active_layers=nil; c.external_views=nil; c.external_min_distance=nil
+  if type(c.level)=='table' then c.level.in_object=nil end; if type(c.track)=='table' then c.track.in_object=nil end
+  if type(c.bookmarks)=='table' then c.bookmarks.native_gap=nil end
+  if type(c.views)=='table' then c.views.aircraft_gap=nil; c.views.aircraft_max=nil; if type(c.views.codes)=='table' then c.views.codes={ free=c.views.codes.free } end end
+  if type(c.view_transition)=='table' then c.view_transition.look_origin=nil; c.view_transition.track_origin=nil end
+  return c end"""
 OLD = FIX + 'shared_v0.4.2.lua'
 NEW = MOD + 'Scripts/Camera6DOF/shared.lua'
 PKG = open(MOD + 'Config/Camera6DOF.lua', encoding='utf-8').read()
@@ -125,7 +138,7 @@ for i in range(400):
     cases.append(('fuzz%d' % i, 'return ' + lua_src(fuzz_cfg(valid=False))))
 bad = []
 for name, text in cases:
-    o_ = old.load(text); o_.cockpit_release = None; o_.shift = None; o_.chase = None; o_.debug.record = None; o_.debug.record_minutes = None; o_.debug.record_radius = None; o_.track.predict = None; a = old.ser(old.lua.eval(LUA_ZOOM_OLD)(o_)); n = new.load(text); n.cockpit_release = None; n.shift = None; n.chase = None; n.debug.record = None; n.debug.record_minutes = None; n.debug.record_radius = None; n.track.predict = None; b = new.ser(n)
+    o_ = old.load(text); o_.cockpit_release = None; o_.shift = None; o_.chase = None; o_.debug.record = None; o_.debug.record_minutes = None; o_.debug.record_radius = None; o_.track.predict = None; a = old.ser(old.lua.eval(LUA_V010)(old.lua.eval(LUA_ZOOM_OLD)(o_))); n = new.load(text); n.cockpit_release = None; n.shift = None; n.chase = None; n.debug.record = None; n.debug.record_minutes = None; n.debug.record_radius = None; n.track.predict = None; b = new.ser(n)
     if a != b: bad.append((name, text[:400], a[:300], b[:300]))
 chk('S1. saneado igual que la v0.4.2 (paquete, vacio y %d al azar con valores fuera de limites)' % (len(cases) - 2), not bad, bad[:1])
 c = new.load("return { level = { pitch = 1, roll = false }, zoom = { dump = 'si' }, boost = { move = { toggle = 1 } } }")
@@ -150,7 +163,10 @@ with sync_playwright() as pw:
     pn, en = page(HTMLURL)
     # la v0.4.2 llevaba los valores del paquete de entonces: se le ponen los de ahora (cambiar la configuracion del paquete no es un
     # cambio del configurador)
-    po.evaluate("(d)=>{ for(const k of Object.keys(DEFAULTS)) delete DEFAULTS[k]; Object.assign(DEFAULTS, JSON.parse(JSON.stringify(d))); delete DEFAULTS.cockpit_release; delete DEFAULTS.shift; delete DEFAULTS.chase; }", pn.evaluate("()=>__c6.DEFAULTS"))
+    po.evaluate("""(d)=>{ for(const k of Object.keys(DEFAULTS)) delete DEFAULTS[k]; Object.assign(DEFAULTS, JSON.parse(JSON.stringify(d))); delete DEFAULTS.cockpit_release; delete DEFAULTS.shift; delete DEFAULTS.chase;
+        Object.assign(DEFAULTS, { active_layers:['CameraFree','CameraObject'], external_views:true, external_min_distance:12 });
+        DEFAULTS.level.in_object = false; DEFAULTS.track.in_object = false; DEFAULTS.bookmarks.native_gap = 0.1;
+        DEFAULTS.views.aircraft_gap = 0.4; DEFAULTS.views.aircraft_max = 60; DEFAULTS.view_transition.look_origin = false; DEFAULTS.view_transition.track_origin = false; }""", pn.evaluate("()=>__c6.DEFAULTS"))   # v0.10.0: las opciones quitadas, con sus valores de entonces
     run = "(x)=>__c6.toLua(__c6.mergeConfig(x))"
     ev = lambda pg, x: strip(pg.evaluate(run, x))
     pk_o = strip(po.evaluate("(t)=>__c6.toLua(__c6.mergeConfig(__c6.parseLua(t)))", strip(PKG)))
