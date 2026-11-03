@@ -66,6 +66,7 @@ function D.frame()
     C.setFrameTime(now)
     if C.frameCamReset then C.frameCamReset() end     -- camara puesta por el mod en este fotograma (export.lua)
     if C.rec then pcall(C.rec.frameBegin, raw) end      -- se graba la hora de os.clock: la reproduccion la suaviza igual
+    if C.aheadBegin then pcall(C.aheadBegin) end         -- tiempo de simulacion (prediccion del fotograma siguiente, export.lua)
     if BM and BM.newFrame then BM.newFrame() end         -- la lista de objetos del mundo se vuelve a pedir en este fotograma
     local okE, errE = pcall(V.poll, now)
     if not okE then C.noteError('extPoll: ' .. tostring(errE)) end

@@ -85,3 +85,18 @@ def sin_escape(s):
             out.write(c)
             i += 1
     return out.getvalue()
+
+
+def escribir(g, ruta):
+    """Escribe una grabacion (p. ej. una leida con leer() y retocada) en el formato de recorder.lua."""
+    out = io.BytesIO()
+    out.write(('C6REC1 %s %s\n' % (g.version, g.fecha)).encode('utf-8'))
+    k = g.config.encode('utf-8')
+    out.write(b'K %d\n' % len(k) + k + b'\n')
+    for r, txt in g.marcadores.items():
+        b = txt.encode('utf-8')
+        out.write(('B %s %d\n' % (r.replace(' ', '%20'), len(b))).encode('utf-8') + b + b'\n')
+    for s in g.lineas:
+        out.write(s.encode('utf-8') + b'\n')
+    with (gzip.open(ruta, 'wb') if ruta.endswith('.gz') else open(ruta, 'wb')) as f:
+        f.write(out.getvalue())

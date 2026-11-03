@@ -1,4 +1,4 @@
-# Camera6DOF v0.8.1
+# Camera6DOF v0.8.2
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -101,7 +101,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.8.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.8.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -273,7 +273,8 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `track.offset_max` | número de 0 a 90 | 10 | 30 | Desplazamiento manual máximo del encuadre en grados (con `offset_frame = 0`) |
 | `track.offset_return` | número de 0 a 10 | 1.5 | 1.5 | Segundos en que vuelve el desplazamiento manual al soltar (0 = se queda) |
 | `track.in_object` | `true` / `false` | `false` | `false` | También en la vista de objeto (F4 / Ctrl der.+F2) |
-| `track.stabilize` | número de 0 a 2 | 0.85 | 0.2 | Estabilización de la posición del objetivo (s) |
+| `track.stabilize` | número de 0 a 2 | 0 | 0.2 | Estabilización de la posición del objetivo (s); con `predict` va mejor en 0 (súbelo si en multijugador el avión llega a saltos) |
+| `track.predict` | `true` / `false` | `true` | `true` | Apunta a la posición que tendrá el avión en el fotograma siguiente, que es con el que se dibuja la cámara (quita la vibración adelante / atrás) |
 | `track.approach` | número de 0 a 15 | 4 | 4 | Segundos de previsión al elegir objetivo (se prefieren los que se acercan) |
 | `track.switch_margin` | número de 0 a 90 | 25 | 25 | % más cerca que tiene que estar otro grupo para cambiar |
 | `track.hop_hold` | número de 0 a 600 | 10 | 10 | Segundos que dura el grupo elegido con «avión siguiente» (0 = hasta apagar) |
@@ -303,7 +304,8 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `chase.azimuth` | número de -180 a 180 | 180 | 180 | Grados alrededor del avión al empezar (180 = detrás, 0 = delante, 90 = a la derecha) |
 | `chase.frame` | `'heading'` / `'world'` / `'attitude'` | `'heading'` | `'heading'` | `heading`: gira con el rumbo del avión; `world`: fija respecto al mapa; `attitude`: con el avión entero, también su alabeo |
 | `chase.lag` | número de 0 a 10 | 0.6 | 0.6 | Segundos de retraso con que la cámara sigue los giros del avión (0 = rígida) |
-| `chase.stabilize` | número de 0 a 1 | 0.85 | 0.85 | Suavizado de la posición del avión (0 = tal cual la da DCS, que va a saltos y hace vibrar la imagen; 1 = muy suave, con algo más de retraso al acelerar) |
+| `chase.stabilize` | número de 0 a 1 | 0 | 0 | Suavizado de la posición del avión (0 = rígida con el avión, lo normal con `predict`; 1 = muy suave, con algo más de retraso al acelerar) |
+| `chase.predict` | `true` / `false` | `true` | `true` | La cámara va con la posición que tendrá el avión en el fotograma siguiente, que es con el que se dibuja (quita la vibración adelante / atrás) |
 | `chase.orbit_rate` | número de 1 a 360 | 60 | 60 | Grados por segundo al orbitar con los ejes de giro y cabeceo |
 | `chase.zoom_rate` | número de 0.05 a 10 | 1 | 1 | Rapidez al acercarse / alejarse con el eje adelante (factor por segundo) |
 | `chase.min_distance` | número de 1 a 1000 | 10 | 10 | Distancia mínima al avión (m) |
@@ -536,10 +538,13 @@ Guarda posiciones de cámara y vuelve a ellas con un botón, con transición sua
     grupo no parpadea (1 → 2 → 1 aviones) cuando alguien vuela justo en el borde.
 - `radius`: distancia máxima entre aviones para contar como el mismo grupo (**150 m** en el archivo del paquete, configurable de 20 a 5000 m).
 - `smoothing`: segundos de amortiguación del giro hacia el objetivo (0 = de golpe). `rate`: giro máximo en grados por segundo.
-- `stabilize` (0.85 s en el archivo del paquete): estabilización de la posición del objetivo. DCS da la posición de los aviones a saltos (en multijugador llega
-  por red), y sin filtro el avión «tiembla» en pantalla. El mod predice la posición entre medidas con la velocidad estimada y corrige
-  con suavidad. Con velocidad constante no retrasa la cámara; más alto = más estable, pero reacciona algo más tarde a giros bruscos;
-  0 = sin filtro. Al cambiar de objetivo parte de la velocidad ya conocida de esos aviones, así que no hay que esperar a que se ajuste.
+- `predict` (**true**, v0.8.2): **apunta al fotograma siguiente**. La cámara que pone el mod en un fotograma se dibuja en el
+  siguiente, con los aviones ya un paso más allá, y ese paso no es igual en todos los fotogramas (el tiempo de simulación va en
+  milisegundos enteros: a 90 fps, 11 ms en ocho fotogramas y 12 en el noveno). Apuntando a la posición de su fotograma, el avión
+  vibraba adelante y atrás en la imagen; con `predict` se apunta a la que tendrá en el siguiente.
+- `stabilize` (**0** en el archivo del paquete desde v0.8.2): estabilización de la posición del objetivo (segundos). Con `predict`,
+  0 (sin filtro) es lo más estable; súbelo solo si en multijugador los aviones llegan a saltos (por red). Más alto = más estable ante
+  saltos, pero reacciona algo más tarde a giros bruscos. Al cambiar de objetivo parte de la velocidad ya conocida de esos aviones.
 - `compensate` (0–100 %, por defecto **100**): **compensación del retraso**. La cámara gira por sí sola con la velocidad a la que se mueve
   el objetivo visto desde ella, y la amortiguación (`smoothing`) solo corrige lo que falta. Así puedes subir `smoothing` (p. ej. a 1 s) para
   un movimiento muy suave, sin saltos, y también un giro muy suave al cambiar de grupo, sin que la cámara se quede detrás del avión.
@@ -626,8 +631,9 @@ los demás).
   que se sigue (la unidad de nombre más bajo: `Grupo-1`).
 - `chase.frame`: `heading` (la cámara gira con el rumbo del avión, sin inclinarse con él), `world` (fija respecto al mapa) o
   `attitude` (con el avión entero, también su alabeo). `chase.lag`: segundos con que sigue los giros del avión (0 = rígida).
-  `chase.stabilize` (0 a 1): suaviza la posición del avión, que DCS da a saltos; sin esto el avión vibra adelante y atrás en la
-  imagen (v0.8.1).
+  `chase.predict` (**true**, v0.8.2): la cámara va con la posición que tendrá el avión en el fotograma siguiente, que es con el que
+  se dibuja; así va rígida con el avión y no vibra adelante y atrás. `chase.stabilize` (0 a 1, **0** desde v0.8.2): el suavizado
+  de la v0.8.1, que cambiaba la vibración por un diente de sierra; déjalo en 0 salvo para probar.
 - **Desde F2** (`chase.from_f2 = true`, v0.8.1): «avión siguiente / anterior» en F2 pasan a F11 con la vista de avión sobre el
   **líder del grupo siguiente / anterior**, con viaje suave desde la F2 y sin pasar por los aviones de en medio. Con `false`, se pulsa
   F2 hasta llegar al avión, como antes.

@@ -21,6 +21,7 @@ env.__Camera6DOF_replay = true
 if rawget(_G, 'RAWCLOCK') then env.__Camera6DOF_rawclock = true end
 local objs = {}
 local Rq, Gq, Sq, Pq, Wout, Cout = {}, {}, {}, {}, {}, {}
+local Tq, lastT = {}, nil
 local lastR, lastSet, lastG, lastS, lastP = nil, nil, 0, nil, nil
 -- La camara de DCS en cada fotograma es la primera lectura grabada del fotograma. Como en DCS (grabacion real del 3-11), aunque
 -- el mod la ponga, LoGetCameraPosition sigue devolviendo la del comienzo del fotograma hasta el siguiente. Asi la reproduccion no
@@ -36,11 +37,13 @@ env.LoGetObjectById = function(id) return objs[tonumber(id) or id] end
 env.LoGetAltitude = function() local g = table.remove(Gq, 1); if g ~= nil then lastG = g end; return lastG end
 env.LoGetSelfData = function() local s = table.remove(Sq, 1); if s ~= nil then lastS = s end; if lastS == false then return nil end; return lastS end
 env.LoGetPlayerPlaneId = function() local p = table.remove(Pq, 1); if p ~= nil then lastP = p end; if lastP == false then return nil end; return lastP end
+-- LoGetModelTime: solo en grabaciones de la v0.8.2 en adelante (en las anteriores no existe y el mod no predice)
+env.LoGetModelTime = function() local t = table.remove(Tq, 1); if t ~= nil then lastT = t end; if lastT == false then return nil end; return lastT end
 env.LoSetCommand = function(c, v) Cout[#Cout + 1] = tostring(c) .. ' ' .. tostring(v) end
 
 -- bookmarks.lua se carga con dofile y usa las funciones de _G (en DCS, el mismo entorno que export.lua)
 for _, n in ipairs({ 'LoGetCameraPosition', 'LoSetCameraPosition', 'LoGetWorldObjects', 'LoGetObjectById', 'LoGetAltitude',
-                     'LoGetSelfData', 'LoGetPlayerPlaneId', 'LoSetCommand' }) do _G[n] = env[n] end
+                     'LoGetSelfData', 'LoGetPlayerPlaneId', 'LoSetCommand', 'LoGetModelTime' }) do _G[n] = env[n] end
 os.clock = env.os.clock
 local S = dofile(DIR .. 'Scripts/Camera6DOF/shared.lua')
 local cfg = S.load()
@@ -94,6 +97,7 @@ while true do
     if MAXF > 0 and idx > MAXF then break end
     CLK = fr.t
     Rq, Gq, Sq, Pq, Wout, Cout = {}, {}, {}, {}, {}, {}
+    Tq = {}
     nReads, setThis = 0, nil
     local Wrec, Crec, msgs = {}, {}, {}
     local firstR = nil
@@ -124,6 +128,7 @@ while true do
             if t[8] and t[8] ~= '-' then o.PositionAsMatrix = { x = vec(t, 8), y = vec(t, 11), z = vec(t, 14), p = o.Position } else o.PositionAsMatrix = nil end
         elseif k == 'X' then objs[tonumber(l:sub(3))] = nil
         elseif k == 'G' then Gq[#Gq + 1] = tonumber(l:sub(3)) or 0
+        elseif k == 'T' then local v = l:sub(3); Tq[#Tq + 1] = (v ~= '-') and tonumber(v) or false
         elseif k == 'S' then local t = split(l:sub(3)); Sq[#Sq + 1] = (t[1] ~= '-') and { Position = vec(t, 1) } or false
         elseif k == 'P' then local v = l:sub(3); Pq[#Pq + 1] = (v ~= '-') and tonumber(v) or false
         elseif k == 'C' then Crec[#Crec + 1] = l:sub(3)

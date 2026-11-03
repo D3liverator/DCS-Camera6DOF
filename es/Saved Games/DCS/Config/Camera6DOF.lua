@@ -1,4 +1,4 @@
--- Camera6DOF v0.8.1 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
+-- Camera6DOF v0.8.2 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Es la configuracion completa del mod: el mod no lleva valores por defecto propios. Pensada para un mando ('Controller'),
 -- pedales Saitek Pro (alabeo y zoom); marcadores, seguimiento, zoom automatico y camara en mano sin boton
@@ -45,7 +45,7 @@ return {
     level = { button = { src = 'JOY_BTN4' }, toggle = true, roll = true, pitch = false, rate = 90, smoothing = 0.2, in_object = true },
     -- seguimiento de objetivo: la camara apunta al avion mas cercano o al centro del grupo (radius = metros entre aviones del grupo)
     -- approach = segundos de prevision (se prefieren los que se acercan), switch_margin = % para cambiar de grupo, hop_hold = segundos del grupo elegido con avion siguiente
-    track = { toggle = true, radius = 150, smoothing = 1, rate = 180, lead = 0.15, offset_max = 10, offset_return = 1.5, in_object = false, stabilize = 0.85, approach = 4, switch_margin = 25, hop_hold = 10, compensate = 100, offset_frame = 80 },
+    track = { toggle = true, radius = 150, smoothing = 1, rate = 180, lead = 0.15, offset_max = 10, offset_return = 1.5, in_object = false, stabilize = 0, predict = true, approach = 4, switch_margin = 25, hop_hold = 10, compensate = 100, offset_frame = 80 },
     -- seguimiento fijo: se queda con el objetivo actual (o el elegido con avion siguiente / anterior)
     sticky = { button = { src = 'JOY_BTN3' }, toggle = true },
     autozoom = { toggle = true, auto = false, strength = 75, smoothing = 1, fit = 75 },   -- fit = % de la imagen que puede ocupar el grupo
@@ -55,7 +55,7 @@ return {
     -- vista de avion: la camara libre (F11) sigue a un avion sin usar F2 (giro / cabeceo = orbitar, adelante = acercarse);
     -- sin boton, desde Touch Portal; avion siguiente / anterior pasan al grupo siguiente / anterior, a su lider;
     -- from_f2 = true: en F2, avion siguiente / anterior pasan a F11 con la vista de avion sobre ese lider
-    chase = { toggle = true, distance = 60, elevation = 8, azimuth = 180, frame = 'heading', lag = 0.6, stabilize = 0.85, orbit_rate = 60, zoom_rate = 1, min_distance = 10, max_distance = 3000, from_f2 = true },
+    chase = { toggle = true, distance = 60, elevation = 8, azimuth = 180, frame = 'heading', lag = 0.6, stabilize = 0, predict = true, orbit_rate = 60, zoom_rate = 1, min_distance = 10, max_distance = 3000, from_f2 = true },
     -- marcadores de camara (F11 y Object local camera): botones y duracion de la transicion (0 = instantanea)
     bookmarks = { duration = 5, native_gap = 0.2 },
     -- vistas (F2, Ctrl der.+F2, F11) y avion siguiente / anterior por nombre de grupo Prefijo-N; codes fuerza el codigo de comando de DCS

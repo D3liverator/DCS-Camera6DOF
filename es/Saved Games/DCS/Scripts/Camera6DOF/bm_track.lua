@@ -131,7 +131,12 @@ return function(B)
         local sx, sy, sz, n = 0, 0, 0, 0
         for _, id in ipairs(B.trk.ids) do
             local o = B.getObject(id)
-            if o and B.finiteVec(o.Position) then sx, sy, sz, n = sx + o.Position.x, sy + o.Position.y, sz + o.Position.z, n + 1 end
+            if o and B.finiteVec(o.Position) then
+                -- la camara de este fotograma se dibuja con los aviones del siguiente: posicion prevista (track.predict, export.lua)
+                local q = B.ctx.ahead and B.ctx.ahead(id, o.Position) or o.Position
+                if not B.finiteVec(q) then q = o.Position end
+                sx, sy, sz, n = sx + q.x, sy + q.y, sz + q.z, n + 1
+            end
         end
         if n == 0 then B.trk.nextT = math.min(B.trk.nextT, now + 0.25); return nil end
         local P = { x = sx / n, y = sy / n, z = sz / n }

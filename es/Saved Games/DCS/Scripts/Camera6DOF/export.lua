@@ -56,6 +56,80 @@ function C.frameClock(raw)
     CLK.raw = raw
     return CLK.t
 end
+-- Posicion de un objeto en el fotograma siguiente (v0.8.2). La camara que pone el mod en un fotograma se dibuja en el siguiente,
+-- con los aviones ya un paso mas alla (la F2 de DCS pone su camara con la posicion del mismo fotograma: grabaciones del 3-11).
+-- El paso de los aviones no es igual en todos los fotogramas: el tiempo de simulacion va en ms enteros y a 90 fotogramas por
+-- segundo avanza 11 ms en ocho fotogramas y 12 en el noveno (1,36 m o 1,48 m a 440 km/h). Una camara pegada a la posicion de su
+-- fotograma "vibra" adelante y atras 12 cm en cada noveno fotograma; suavizar la posicion (v0.8.1) lo cambia por un diente de
+-- sierra. Aqui se predice el paso siguiente: el que mas se repite, salvo cuando toca el raro (el de cada 9), que llega con un
+-- ritmo fijo. Sin LoGetModelTime (pruebas, grabaciones antiguas) no se predice nada.
+local AH = { frame = 0, obj = {}, steps = {}, n = 0, iv = {}, last = {} }
+local function modeOf(t)
+    local c, best, bn = {}, nil, 0
+    for _, v in ipairs(t) do c[v] = (c[v] or 0) + 1; if c[v] > bn then best, bn = v, c[v] end end
+    return best, bn
+end
+local function median(t)
+    local s = {}
+    for i, v in ipairs(t) do s[i] = v end
+    table.sort(s)
+    return s[math.floor(#s / 2) + 1]
+end
+function C.aheadBegin()
+    AH.frame = AH.frame + 1
+    if AH.frame % 300 == 0 then for id, o in pairs(AH.obj) do if o.f < AH.frame - 10 then AH.obj[id] = nil end end end
+    local okT, t = pcall(function() return type(LoGetModelTime) == 'function' and LoGetModelTime() or nil end)
+    t = okT and tonumber(t) or nil
+    if not t or t ~= t then AH.M, AH.d, AH.nxt = nil, nil, nil; return end
+    local M = math.floor(t * 1000 + 0.5)
+    local d = AH.M and (M - AH.M) or nil
+    AH.M = M
+    if not d or d < 0 or d > 250 then AH.d, AH.nxt, AH.steps, AH.iv, AH.last = nil, nil, {}, {}, {}; return end
+    AH.d = d
+    if d == 0 then AH.nxt = 0; return end                              -- pausa: el siguiente tampoco avanza
+    local st = AH.steps
+    st[#st + 1] = d
+    if #st > 40 then table.remove(st, 1) end
+    AH.n = AH.n + 1
+    local mode, mn = modeOf(st)
+    if #st < 6 or mn * 2 < #st then AH.nxt = d; AH.last = {}; return end   -- sin ritmo claro: como el ultimo
+    -- pasos raros (el de un ms mas o menos que el normal): cada uno con su ritmo (fotogramas entre dos seguidos)
+    if d ~= mode then
+        if math.abs(d - mode) == 1 then
+            if AH.last[d] then
+                local l = AH.iv[d] or {}
+                l[#l + 1] = AH.n - AH.last[d]
+                if #l > 7 then table.remove(l, 1) end
+                AH.iv[d] = l
+            end
+            AH.last[d] = AH.n
+        else AH.last = {} end              -- tiron (fotograma perdido): se pierde el compas hasta el siguiente paso raro (el ritmo sigue)
+    end
+    local nxt, best = mode, 0
+    for _, r in ipairs({ mode + 1, mode - 1 }) do
+        local l = AH.iv[r]
+        if AH.last[r] and l and #l >= 2 and #l > best and AH.n + 1 - AH.last[r] >= median(l) then nxt, best = r, #l end
+    end
+    AH.nxt = nxt
+end
+-- paso de tiempo de simulacion previsto hasta el fotograma siguiente (s), o nil sin LoGetModelTime
+function C.aheadStep() return AH.nxt and AH.d and AH.d > 0 and AH.nxt / 1000 or nil end
+-- id: clave del objeto; P: su posicion en este fotograma. Devuelve la prevista para el fotograma siguiente (o P tal cual).
+function C.ahead(id, P)
+    if type(P) ~= 'table' or id == nil then return P end
+    local o = AH.obj[id]
+    if o and o.f == AH.frame then return o.out end
+    local res = P
+    if o and o.f == AH.frame - 1 and AH.nxt and AH.d and AH.d > 0 then
+        local dx, dy, dz = P.x - o.p.x, P.y - o.p.y, P.z - o.p.z
+        if dx * dx + dy * dy + dz * dz < AH.d * AH.d then                -- < 1000 m/s (si no, es un salto)
+            local k = AH.nxt / AH.d
+            res = { x = P.x + dx * k, y = P.y + dy * k, z = P.z + dz * k }
+        end
+    end
+    AH.obj[id] = { f = AH.frame, p = { x = P.x, y = P.y, z = P.z }, out = res }
+    return res
+end
 -- los datos que antes iban a archivos de Logs\: se escriben igual (write / close) y salen como un mensaje al cerrar
 local function hookFile(kind)
     local b = {}
@@ -99,7 +173,9 @@ do
         local okB, m = pcall(modOrErr, { log = log, now = function() return C.now() end,
             command = function(code) if type(LoSetCommand) == 'function' then LoSetCommand(code) end end,
             -- transicion entre vistas en curso (la camara viaja: no se vuelve a elegir el objeto de la vista de objeto)
-            viewBusy = function() return C.trans ~= nil and C.trans.busy() end })
+            viewBusy = function() return C.trans ~= nil and C.trans.busy() end,
+            -- posicion prevista para el fotograma siguiente (seguimiento de objetivo, con track.predict)
+            ahead = function(id, p) if C.cfg.track.predict and C.ahead then return C.ahead('tk:' .. tostring(id), p) end return p end })
         if okB and type(m) == 'table' then
             BM = m
             if BM.setTrackParams then BM.setTrackParams(cfg.track.approach, cfg.track.switch_margin / 100, cfg.track.hop_hold) end

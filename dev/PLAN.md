@@ -10,7 +10,7 @@ no esté hecho. Al terminar un paso: marcarlo aquí, con la versión y lo que qu
 | Paso | Qué | Estado |
 |---|---|---|
 | 1 | Grabador de sesiones y reproducción en las pruebas | **Hecho** (v0.7.0–v0.7.4). Grabación real del 3-11 (v0.7.3, 7667 fotogramas) reproducida sin ninguna diferencia; queda como prueba `t_rec_real.py` |
-| 2 | Vistas de avión propias dentro de F11 (persecución, junto al avión) | **En curso**: v0.8.0 primera versión (`chase.lua`; persecución, órbita con los ejes, siguiente / anterior / líder). Falta probarla en DCS y decidir con Arsen sobre F2 |
+| 2 | Vistas de avión propias dentro de F11 (persecución, junto al avión) | **En curso**: v0.8.0 primera versión (`chase.lua`; persecución, órbita con los ejes, siguiente / anterior / líder); v0.8.1 desde F2; v0.8.2 sin vibración (predicción del fotograma siguiente). Falta que Arsen confirme en DCS y decidir sobre F2 |
 | 3 | Modelo de movimiento único (muelle amortiguado hacia un objetivo) | Pendiente |
 | 4 | Hook como mensajero (toda la lógica de vistas en Export) | Pendiente; puede quedarse a medias |
 
@@ -72,6 +72,11 @@ F2 ni Ctrl der.+F2.
 4. Al principio convive con la F2 nativa (cada una con su botón). Cuando la nueva funcione en DCS, se decide con Arsen si la F2
    nativa se queda o se retira (y qué pasa con los marcadores de la vista de objeto, que hoy son los de DCS).
 - Pruebas: arnés con varias aeronaves moviéndose; grabaciones del paso 1.
+
+- Aprendido (v0.8.2, grabaciones del 3-11): la camara que pone el mod en el fotograma N se dibuja en el N+1, con los aviones del
+  N+1 (la F2 de DCS pone la suya con la posicion del mismo fotograma). El tiempo de simulacion va en ms enteros (a 90 fps: 11 ms
+  ocho veces y 12 la novena). Todo lo que siga a un avion tiene que usar la posicion prevista para el fotograma siguiente
+  (`C.ahead`, `C.aheadStep` en export.lua), no suavizarla. Al hacer el paso 3, el objetivo de los aviones debe salir de ahi.
 
 ## Paso 3: modelo de movimiento único (v0.9.x)
 

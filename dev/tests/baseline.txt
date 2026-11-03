@@ -5,6 +5,7 @@ configurador/t_fov3.py pass=7 fail=0 err=0
 configurador/t_own.py pass=32 fail=0 err=0
 configurador/t_shift_ui.py pass=8 fail=0 err=0
 configurador/t_vwinst.py pass=17 fail=0 err=0
+t_ahead.py pass=7 fail=0 err=0
 t_az.py pass=10 fail=0 err=0
 t_bm_cfg.py pass=31 fail=0 err=0
 t_bmgoto.py pass=10 fail=0 err=0
@@ -14,7 +15,7 @@ t_cfg38.py pass=12 fail=0 err=0
 t_cfgdef.py pass=2 fail=0 err=0
 t_cfgdef2.py pass=4 fail=0 err=0
 t_chase.py pass=8 fail=4 err=0
-t_chase_real.py pass=2 fail=0 err=0
+t_chase_real.py pass=5 fail=0 err=0
 t_combo.py pass=20 fail=0 err=0
 t_combo2.py pass=21 fail=0 err=0
 t_combo_q.py pass=20 fail=0 err=0

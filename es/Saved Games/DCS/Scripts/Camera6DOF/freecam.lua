@@ -330,7 +330,10 @@ local function step()
                     TK.w = w
                     local wm = math.sqrt(dot(w, w))
                     if wm > 1e-6 then
-                        local a = math.min(wm, 3) * dt * comp                   -- como mucho ~170 grados/s
+                        -- con track.predict, el giro de este fotograma es el que da el avion hasta el siguiente: su paso de tiempo de
+                        -- simulacion (11 o 12 ms a 90 fps), no la hora del fotograma, que va uniforme (export.lua, C.aheadStep)
+                        local dtc = (cfg.track.predict and C.aheadStep and C.aheadStep()) or dt
+                        local a = math.min(wm, 3) * dtc * comp                  -- como mucho ~170 grados/s
                         local ax = scale(w, 1 / wm)
                         F = rot(F, ax, a); U = rot(U, ax, a); acted = true
                     end

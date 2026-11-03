@@ -3,6 +3,29 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.8.2
+- **Corregido (esta vez de raíz): el avión vibraba adelante y atrás en la vista de avión y en el seguimiento.** Con tu última
+  grabación he comparado la cámara de DCS en F2 (que se ve bien) con la del mod. La F2 de DCS pone su cámara con la posición del
+  avión **del mismo fotograma**; la que pone el mod en un fotograma, en cambio, se dibuja en el **siguiente**, con el avión ya un paso
+  más allá. Y ese paso no es igual siempre: el tiempo de simulación va en milisegundos enteros, así que a 90 fps el avión avanza
+  11 ms en ocho fotogramas y 12 ms en el noveno (1,36 m o 1,48 m a 440 km/h). Con la cámara pegada al avión (v0.8.0) eso daba un
+  tirón de 12 cm cada nueve fotogramas; suavizando la posición (v0.8.1) se cambiaba por un diente de sierra, igual de visible o más.
+  Ahora el mod lee el tiempo de simulación (`LoGetModelTime`), sabe qué paso toca en el fotograma siguiente (el raro llega con un
+  ritmo fijo) y pone la cámara con la posición que tendrá el avión cuando se dibuje:
+  - **vista de avión:** `chase.predict = true` y `chase.stabilize = 0` (la cámara va rígida con el avión). Con tu grabación de la
+    v0.8.0 (añadiéndole el tiempo de simulación, que entonces no se grababa), los tirones de más de 5 cm pasan de un 34 % de los
+    fotogramas a un 4 %, y esos son los tirones del propio DCS (fotogramas perdidos);
+  - **seguimiento en F11:** `track.predict = true` y `track.stabilize = 0`: apunta al avión del fotograma siguiente y el giro con el
+    que acompaña al avión usa ese mismo paso. En la prueba, la sacudida del encuadre baja unas diez veces.
+  El reloj suavizado de la v0.8.1 se queda (no estorba). El grabador guarda también el tiempo de simulación (líneas `T`).
+- **Multijugador:** allí los aviones de otros llegan por red. Si en multijugador ves que el avión salta, sube `track.stabilize`
+  (p. ej. 0,2) o `chase.stabilize` (p. ej. 0,3) y cuéntame.
+- **Para instalar:** copia la carpeta `Scripts` y el `Config\Camera6DOF.lua` que te mando (o, en el tuyo, en las líneas `track` y
+  `chase`: `stabilize = 0, predict = true`), en las dos instancias. El plugin de Touch Portal no cambia.
+- **Para probar:** la vista de avión y el seguimiento en F11, con zoom: el avión no debería vibrar adelante y atrás. Si aún vibra,
+  prueba `chase.predict = false` para comparar y mándame una grabación (`debug.record = true`), que ahora lleva el tiempo de
+  simulación y me deja medirlo exacto.
+
 ## v0.8.1
 - **Corregido: el avión vibraba adelante y atrás en la vista de avión.** Con tu grabación he visto de dónde sale: DCS da la posición
   de los aviones a saltos de 1 ms de tiempo de simulación (a 90 fps, un fotograma de cada nueve avanza 12 ms en vez de 11), y el reloj

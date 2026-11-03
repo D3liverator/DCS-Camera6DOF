@@ -237,10 +237,11 @@ function CH.step(now, ax)
     local o = getObj(CH.id)
     if not o then CH.stop('el avion ya no esta'); return false end
     local cfg = C.cfg.chase
-    -- Posicion del avion filtrada (alfa-beta, por fotograma). DCS da la posicion a saltos de 1 ms de tiempo de simulacion (a
-    -- 90 fps, pasos de 11 o 12 ms); el avion se dibuja con un movimiento uniforme, asi que una camara pegada a la posicion tal cual
-    -- "vibra" adelante y atras respecto a el. chase.stabilize: 0 = posicion tal cual, 1 = muy suave (mas retraso al acelerar).
+    -- Posicion del avion. La camara de este fotograma se dibuja con el avion del siguiente: con chase.predict se usa la posicion
+    -- prevista para ese fotograma (C.ahead, export.lua) y la camara va rigida con el avion. chase.stabilize (v0.8.1, filtro
+    -- alfa-beta por fotograma: 0 = tal cual, 1 = muy suave) queda para probar; con la prediccion debe ir a 0.
     local Pm = o.Position
+    if cfg.predict and C.ahead then Pm = C.ahead('ch:' .. tostring(CH.id), Pm) or Pm end
     local s = math.max(0, math.min(1, tonumber(cfg.stabilize) or 0))
     local f = CH.flt
     if s <= 0 then

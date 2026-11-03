@@ -19,6 +19,7 @@ cfgfile("return { smoothing=0.1, deadzone=0, expo=0, device_patterns={'SpaceMous
   "external_min_distance=12, axes={ forward={src='JOY_Y'}, pan={src='JOY_RX'} }, bookmarks={duration=1}, view_transition={duration=1.5, duration_long=1.5, max_distance=20000}, "..
   "debug={record=true, record_minutes=5, record_radius=20000} }")
 local W=newWorld(); W.obj.vel={x=60,y=0,z=0}; W.obj.dh=0.05
+W.env.LoGetModelTime=function() return math.floor(W.T*1000+1e-6)/1000 end    -- v0.8.2: tiempo de simulacion (lineas T)
 -- como en DCS, os.clock avanza dentro del fotograma (lo que tardan el mod y los demas scripts de Export): el mod usa la hora del
 -- comienzo del fotograma y la reproduccion tiene que salir igual
 do local nC, lastT = 0, -1
@@ -55,7 +56,7 @@ fr = c6r.fotogramas(g)
 kinds = set(l[0] for _, ls in fr for l in ls)
 def chk(n, c, i=None): print(('PASS ' if c else 'FAIL ') + n + ('   [%s]' % (i,) if i is not None else ''))
 chk('R5. la grabacion se lee: cabecera, configuracion, fotogramas y fin', g.version and 'debug' in g.config and len(fr) > 500 and g.fin == 'fin de la mision', (g.version, len(fr), g.fin))
-chk('R6. graba lecturas y poses de la camara, objetos, mensajes del hook y vista', {'R', 'W', 'N', 'O', 'M', 'E'} <= kinds, sorted(kinds))
+chk('R6. graba lecturas y poses de la camara, objetos, mensajes del hook, vista y tiempo de simulacion', {'R', 'W', 'N', 'O', 'M', 'E', 'T'} <= kinds, sorted(kinds))
 r = reproducir.reproducir(rec, SRC)
 chk('R7. reproducida con el mismo codigo: ningun fotograma distinto', r['fotogramas'] == len(fr) and r['distintos'] == 0 and r['comandos_distintos'] == 0 and not r['errores'], r)
 # un cambio en el codigo (transicion lineal en vez de suave): la reproduccion lo detecta

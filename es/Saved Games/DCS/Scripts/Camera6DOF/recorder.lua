@@ -17,6 +17,7 @@
 --   O <id> <px> <py> <pz> <hdg> <pitch> <bank> <mx> <my> <mz>         estado del objeto (solo cuando cambia)
 --   X <id>                                   el objeto ya no esta (o se ha salido del radio grabado)
 --   G <altura> | G -                         LoGetAltitude
+--   T <segundos> | T -                       LoGetModelTime (tiempo de simulacion; desde v0.8.2)
 --   S <px> <py> <pz> | S -                   LoGetSelfData (posicion)
 --   P <id> | P -                             LoGetPlayerPlaneId
 --   C <codigo> <valor>                       LoSetCommand del mod
@@ -134,6 +135,11 @@ local function wrapAll()
             elseif known[id] then known[id] = nil; put('X ' .. tostring(id)) end
         end
         return o
+    end)
+    wrap('LoGetModelTime', function(real)
+        local t = real()
+        if inFrame then put(tonumber(t) and string.format('T %.6f', t) or 'T -') end
+        return t
     end)
     wrap('LoGetAltitude', function(real, x, z)
         local h = real(x, z)

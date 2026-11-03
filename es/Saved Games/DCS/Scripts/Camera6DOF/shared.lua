@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.8.1'
+M.VERSION = '0.8.2'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -88,6 +88,7 @@ local RULES = {
     { 'track.offset_return', 'num', 1.5, 0, 10 },
     { 'track.in_object', 'bool', false },
     { 'track.stabilize', 'num', 0.2, 0, 2 },
+    { 'track.predict', 'bool', true },
     { 'track.approach', 'num', 4, 0, 15 },
     { 'track.switch_margin', 'num', 25, 0, 90 },
     { 'track.hop_hold', 'num', 10, 0, 600 },
@@ -117,7 +118,8 @@ local RULES = {
     { 'chase.azimuth', 'num', 180, -180, 180 },
     { 'chase.frame', 'enum', 'heading', { 'heading', 'world', 'attitude' } },
     { 'chase.lag', 'num', 0.6, 0, 10 },
-    { 'chase.stabilize', 'num', 0.85, 0, 1 },
+    { 'chase.stabilize', 'num', 0, 0, 1 },
+    { 'chase.predict', 'bool', true },
     { 'chase.orbit_rate', 'num', 60, 1, 360 },
     { 'chase.zoom_rate', 'num', 1, 0.05, 10 },
     { 'chase.min_distance', 'num', 10, 1, 1000 },
