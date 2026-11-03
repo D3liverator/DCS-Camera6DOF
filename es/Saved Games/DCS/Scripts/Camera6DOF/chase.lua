@@ -11,7 +11,7 @@
 return function(C)
 local vec = C.vec
 local dot, cross, scale, sub, add3, unit, finiteVec = vec.dot, vec.cross, vec.scale, vec.sub, vec.add3, vec.unit, vec.finiteVec
-local quat, axes, slerp = vec.quat, vec.axes, vec.slerp
+local quat, axes = vec.quat, vec.axes
 local CH = { on = false, wantPrev = false, id = nil, group = nil, unit = nil, az = 0, el = 0, dist = 0, off = nil, blend = nil,
              lastT = nil, cur = { fwd = 0, pan = 0, tilt = 0 }, hand = 1, logs = 0 }
 local UP = { x = 0, y = 1, z = 0 }
@@ -110,7 +110,6 @@ local function offsetFor(o)
     local hor = add3(scale(f, math.cos(az)), scale(r, math.sin(az)))
     return add3(scale(hor, math.cos(el) * CH.dist), scale(u, math.sin(el) * CH.dist)), u
 end
-local function smooth(x) x = math.max(0, math.min(1, x)); return x * x * (3 - 2 * x) end
 local function blendDur(d)
     local vt = C.cfg.view_transition
     if not vt or vt.duration <= 0 then return 0 end
@@ -136,7 +135,11 @@ local function follow(e, why, now)
         CH.hand = cam.hand
         local d = math.sqrt(dot(sub(dest, cam.p), sub(dest, cam.p)))
         local dur = blendDur(d)
-        CH.blend = dur > 0 and { p = cam.p, F = cam.F, U = cam.U, t0 = now, dur = dur } or nil
+        -- viaje con el modelo de movimiento (motion.lua, v0.9.1): sale con la velocidad que llevaba la camara; se arma en el primer
+        -- paso en que se conoce la velocidad del avion (CH.step)
+        local v, w
+        if C.camObs then v, w = C.camObs.vel(now) end
+        CH.blend = dur > 0 and { p = cam.p, F = cam.F, U = cam.U, v = v, w = w, dur = dur } or nil
         log(string.format('%s: %s (%s), %.0f m, %s', why, tostring(CH.group), tostring(CH.unit), d, dur > 0 and string.format('viaje de %.1f s', dur) or 'de golpe'))
     else
         CH.blend = nil
@@ -146,7 +149,7 @@ local function follow(e, why, now)
 end
 function CH.stop(why)
     if not CH.on then return end
-    CH.on, CH.blend, CH.off, CH.lastT = false, nil, nil, nil
+    CH.on, CH.blend, CH.off, CH.lastT, CH.prevOP = false, nil, nil, nil, nil
     log('apagada (' .. tostring(why) .. ')')
     C.lastApplied = nil
     notify()
@@ -283,20 +286,46 @@ function CH.step(now, ax)
     local F = unit(sub(OP, p))
     if not F then return false end
     local U = unit(sub(upRef, scale(F, dot(F, upRef)))) or UP
+    -- velocidad del avion (de su posicion prevista; el viaje la necesita para salir sin tiron)
+    local tv = nil
+    if CH.prevOP and CH.prevId == CH.id and dt > 0 then tv = scale(sub(OP, CH.prevOP), 1 / dt) end
+    CH.prevOP, CH.prevId = { x = OP.x, y = OP.y, z = OP.z }, CH.id
     local B = CH.blend
     if B then
-        local u = B.dur > 0 and (now - B.t0) / B.dur or 1
-        if u >= 1 then
-            CH.blend = nil
-        else
-            local e = smooth(u)
-            p = add3(scale(B.p, 1 - e), scale(p, e))
-            local Fl = unit(sub(OP, p))
-            if Fl then
-                local Ul = unit(sub(upRef, scale(Fl, dot(Fl, upRef)))) or UP
-                F, U = axes(slerp(quat(B.F, B.U), quat(Fl, Ul), smooth(u / 0.25)))
+        local MO = C.motion
+        if not B.mo then
+            -- el viaje lleva la posicion al punto de la vista (que va con el avion) en B.dur; la orientacion, a mirar al avion en la
+            -- cuarta parte (asi se ve el avion durante el viaje). Sin la velocidad del avion todavia, este fotograma la camara sigue libre.
+            if not tv then
+                -- este fotograma la camara sigue como iba (su velocidad y su giro), para no pararse un fotograma
+                local cam, v = readCam(), nil
+                if C.camObs then v = C.camObs.vel(now) end
+                local fdt = (dt > 0 and dt) or (C.camObs and C.camObs.dt) or 0     -- al encenderla, dt es 0: el del fotograma
+                if cam and v and fdt > 0 then setCam(add3(cam.p, scale(v, fdt)), cam.F, cam.U); C.lastApplied = nil; return true end
+                return false
             end
+            -- desde la pose y la velocidad de la camara de ahora (el fotograma de espera la ha podido mover)
+            local cam = readCam()
+            if cam then B.p, B.F, B.U = cam.p, cam.F, cam.U end
+            local fdt = nil
+            if C.camObs then B.v, B.w, fdt = C.camObs.vel(now) end
+            local t0 = now - (fdt or 0)
+            local qT = quat(F, U)
+            -- el desfase de partida es respecto al punto de la vista en t0 (un fotograma antes)
+            B.mo = MO.travel({ p = B.p, q = quat(B.F, B.U), v = B.v }, { p = sub(p, scale(tv, now - t0)), q = qT, v = tv }, B.dur, t0)
+            local Fl0 = unit(sub(OP, B.p)) or F
+            local Ul0 = unit(sub(upRef, scale(Fl0, dot(Fl0, upRef)))) or UP
+            B.mr = MO.travel({ p = B.p, q = quat(B.F, B.U), w = B.w }, { p = B.p, q = quat(Fl0, Ul0) }, B.dur * 0.25, t0)
         end
+        local pc, _, done = MO.step(B.mo, { p = p, q = quat(F, U) }, now)
+        local Fl = unit(sub(OP, pc))
+        if Fl then
+            local Ul = unit(sub(upRef, scale(Fl, dot(Fl, upRef)))) or UP
+            local _, q = MO.step(B.mr, { p = pc, q = quat(Fl, Ul) }, now)
+            F, U = axes(q)
+        end
+        p = pc
+        if done then CH.blend = nil end
     end
     setCam(p, F, U)
     C.lastApplied = nil

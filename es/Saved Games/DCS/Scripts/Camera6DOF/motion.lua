@@ -78,6 +78,7 @@ function M.observer()
     function O.feed(now, p, q)
         if O.t and now > O.t and now - O.t < 0.2 and p and q then
             local dt = now - O.t
+            O.dt = dt
             local v = scale(sub(p, O.p), 1 / dt)
             local w = scale(qlog(qmul(q, qconj(O.q))), 1 / dt)
             -- un salto (vista nueva, marcador nativo, DCS recolocando la camara) no es velocidad
@@ -88,7 +89,9 @@ function M.observer()
         end
         O.t, O.p, O.q = now, p, q
     end
-    function O.vel(now) if O.t and now and math.abs(now - O.t) < 0.05 then return O.v, O.w end return nil, nil end
+    -- velocidad, giro y duracion del ultimo fotograma (un viaje que empieza ahora parte de la pose de este fotograma, que ya se ve:
+    -- su t0 es un fotograma antes, para que la camara avance ya en este)
+    function O.vel(now) if O.t and now and math.abs(now - O.t) < 0.05 then return O.v, O.w, O.v and O.dt or nil end return nil, nil, nil end
     return O
 end
 return M

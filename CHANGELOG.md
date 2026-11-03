@@ -3,6 +3,18 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.9.1
+Paso 3 del plan, segunda pieza: **la vista de avión usa el modelo de movimiento nuevo.**
+- Al encender la vista de avión y al pasar a otro avión (siguiente / anterior / líder), el viaje **sale con la velocidad que llevaba
+  la cámara** y va acercándose al avión mientras este vuela, hasta quedarse a su lado yendo con él, sin tirones ni al salir ni al
+  llegar. Antes la cámara salía siempre desde parada (si la movías con el mando, se frenaba de golpe) y al cambiar de avión daba un
+  pequeño frenazo. La cámara gira para mirar al avión en la primera cuarta parte del viaje, como antes.
+- En la prueba: con la cámara a 80 m/s y un avión a 100 m/s, la velocidad no cambia de golpe en ningún fotograma y al final va con el
+  avión a 60 m.
+- **Para instalar:** copia la carpeta `Scripts`. La configuración y el plugin de Touch Portal no cambian.
+- **Para probar:** enciende la vista de avión mientras mueves la cámara con el mando, y cambia de avión (siguiente / anterior) varias
+  veces seguidas, también a mitad de un viaje. Si puedes, con el grabador encendido.
+
 ## v0.9.0
 Fin del paso 2 del plan y primera pieza del paso 3 (`dev/PLAN.md`).
 - **El mod deja de usar la F2 y la vista de objeto (Ctrl der.+F2) de DCS**, como decidimos. Los botones de esas vistas (en el mando y

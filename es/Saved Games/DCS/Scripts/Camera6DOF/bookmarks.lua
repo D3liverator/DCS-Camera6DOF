@@ -70,9 +70,10 @@ return function(ctx)
     B.MO = MO
     -- viaje de la pose a (con cuaternion qa) a la b (qb): sale con la velocidad de la camara si se conoce (ctx.camVel)
     function B.newTravel(a, qa, b, qb, dur, now, moving)
-        local v, w
-        if moving and B.ctx.camVel then v, w = B.ctx.camVel() end
-        return MO.travel({ p = a.p, q = qa, v = v, w = w }, { p = b.p, q = qb }, dur, now)
+        local v, w, fdt
+        if moving and B.ctx.camVel then v, w, fdt = B.ctx.camVel() end
+        -- con la camara en movimiento, el viaje empieza un fotograma antes (la pose de partida es la que ya se ve)
+        return MO.travel({ p = a.p, q = qa, v = v, w = w }, { p = b.p, q = qb }, dur, now - (v and fdt or 0))
     end
 
     loadModule('bm_files.lua')(B)   -- Archivos de marcadores (formato nativo de DCS) y conversion marcador <-> pose.

@@ -87,9 +87,49 @@ W.axis('JOY_Y',0); send('bm_next')
 for i=1,6 do sp[i]=speed() end
 W.frame(200)
 local d=math.sqrt((W.cam.p.x-(o.x-2000))^2+(W.cam.p.y-(o.y+300))^2+(W.cam.p.z-o.z)^2)
-RV0, RV1, RV2, RD = v0, sp[2], sp[5], d
+RV0, RV1, RV2, RD = v0, math.min(sp[1], sp[2]), sp[5], d
 """)
 G2 = lua2.globals()
 chk('M8. en F11 avanzando a ~100 m/s, el viaje al marcador sale con esa velocidad (no se para de golpe)', G2.RV0 > 50 and G2.RV1 > 0.6 * G2.RV0, (round(G2.RV0, 1), round(G2.RV1, 1), round(G2.RV2, 1)))
 chk('M9. y llega al marcador', G2.RD < 0.01, G2.RD)
+print(open(DIR+"Logs/Camera6DOF_Export.log").read()[-1500:]) if os.environ.get("DBGM") else None
+shutil.rmtree(DIR, ignore_errors=True)
+
+# 7) vista de avion (v0.9.1): la camara avanza con el mando y se enciende la vista de avion sobre un avion que vuela a 100 m/s: el
+# viaje sale con la velocidad de la camara y acaba yendo con el avion, sin tirones de velocidad
+DIR = tempfile.mkdtemp(prefix='dcs_motion2_') + '/'
+for sub in ('Scripts/Hooks', 'Scripts/Camera6DOF', 'Logs', 'Config'): os.makedirs(DIR + sub, exist_ok=True)
+shutil.copy(SRC + 'Scripts/Hooks/Camera6DOF-hook.lua', DIR + 'Scripts/Hooks/Camera6DOF-hook.lua')
+for f in os.listdir(SRC + 'Scripts/Camera6DOF'): shutil.copy(SRC + 'Scripts/Camera6DOF/' + f, DIR + 'Scripts/Camera6DOF/' + f)
+lua3 = LuaRuntime(unpack_returned_tuples=True); lua3.globals().DIR = DIR
+lua3.globals().PYMK = lambda p: (os.makedirs(p, exist_ok=True), True)[1]
+lua3.execute(open(T + '/harness_net.lua').read()); lua3.execute(open(T + '/harness_bm.lua').read())
+lua3.execute(r"""
+cfgfile("return { smoothing=0.2, deadzone=0, expo=0, speed={move=80, turn=30}, device_patterns={'SpaceMouse'}, active_layers={'CameraFree'}, "..
+  "axes={ forward={src='JOY_Y', invert=false} }, view_transition={duration=3, duration_long=3, max_distance=20000}, "..
+  "chase={ toggle=true, distance=60, elevation=10, azimuth=180, frame='heading', lag=0, stabilize=0, predict=true, orbit_rate=60, zoom_rate=1, min_distance=10, max_distance=3000 } }")
+local W=newWorld(); W.obj.vel={x=0,y=0,z=0}; W.obj.dh=0
+local o0=W.obj.pos
+local function pos() return {x=o0.x+100*W.T, y=o0.y+500, z=o0.z+300} end
+local function world() local p=pos(); return { [201]={Name='A-10A',GroupName='#1',UnitName='#1-1',Type={level1=1,level2=1},Position=p,Heading=0,Pitch=0,Bank=0,
+    PositionAsMatrix={x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1},p=p}} } end
+W.env.LoGetWorldObjects=world; LoGetWorldObjects=world
+W.env.LoGetObjectById=function(id) return world()[id] end; LoGetObjectById=W.env.LoGetObjectById
+W.freecam(); W.frame(220)        -- (la transicion de entrada en F11 del arnes)
+do local p1=pos(); W.cam={p={x=p1.x-400,y=p1.y+20,z=p1.z},x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1}} end
+W.axis('JOY_Y',1); W.frame(90)
+local V={}
+local function vel() local a=W.cam.p; W.frame(1); local b=W.cam.p; return {x=(b.x-a.x)*60,y=(b.y-a.y)*60,z=(b.z-a.z)*60} end
+for i=1,3 do V[#V+1]=vel() end
+W.axis('JOY_Y',0); BUS.send(47713, string.format('C6R1 %d chase tap', os.time()*1000))
+for i=1,260 do V[#V+1]=vel() end
+local jmp=0
+for i=2,#V do local d=math.sqrt((V[i].x-V[i-1].x)^2+(V[i].y-V[i-1].y)^2+(V[i].z-V[i-1].z)^2); if d>jmp then jmp=d end end
+local q=pos(); local rel={x=W.cam.p.x-q.x,y=W.cam.p.y-q.y,z=W.cam.p.z-q.z}
+RJ, RV0, RVE, RD = jmp, V[3].x, V[#V].x, math.sqrt(rel.x^2+rel.y^2+rel.z^2)
+""")
+G3 = lua3.globals()
+chk('M10. vista de avion desde la camara en movimiento (80 m/s): sin tirones de velocidad entre fotogramas (< 6 m/s de un fotograma al siguiente)', G3.RJ < 6, round(G3.RJ, 2))
+chk('M11. y al terminar va con el avion (100 m/s) a 60 m', abs(G3.RVE - 100) < 0.5 and abs(G3.RD - 60) < 0.5, (round(G3.RV0, 1), round(G3.RVE, 2), round(G3.RD, 2)))
+print(open(DIR+"Logs/Camera6DOF_Export.log").read()[-1500:]) if os.environ.get("DBGM") else None
 shutil.rmtree(DIR, ignore_errors=True)

@@ -1,4 +1,4 @@
-# Camera6DOF v0.9.0
+# Camera6DOF v0.9.1
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -101,7 +101,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.9.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.9.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -631,6 +631,8 @@ los demás).
 - **Avión siguiente / anterior** (botones, Touch Portal) pasan al **líder del grupo siguiente / anterior** en el orden natural de los
   nombres (`#1`, `#2`… `#10`), con viaje suave. Touch Portal → *Vista* → *Líder del grupo (vista de avión)* pasa al líder del grupo
   que se sigue (la unidad de nombre más bajo: `Grupo-1`).
+- **Viaje (v0.9.1):** al encenderla y al cambiar de avión, la cámara sale con la velocidad que llevaba (sin frenazo) y se acerca al
+  avión mientras vuela, en el tiempo de `view_transition` (según la distancia); gira para mirarlo en la primera cuarta parte del viaje.
 - `chase.frame`: `heading` (la cámara gira con el rumbo del avión, sin inclinarse con él), `world` (fija respecto al mapa) o
   `attitude` (con el avión entero, también su alabeo). `chase.lag`: segundos con que sigue los giros del avión (0 = rígida).
   `chase.predict` (**true**, v0.8.2): la cámara va con la posición que tendrá el avión en el fotograma siguiente, que es con el que
