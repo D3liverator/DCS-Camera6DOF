@@ -1,4 +1,4 @@
--- Camera6DOF v0.6.7 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
+-- Camera6DOF v0.7.0 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Es la configuracion completa del mod: el mod no lleva valores por defecto propios. Pensada para un mando ('Controller'),
 -- pedales Saitek Pro (alabeo y zoom); marcadores, seguimiento, zoom automatico y camara en mano sin boton
@@ -65,7 +65,8 @@ return {
     -- varias instancias de DCS: boton que pasa el foco a la siguiente instancia (hace falta Camera6DOF-SwitchHelper.cmd en marcha; autostart = que lo lance DCS)
     instance = { switch = { src = 'JOY_BTN10' } },
 
-    debug = { overlay = false },
+    -- grabador (debug.record = true: graba cada mision en Logs\Camera6DOF_Rec_*.c6r; tambien desde Touch Portal)
+    debug = { overlay = false, record = false, record_minutes = 10, record_radius = 20000 },
 
     apply_mode = 'export_frame',
     udp_port = 47613,

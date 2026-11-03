@@ -3,6 +3,26 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.7.0
+Primer paso del plan de actuación (`dev/PLAN.md`): el **grabador**.
+- **Nuevo: grabador de sesiones.** Guarda, fotograma a fotograma, lo que el mod lee de DCS (la cámara, los aviones cercanos) y lo
+  que hace (la cámara que pone, las órdenes del hook, la vista y quién lleva la cámara) en `Logs\Camera6DOF_Rec_<fecha>_<hora>.c6r`.
+  Con ese archivo puedo volver a pasar la escena por el código del mod fuera de DCS y ver exactamente dónde falla, en vez de
+  deducirlo de los logs. Se enciende y apaga desde Touch Portal (acción *Cámara* → *Grabador*) o con `debug.record = true` (graba
+  cada misión desde que empieza; es lo más fiable). Se para solo a los `debug.record_minutes` minutos (10) y al terminar la misión.
+  Ocupa de 5 a 20 MB por minuto. Sin encenderlo no hace nada (ni gasta nada).
+- **Herramientas (para mí):** `dev/grabador/resumen.py` (línea de tiempo de una grabación) y `dev/grabador/reproducir.py` (la vuelve
+  a pasar por el código actual y compara la cámara fotograma a fotograma). Una prueba nueva comprueba que una misión simulada se
+  reproduce sin ninguna diferencia y que un cambio en el código se detecta.
+- **Plugin de Touch Portal v14:** opción *Grabador* en la acción *Cámara*. **Hay que reimportarlo** (`TouchPortal\Camera6DOF.tpp`).
+- **Configurador:** pestaña *Avanzado*, tres opciones del grabador.
+- **Para instalar:** copia la carpeta `Scripts`, reimporta el plugin de Touch Portal y, si quieres, añade a tu `Config\Camera6DOF.lua`
+  (de las dos instancias) `debug = { overlay = false, record = false, record_minutes = 10, record_radius = 20000 }` (sin eso, el
+  grabador funciona igual desde Touch Portal con 10 minutos y 20 km).
+- **Para probar:** pon un botón de Touch Portal con *Cámara → Grabador → Alternar*, púlsalo en una misión (en pantalla:
+  «Camera6DOF: grabando…»), mueve la cámara, cambia de vista, ve a un marcador, y vuelve a pulsarlo. Mándame el `.c6r` de `Logs` con
+  los logs y compruebo que se reproduce bien con lo que hace DCS de verdad.
+
 ## v0.6.7
 Revisión completa del mod (depuración, optimización y mantenimiento), a partir de los logs de la v0.6.6.
 - **Corregido: en la vista de objeto, el mod podía quedarse con otro avión como «objeto de la cámara».** Durante la transición

@@ -28,7 +28,7 @@ function Fold([string]$s) {
 
 # Opciones de las acciones (entry.tp) -> órdenes del mod
 $CAM   = @{ 'seguimiento' = 'track'; 'seguimiento fijo' = 'sticky'; 'nivelado' = 'level'; 'zoom automatico' = 'autozoom'; 'encuadre de grupo' = 'group_fit'; 'camara en mano' = 'shake'
-            'boost de traslacion' = 'boost_move'; 'boost de giro' = 'boost_turn' }
+            'boost de traslacion' = 'boost_move'; 'boost de giro' = 'boost_turn'; 'grabador' = 'record' }
 $CAMOP = @{ 'alternar' = 'toggle'; 'encender' = 'on'; 'apagar' = 'off' }
 $SPEED = @{ 'traslacion +' = 'move_up'; 'traslacion -' = 'move_down'; 'giro +' = 'turn_up'; 'giro -' = 'turn_down'; 'restablecer' = 'speed_reset' }
 $VIEW  = @{ 'f2' = 'view_f2'; 'objeto (ctrl der.+f2)' = 'view_object'; 'camara libre (f11)' = 'view_free'
@@ -454,7 +454,7 @@ function Update-States {
 }
 
 # ---------------------------------------------------------------------------- arranque y bucle principal
-Log ('plugin v13 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
+Log ('plugin v14 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
 $deadline = (Get-Date).AddSeconds(60)
 while ($true) {
     try { $tcp = New-Object System.Net.Sockets.TcpClient; $tcp.Connect($TpHost, $TpPort); break }

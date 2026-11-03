@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.6.7'
+M.VERSION = '0.7.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -137,6 +137,9 @@ local RULES = {
     { 'debug.journal', 'bool', true },
     { 'debug.max_log_lines', 'num', 3000, 100, 100000 },
     { 'debug.overlay_period', 'num', 0.5, 0.1, 10 },
+    { 'debug.record', 'bool', false },
+    { 'debug.record_minutes', 'num', 10, 1, 120 },
+    { 'debug.record_radius', 'num', 20000, 1000, 100000 },
 }
 -- <<< ESQUEMA
 M.ASPECT = 16 / 9    -- proporcion de la imagen que se supone (ancho / alto) para pasar del FOV horizontal al vertical

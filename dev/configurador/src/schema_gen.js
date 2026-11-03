@@ -39,7 +39,7 @@ const DEFAULTS = {
   views: { next_aircraft: { src: 'JOY_BTN2' }, prev_aircraft: { src: 'JOY_BTN1' }, aircraft_gap: 0.1 },
   view_transition: { duration: 5, duration_long: 10, max_distance: 20000, look_origin: true, track_origin: true },
   instance: { switch: { src: 'JOY_BTN10' } },
-  debug: { overlay: false },
+  debug: { overlay: false, record: false, record_minutes: 10, record_radius: 20000 },
   apply_mode: 'export_frame',
   udp_port: 47613,
   send_hz: 120,
@@ -165,6 +165,9 @@ const RULES = [
   ['debug.journal', 'bool', true],
   ['debug.max_log_lines', 'num', 3000, 100, 100000],
   ['debug.overlay_period', 'num', 0.5, 0.1, 10],
+  ['debug.record', 'bool', false],
+  ['debug.record_minutes', 'num', 10, 1, 120],
+  ['debug.record_radius', 'num', 20000, 1000, 100000],
 ];
 /* Orden de las claves de cada tabla en el Camera6DOF.lua que escribe toLua */
 const ORDER = {
@@ -187,7 +190,7 @@ const ORDER = {
   "view_transition": ['duration', 'duration_long', 'max_distance', 'look_origin', 'track_origin'],
   "instance": ['switch', 'autostart'],
   "remote": ['enabled', 'port', 'notify_port', 'state_hz'],
-  "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period']
+  "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
 const KNOWN_KEYS = ['enabled', 'device_patterns', 'active_layers', 'external_views', 'external_min_distance', 'cockpit_release', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];

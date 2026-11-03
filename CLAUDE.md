@@ -31,6 +31,10 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
     - `transition.lua` — transiciones entre vistas (`VB`), vuelta a la F11 de antes, ir a marcador desde F2.
     - `freecam.lua` — `FC.step` (ejes, seguimiento, nivelado, cámara en mano) y `FC.set` (= `Camera6DOF_Set`).
     - `vec.lua` — vectores y cuaterniones.
+    - `recorder.lua` — grabador (desde v0.7.0): con `debug.record` o `Camera6DOF_Rec('on'|'off'|'toggle')` envuelve las API
+      `Lo*` y escribe `Logs\Camera6DOF_Rec_*.c6r` (formato en la cabecera del archivo). Herramientas en `dev/grabador/`
+      (`resumen.py`, `reproducir.py`). Si Export pasa a leer otra API de DCS, envolverla también en `wrapAll()` y simularla en
+      `dev/grabador/reproducir.lua`, o la reproducción dejará de coincidir (`t_grabador.py` R7).
     Un archivo nuevo de `Scripts/Camera6DOF/` hay que añadirlo a las listas de archivos que copian las pruebas.
   - `Scripts/Camera6DOF/bookmarks.lua` — marcadores (estado, `M.step`, `M.command`, `M.freeTarget`); desde v0.6.3 carga sus partes
     con `loadModule()` y comparten la tabla `B` (`B.M`, `B.log`, `B.ctx`, `B.trk`…; mismas reglas que `H` en el hook). Usa
@@ -47,6 +51,8 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
     usuario (exportada de Touch Portal; ver `dev/README.md`).
 - `dev/` — fuentes, pruebas y scripts (ver `dev/README.md`).
 - `CHANGELOG.md` — una entrada por versión.
+- `dev/PLAN.md` — **plan de actuación acordado** (grabador → vistas propias en F11 → modelo de movimiento único → hook como
+  mensajero). Al retomar el trabajo, leerlo y seguir por el primer paso pendiente; al terminar un paso, marcarlo allí.
 
 ## Reglas del código
 
@@ -64,9 +70,9 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
   configurador recortan igual.
 - El hook y Export se comunican SOLO por el canal UDP local de `Scripts/Camera6DOF/link.lua` (desde v0.4.0; nada de
   `net.dostring_in('export')` ni archivos en `Logs\`): Export escucha en `udp_port`, el hook en `udp_port + 200`. Hook → Export:
-  mensajes `call` con la llamada `return Camera6DOF_X(...)` (`Set`, `BM`, `Reload`; `Cmd` se quitó en v0.6.3), que Export analiza con un tokenizador estricto (`parseCall`): si se
+  mensajes `call` con la llamada `return Camera6DOF_X(...)` (`Set`, `BM`, `Rec`, `Reload`; `Cmd` se quitó en v0.6.3), que Export analiza con un tokenizador estricto (`parseCall`): si se
   añade una función o un argumento, revisar `BRIDGE_FN` y el límite de argumentos. Export → hook: `hello`, `alive`, `res`,
-  `ext`, `bm`, `tgt`, `view`, `az`, `req`, `vk` (vista común: `<vista> <capa>`, la manda `director.lua`; en el hook,
+  `ext`, `bm`, `tgt`, `view`, `az`, `req`, `rec` (grabador: `1|0 <archivo>`), `vk` (vista común: `<vista> <capa>`, la manda `director.lua`; en el hook,
   `H.exportView()` y `H.viewKind()`, que es la vista que hay que usar) (en Export, `hookSend(tipo, datos)` o `S.hookFile(tipo)`; en el hook, `linkTick` y
   `LK.last`). Lua 5.1 admite como mucho 60 upvalues por función: `step()` de freecam.lua tiene unos 42 (el estado va en tablas
   como `TK` y `SH`; no añadir variables sueltas).

@@ -120,12 +120,22 @@ local okMods, errMods = pcall(function()
     C.trans = module('transition.lua')(C)
     C.free = module('freecam.lua')(C)
     C.director = module('director.lua')(C)
+    C.rec = module('recorder.lua')(C)
 end)
 if not okMods then
     log('ERROR: no se pudieron cargar los modulos de Camera6DOF (' .. tostring(errMods) .. '). Reinstala la carpeta Scripts\\Camera6DOF completa.')
     return                       -- sin el mod, pero sin romper Export.lua ni a los demas scripts
 end
-local V, T, FC, D = C.views, C.trans, C.free, C.director
+local V, T, FC, D, REC = C.views, C.trans, C.free, C.director, C.rec
+ENV.__Camera6DOF_C = C          -- contexto comun, para reproducir grabaciones (dev/grabador) y depurar
+
+-- Grabador (recorder.lua): op = on | off | toggle
+function Camera6DOF_Rec(op)
+    op = tostring(op)
+    local want = (op == 'on') or (op == 'toggle' and not REC.active())
+    if want then REC.start('orden ' .. op) else REC.stop('orden ' .. op) end
+    return 'ok'
+end
 
 -- El hook lo llama al iniciar cada mision: relee Config\Camera6DOF.lua tambien aqui
 function Camera6DOF_Set(...) return FC.set(...) end
@@ -137,6 +147,10 @@ function Camera6DOF_Reload()
     T.reset()
     if BM and BM.setTrackParams then pcall(BM.setTrackParams, cfg.track.approach, cfg.track.switch_margin / 100, cfg.track.hop_hold) end
     pcall(openLink)
+    if cfg.debug.record and not REC.active() then
+        local okR, errR = pcall(REC.start, 'debug.record al empezar la mision')
+        if not okR then noteError('grabador: ' .. tostring(errR)) end
+    end
     log(string.format('configuracion recargada (velocidad=%g m/s y %g grad/s)%s', cfg.speed.move, cfg.speed.turn,
         S.lastError and ('  AVISO: ' .. S.lastError) or ''))
     return 'ok'
@@ -192,7 +206,7 @@ end
 ---------------------------------------------------------------------------
 -- Las ordenes NO se pasan a loadstring: se analizan con un tokenizador estricto (solo numeros y cadenas simples entre
 -- comillas) y se llama a la funcion directamente. Asi no cabe ninguna otra sintaxis aunque otro proceso escriba en el puerto.
-local BRIDGE_FN = { Camera6DOF_Set = true, Camera6DOF_BM = true }
+local BRIDGE_FN = { Camera6DOF_Set = true, Camera6DOF_BM = true, Camera6DOF_Rec = true }
 local function parseCall(src)
     if src:find('^return Camera6DOF_Reload and Camera6DOF_Reload%(%) or "[%w _]*"$')
         or src == 'return Camera6DOF_Reload and Camera6DOF_Reload()' then
@@ -235,6 +249,7 @@ local function onCall(data)
         noteError('canal: orden rechazada: ' .. src:sub(1, 60))
         return
     end
+    if name == 'Camera6DOF_Set' then C.lastSetSrc = src end        -- para el estado inicial de una grabacion (recorder.lua)
     local ok, res
     if name == 'Camera6DOF_Reload' then ok, res = pcall(fn) else ok, res = pcall(fn, unpack(args)) end
     callRuns = callRuns + 1
@@ -249,6 +264,7 @@ local function linkTick(now)
         if not LINK or not LINK:isOpen() then return end
     end
     LINK:poll(function(kind, data)
+        REC.msg(kind, data)
         if kind == 'call' then onCall(data)
         elseif kind == 'hi' then LINK:send('hello', linkSess .. ' ' .. S.VERSION) end   -- el hook pregunta si hay Export
     end)
@@ -266,6 +282,7 @@ C.prevAfter, C.linkTick = prevAfter, linkTick
 function LuaExportAfterNextFrame() D.frame() end
 
 function LuaExportStop()
+    pcall(REC.stop, 'fin de la mision')
     if LINK then pcall(function() LINK:close() end) end
     _G.__Camera6DOF_link = nil
     if prevStop then

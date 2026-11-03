@@ -44,7 +44,7 @@ local function note(now, vb)
     elseif BM and BM.active() then owner = 'marcador'
     elseif BM and BM.navActive and BM.navActive() then owner = 'navegacion' end
     local kind = V.kind()
-    if kind == 'pending' then return end              -- vista sin capa aun sin medir: se espera a saber cual es
+    if kind == 'pending' then return owner, kind end  -- vista sin capa aun sin medir: se espera a saber cual es
     if (owner ~= D.owner or kind ~= D.kind) and D.logs < 300 then
         D.logs = D.logs + 1
         C.log(string.format('director: vista %s, camara: %s', kind, owner == 'normal' and 'ejes / DCS' or owner))
@@ -55,10 +55,12 @@ local function note(now, vb)
         D.vkSent, D.vkT = vk, now
         C.hookSend('vk', vk)
     end
+    return owner, kind
 end
 
 -- un fotograma (LuaExportAfterNextFrame)
 function D.frame()
+    if C.rec then pcall(C.rec.frameBegin) end
     if BM and BM.newFrame then BM.newFrame() end         -- la lista de objetos del mundo se vuelve a pedir en este fotograma
     local okE, errE = pcall(V.poll, os.clock())
     if not okE then C.noteError('extPoll: ' .. tostring(errE)) end
@@ -85,7 +87,8 @@ function D.frame()
         end
     end
     T.endFrame()
-    pcall(note, os.clock(), vb)
+    local okN, owner, kind = pcall(note, os.clock(), vb)
+    if C.rec then pcall(C.rec.frameEnd, okN and kind or '?', V.layer, okN and owner or '?') end
 end
 
 return D

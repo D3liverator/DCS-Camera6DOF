@@ -1,4 +1,4 @@
-# Camera6DOF v0.6.7
+# Camera6DOF v0.7.0
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -54,6 +54,7 @@ Saved Games/DCS/Scripts/
     Camera6DOF/freecam.lua        movimiento con los ejes, seguimiento, nivelado y cámara en mano
     Camera6DOF/vec.lua            cálculo de vectores y giros
     Camera6DOF/link.lua           canal UDP local entre el hook y Export
+    Camera6DOF/recorder.lua       grabador de sesiones para diagnosticar fallos (solo graba si lo enciendes)
     Camera6DOF/switch_instance.ps1  vigilante que pasa el foco a otra instancia de DCS (solo si configuras el botón)
     Camera6DOF/Camera6DOF-SwitchHelper.cmd  lanzador del vigilante (lo ejecutas tú, una vez)
     Camera6DOF/bookmarks.lua      marcadores de cámara (entorno Export); carga los bm_*.lua
@@ -99,7 +100,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.6.7 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.7.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -323,6 +324,9 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `debug.journal` | `true` / `false` | — | `true` | Diario de arranque en %TEMP%\Camera6DOF_boot_journal.log |
 | `debug.max_log_lines` | número de 100 a 100000 | — | 3000 | Líneas máximas de cada log del mod |
 | `debug.overlay_period` | número de 0.1 a 10 | — | 0.5 | Segundos entre actualizaciones del indicador |
+| `debug.record` | `true` / `false` | `false` | `false` | Grabador: graba cada misión desde que empieza en `Logs\Camera6DOF_Rec_*.c6r` (también se enciende y apaga con Touch Portal o el control remoto `record`) |
+| `debug.record_minutes` | número de 1 a 120 | 10 | 10 | Minutos máximos de cada grabación (después se para sola) |
+| `debug.record_radius` | número de 1000 a 100000 | 20000 | 20000 | Metros alrededor de la cámara dentro de los que se graban las aeronaves (los demás objetos, a 3 km) |
 
 <!-- <<< OPCIONES -->
 
@@ -782,12 +786,12 @@ orden:  C6R1 <ms> <funcion> <op>
         ms      = hora de envío en milisegundos desde 1970 (UTC); se descartan las de más de 5 s
         funcion = boost_move boost_turn level track sticky autozoom group_fit shake move_up move_down turn_up turn_down
                   bm_save bm_next bm_prev bm_delete bm_goto view_f2 view_object view_free aircraft_next aircraft_prev
-                  instance_switch speed_reset ping
+                  instance_switch speed_reset record ping   (record = grabador: tap / toggle, on, off)
         op      = tap | toggle | on | off | down | up   (down se repite cada 0,5 s mientras se mantiene)
                   bm_goto lleva el número del marcador en lugar de op: C6R1 <ms> bm_goto 3
 estado: C6S1 <puerto de órdenes> inst=<carpeta> mission=0|1 view=free|object|external|other|none track=0|1 sticky=0|1 level=0|1
         boost_move=0|1 boost_turn=0|1 autozoom=0|1 group_fit=0|1 shake=0|1 speed_move=<m/s> speed_turn=<grados/s> ver=<versión>
-        bm=<i>/<n> bm_name=<texto> grp=<i>/<n> grp_name=<texto> msg=<último aviso en pantalla>
+        rec=0|1 (grabador) bm=<i>/<n> bm_name=<texto> grp=<i>/<n> grp_name=<texto> msg=<último aviso en pantalla>
         tgt=<grupo seguido> tgt_type=<tipo> tgt_n=<aviones> tgt_dist=<m> tgt_alt=<m sobre el mar> tgt_agl=<m sobre el suelo>
         tgt_spd=<m/s>   (sin seguimiento: tgt vacío y -1)
         vmode=free|ext|none veh=<grupo en vista> veh_unit=<unidad> veh_type=<tipo> veh_n=<aviones del grupo>
@@ -812,7 +816,7 @@ la instancia en la que haces clic con el ratón pase a ser el destino de los bot
 
 | Acción | Opciones | Mantener pulsado (pestaña *On Hold*) |
 |---|---|---|
-| Cámara | Seguimiento, Seguimiento fijo, Nivelado, Zoom automático, Encuadre de grupo, Cámara en mano, Boost de traslación, Boost de giro × Alternar / Encender / Apagar | activo solo mientras se pulsa (útil para el boost) |
+| Cámara | Seguimiento, Seguimiento fijo, Nivelado, Zoom automático, Encuadre de grupo, Cámara en mano, Boost de traslación, Boost de giro, Grabador × Alternar / Encender / Apagar | activo solo mientras se pulsa (útil para el boost) |
 | Velocidad base | Traslación + / −, Giro + / −, Restablecer | se repite mientras se pulsa |
 | Vista | F2, Objeto (Ctrl der.+F2), Cámara libre (F11), Avión siguiente, Avión anterior | — |
 | Marcadores | Guardar, Siguiente, Anterior, Borrar | — |
@@ -916,6 +920,22 @@ Activar `debug.overlay = true` muestra además la lectura cruda de cada eje en p
 Si DCS no puede abrir un log porque otro proceso lo tiene en uso (el `dcs.log` muestra «being used by another process»), el mod
 escribe en `Camera6DOF_Hook.alt1.log`, `.alt2.log`… (y lo mismo para los otros logs) y avisa en la primera línea. Un log
 bloqueado nunca detiene el mod.
+
+### Grabador (v0.7.0)
+
+Para fallos difíciles de explicar con los logs. El grabador guarda, fotograma a fotograma, lo que el mod lee de DCS (la cámara,
+los aviones cercanos) y lo que hace (la cámara que pone, las órdenes del hook, la vista y quién lleva la cámara), y con eso se puede
+volver a pasar la escena por el código del mod fuera de DCS para ver exactamente dónde falla.
+
+- **Encenderlo:** Touch Portal → acción *Cámara* → *Grabador* (*Alternar*, *Encender* o *Apagar*), o `debug.record = true` para que
+  grabe cada misión desde que empieza (es lo mejor: la grabación tiene todo el estado desde el principio). En pantalla sale
+  «Camera6DOF: grabando…» y en los logs «grabador: GRABANDO en Logs\Camera6DOF_Rec_<fecha>_<hora>.c6r».
+- **Archivo:** `Logs\Camera6DOF_Rec_<fecha>_<hora>.c6r`, de 5 a 20 MB por minuto según los aviones que haya cerca. Se para solo a los
+  `debug.record_minutes` minutos (10 en el paquete) y al terminar la misión. Graba las aeronaves a menos de `debug.record_radius` m
+  de la cámara (20 km) y los demás objetos a menos de 3 km.
+- **Qué hacer con él:** cuando algo falle, para la grabación (o termina la misión) y mándame el `.c6r` con los logs, diciendo más o
+  menos en qué momento pasó.
+- No graba el zoom (FOV) ni los botones físicos tal cual: solo lo que llega a Export.
 
 **Diario de arranque** (para fallos al lanzar varias instancias seguidas): todas las instancias escriben en un mismo archivo,
 `%TEMP%\Camera6DOF_boot_journal.log`. Una línea por suceso (carga del hook y de Export, inicio y fin de misión, fallos al abrir un log con

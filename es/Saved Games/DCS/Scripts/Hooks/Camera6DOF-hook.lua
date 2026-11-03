@@ -406,6 +406,13 @@ local function linkTick(now)
             elseif ret == '1' and to and okC and tonumber(cur) and math.abs(to - tonumber(cur)) > 0.3 then
                 H.fovT = { from = tonumber(cur), to = to, t0 = now, dur = dur }
             end
+        elseif kind == 'rec' then
+            -- grabador (recorder.lua de Export): '1 <archivo>' = grabando, '0 <archivo>' = parado
+            local on, name = data:match('^(%d)%s*(.*)$')
+            H.REC = { on = on == '1', name = name }
+            H.log('grabador: ' .. (on == '1' and ('GRABANDO en Logs\\' .. tostring(name)) or ('parado (' .. tostring(name) .. ')')))
+            H.overlay(on == '1' and ('Camera6DOF: grabando (Logs\\' .. tostring(name) .. ')') or 'Camera6DOF: grabacion parada', 3, true)
+            if H.RM then H.RM.lastState = nil end
         elseif kind == 'bm' then bmApply(data, now)
         elseif kind == 'req' then reqApply(data)
         elseif kind == 'ext' or kind == 'tgt' or kind == 'view' or kind == 'az' or kind == 'vk' then
@@ -691,6 +698,7 @@ local ok, err = pcall(function()
         H.log(string.format('canal: %s (ordenes enviadas=%d; mensajes de Export=%d)', linkLabel(DCS.getRealTime()), linkSeq, LINK and LINK.recv or 0))
         pcall(sendStop)
         simOn = false                           -- fuera de mision no se manda nada (antes seguia mandando ordenes que fallaban en el menu)
+        H.REC = nil                             -- Export para el grabador al terminar la mision
         H.extActive, extMap = false, false
         H.LK.last, H.LK.lastT = {}, {}              -- lo ultimo que publico Export era de esta mision
         H.freecam = false

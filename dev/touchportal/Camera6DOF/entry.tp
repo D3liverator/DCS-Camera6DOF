@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 13,
+  "version": 14,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -85,7 +85,7 @@
       "actions": [
         {
           "id": "camera6dof.act.camera",
-          "name": "Cámara: seguimiento, seguimiento fijo, nivelado, zoom automático, encuadre de grupo, cámara en mano, boost",
+          "name": "Cámara: seguimiento, seguimiento fijo, nivelado, zoom automático, encuadre de grupo, cámara en mano, boost, grabador",
           "type": "communicate",
           "lines": {
             "action": [
@@ -122,7 +122,8 @@
                 "Encuadre de grupo",
                 "Cámara en mano",
                 "Boost de traslación",
-                "Boost de giro"
+                "Boost de giro",
+                "Grabador"
               ]
             },
             {

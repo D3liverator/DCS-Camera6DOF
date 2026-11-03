@@ -13,13 +13,15 @@ return function(H)
 --   funcion = boost_move, boost_turn, level, track, sticky, autozoom, group_fit, shake, move_up, move_down, turn_up, turn_down,
 --         bm_save, bm_next, bm_prev, bm_delete, view_f2, view_object, view_free, aircraft_next, aircraft_prev,
 --         bm_goto (con un numero en lugar de op: 'C6R1 <ms> bm_goto 3' = ir al marcador 3 de la camara libre),
---         instance_switch, speed_reset (velocidades base al valor del archivo) o ping (pide el estado ya).
+--         instance_switch, speed_reset (velocidades base al valor del archivo), record (grabador: tap/toggle, on, off) o ping
+--         (pide el estado ya).
 --   op  = tap (pulsar y soltar; en las funciones de interruptor = alternar), toggle, on, off,
 --         down / up (mantener pulsado y soltar). Mientras se mantiene, el remitente repite 'down' (cada 0.5 s);
 --         si pasan 1.5 s sin repeticion la funcion se suelta sola (por si el programa se cierra con el boton pulsado).
 -- Estado a 127.0.0.1:cfg.remote.notify_port, state_hz veces por segundo y en cuanto algo cambia:
 --   C6S1 <puerto de ordenes> inst=<carpeta Saved Games> mission=0/1 view=free|object|external|other|none track=0/1 sticky=0/1
 --        level=0/1 boost_move=0/1 boost_turn=0/1 autozoom=0/1 group_fit=0/1 shake=0/1 speed_move=<m/s> speed_turn=<grados/s> ver=<version>
+--        rec=0/1 (grabador)
 --        bm=<i>/<n> bm_name=<texto> grp=<i>/<n> grp_name=<texto> msg=<ultimo aviso en pantalla>
 --        tgt=<grupo seguido> tgt_type=<tipo> tgt_n=<aviones> tgt_dist=<m> tgt_alt=<m sobre el mar> tgt_agl=<m sobre el suelo> tgt_spd=<m/s>
 --        (sin seguimiento: tgt vacio y -1)
@@ -135,6 +137,15 @@ local function remoteCmd(data, now)
     end
     H.RM.lastState = nil                                  -- tras cualquier orden se manda el estado en el siguiente ciclo
     if name == 'ping' then return end
+    if name == 'record' then
+        -- grabador de Export: tap / toggle alterna, on / off
+        local o = (op == 'on' or op == 'off') and op or 'toggle'
+        if op ~= 'up' then
+            local okS, res = H.toExport(string.format('return Camera6DOF_Rec(%q)', o))
+            H.log('boton remoto: grabador (' .. o .. ')' .. (okS and '' or (' NO ENVIADO: ' .. tostring(res))))
+        end
+        return
+    end
     if name == 'speed_reset' then
         H.ADJ.move, H.ADJ.turn = 1, 1
         H.log('boton remoto: velocidades base restablecidas')
@@ -219,10 +230,10 @@ function H.remoteState(now, force)
     local function b(name) return latched(H.FEATS[name]) and 1 or 0 end
     local function enc(s) return (tostring(s or ''):sub(1, 120):gsub('[^%w%-%._~]', function(c) return string.format('%%%02X', c:byte()) end)) end
     local st = string.format('inst=%s mission=%d view=%s track=%d sticky=%d level=%d boost_move=%d boost_turn=%d autozoom=%d group_fit=%d shake=%d speed_move=%.1f speed_turn=%.1f ver=%s' ..
-        ' bm=%d/%d bm_name=%s grp=%d/%d grp_name=%s msg=%s',
+        ' rec=%d bm=%d/%d bm_name=%s grp=%d/%d grp_name=%s msg=%s',
         H.RM.inst, H.RM.mission and 1 or 0, remoteView(), b('track'), b('sticky'), b('level'), b('boostMove'), b('boostTurn'),
         H.cfg.autozoom.auto and 1 or b('autozoom'), H.cfg.group_fit.auto and 1 or b('groupFit'), b('shake'), H.cfg.speed.move * H.ADJ.move, H.cfg.speed.turn * H.ADJ.turn, H.S.VERSION,
-        H.NOTE.bm_i, H.NOTE.bm_n, enc(H.NOTE.bm_name), H.NOTE.grp_i, H.NOTE.grp_n, enc(H.NOTE.grp_name), enc(H.NOTE.msg)) .. tgtRead(now, enc) .. viewRead(now, enc)
+        (H.REC and H.REC.on) and 1 or 0, H.NOTE.bm_i, H.NOTE.bm_n, enc(H.NOTE.bm_name), H.NOTE.grp_i, H.NOTE.grp_n, enc(H.NOTE.grp_name), enc(H.NOTE.msg)) .. tgtRead(now, enc) .. viewRead(now, enc)
     if not force and st == H.RM.lastState and now - H.RM.stateT < 1 / H.cfg.remote.state_hz then return end
     H.RM.lastState, H.RM.stateT = st, now
     pcall(function() return H.RM.tx:sendto('C6S1 ' .. H.RM.port .. ' ' .. st, '127.0.0.1', H.cfg.remote.notify_port) end)
