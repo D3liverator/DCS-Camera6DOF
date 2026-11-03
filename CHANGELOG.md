@@ -3,6 +3,22 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.7.3
+- **Corregido: avión siguiente / anterior en F2 con tus nombres de grupo.** Tus grupos se llaman `#1 - No1`, `#2 - No2umf`… y no
+  siguen el patrón `Prefijo-N` (`VTS-1`, `VTS-2`), así que el mod hacía lo de reserva: «siguiente» era una sola pulsación de F2 en
+  el orden de DCS (en tu grabación saltó a un avión a 4,9 km y luego a otro a 11,5 km, no al siguiente de la exhibición) y
+  «anterior» no hacía nada («DCS solo sabe ir al siguiente»). Desde la vista de objeto, esa pulsación solo entraba en F2 del mismo
+  avión y se volvía a él, así que no cambiaba nada. Ahora, sin el patrón, el mod ordena **todos los grupos de aeronaves por su
+  nombre** (`#1`, `#2`, … `#10`, con los números como números), elige el siguiente o el anterior (dando la vuelta al final) y pulsa
+  F2 hasta que la vista sigue a ese grupo, igual que con `Prefijo-N`. Funcionan los dos sentidos y también desde Ctrl der.+F2.
+  Mientras busca, se ven pasar los aviones que DCS pone entre medias.
+- **El avión de la vista es el que mira la cámara**, no el más cercano: con aviones de grupos distintos en formación, el más
+  cercano a la cámara podía ser otro y el mod creía estar en otro grupo. También lo usan los datos de Touch Portal (grupo en vista,
+  siguiente y anterior, que ahora salen también sin el patrón).
+- **Para instalar:** copia la carpeta `Scripts`.
+- **Para probar:** en F2, pulsa varias veces «avión siguiente» y «avión anterior»: debe ir #1 → #2 → #3… y volver; en el log,
+  «navegacion: de #1 - No1 … a #2 - No2umf (orden de los nombres…)» y «llegado a …». Lo mismo desde Ctrl der.+F2.
+
 ## v0.7.2
 - **Logs bloqueados: el mod espera antes de pasar al `.alt1.log`.** En todas tus sesiones el bloqueo de `Camera6DOF_Hook.log`
   coincide con la carga de la misión, y con solo el antivirus de Windows lo más probable es que sea él revisando el archivo (el mod

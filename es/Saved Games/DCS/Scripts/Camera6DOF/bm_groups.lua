@@ -177,12 +177,14 @@ return function(B)
         r.unit = (type(o.UnitName) == 'string') and o.UnitName or ''
         r.type = (type(o.Name) == 'string') and o.Name or ''
         r.n = groupCount(g)
+        local tn, tp
         if pre then
-            local tn = B.navTargetGroup(pre, num, 1)
-            local tp = B.navTargetGroup(pre, num, -1)
-            if tn and tn.g ~= g then r.next, r.next_n = tn.g, groupCount(tn.g) end
-            if tp and tp.g ~= g then r.prev, r.prev_n = tp.g, groupCount(tp.g) end
+            tn, tp = B.navTargetGroup(pre, num, 1), B.navTargetGroup(pre, num, -1)
+        elseif g then
+            tn, tp = B.navTargetAny(g, 1), B.navTargetAny(g, -1)       -- sin patron: orden natural de los nombres
         end
+        if tn and tn.g ~= g then r.next, r.next_n = tn.g, groupCount(tn.g) end
+        if tp and tp.g ~= g then r.prev, r.prev_n = tp.g, groupCount(tp.g) end
         return r
     end
 

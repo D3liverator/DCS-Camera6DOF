@@ -40,7 +40,7 @@ return function(ctx)
     }
     B.MSG.viewmsg = 'Vista: %s'
     B.MSG.navnone = 'No hay otros grupos con el prefijo %s'
-    B.MSG.navnopat = 'Avion anterior: %s (grupo %s) no sigue el patron Prefijo-N y DCS solo sabe ir al siguiente'
+    B.MSG.navnoany = 'No hay otros grupos de aeronaves'
     B.MSG.navarr = 'Avion: %s'
     B.MSG.navfail = 'No se llego a %s tras %d pulsaciones (ultimo: %s)'
     B.MSG.navnocmd = 'Falta el comando de DCS "siguiente avion"'

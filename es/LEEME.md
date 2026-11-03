@@ -1,4 +1,4 @@
-# Camera6DOF v0.7.2
+# Camera6DOF v0.7.3
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -100,7 +100,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.7.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.7.3 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -612,7 +612,12 @@ Botones nuevos (configurador → *Botones* → «Vistas y cambio de avión», o 
   basa en el nombre del **grupo** con patrón `Prefijo-N` (`VTS-1`, `VTS-2`, `Piloto-5`…): se sigue el orden **numérico de N dentro
   del mismo prefijo** (VTS-1 → VTS-2 → VTS-3 → VTS-10 → vuelta a VTS-1), no el orden de DCS. El mod pulsa el comando nativo de DCS
   «avión siguiente» hasta que la cámara sigue al grupo que toca (pausa `views.aircraft_gap`, 0,1 s en el archivo del paquete, mínimo 0,05; tope `views.aircraft_max`, 60 pulsaciones).
-  Si el grupo actual no sigue el patrón, pasa al siguiente en el orden de DCS (una pulsación); si no hay otro grupo con el mismo prefijo, avisa.
+  Si el grupo actual no sigue el patrón (`#1 - No1`, `Solo`…), se usa el **orden natural de los nombres de todos los grupos de
+  aeronaves** (`#1`, `#2`, … `#10`, con los números comparados como números) y da la vuelta al llegar al final (v0.7.3; antes era una
+  pulsación en el orden de DCS y «anterior» no hacía nada). Si no hay otro grupo con el mismo prefijo, avisa.
+- El avión de la vista es **el que mira la cámara** (el más cercano a la línea de vista a menos de 400 m), no el más cercano: con
+  aviones de grupos distintos en formación, el más cercano a la cámara puede ser otro. Mientras busca el avión, se ven pasar los que
+  DCS pone entre medias.
 - Si DCS no tiene un comando propio de «avión siguiente» (lo habitual), el mod **repite F2**, que en DCS pasa al siguiente
   avión; «anterior» da la vuelta completa hasta llegar al grupo que toca.
 - **En la vista de objeto (Ctrl der.+F2)** volver a pulsar Ctrl der.+F2 recorre los marcadores del avión actual, no cambia de
@@ -837,8 +842,8 @@ la instancia en la que haces clic con el ratón pase a ser el destino de los bot
 - **aeronave en vista y siguiente / anterior** (independientes del seguimiento; vacíos en cabina): *grupo en vista*, *unidad
   en vista*, *tipo*, *aviones del grupo*, y *grupo siguiente* / *grupo anterior* con sus aviones, es decir, a dónde irían
   «avión siguiente» / «avión anterior». En **F11** son los grupos de aviones cercanos entre sí, en el mismo orden que el salto
-  de grupo (siguiente = a la derecha en pantalla); en **F2** y **Ctrl der.+F2**, el objeto más cercano a la cámara y los grupos
-  `Prefijo-N` siguiente / anterior (vacíos si el grupo no sigue ese patrón). Se actualizan dos veces por segundo.
+  de grupo (siguiente = a la derecha en pantalla); en **F2** y **Ctrl der.+F2**, el avión que mira la cámara y los grupos
+  siguiente / anterior (`Prefijo-N` o, si no siguen ese patrón, el orden natural de los nombres). Se actualizan dos veces por segundo.
   También el **marcador siguiente / anterior** (posición `2/5` y nombre) al que irían «marcador siguiente / anterior», en F11
   y en la vista de objeto. En la vista de objeto el salto lo hace DCS, así que el marcador actual es aquel en el que está la
   cámara (a menos de 2 m) o, si la has movido, el último en el que estuvo.
