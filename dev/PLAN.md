@@ -143,7 +143,3 @@ hook (bit 16 de `Camera6DOF_Set`, que se sincronizaba con los avisos de Export):
 ## Ideas apuntadas (sin fecha)
 
 - Recorridos de cámara: varios marcadores encadenados en una toma (tiempo total), desde Touch Portal.
-- Tomas predefinidas sobre el grupo seguido: órbita, pasada lateral, grúa.
-- Seguimiento con anticipación (mirar algo por delante del avión según su velocidad).
-- Realización con las dos instancias como dos cámaras, con corte en OBS (repo OBS-DCS-Streaming-tools).
-- Ajustes en directo (velocidades, suavizado, zoom) desde el configurador o Touch Portal sin recargar la misión.
