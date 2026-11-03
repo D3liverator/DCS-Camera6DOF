@@ -60,7 +60,7 @@ local function vbSet(p, F, U, hand)
     F = unit(F); U = F and unit(sub(U, scale(F, dot(F, U))))
     if not (F and U and finiteVec(p)) then return nil end
     LoSetCameraPosition({ p = p, x = F, y = U, z = scale(cross(F, U), hand or 1) })
-    return { p = p, F = F, U = U, hand = hand, t = os.clock() }
+    return { p = p, F = F, U = U, hand = hand, t = C.now() }
 end
 local function vbLog(msg)
     if VB.logs < 40 then VB.logs = VB.logs + 1; C.log(msg) end
@@ -71,7 +71,7 @@ local function vbBusy() return VB.st ~= nil end
 -- (DCS deja la camara libre donde estaba la otra vista) la camara viaja de vuelta a esa pose.
 local function vbCopy(c) return c and { p = { x = c.p.x, y = c.p.y, z = c.p.z }, F = c.F, U = c.U, hand = c.hand } or nil end
 local function vbLayer(old, new)
-    local now = os.clock()
+    local now = C.now()
     VB.layerT, VB.layerOld, VB.layerNew = now, old, new
     VB.expect = nil                                  -- el aviso del hook ya dice cual es la vista nueva
     local st = VB.st
@@ -460,11 +460,11 @@ T.VB, T.tick, T.busy, T.onLayer, T.read = VB, vbTick, vbBusy, vbLayer, vbRead
 -- ir a marcador N desde F2 o Ctrl der.+F2: el marcador es el destino de la vuelta a F11 (Camera6DOF_BM 'gotoview')
 function T.gotoView(pose, bfov, args)
     VB.freeBack = { p = pose.p, F = pose.F, U = pose.U, hand = 1 }
-    VB.freeGoto = { fov = bfov, args = args, t = os.clock() }
+    VB.freeGoto = { fov = bfov, args = args, t = C.now() }
 end
 -- el mod acaba de pedir una vista ('free' / 'object' / 'none' = F2): el siguiente salto de la camara es ese cambio de vista
-function T.expectView(kind) VB.expect = { kind = kind, t = os.clock() } end
-function T.skipEntry(sec) VB.skipUntil = os.clock() + sec end       -- la entrada en F11 que viene no lleva transicion
+function T.expectView(kind) VB.expect = { kind = kind, t = C.now() } end
+function T.skipEntry(sec) VB.skipUntil = C.now() + sec end       -- la entrada en F11 que viene no lleva transicion
 function T.cancel() VB.st, VB.retPending, VB.restore = nil, nil, nil end   -- un marcador manda
 function T.reset() VB.st, VB.prev = nil, nil end
 function T.abort() VB.st = nil end
@@ -472,7 +472,7 @@ function T.abort() VB.st = nil end
 function T.endFrame()
     if not VB.st and C.cfg.view_transition and C.cfg.view_transition.duration > 0 then
         local c = vbRead()
-        if c then c.t = os.clock(); if V.layer == 'none' then c.map = V.mapLike(c) or V.map end; VB.prev = c end
+        if c then c.t = C.now(); if V.layer == 'none' then c.map = V.mapLike(c) or V.map end; VB.prev = c end
     end
 end
 return T

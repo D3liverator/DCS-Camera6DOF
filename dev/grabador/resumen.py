@@ -32,7 +32,7 @@ def main():
         print('duracion: %.1f s, %.1f fotogramas/s; fin: %s' % (t1 - t0, (len(fr) - 1) / max(1e-9, t1 - t0), g.fin or '-'))
     print('marcadores en la grabacion: %d archivos' % len(g.marcadores))
     names, last_kind, last_owner, last_read, last_set, prev_modes = {}, None, None, None, None, None
-    fights = 0
+    fights, run = 0, None
     for i, (t, ls) in enumerate(fr):
         rel = t - fr[0][0]
         first_read = None
@@ -70,14 +70,17 @@ def main():
                 if kind != last_kind or owner != last_owner:
                     print('%8.2f s  vista %s (capa %s), camara: %s' % (rel, kind, layer, owner))
                     last_kind, last_owner = kind, owner
-        # salto de la camara entre fotogramas que no viene del mod: la camara de DCS al empezar este fotograma frente a la
-        # ultima que puso el mod en el anterior
-        if first_read is not None and last_set is not None:
+        # la camara de DCS al empezar este fotograma frente a la ultima que puso el mod en el anterior: si se aparta, DCS la ha
+        # movido por su cuenta. Los fotogramas seguidos se juntan en una linea.
+        if first_read is not None and last_set is not None and dist(first_read[0], last_set[0]) >= a.saltos:
             d = dist(first_read[0], last_set[0])
-            if d >= a.saltos:
-                fights += 1
-                if fights <= 200:
-                    print('%8.2f s  DCS movio la camara %.1f m respecto a la ultima del mod' % (rel, d))
+            if run is None:
+                run = [rel, rel, 0, 0.0]
+            run[1], run[2], run[3] = rel, run[2] + 1, max(run[3], d)
+        elif run is not None:
+            fights += run[2]
+            print('%8.2f s  DCS movio la camara por su cuenta en %d fotograma(s) hasta %.2f s (hasta %.1f m de la del mod)' % (run[0], run[2], run[1], run[3]))
+            run = None
         last_set = sets[-1] if sets else None
     print('objetos grabados: %d (%s%s)' % (len(names), ', '.join(sorted(set(names.values()))[:12]), '...' if len(names) > 12 else ''))
     print('saltos de la camara hechos por DCS (>= %g m): %d' % (a.saltos, fights))

@@ -123,12 +123,12 @@ function V.setLayer(k)
     end
     -- al pasar a una vista sin capa (F2, cabina, mapa) hasta la siguiente medida no se sabe cual es: 'pending' (como mucho 1 s).
     -- Asi no se anuncia "cabina" un instante al pasar de Ctrl der.+F2 a F2.
-    if k == 'none' and C.cfg.external_views then V.pendingT, extT = os.clock(), -1e9 else V.pendingT = nil end
+    if k == 'none' and C.cfg.external_views then V.pendingT, extT = C.now(), -1e9 else V.pendingT = nil end
 end
 
 function V.kind()
     if V.layer == 'free' or V.layer == 'object' then return V.layer end
-    if V.pendingT and os.clock() - V.pendingT < 1 then return 'pending' end
+    if V.pendingT and C.now() - V.pendingT < 1 then return 'pending' end
     if V.map then return 'map' end
     if V.ext then return 'ext' end
     return 'cockpit'

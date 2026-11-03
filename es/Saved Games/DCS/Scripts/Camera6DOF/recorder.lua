@@ -243,9 +243,9 @@ function R.stop(why)
     C.log(string.format('grabador: parado (%s): %d fotogramas, %.1f s, %.1f MB en Logs\\%s', tostring(why), frames, os.clock() - t0, bytes / 1048576, tostring(R.name)))
     C.hookSend('rec', '0 ' .. tostring(R.name))
 end
-function R.frameBegin()
+function R.frameBegin(now)
     if not R.on then return end
-    local now = os.clock()
+    now = now or os.clock()
     if now - t0 > C.cfg.debug.record_minutes * 60 then R.stop('tiempo maximo'); return end
     if bytes > MAXBYTES then R.stop('tamano maximo'); return end
     frames = frames + 1

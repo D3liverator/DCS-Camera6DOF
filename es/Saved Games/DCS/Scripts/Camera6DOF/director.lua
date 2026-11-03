@@ -60,23 +60,25 @@ end
 
 -- un fotograma (LuaExportAfterNextFrame)
 function D.frame()
-    if C.rec then pcall(C.rec.frameBegin) end
+    local now = os.clock()
+    C.setFrameTime(now)
+    if C.rec then pcall(C.rec.frameBegin, now) end
     if BM and BM.newFrame then BM.newFrame() end         -- la lista de objetos del mundo se vuelve a pedir en este fotograma
-    local okE, errE = pcall(V.poll, os.clock())
+    local okE, errE = pcall(V.poll, now)
     if not okE then C.noteError('extPoll: ' .. tostring(errE)) end
-    local okW, errW = pcall(viewWrite, os.clock())
+    local okW, errW = pcall(viewWrite, now)
     if not okW then C.noteError('datos de vista: ' .. tostring(errW)) end
-    local okB, errB = pcall(C.linkTick, os.clock())
+    local okB, errB = pcall(C.linkTick, now)
     if not okB then C.noteError('canal: ' .. tostring(errB)) end
     if BM then
-        local okM, errM = pcall(BM.step, os.clock())
+        local okM, errM = pcall(BM.step, now)
         if not okM then C.noteError('marcadores (paso): ' .. tostring(errM)) end
     end
     if C.prevAfter then
         local okP, errP = pcall(C.prevAfter)
         if not okP then C.noteError('LuaExportAfterNextFrame encadenado: ' .. tostring(errP)) end
     end
-    local okV, vb = pcall(T.tick, os.clock())
+    local okV, vb = pcall(T.tick, now)
     if not okV then C.noteError('transicion de vista: ' .. tostring(vb)); T.abort(); vb = false end
     if not vb and (FC.mode() or C.cfg.apply_mode) ~= 'direct' then
         local ok, res = pcall(FC.step)
@@ -87,8 +89,9 @@ function D.frame()
         end
     end
     T.endFrame()
-    local okN, owner, kind = pcall(note, os.clock(), vb)
+    local okN, owner, kind = pcall(note, now, vb)
     if C.rec then pcall(C.rec.frameEnd, okN and kind or '?', V.layer, okN and owner or '?') end
+    C.setFrameTime(nil)
 end
 
 return D

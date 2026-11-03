@@ -3,6 +3,23 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.7.1
+- **Grabador: tu primera grabación (08:52) se reproduce igual que en DCS durante los primeros 16 s (1437 fotogramas sin ninguna
+  diferencia).** Después aparecían diferencias de unos centímetros en fotogramas sueltos, siempre los mismos: los fotogramas en los
+  que el mod hace algo más pesado antes de mover la cámara (pedir la lista de aviones cada 0,5 s, el seguimiento…). La causa: cada
+  parte del mod leía su propia hora (`os.clock`) y esa hora avanza dentro del fotograma lo que tardan el mod y Tacview; la
+  grabación solo guarda la hora del comienzo del fotograma. Ahora todo el mod usa la misma hora en cada fotograma (la de su
+  comienzo), así que no depende de lo que tarden los demás scripts y las grabaciones nuevas se reproducen exactas. En la cámara no
+  se nota (son milisegundos). Una prueba nueva lo comprueba con un reloj que avanza dentro del fotograma, como en DCS.
+- **Resumen de grabaciones:** los fotogramas seguidos en los que DCS mueve la cámara por su cuenta salen en una sola línea.
+- **Logs bloqueados:** el `dcs.log` confirma que es otro programa: a las 07:51:59 (UTC), justo al cargar la misión, Windows dice
+  «The process cannot access the file because it is being used by another process» para `Camera6DOF_Hook.log`. El mod no lo tiene
+  abierto (abre y cierra el archivo en cada línea). Suele ser un antivirus, una copia de seguridad o sincronización en la nube de
+  `Saved Games`, o un visor de logs abierto.
+- **Para instalar:** copia la carpeta `Scripts` (el plugin de Touch Portal no cambia).
+- **Para probar:** haz otra grabación como la de hoy (mejor con `debug.record = true`, desde el inicio de la misión) y mándamela:
+  con esta versión debería reproducirse entera sin diferencias.
+
 ## v0.7.0
 Primer paso del plan de actuación (`dev/PLAN.md`): el **grabador**.
 - **Nuevo: grabador de sesiones.** Guarda, fotograma a fotograma, lo que el mod lee de DCS (la cámara, los aviones cercanos) y lo

@@ -9,7 +9,7 @@ no esté hecho. Al terminar un paso: marcarlo aquí, con la versión y lo que qu
 
 | Paso | Qué | Estado |
 |---|---|---|
-| 1 | Grabador de sesiones y reproducción en las pruebas | Hecho en v0.7.0; falta una grabación real de DCS para comprobar la reproducción |
+| 1 | Grabador de sesiones y reproducción en las pruebas | Hecho (v0.7.0, v0.7.1). Grabación real del 3-11: 1437 fotogramas exactos; el resto, diferencias por `os.clock` dentro del fotograma, corregidas en v0.7.1 (hora del fotograma `C.now()`). Falta confirmar con una grabación hecha con la v0.7.1 |
 | 2 | Vistas de avión propias dentro de F11 (persecución, junto al avión) | Pendiente |
 | 3 | Modelo de movimiento único (muelle amortiguado hacia un objetivo) | Pendiente |
 | 4 | Hook como mensajero (toda la lógica de vistas en Export) | Pendiente; puede quedarse a medias |
@@ -48,8 +48,9 @@ hace el mod, y una prueba lo reproduce con el código actual.
   primera lectura grabada y, tras un `LoSetCameraPosition`, la que puso el mod (así no depende de cuántas veces lea). Envuelve
   también las funciones de `_G` (bookmarks.lua se carga con `dofile`). Prueba: `t_grabador.py` (R7: cero diferencias con el mismo
   código; R8: detecta un cambio en las transiciones).
-- Pendiente: comprobarlo con una grabación de DCS real (os.clock avanza dentro del fotograma en DCS y no en la grabación: puede
-  haber diferencias de un fotograma en los límites de tiempo). Si hacen falta, grabar también las llamadas a `os.clock`.
+- Comprobado con la grabación real del 3-11 (v0.7.0): coincidía exacta hasta que `os.clock` avanzaba dentro del fotograma (Tacview,
+  la lista de aviones). Desde v0.7.1 todos los módulos de Export usan `C.now()` (hora del comienzo del fotograma, la que se graba):
+  no usar `os.clock()` directamente en código nuevo de Export.
 - Limitación conocida: la reproducción usa la cámara que DCS dio en la grabación; si el código nuevo mueve la cámara de otra
   forma, DCS habría reaccionado distinto (sirve para ver dónde diverge, no para simular DCS).
 

@@ -19,6 +19,11 @@ cfgfile("return { smoothing=0.1, deadzone=0, expo=0, device_patterns={'SpaceMous
   "external_min_distance=12, axes={ forward={src='JOY_Y'}, pan={src='JOY_RX'} }, bookmarks={duration=1}, view_transition={duration=1.5, duration_long=1.5, max_distance=20000}, "..
   "debug={record=true, record_minutes=5, record_radius=20000} }")
 local W=newWorld(); W.obj.vel={x=60,y=0,z=0}; W.obj.dh=0.05
+-- como en DCS, os.clock avanza dentro del fotograma (lo que tardan el mod y los demas scripts de Export): el mod usa la hora del
+-- comienzo del fotograma y la reproduccion tiene que salir igual
+do local nC, lastT = 0, -1
+  W.env.os = setmetatable({ clock = function() if W.T ~= lastT then lastT = W.T; nC = 0 end; nC = nC + 1; return W.T + nC * 0.0004 end }, { __index = os })
+end
 local o=W.obj.pos
 W.freecam(); W.cam={p={x=o.x-800,y=o.y+200,z=o.z},x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1}}
 W.frame(30)

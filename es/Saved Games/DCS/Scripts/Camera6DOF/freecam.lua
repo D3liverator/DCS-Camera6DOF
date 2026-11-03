@@ -35,7 +35,7 @@ local dcsHold, dcsHoldP, dcsHoldLogs = nil, nil, 0
 
 local function step()
     local cfg = C.cfg
-    local now = os.clock()
+    local now = C.now()
     local dt = lastStep and (now - lastStep) or 0
     lastStep = now
     if dt <= 0 then return 'ok' end
@@ -483,7 +483,7 @@ function FC.set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track,
         moveMul, turnMul = 1, 1
         return 'ok'
     end
-    lastSet = os.clock()
+    lastSet = C.now()
     -- un marcador o salto de grupo en curso se cancela si se MUEVE un eje (no por un eje que se queda fijo desviado: un valor
     -- atascado, p. ej. tras pasar el foco a otra ventana, cancelaba todos los marcadores al instante)
     if BM and BM.active() then

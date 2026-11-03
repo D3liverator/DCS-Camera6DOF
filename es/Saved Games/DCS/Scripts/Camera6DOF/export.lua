@@ -31,6 +31,12 @@ local C = { S = S, log = log, cfg = cfg }   -- contexto comun de los modulos (C.
 local linkSess = string.format('%x-%x', os.time() % 16777216, math.floor((os.clock() * 1000) % 65536))
 local function hookSend(kind, data) if LINK then return LINK:send(kind, data) end return false end
 C.hookSend = hookSend
+-- Hora del fotograma: todos los modulos usan la misma hora en un fotograma (la de su comienzo; fuera de un fotograma, os.clock).
+-- Asi el resultado no depende de lo que tarden los demas scripts de Export.lua ni el propio mod dentro del fotograma, y una
+-- grabacion (recorder.lua) se reproduce igual.
+local frameT = nil
+function C.now() return frameT or os.clock() end
+function C.setFrameTime(t) frameT = t end
 -- los datos que antes iban a archivos de Logs\: se escriben igual (write / close) y salen como un mensaje al cerrar
 local function hookFile(kind)
     local b = {}
@@ -71,7 +77,7 @@ local BM, bmRun, bmN = nil, string.format('%x', os.time() % 1000000), 0
 do
     local okM, modOrErr = pcall(function() return dofile(lfs.writedir() .. 'Scripts/Camera6DOF/bookmarks.lua') end)
     if okM and type(modOrErr) == 'function' then
-        local okB, m = pcall(modOrErr, { log = log, now = os.clock,
+        local okB, m = pcall(modOrErr, { log = log, now = function() return C.now() end,
             command = function(code) if type(LoSetCommand) == 'function' then LoSetCommand(code) end end,
             -- transicion entre vistas en curso (la camara viaja: no se vuelve a elegir el objeto de la vista de objeto)
             viewBusy = function() return C.trans ~= nil and C.trans.busy() end })
