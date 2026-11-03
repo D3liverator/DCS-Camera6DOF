@@ -6,7 +6,7 @@
 #   .marcadores            {ruta relativa a Config\View\Bookmarks: texto}
 #   .lineas                lineas desde el primer fotograma (texto, sin el salto de linea)
 #   .fin                   motivo del final (linea Q) o None si el archivo se corto
-import io
+import gzip, io
 
 
 class Grabacion:
@@ -16,7 +16,7 @@ class Grabacion:
 
 def leer(ruta):
     g = Grabacion()
-    with open(ruta, 'rb') as f:
+    with (gzip.open(ruta, 'rb') if ruta.endswith('.gz') else open(ruta, 'rb')) as f:
         data = f.read()
     pos = 0
 

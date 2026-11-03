@@ -9,8 +9,8 @@ no esté hecho. Al terminar un paso: marcarlo aquí, con la versión y lo que qu
 
 | Paso | Qué | Estado |
 |---|---|---|
-| 1 | Grabador de sesiones y reproducción en las pruebas | Hecho (v0.7.0, v0.7.1). Grabación real del 3-11: 1437 fotogramas exactos; el resto, diferencias por `os.clock` dentro del fotograma, corregidas en v0.7.1 (hora del fotograma `C.now()`). Falta confirmar con una grabación hecha con la v0.7.1 |
-| 2 | Vistas de avión propias dentro de F11 (persecución, junto al avión) | Pendiente |
+| 1 | Grabador de sesiones y reproducción en las pruebas | **Hecho** (v0.7.0–v0.7.4). Grabación real del 3-11 (v0.7.3, 7667 fotogramas) reproducida sin ninguna diferencia; queda como prueba `t_rec_real.py` |
+| 2 | Vistas de avión propias dentro de F11 (persecución, junto al avión) | **Siguiente** |
 | 3 | Modelo de movimiento único (muelle amortiguado hacia un objetivo) | Pendiente |
 | 4 | Hook como mensajero (toda la lógica de vistas en Export) | Pendiente; puede quedarse a medias |
 
@@ -51,6 +51,9 @@ hace el mod, y una prueba lo reproduce con el código actual.
 - Comprobado con la grabación real del 3-11 (v0.7.0): coincidía exacta hasta que `os.clock` avanzaba dentro del fotograma (Tacview,
   la lista de aviones). Desde v0.7.1 todos los módulos de Export usan `C.now()` (hora del comienzo del fotograma, la que se graba):
   no usar `os.clock()` directamente en código nuevo de Export.
+- Aprendido de la grabación real (v0.7.4): DCS devuelve en `LoGetCameraPosition` la cámara del comienzo del fotograma aunque el
+  mod ya la haya puesto en ese fotograma. La reproducción lo imita y export.lua guarda la pose puesta en el fotograma para que la
+  lean las demás partes del mod (antes, al terminar un marcador con la cámara en mano, se deshacía el último paso).
 - Limitación conocida: la reproducción usa la cámara que DCS dio en la grabación; si el código nuevo mueve la cámara de otra
   forma, DCS habría reaccionado distinto (sirve para ver dónde diverge, no para simular DCS).
 

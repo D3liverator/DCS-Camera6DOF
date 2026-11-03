@@ -62,6 +62,7 @@ end
 function D.frame()
     local now = os.clock()
     C.setFrameTime(now)
+    if C.frameCamReset then C.frameCamReset() end     -- camara puesta por el mod en este fotograma (export.lua)
     if C.rec then pcall(C.rec.frameBegin, now) end
     if BM and BM.newFrame then BM.newFrame() end         -- la lista de objetos del mundo se vuelve a pedir en este fotograma
     local okE, errE = pcall(V.poll, now)
@@ -92,6 +93,7 @@ function D.frame()
     local okN, owner, kind = pcall(note, now, vb)
     if C.rec then pcall(C.rec.frameEnd, okN and kind or '?', V.layer, okN and owner or '?') end
     C.setFrameTime(nil)
+    if C.frameCamReset then C.frameCamReset() end
 end
 
 return D

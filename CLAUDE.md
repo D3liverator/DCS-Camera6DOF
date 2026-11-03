@@ -81,7 +81,9 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
   `switch_instance.ps1` ASCII; `*.cmd` CRLF (ver `.gitattributes`); `LEEME.md` UTF-8.
 - Plugin de Touch Portal: al cambiarlo, subir `"version"` en `entry.tp` y el `plugin vN` del log de `plugin.ps1`, y decir al
   usuario que lo reimporte. Un evento de plugin de Touch Portal solo admite **un** desplegable (`$val`).
-- Datos conocidos de DCS: FOV mínimo real 3° (no se puede bajar); en F2 no hay capa de entrada (se detecta por distancia);
+- Datos conocidos de DCS: `LoGetCameraPosition` devuelve la cámara del comienzo del fotograma aunque ya se haya llamado a
+  `LoSetCameraPosition` en ese fotograma (export.lua guarda la pose puesta y la devuelve al resto del mod; el arnés lo imita con
+  `STALE_READ`); FOV mínimo real 3° (no se puede bajar); en F2 no hay capa de entrada (se detecta por distancia);
   `Type.level1 == 1` = aeronaves; marcadores F11 en `Config\View\Bookmarks\terrains\CameraBookmarks<Mapa>.lua` (km).
 
 ## Entorno del usuario (para diagnosticar logs)

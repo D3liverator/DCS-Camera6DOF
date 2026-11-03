@@ -37,12 +37,14 @@ t_hoplr.py pass=4 fail=0 err=0
 t_inobj.py pass=5 fail=0 err=0
 t_inst_cfg.py pass=9 fail=0 err=0
 t_link.py pass=12 fail=0 err=0
-t_logalt.py pass=3 fail=0 err=0
+t_logalt.py pass=5 fail=0 err=0
+t_navname.py pass=6 fail=0 err=0
 t_nocfg.py pass=2 fail=0 err=0
 t_nodefaults.py pass=6 fail=0 err=0
 t_objpick.py pass=4 fail=0 err=0
 t_off.py pass=4 fail=0 err=0
 t_overlay.py pass=5 fail=0 err=0
+t_rec_real.py pass=4 fail=0 err=0
 t_schema.py pass=11 fail=0 err=0
 t_shift.py pass=15 fail=0 err=0
 t_ss_cfg.py pass=4 fail=0 err=0

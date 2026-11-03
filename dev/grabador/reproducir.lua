@@ -21,12 +21,13 @@ env.__Camera6DOF_replay = true
 local objs = {}
 local Rq, Gq, Sq, Pq, Wout, Cout = {}, {}, {}, {}, {}, {}
 local lastR, lastSet, lastG, lastS, lastP = nil, nil, 0, nil, nil
--- La camara de DCS en cada fotograma es la primera lectura grabada del fotograma; despues de que el mod la pone, DCS devuelve
--- la que ha puesto el mod (asi se ve en las grabaciones). Asi la reproduccion no depende de cuantas veces lea el mod.
+-- La camara de DCS en cada fotograma es la primera lectura grabada del fotograma. Como en DCS (grabacion real del 3-11), aunque
+-- el mod la ponga, LoGetCameraPosition sigue devolviendo la del comienzo del fotograma hasta el siguiente. Asi la reproduccion no
+-- depende de cuantas veces lea el mod.
 local nReads, frameCam, setThis = 0, nil, nil
 env.LoGetCameraPosition = function()
     nReads = nReads + 1
-    return copyCam(setThis or frameCam or lastSet)
+    return copyCam(frameCam or lastSet)
 end
 env.LoSetCameraPosition = function(c) Wout[#Wout + 1] = copyCam(c); lastSet = copyCam(c); setThis = copyCam(c) end
 env.LoGetWorldObjects = function() local r = {} for id, o in pairs(objs) do r[id] = o end return r end
@@ -75,7 +76,7 @@ local function nextFrame()
     end
 end
 
-local RESULT = { frames = 0, diffFrames = 0, firstDiff = nil, maxP = 0, minDot = 1, cmdDiff = 0, firstCmdDiff = nil, errors = {}, ownerDiff = 0 }
+local RESULT = { frames = 0, diffFrames = 0, firstDiff = nil, maxP = 0, minDot = 1, cmdDiff = 0, firstCmdDiff = nil, errors = {}, ownerDiff = 0, diffList = {} }
 _G.RESULT = RESULT
 local loaded = false
 local function cmp(a, b)
@@ -174,6 +175,7 @@ while true do
     end
     if bad then
         RESULT.diffFrames = RESULT.diffFrames + 1
+        if RESULT.diffFrames <= 1000 then RESULT.diffList[RESULT.diffFrames] = idx end
         if not RESULT.firstDiff then RESULT.firstDiff = string.format('fotograma %d (t=%.3f): %s', idx, fr.t, why) end
     end
     if table.concat(Cout, ';') ~= table.concat(Crec, ';') then

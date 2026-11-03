@@ -3,6 +3,19 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.7.4
+- **El grabador está terminado: tu grabación de las 09:29 se reproduce entera, 7667 fotogramas, sin ninguna diferencia** con lo que
+  hizo DCS (diferencia máxima 1 mm, del redondeo del archivo). Queda guardada como prueba del mod: cada cambio futuro se comprueba
+  contra lo que hizo tu DCS de verdad.
+- **Lo que enseñó la grabación (y corregido):** DCS no actualiza la cámara que devuelve hasta el fotograma siguiente: si el mod la
+  pone y la vuelve a leer en el mismo fotograma, le da la de antes. En el fotograma en que termina un marcador, con la cámara en mano
+  encendida, el movimiento normal leía esa pose vieja y la volvía a poner, deshaciendo el último paso del marcador (en tu grabación,
+  5,5 cm al llegar al grupo, a los 67 s). Ahora el mod recuerda la cámara que ha puesto en cada fotograma y la usan todas sus partes.
+  Es casi invisible, pero podía notarse como un pequeño tirón al final de los marcadores y saltos de grupo.
+- **Para instalar:** copia la carpeta `Scripts`.
+- **Para probar:** nada especial: marcadores y saltos de grupo con la cámara en mano encendida deberían terminar sin tirón. Si
+  quieres, sigue grabando (`debug.record = true`): cada grabación me sirve para comprobar los cambios del paso siguiente del plan.
+
 ## v0.7.3
 - **Corregido: avión siguiente / anterior en F2 con tus nombres de grupo.** Tus grupos se llaman `#1 - No1`, `#2 - No2umf`… y no
   siguen el patrón `Prefijo-N` (`VTS-1`, `VTS-2`), así que el mod hacía lo de reserva: «siguiente» era una sola pulsación de F2 en

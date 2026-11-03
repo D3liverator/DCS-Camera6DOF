@@ -51,6 +51,7 @@ def reproducir(ruta, src=None, maxf=0, tol_p=0.01, tol_grados=0.1, conservar=Fal
             'comandos_distintos': int(R.cmdDiff), 'primer_comando': R.firstCmdDiff,
             'lecturas_distintas': int(R.readDiff or 0), 'primera_lectura': R.firstReadDiff,
             'errores': [R.errors[i] for i in range(1, len(R.errors) + 1)],
+            'lista': [int(R.diffList[i]) for i in range(1, len(R.diffList) + 1)],
         }
         if conservar:
             res['carpeta'] = d

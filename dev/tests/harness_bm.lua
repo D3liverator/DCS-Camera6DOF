@@ -65,7 +65,7 @@ function newWorld()
   function W.attach() W.att=W.toLocal(W.cam) end
   local env=setmetatable({},{__index=_G})
   env.os=setmetatable({clock=function() return W.T end},{__index=os})
-  env.LoGetCameraPosition=function() return W.cam end
+  env.LoGetCameraPosition=function() if STALE_READ and W.snap then return W.snap end return W.cam end   -- STALE_READ: como DCS, la del comienzo del fotograma
   env.LoSetCameraPosition=function(c) W.cam=c; W.sets=W.sets+1; if W.att and W.f2lag then W.attT=W.toLocal(c) elseif W.att and not W.reject then W.att=W.toLocal(c) end end   -- W.reject: DCS no acepta la pose (la vuelve a poner en cada fotograma)
   env.LoGetWorldObjects=function()
     local fr=W.objFrame(); local o=W.obj
@@ -111,7 +111,7 @@ function newWorld()
         if n>1e-6 then local F={x=d.x/n,y=d.y/n,z=d.z/n}; local R=cross(F,{x=0,y=1,z=0}); local rn=math.sqrt(dot(R,R)); R={x=R.x/rn,y=R.y/rn,z=R.z/rn}; local U=cross(R,F)
           W.cam={p=W.cam.p,x=F,y=U,z=cross(F,U)} end
       end
-      W.cb.onSimulationFrame(); env.LuaExportAfterNextFrame() end end
+      W.cb.onSimulationFrame(); W.snap={p=W.cam.p,x=W.cam.x,y=W.cam.y,z=W.cam.z}; env.LuaExportAfterNextFrame() end end
   function W.objcam() table.insert(W.stack,1,'CameraObject') end
   _G.__Camera6DOF_hook_loaded=nil
   dofile(DIR..'Scripts/Hooks/Camera6DOF-hook.lua')

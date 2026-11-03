@@ -135,6 +135,32 @@ end
 local V, T, FC, D, REC = C.views, C.trans, C.free, C.director, C.rec
 ENV.__Camera6DOF_C = C          -- contexto comun, para reproducir grabaciones (dev/grabador) y depurar
 
+-- Camara dentro del fotograma. DCS devuelve en LoGetCameraPosition la camara del comienzo del fotograma aunque el mod ya la haya
+-- puesto en ese fotograma (se ve en la grabacion del 3-11). Si dos partes del mod mueven la camara en el mismo fotograma (p. ej. el
+-- marcador termina y el movimiento normal sigue), la segunda partia de la pose vieja y deshacia el ultimo paso de la primera.
+-- Ahora, dentro de un fotograma, leer la camara despues de ponerla devuelve la que puso el mod. bookmarks.lua usa las funciones de
+-- _G (dofile): en DCS es el mismo entorno; si no lo es (pruebas), se envuelven las dos.
+do
+    local camSet = nil
+    local function copyCam(c)
+        if type(c) ~= 'table' then return c end
+        local r = {}
+        for k, v in pairs(c) do
+            if type(v) == 'table' then r[k] = { x = v.x, y = v.y, z = v.z } else r[k] = v end
+        end
+        return r
+    end
+    local realGet, realSet = ENV.LoGetCameraPosition, ENV.LoSetCameraPosition
+    if type(realGet) == 'function' and type(realSet) == 'function' then
+        local function get(...) if camSet then return copyCam(camSet) end return realGet(...) end
+        local function set(c, ...) local r = realSet(c, ...); if type(c) == 'table' then camSet = copyCam(c) end; return r end
+        ENV.LoGetCameraPosition, ENV.LoSetCameraPosition = get, set
+        if _G ~= ENV and rawget(_G, 'LoGetCameraPosition') == realGet then _G.LoGetCameraPosition = get end
+        if _G ~= ENV and rawget(_G, 'LoSetCameraPosition') == realSet then _G.LoSetCameraPosition = set end
+    end
+    function C.frameCamReset() camSet = nil end
+end
+
 -- Grabador (recorder.lua): op = on | off | toggle
 function Camera6DOF_Rec(op)
     op = tostring(op)
