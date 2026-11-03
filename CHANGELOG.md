@@ -3,6 +3,19 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.7.2
+- **Logs bloqueados: el mod espera antes de pasar al `.alt1.log`.** En todas tus sesiones el bloqueo de `Camera6DOF_Hook.log`
+  coincide con la carga de la misión, y con solo el antivirus de Windows lo más probable es que sea él revisando el archivo (el mod
+  lo abre y lo cierra en cada línea, y en la carga de la misión el disco va cargado). Ahora, si el log no se puede abrir, el mod
+  guarda las líneas y lo vuelve a probar una vez por segundo: si se desbloquea en menos de 15 s, las escribe en su sitio con el aviso
+  «estuvo bloqueado por otro programa unos N s». Solo si sigue bloqueado pasa al `.alt1.log`, como antes. Así sabremos también
+  cuánto dura el bloqueo.
+- **Para instalar:** copia la carpeta `Scripts`.
+- **Para probar:** carga una misión y mira `Logs\Camera6DOF_Hook.log`: debería seguir ahí (sin `.alt1.log`) y, si hubo bloqueo,
+  tener la línea «estuvo bloqueado… unos N s». Si sale `.alt1.log`, el bloqueo dura más de 15 s y ya no parece el antivirus: en ese
+  caso, prueba a añadir `Saved Games\DCS\Logs` a las exclusiones de Seguridad de Windows (Protección contra virus y amenazas →
+  Configuración → Exclusiones) y mira si desaparece.
+
 ## v0.7.1
 - **Grabador: tu primera grabación (08:52) se reproduce igual que en DCS durante los primeros 16 s (1437 fotogramas sin ninguna
   diferencia).** Después aparecían diferencias de unos centímetros en fotogramas sueltos, siempre los mismos: los fotogramas en los

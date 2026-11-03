@@ -1,4 +1,4 @@
-# Camera6DOF v0.7.1
+# Camera6DOF v0.7.2
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -100,7 +100,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.7.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.7.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -918,7 +918,9 @@ cámara por su cuenta (`AVISO: DCS movio la camara por su cuenta…`) y qué com
 Activar `debug.overlay = true` muestra además la lectura cruda de cada eje en pantalla.
 
 Si DCS no puede abrir un log porque otro proceso lo tiene en uso (el `dcs.log` muestra «being used by another process»), el mod
-escribe en `Camera6DOF_Hook.alt1.log`, `.alt2.log`… (y lo mismo para los otros logs) y avisa en la primera línea. Un log
+guarda las líneas y vuelve a probar una vez por segundo: si el bloqueo dura poco (lo normal, por ejemplo el antivirus revisando el
+archivo al cargar la misión), las escribe en su sitio con el aviso «estuvo bloqueado por otro programa unos N s». Si dura más de
+15 s, pasa a `Camera6DOF_Hook.alt1.log`, `.alt2.log`… (y lo mismo para los otros logs) y avisa en la primera línea. Un log
 bloqueado nunca detiene el mod.
 
 ### Grabador (v0.7.0)

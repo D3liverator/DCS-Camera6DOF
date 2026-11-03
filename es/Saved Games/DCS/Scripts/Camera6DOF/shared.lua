@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.7.1'
+M.VERSION = '0.7.2'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -423,6 +423,7 @@ function M.logger(fileName, maxLines)
     -- archivo esta en uso por otro proceso, se pasa a <nombre>.alt1.log, .alt2.log... (se avisa en la primera linea)
     local failNoted = {}
     local lastErr = nil
+    local pend, pendT, pendTry = nil, 0, 0   -- lineas guardadas mientras el archivo principal esta bloqueado
     local function append(p, text)
         local ok, f, err = pcall(io.open, p, 'a')
         if not ok or not f then
@@ -460,12 +461,36 @@ function M.logger(fileName, maxLines)
         end
         local line = os.date('%H:%M:%S') .. '  ' .. tostring(msg) .. '\n'
         if n == max then line = line .. '(limite de lineas alcanzado, no se registra mas)\n' end
-        if append(path, line) then return end
+        if pend then
+            -- el archivo principal estaba bloqueado: se vuelve a probar con cada linea nueva
+            pend[#pend + 1] = line
+            -- como mucho un intento por segundo (cada intento fallido deja un ERROR en dcs.log)
+            if os.time() == pendTry and #pend < 300 then return end
+            pendTry = os.time()
+            local note = os.date('%H:%M:%S') .. '  (' .. fileName .. ' estuvo bloqueado por otro programa unos ' .. (os.time() - pendT) ..
+                ' s; estas ' .. #pend .. ' lineas se escriben con retraso)\n'
+            if append(path, note .. table.concat(pend)) then
+                M.journal('log', fileName .. ': vuelve a poder escribirse tras ' .. (os.time() - pendT) .. ' s')
+                pend = nil
+                return
+            end
+            if os.time() - pendT < 15 and #pend < 300 then return end
+            line, pend = table.concat(pend), nil               -- sigue bloqueado: se pasa al archivo alternativo
+        else
+            if append(path, line) then return end
+            if altN == 0 then
+                -- Muchas veces el bloqueo dura poco (p. ej. el antivirus revisando el archivo al cargar la mision): antes de pasar
+                -- a un archivo alternativo se guardan las lineas y se reintenta hasta 15 s (o 300 lineas).
+                pend, pendT, pendTry = { line }, os.time(), os.time()
+                M.journal('log', fileName .. ' bloqueado (' .. tostring(lastErr) .. '); se reintenta')
+                return
+            end
+        end
         -- no se pudo escribir: se prueba con archivos alternativos (hasta 5 por proceso)
         while altN < 5 do
             altN = altN + 1
             local p = dir .. base .. '.alt' .. altN .. ext
-            local head = os.date('%H:%M:%S') .. '  (no se pudo escribir en ' .. fileName .. ': archivo en uso por otro proceso o sin permiso; se escribe aqui; motivo: ' ..
+            local head = os.date('%H:%M:%S') .. '  (no se pudo escribir en ' .. fileName .. ' durante 15 s: archivo en uso por otro proceso o sin permiso; se escribe aqui; motivo: ' ..
                 (tostring(lastErr or '?'):gsub('[\r\n]', ' ')) .. ')\n'
             if append(p, head .. line) then path = p; M.journal('log', 'se escribe en el archivo alternativo ' .. p); return end
         end
