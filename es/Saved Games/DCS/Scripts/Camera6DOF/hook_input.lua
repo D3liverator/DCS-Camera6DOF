@@ -59,10 +59,9 @@ local function setupFeats()
     add('track', H.cfg.track)
     add('autozoom', H.cfg.autozoom)
     add('shake', H.cfg.shake)
-    add('chase', H.cfg.chase)
-    -- los botones de vista F2 / Ctrl der.+F2 encienden la vista de avion: con ellos, la funcion existe aunque no tenga boton propio
-    if not H.FEATS.chase and (H.cfg.views.f2 or H.cfg.views.object or H.cfg.views.next_aircraft or H.cfg.views.prev_aircraft) then
-        H.FEATS.chase = { name = 'chase', conf = H.cfg.chase, spec = nil, toggle = true, on = false, held = false }
+    -- vista de avion: la lleva Export (v0.11.0); su boton solo se manda (Camera6DOF_Btn 'chase')
+    if H.cfg.chase.button or all then
+        H.FEATS.chase = { name = 'chase', conf = H.cfg.chase, spec = H.cfg.chase.button, toggle = H.cfg.chase.toggle and true or false, on = false, held = false, btn = 'chase' }
     end
     add('groupFit', H.cfg.group_fit)
     add('sticky', H.cfg.sticky)
@@ -108,6 +107,17 @@ function H.featPress(f, down, who)
             H.switchInstance()
         end
         f.held = down and true or false
+    elseif f.btn then
+        -- boton que decide Export (vista de avion): con toggle, cada pulsacion alterna; sin el, encendida mientras se mantiene
+        if (down and true or false) ~= f.held then
+            f.held = down and true or false
+            if f.toggle then
+                if down then H.log(string.format('boton %s: %s', who, H.FEAT_LABEL[f.name])); H.sendBtn(f.btn, 'toggle') end
+            else
+                H.log(string.format('boton %s: %s %s', who, H.FEAT_LABEL[f.name], down and 'ACTIVADA' or 'desactivada'))
+                H.sendBtn(f.btn, down and 'on' or 'off')
+            end
+        end
     elseif f.vw then
         if down and not f.held then
             H.log(string.format('boton %s: %s', who, H.FEAT_LABEL[f.name]))
@@ -440,15 +450,8 @@ function H.computeTargets()
     H.shakeFlag = featActive(H.FEATS.shake) and 1 or 0
     if H.shakeFlag == 1 then anyNonZero = true end
     H.stickyFlag = featActive(H.FEATS.sticky) and 1 or 0
-    -- vista de avion (solo en la camara libre): Export la lleva mientras el bit 16 este puesto
-    local fch = H.FEATS.chase
-    if featActive(fch) and H.curLayer ~= 'CameraFree' and not (fch.pendT and DCS.getRealTime() - fch.pendT < 2) then
-        fch.on, fch.held = false, false                    -- solo dentro de la camara libre
-        H.overlay('Vista de avion: solo en la camara libre (F11)', 2, true)
-        H.log('vista de avion: pedida fuera de la camara libre; se apaga')
-    end
-    H.chaseFlag = (featActive(fch) and H.curLayer == 'CameraFree') and 1 or 0
-    if H.chaseFlag == 1 then anyNonZero = true end
+    -- vista de avion: mientras esta encendida (lo avisa Export) hay que seguir enviando (los ejes la mueven)
+    if H.CHASE and H.CHASE.on then anyNonZero = true end
     return anyNonZero
 end
 

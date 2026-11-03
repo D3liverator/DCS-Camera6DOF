@@ -3,6 +3,23 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.11.0
+**Paso 4 del plan: el hook pasa a ser solo el mensajero.** Hasta ahora el hook (la parte del mod que lee los mandos) decidía qué hacía
+cada botón de vista o de marcador según la vista, y la vista de avión era un interruptor del hook que se tenía que sincronizar con
+Export. Ahora el hook solo dice qué botón se ha pulsado y Export, que es quien mueve la cámara, decide:
+- **Los botones** (F2 / onboard / F11, avión siguiente / anterior, líder del grupo, vista de avión, marcadores, ir a marcador N) van a
+  Export, que sabe en qué vista está la cámara y si la vista de avión está encendida. Si hay que entrar en F11, Export pulsa F11 y hace
+  lo que toca al llegar (encender la vista de avión, saltar al marcador N); si en 3 s no se entra en F11, lo cancela.
+- **La vista de avión la lleva solo Export.** Antes el hook tenía su propio «encendida / apagada» y Export le avisaba cuando la apagaba
+  él (un marcador, un salto de grupo, salir de F11); ya no hay dos estados que se puedan descuadrar.
+- En el hook queda lo que solo puede hacer él: leer los mandos, saber la vista de DCS (la pila de entrada), el zoom y el zoom automático
+  (el campo de visión solo se puede cambiar desde el hook), el control remoto de Touch Portal y el cambio de instancia.
+- **No cambia nada de lo que ves**: los botones hacen lo mismo que en la v0.10.0. Las grabaciones anteriores se siguen reproduciendo.
+- **Para instalar:** copia la carpeta `Scripts` entera (hay un archivo nuevo, `Scripts\Camera6DOF\control.lua`). La configuración y el
+  plugin de Touch Portal no cambian.
+- **Para probar:** todos los botones de Touch Portal desde la cabina y desde F11 (F2, ONBOARD, F11, avión siguiente / anterior,
+  marcadores, «Centro Airshow», vista de avión), y los del mando.
+
 ## v0.10.0
 **Limpieza: el mod ya solo actúa en la cámara libre (F11).** Desde la v0.9.0 la vista de avión del mod (persecución y onboard)
 sustituye a la F2 y a la vista de objeto de DCS, así que he quitado todo lo que quedaba para esas vistas:

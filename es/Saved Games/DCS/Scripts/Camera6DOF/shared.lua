@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.10.0'
+M.VERSION = '0.11.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -273,7 +273,7 @@ local function sanitize(cfg)
     do
         local v = cfg.views
         if type(v.codes) ~= 'table' then v.codes = {} end
-        local n = tonumber(v.codes.free)          -- desde la v0.10.0 solo hace falta el de F11 (los demas se quitan)
+        local n = tonumber(v.codes.free)          -- desde la v0.11.0 solo hace falta el de F11 (los demas se quitan)
         v.codes = { free = (n and n == n and n > 0 and n < 100000) and math.floor(n) or nil }
     end
     do

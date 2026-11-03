@@ -222,6 +222,12 @@ local function noteError(msg)
     log('ERROR: ' .. msg)
 end
 C.noteError, C.BM = noteError, BM
+-- aviso en pantalla (lo muestra el hook, como los de los marcadores)
+function C.notifyText(text)
+    bmN = bmN + 1
+    hookSend('bm', string.format('%s-%d\t-\t0.000\t%s\t', bmRun, bmN, (tostring(text):gsub('[\r\n\t]', ' '))))
+    log(tostring(text))
+end
 
 -- Modulos: se cargan en el mismo entorno que este archivo (el de Export)
 local ENV = (getfenv and getfenv(1)) or _G      -- entorno donde se definen las funciones Camera6DOF_*
@@ -243,6 +249,7 @@ local okMods, errMods = pcall(function()
     C.views = module('views.lua')(C)
     C.free = module('freecam.lua')(C)
     C.chase = module('chase.lua')(C)
+    C.control = module('control.lua')(C)
     C.director = module('director.lua')(C)
     C.rec = module('recorder.lua')(C)
 end)
@@ -279,6 +286,14 @@ do
     function C.frameCamReset() camSet = nil end
 end
 
+-- Botones (control.lua, v0.11.0): el hook dice que boton se ha pulsado; Export decide que hace segun la vista
+function Camera6DOF_Btn(name, arg, fov, map, freeCode)
+    if not cfg.enabled then return 'ok' end
+    local ok, res = pcall(C.control.button, name, arg, fov, map, freeCode)
+    if not ok then noteError('botones: ' .. tostring(res)); return 'err:' .. tostring(res) end
+    return res
+end
+
 -- Vista de avion (chase.lua): op = next | prev | leader
 function Camera6DOF_Chase(op)
     if not cfg.enabled then return 'ok' end
@@ -302,6 +317,7 @@ function Camera6DOF_Reload()
     cfg = S.load()
     C.cfg = cfg
     if BM then pcall(BM.reset) end
+    if C.control then pcall(C.control.reset) end
     if BM and BM.setTrackParams then pcall(BM.setTrackParams, cfg.track.approach, cfg.track.switch_margin / 100, cfg.track.hop_hold) end
     pcall(openLink)
     if cfg.debug.record and not REC.active() then
@@ -343,7 +359,7 @@ end
 ---------------------------------------------------------------------------
 -- Las ordenes NO se pasan a loadstring: se analizan con un tokenizador estricto (solo numeros y cadenas simples entre
 -- comillas) y se llama a la funcion directamente. Asi no cabe ninguna otra sintaxis aunque otro proceso escriba en el puerto.
-local BRIDGE_FN = { Camera6DOF_Set = true, Camera6DOF_BM = true, Camera6DOF_Rec = true, Camera6DOF_Chase = true }
+local BRIDGE_FN = { Camera6DOF_Set = true, Camera6DOF_BM = true, Camera6DOF_Rec = true, Camera6DOF_Chase = true, Camera6DOF_Btn = true }
 local function parseCall(src)
     if src:find('^return Camera6DOF_Reload and Camera6DOF_Reload%(%) or "[%w _]*"$')
         or src == 'return Camera6DOF_Reload and Camera6DOF_Reload()' then

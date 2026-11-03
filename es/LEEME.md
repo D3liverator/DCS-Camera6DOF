@@ -1,4 +1,4 @@
-# Camera6DOF v0.10.0
+# Camera6DOF v0.11.0
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -42,7 +42,7 @@ Saved Games/DCS/Scripts/
     Hooks/Camera6DOF-hook.lua     lee el dispositivo y envía las órdenes (entorno GUI); carga los hook_*.lua
     Camera6DOF/hook_input.lua     botones, capa de entrada y lectura de ejes (hook)
     Camera6DOF/hook_zoom.lua      zoom y zoom automático (hook)
-    Camera6DOF/hook_viewcmd.lua   botones de vista (F11, vista de avión) y cambio de avión (hook)
+    Camera6DOF/hook_viewcmd.lua   manda los botones de vista y de marcadores a Export (hook)
     Camera6DOF/hook_remote.lua    control remoto: Touch Portal (hook)
     Camera6DOF/hook_instance.lua  cambio de instancia de DCS (hook)
     Camera6DOF/shared.lua         carga de la configuración y utilidades comunes
@@ -54,6 +54,7 @@ Saved Games/DCS/Scripts/
     Camera6DOF/vec.lua            cálculo de vectores y giros
     Camera6DOF/link.lua           canal UDP local entre el hook y Export
     Camera6DOF/chase.lua          vista de avión: la cámara libre sigue a un avión
+    Camera6DOF/control.lua        botones: qué hace cada uno según la vista (Export)
     Camera6DOF/recorder.lua       grabador de sesiones para diagnosticar fallos (solo graba si lo enciendes)
     Camera6DOF/switch_instance.ps1  vigilante que pasa el foco a otra instancia de DCS (solo si configuras el botón)
     Camera6DOF/Camera6DOF-SwitchHelper.cmd  lanzador del vigilante (lo ejecutas tú, una vez)
@@ -99,7 +100,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.10.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.11.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 

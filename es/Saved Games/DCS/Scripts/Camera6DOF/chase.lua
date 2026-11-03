@@ -5,14 +5,14 @@
 -- chase.azimuth grados alrededor del avion (180 = detras), en sus ejes de rumbo (frame 'heading'), en los ejes del mundo ('world')
 -- o en los del avion con su alabeo ('attitude'), con un retraso suave (chase.lag) y mirandolo siempre. Con los ejes: giro =
 -- orbitar, cabeceo = subir / bajar el angulo, adelante = acercarse / alejarse.
--- Se enciende con la funcion 'chase' (bit 16 de los modos de Camera6DOF_Set); 'next' / 'prev' pasan al grupo siguiente / anterior
--- (orden natural de los nombres) y 'leader' al lider del grupo (Camera6DOF_Chase). Al empezar y al cambiar de avion, la camara
+-- Se enciende y se apaga con los botones (control.lua: vista F2 / onboard / F11, 'chase'); 'next' / 'prev' pasan al grupo
+-- siguiente / anterior (orden natural de los nombres) y 'leader' al lider del grupo (CH.command). Al empezar y al cambiar de avion, la camara
 -- viaja suave (duracion de view_transition). Un marcador, un salto de grupo o salir de F11 la apagan.
 return function(C)
 local vec = C.vec
 local dot, cross, scale, sub, add3, unit, finiteVec, rot = vec.dot, vec.cross, vec.scale, vec.sub, vec.add3, vec.unit, vec.finiteVec, vec.rot
 local quat, axes = vec.quat, vec.axes
-local CH = { on = false, wantPrev = false, id = nil, group = nil, unit = nil, az = 0, el = 0, dist = 0, off = nil, blend = nil,
+local CH = { on = false, id = nil, group = nil, unit = nil, az = 0, el = 0, dist = 0, off = nil, blend = nil,
              lastT = nil, cur = { fwd = 0, pan = 0, tilt = 0, right = 0, up = 0, roll = 0 }, hand = 1, logs = 0,
              mode = 'chase', reqMode = nil, bmIdx = {} }
 -- v0.9.4: dos modos. 'chase' (boton F2): persecucion, orbitando con los ejes; los marcadores son los de F11. 'onboard' (boton de la
@@ -195,12 +195,6 @@ function CH.start(now)
     for k in pairs(CH.cur) do CH.cur[k] = 0 end
     CH.lastT = now
     follow(e, 'ACTIVADA', now)
-end
--- bit 16 de los modos: se enciende en el flanco de subida (si Export la apaga, el hook deja de pedirla)
-function CH.set(want, now)
-    if want and not CH.wantPrev then pcall(CH.start, now or C.now()) end
-    if not want and CH.wantPrev then CH.stop('boton') end
-    CH.wantPrev = want
 end
 function CH.active() return CH.on end
 -- 'next' / 'prev': grupo siguiente / anterior en orden natural de los nombres (a su lider); 'leader': lider del grupo actual

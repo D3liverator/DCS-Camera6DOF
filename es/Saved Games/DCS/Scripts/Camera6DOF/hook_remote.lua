@@ -36,7 +36,7 @@ local REMOTE_FEAT = { boost_move = 'boostMove', boost_turn = 'boostTurn', level 
     bm_save = 'bmSave', bm_next = 'bmNext', bm_prev = 'bmPrev', bm_delete = 'bmDelete',
     view_f2 = 'vw_f2', view_object = 'vw_object', view_free = 'vw_free', chase = 'chase',
     aircraft_next = 'vw_next_aircraft', aircraft_prev = 'vw_prev_aircraft', instance_switch = 'instSwitch' }
-local LATCH = { boostMove = true, boostTurn = true, level = true, track = true, autozoom = true, groupFit = true, shake = true, sticky = true, chase = true }   -- funciones con estado on/off
+local LATCH = { boostMove = true, boostTurn = true, level = true, track = true, autozoom = true, groupFit = true, shake = true, sticky = true }   -- funciones con estado on/off
 H.RM = { sock = nil, tx = nil, port = nil, failAt = -1e9, warned = false, lastState = nil, stateT = -1e9, mission = false, bad = 0,
     inst = ((H.lfs.writedir():gsub('[\\/]+$', '')):match('([^\\/]+)$') or 'DCS'):gsub('%s', '_') }
 
@@ -152,8 +152,15 @@ local function remoteCmd(data, now)
     end
     if name == 'chase_leader' then
         -- vista de avion: pasar al lider del grupo que se sigue
-        local okS, res = H.toExport('return Camera6DOF_Chase("leader")')
-        H.log('boton remoto: vista de avion, lider del grupo' .. (okS and '' or (' NO ENVIADO: ' .. tostring(res))))
+        H.log('boton remoto: vista de avion, lider del grupo')
+        H.sendBtn('leader')
+        return
+    end
+    if name == 'chase' and op ~= 'down' and op ~= 'up' then
+        -- vista de avion (la lleva Export, v0.11.0): tap / toggle alterna, on / off (down / up: como un boton, mas abajo)
+        local o = (op == 'on' or op == 'off') and op or 'toggle'
+        H.log('boton remoto: vista de avion (' .. o .. ')')
+        H.sendBtn('chase', o)
         return
     end
     if name == 'speed_reset' then

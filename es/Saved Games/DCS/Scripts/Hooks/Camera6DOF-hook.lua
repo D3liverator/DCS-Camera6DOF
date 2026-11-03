@@ -11,7 +11,7 @@
 --   hook_input.lua     botones, capa de entrada, lectura de ejes (con shift), velocidad
 --   hook_instance.lua  varias instancias de DCS
 --   hook_zoom.lua      zoom (FOV, limites de View.lua, cambio de vista) y zoom automatico
---   hook_viewcmd.lua   botones de vista: F11, vista de avion (persecucion / onboard) y avion siguiente / anterior
+--   hook_viewcmd.lua   botones de vista y de marcadores: se mandan a Export (Camera6DOF_Btn), que decide (v0.11.0)
 --   hook_remote.lua    control remoto (Touch Portal)
 -- Este archivo: configuracion, canal con Export, marcadores, envio de ordenes, bucle de cada fotograma y callbacks de DCS.
 -- Lo que comparten se guarda en la tabla H (H.cfg, H.log, H.FEATS, H.curLayer...); lo propio de cada parte es local.
@@ -163,8 +163,8 @@ local function linkLabel(now)
     return (now - H.LK.heard < 3) and 'canal OK' or 'canal sin respuesta de Export'
 end
 ---------------------------------------------------------------------------
--- Marcadores de camara. El trabajo (leer/escribir archivos, transicion de la camara) lo hace Export;
--- aqui se mandan las ordenes y se aplica el campo de vision (DCS.setCurrentFOV solo existe en el hook).
+-- Marcadores de camara. El trabajo (leer/escribir archivos, viaje de la camara, que marcadores segun la vista) lo hace Export;
+-- aqui se mandan los botones y se aplica el campo de vision (DCS.setCurrentFOV solo existe en el hook).
 -- Export avisa por el canal ('bm'): "id<TAB>fov<TAB>duracion<TAB>texto<TAB>etiqueta".
 ---------------------------------------------------------------------------
 local bmLast = nil
@@ -186,60 +186,23 @@ local function mapName()
     if m == '' then m = 'Mapa' end
     return m
 end
-local function bmKind()
-    -- vista de avion en modo onboard: marcadores del avion seguido (los de su tipo); en persecucion, los de F11 (v0.9.4)
-    if H.curLayer == 'CameraFree' and H.CHASE and H.CHASE.on and H.CHASE.mode == 'onboard' then return 'chase' end
-    if H.curLayer == 'CameraFree' then return 'free' end
-    return nil
-end
+-- aviso de la capa nueva a Export (Camera6DOF_BM 'enter'): la pila de entrada solo la ve el hook
 local function bmSendRaw(action, kind, index, dur)
     local okF, fov = pcall(DCS.getCurrentFOV)
-    -- 'goto' lleva el numero de marcador
     local code = string.format('return Camera6DOF_BM(%q,%q,%q,%.3f,%.3f,%d)', action, kind, mapName(),
         (okF and tonumber(fov)) or 0, dur or H.cfg.bookmarks.duration, tonumber(index) or 0)
     local ok, res = H.toExport(code)
     if not ok or (res ~= nil and tostring(res) ~= 'ok') then H.noteResult('[marcadores ' .. tostring(res) .. ']') end
 end
-H.bookmarkCmd = function(action, index, dur)
-    local kind = bmKind()
-    if not kind then
-        return          -- fuera de F11 el boton no hace nada (y no se avisa en cada pulsacion)
-    end
-    H.fovT = nil
-    bmSendRaw(action, kind, index, dur)
-end
-local simOn = false                               -- hay una mision en marcha (entre onSimulationStart y onSimulationStop)
--- Ir a marcador N (control remoto 'bm_goto N'): en F11 viaja ya; desde otra vista entra antes en F11 y salta al llegar
-local BMG = nil          -- { n, t0, at }: salto pendiente hasta que la capa CameraFree este activa
+-- botones de marcadores e ir a marcador N (v0.11.0): los decide Export (control.lua) segun la vista; ver H.sendBtn (hook_viewcmd.lua)
+H.bookmarkCmd = function(action) H.sendBtn('bm_' .. action) end
 function H.bookmarkGoto(n)
     n = math.floor(tonumber(n) or 0)
     if n < 1 then return end
-    if H.curLayer == 'CameraFree' then
-        BMG = nil
-        -- v0.9.6: desde la vista de avion (persecucion u onboard) el marcador N es siempre el de F11: se apaga la vista de avion
-        -- y la camara viaja al marcador desde donde esta
-        local fch = H.FEATS and H.FEATS.chase
-        local chaseOn = (H.CHASE and H.CHASE.on) or (fch and (fch.on or fch.held))
-        if fch and (fch.on or fch.held) then fch.on, fch.held, fch.pendT = false, false, nil end
-        H.log(string.format('boton remoto: ir a marcador %d%s', n, chaseOn and ' (se apaga la vista de avion)' or ''))
-        H.fovT = nil
-        bmSendRaw('goto', 'free', n)
-    else
-        H.log(string.format('boton remoto: ir a marcador %d (antes se entra en F11; salto directo)', n))
-        BMG = { n = n, t0 = DCS.getRealTime() }
-        H.viewCmd('free')
-    end
+    H.log(string.format('boton remoto: ir a marcador %d', n))
+    H.sendBtn('bm_goto', n)
 end
-local function bmGotoTick(now)
-    if not BMG then return end
-    if H.curLayer == 'CameraFree' then
-        BMG.at = BMG.at or (now + 0.15)          -- deja que Export reciba antes el cambio de vista
-        if now >= BMG.at then local n = BMG.n; BMG = nil; H.bookmarkCmd('goto', n, 0) end   -- desde otra vista: salto directo
-    elseif now - BMG.t0 > 3 then
-        H.log('ir a marcador: no se entro en F11 en 3 s; se cancela')
-        BMG = nil
-    end
-end
+local simOn = false                               -- hay una mision en marcha (entre onSimulationStart y onSimulationStop)
 if not hookModule('hook_instance.lua') then return end   -- Varias instancias de DCS: boton que pasa el foco a la siguiente (vigilante switch_instance.ps1).
 local function bmTick(now)
     if H.fovT then
@@ -280,7 +243,7 @@ local function send(force)
     local code = string.format('return Camera6DOF_Set(%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%q,%.4f,%.4f,%d,%d,%.3f)',
         H.targets.forward or 0, H.targets.up or 0, H.targets.right or 0,
         H.targets.pan or 0, H.targets.tilt or 0, H.targets.roll or 0, H.cfg.apply_mode,
-        H.BOOST.move * H.ADJ.move, H.BOOST.turn * H.ADJ.turn, H.levelCode, H.trackFlag + 2 * H.azFlag + 4 * H.shakeFlag + 8 * H.stickyFlag + 16 * (H.chaseFlag or 0), fov)
+        H.BOOST.move * H.ADJ.move, H.BOOST.turn * H.ADJ.turn, H.levelCode, H.trackFlag + 2 * H.azFlag + 4 * H.shakeFlag + 8 * H.stickyFlag, fov)
     local now = DCS.getRealTime()
     if not force and H.cfg.apply_mode ~= 'direct' and code == lastCode and now - lastCodeT < H.cfg.watchdog * 0.3 then return true end
     lastCode, lastCodeT = code, now
@@ -306,7 +269,7 @@ end
 -- pelearse con DCS por la posicion de la camara en la otra vista.
 local function sendStop()
     H.zeroTargets()
-    H.levelCode, H.trackFlag, H.azFlag, H.shakeFlag, H.azDist, H.azFit, H.chaseFlag = -1, 0, 0, 0, false, false, 0
+    H.levelCode, H.trackFlag, H.azFlag, H.shakeFlag, H.azDist, H.azFit = -1, 0, 0, 0, false, false
     send(true)
     H.levelCode = 0
 end
@@ -353,13 +316,11 @@ local function linkTick(now)
             local _, txt = data:match('^(%d+)\t(.*)$')
             H.noteResult('[' .. tostring(txt or data) .. ']')
         elseif kind == 'ch' then
-            -- vista de avion (chase.lua): '1 <grupo>\t<unidad>' = siguiendo a ese avion, '0' = apagada (por un marcador, al salir
-            -- de F11, si el avion desaparece...): el boton se apaga tambien aqui
+            -- vista de avion (chase.lua): '1 <grupo>\t<unidad>\t<modo>' = siguiendo a ese avion, '0' = apagada. La lleva Export
+            -- (v0.11.0); aqui solo se guarda para el control remoto y el aviso en pantalla
             local on, rest = data:match('^(%d)%s*(.*)$')
             local g, u, md = (rest or ''):match('^([^\t]*)\t?([^\t]*)\t?(.*)$')
             H.CHASE = { on = on == '1', group = g or '', unit = u or '', mode = (md ~= nil and md ~= '') and md or 'chase' }
-            local f = H.FEATS.chase
-            if on ~= '1' and f and (f.on or f.held) then f.on, f.held = false, false; H.log('vista de avion: desactivada por Export') end
             if on == '1' then H.overlay((md == 'onboard' and 'Onboard: ' or 'Vista de avion: ') .. tostring(g), 2, true) end
             if H.RM then H.RM.lastState = nil end
         elseif kind == 'rec' then
@@ -467,7 +428,6 @@ local function tick()
     end
 
     H.poll()
-    bmGotoTick(now)
 
     if readyAt and now >= readyAt then
         readyAt = nil
@@ -618,7 +578,6 @@ local ok, err = pcall(function()
         simOn = false                           -- fuera de mision no se manda nada (antes seguia mandando ordenes que fallaban en el menu)
         H.REC = nil                             -- Export para el grabador al terminar la mision
         H.CHASE = nil
-        if H.FEATS.chase then H.FEATS.chase.on, H.FEATS.chase.held = false, false end
         H.LK.last, H.LK.lastT = {}, {}              -- lo ultimo que publico Export era de esta mision
         H.freecam = false
         H.zeroTargets()

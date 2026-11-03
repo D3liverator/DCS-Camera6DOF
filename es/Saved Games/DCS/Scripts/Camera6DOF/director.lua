@@ -87,6 +87,10 @@ function D.frame()
         local okP, errP = pcall(C.prevAfter)
         if not okP then C.noteError('LuaExportAfterNextFrame encadenado: ' .. tostring(errP)) end
     end
+    if C.control then                                    -- botones pendientes de entrar en F11 (control.lua)
+        local okK, errK = pcall(C.control.tick, now)
+        if not okK then C.noteError('botones: ' .. tostring(errK)) end
+    end
     -- vista de avion (chase.lua): lleva la camara en F11; un marcador o un salto de grupo, o salir de F11, la apagan
     local CHs, chaseOwn = C.chase, false
     if CHs and CHs.active() then

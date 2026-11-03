@@ -13,7 +13,7 @@ no esté hecho. Al terminar un paso: marcarlo aquí, con la versión y lo que qu
 | 2 | Vistas de avión propias dentro de F11 (persecución, junto al avión) | **Hecho** (v0.8.0–v0.9.0). v0.8.2–v0.8.3 sin vibración (predicción del fotograma siguiente). v0.9.0: el mod deja de usar la F2 y la vista de objeto de DCS (decidido con Arsen el 3-11): sus botones encienden la vista de avión |
 | 3 | Modelo de movimiento único (desfase con el objetivo que se extingue en el tiempo dado, saliendo con la velocidad de la cámara) | **Hecho** (v0.9.0–v0.9.3): marcadores y saltos de grupo, vista de avión, seguimiento, transiciones entre vistas de DCS. v0.9.3: marcadores del avión en la vista de avión (la «vista junto al avión», = la vista de objeto de DCS con sus marcadores) |
 | 3b | Limpieza: fuera lo de la F2 y la vista de objeto de DCS | **Hecho** (v0.10.0): el mod solo actúa en F11; sin transiciones entre vistas de DCS, sin detección de F2 / mapa, sin marcadores nativos de la vista de objeto ni navegación pulsando F2 |
-| 4 | Hook como mensajero (toda la lógica de vistas en Export) | Pendiente; puede quedarse a medias |
+| 4 | Hook como mensajero (toda la lógica de vistas en Export) | **Hecho** (v0.11.0): los botones van a Export (`Camera6DOF_Btn`, control.lua), que decide según la vista; la vista de avión es solo de Export |
 
 ## Por qué en este orden
 
@@ -127,9 +127,18 @@ views.lua, los marcadores nativos de la vista de objeto (bookmarks.lua kind 'obj
 track_origin`. `cockpit_release` suelta la capa fuera de F11 (antes, solo en la cabina). Órdenes más cortas: `Camera6DOF_Set` sin la vista
 externa y `Camera6DOF_BM(accion, tipo, mapa, fov, duracion, n)`; `reproducir.lua` convierte las de grabaciones anteriores.
 
-## Paso 4: hook como mensajero (opcional)
+## Paso 4: hook como mensajero (v0.11.0)
 
-El hook solo lee mandos y botones y los pasa; Export decide la vista y todo lo demás. Se decide al terminar el paso 3.
+El hook solo lee mandos y botones y los pasa; Export decide la vista y todo lo demás.
+
+Hecho así (v0.11.0): `control.lua` (Export) recibe los botones (`Camera6DOF_Btn(nombre, arg, fov, mapa, codigoF11)`: vistas F2 /
+onboard / F11, avión siguiente / anterior, líder, vista de avión, marcadores, ir a marcador N) y decide según la vista: entra en F11
+(`LoSetCommand` con el comando que resuelve el hook) y deja pendiente lo que toca al llegar (vista de avión, ir a marcador N, 3 s como
+mucho); elige los marcadores de F11 o los del avión; salto de grupo o avión siguiente. La vista de avión ya no es un interruptor del
+hook (bit 16 de `Camera6DOF_Set`, que se sincronizaba con los avisos de Export): la lleva Export y el hook solo guarda lo que avisa
+(`ch`) para Touch Portal. En el hook quedan los mandos y botones, la pila de entrada (`enter`), el zoom y el zoom automático (FOV:
+`DCS.setCurrentFOV` solo existe en el hook), el control remoto, el cambio de instancia y la capa fuera de F11 (`cockpit_release`).
+`reproducir.lua` convierte las grabaciones anteriores (el bit 16 pasa a `Camera6DOF_Btn('chase', 'on' / 'off')`).
 
 ## Ideas apuntadas (sin fecha)
 

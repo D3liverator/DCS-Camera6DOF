@@ -19,8 +19,10 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
     - `hook_zoom.lua` — zoom por campo de visión (único modo desde v0.6.3; `'off'` lo desactiva), límites de View.lua `DZ`
       (no se aprenden durante 1,5 s tras un cambio de vista o tras pedir una vista con `H.zoomViewRequested`) y zoom automático
       (`AZ`).
-    - `hook_viewcmd.lua` — botones de vista (`viewCmd`): F11 (único comando de DCS que pulsa el mod, `vwResolve`), vista de avión
-      (persecución / onboard) y avión siguiente / anterior.
+    - `hook_viewcmd.lua` — `H.sendBtn(nombre, arg)`: desde v0.11.0 (paso 4) los botones de vista, de marcadores, ir a marcador N y la
+      vista de avión solo se mandan a Export (`Camera6DOF_Btn`), con el FOV, el mapa y el comando de F11 (`vwResolve`), que solo
+      sabe el hook. El hook ya no decide nada de las vistas: lee mandos y botones, la pila de entrada (`enter`), el zoom (FOV,
+      `DCS.setCurrentFOV` solo existe aquí), el zoom automático, el control remoto y el cambio de instancia.
     - `hook_remote.lua` — control remoto UDP (Touch Portal).
     - `hook_instance.lua` — cambio de instancia (`switchInstance`).
   - `Scripts/Camera6DOF/export.lua` — entorno Export (desde v0.6.0 solo la entrada): carga los módulos con el entorno de
@@ -36,9 +38,12 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
     - `motion.lua` — modelo de movimiento único (desde v0.9.0, paso 3 del plan): `travel` / `step` llevan a cero el desfase con un
       objetivo (que puede moverse) en el tiempo dado, saliendo con la velocidad de la cámara (`C.camObs`, medida por el director al
       empezar cada fotograma; en bookmarks.lua `ctx.camVel`). Todos los viajes van con él (marcadores, saltos de grupo, vista de avión, giro al empezar el seguimiento).
+    - `control.lua` — botones (desde v0.11.0, paso 4 del plan): `Camera6DOF_Btn` → `K.button`; decide según la vista (entrar en F11
+      con `LoSetCommand`, lo pendiente hasta que llega la capa CameraFree, vista de avión, marcadores de F11 o del avión, salto de grupo,
+      ir a marcador N). `K.tick` en el director.
     - `chase.lua` — vista de avión (desde v0.8.0, paso 2 del plan; desde v0.9.0 sustituye a la F2 y la vista de objeto de DCS, que el mod
-      ya no usa: los botones de esas vistas la encienden): en F11 sigue a un avión por `LoGetObjectById` (bit 16 de los modos
-      de `Camera6DOF_Set`; `Camera6DOF_Chase('next'|'prev'|'leader')`; avisa al hook con `ch`). El director le da la cámara antes
+      ya no usa: los botones de esas vistas la encienden): en F11 sigue a un avión por `LoGetObjectById` (la encienden y apagan
+      los botones, control.lua; `CH.command('next'|'prev'|'leader'|'mode_chase'|'mode_onboard'|'f2next')`; avisa al hook con `ch`). El director le da la cámara antes
       que a `FC.step`; un salto de grupo o salir de F11 la apagan. Desde v0.9.4 dos modos (`CH.mode`, `Camera6DOF_Chase('mode_chase'|'mode_onboard')`):
       persecución (botón F2; marcadores de F11) y onboard (botón de la vista de objeto; cámaras fijas en el avión: los marcadores del avión,
       kind 'chase' en bookmarks.lua → `CH.goLocal`, archivos `CameraObject\<tipo>.lua`, los de la vista de objeto de DCS).
@@ -86,7 +91,7 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
   configurador recortan igual.
 - El hook y Export se comunican SOLO por el canal UDP local de `Scripts/Camera6DOF/link.lua` (desde v0.4.0; nada de
   `net.dostring_in('export')` ni archivos en `Logs\`): Export escucha en `udp_port`, el hook en `udp_port + 200`. Hook → Export:
-  mensajes `call` con la llamada `return Camera6DOF_X(...)` (`Set`, `BM`, `Rec`, `Chase`, `Reload`; `Cmd` se quitó en v0.6.3), que Export analiza con un tokenizador estricto (`parseCall`): si se
+  mensajes `call` con la llamada `return Camera6DOF_X(...)` (`Set`, `BM`, `Btn`, `Rec`, `Chase`, `Reload`; `Cmd` se quitó en v0.6.3; el hook de ahora solo manda `Set`, `BM` 'enter', `Btn`, `Rec` y `Reload`: `BM` y `Chase` siguen para las grabaciones), que Export analiza con un tokenizador estricto (`parseCall`): si se
   añade una función o un argumento, revisar `BRIDGE_FN` y el límite de argumentos. Export → hook: `hello`, `alive`, `res`,
   `bm`, `tgt`, `view`, `az`, `rec` (grabador: `1|0 <archivo>`), `ch` (vista de avión: `1 <grupo>\t<unidad>\t<modo chase|onboard>` o `0`), `vk` (vista común: `<vista> <capa>`, la manda `director.lua`; en el hook,
   `H.exportView()` y `H.viewKind()`, que es la vista que hay que usar) (en Export, `hookSend(tipo, datos)` o `S.hookFile(tipo)`; en el hook, `linkTick` y
@@ -96,8 +101,10 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
   `switch_instance.ps1` ASCII; `*.cmd` CRLF (ver `.gitattributes`); `LEEME.md` UTF-8.
 - Plugin de Touch Portal: al cambiarlo, subir `"version"` en `entry.tp` y el `plugin vN` del log de `plugin.ps1`, y decir al
   usuario que lo reimporte. Un evento de plugin de Touch Portal solo admite **un** desplegable (`$val`).
-- Orden de los argumentos (v0.10.0): `Camera6DOF_Set(fwd, up, right, pan, tilt, roll, modo, mmul, tmul, nivelado, banderas, fov)` y
-  `Camera6DOF_BM(accion, tipo, mapa, fov, duracion, n)` (n = número del marcador o comando de DCS de 'view'). `dev/grabador/reproducir.lua`
+- Orden de los argumentos: `Camera6DOF_Set(fwd, up, right, pan, tilt, roll, modo, mmul, tmul, nivelado, banderas, fov)` (banderas:
+  1 seguimiento, 2 zoom automático, 4 cámara en mano, 8 seguimiento fijo; el 16, vista de avión, se quitó en v0.11.0),
+  `Camera6DOF_BM(accion, tipo, mapa, fov, duracion, n)` (v0.10.0; n = número del marcador o comando de DCS de 'view') y
+  `Camera6DOF_Btn(nombre, arg, fov, mapa, codigoF11)` (v0.11.0). `dev/grabador/reproducir.lua`
   pasa al formato actual las órdenes de las grabaciones anteriores (`oldCall`): si cambia el formato, añadir allí la conversión.
 - Datos conocidos de DCS: `LoGetCameraPosition` devuelve la cámara del comienzo del fotograma aunque ya se haya llamado a
   `LoSetCameraPosition` en ese fotograma (export.lua guarda la pose puesta y la devuelve al resto del mod; el arnés lo imita con

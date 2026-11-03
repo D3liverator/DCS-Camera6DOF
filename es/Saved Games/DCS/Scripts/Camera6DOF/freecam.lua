@@ -447,8 +447,7 @@ function FC.set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track,
     levelCode = n(level, 0, -1, 3)
     do local fv = tonumber(fov); if fv and finite(fv) and fv > 0 and fv < 180 then curFov = fv end end
     do
-        local flags = math.floor(n(track, 0, 0, 31))
-        if C.chase then pcall(C.chase.set, math.floor(flags / 16) % 2 == 1, C.now()) end     -- vista de avion (chase.lua)
+        local flags = math.floor(n(track, 0, 0, 15))     -- (el bit 16, vista de avion, se quito en la v0.11.0: va por Camera6DOF_Btn)
         local want = flags % 2 == 1
         azOn = math.floor(flags / 2) % 2 == 1
         SH.on = math.floor(flags / 4) % 2 == 1

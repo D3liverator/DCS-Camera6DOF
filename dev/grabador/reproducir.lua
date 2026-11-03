@@ -63,21 +63,32 @@ local function argsOf(body)
     end
     return t
 end
+-- v0.11.0: la vista de avion ya no va en el bit 16 de las banderas de Camera6DOF_Set sino por Camera6DOF_Btn('chase', 'on' / 'off'):
+-- al cambiar el bit se anade esa orden (las ordenes se renumeran: 2n las grabadas, 2n + 1 la anadida).
+local chaseBit = false
 local function oldCall(kind, data)
     if kind ~= 'call' then return data end
     local head, fn, body = data:match('^(.-)return (Camera6DOF_%a+)%((.*)%)$')
     if not head then return data end
     local a = argsOf(body)
-    if fn == 'Camera6DOF_Set' and #a == 13 then
-        table.remove(a, 12)
+    local extra = nil
+    if fn == 'Camera6DOF_Set' and (#a == 13 or #a == 12) then
+        if #a == 13 then table.remove(a, 12) end
+        local fl = math.floor(tonumber(a[11]) or 0)
+        local on = math.floor(fl / 16) % 2 == 1
+        if fl >= 16 then a[11] = tostring(fl % 16) end
+        if on ~= chaseBit then chaseBit = on; extra = string.format('return Camera6DOF_Btn("chase","%s",0,"",0)', on and 'on' or 'off') end
     elseif fn == 'Camera6DOF_BM' and #a >= 7 then
         local act = a[1]
         local n = (act == '"view"' and a[6]) or ((act == '"goto"' or act == '"gotoview"') and (a[8] or '0')) or '0'
         a = { a[1], a[2], a[3], a[4], a[5], n }
-    else
-        return data
     end
-    return head .. 'return ' .. fn .. '(' .. table.concat(a, ',') .. ')'
+    local sess, num, rest = head:match('^(%S+) (%d+)(\t)$')
+    local src = 'return ' .. fn .. '(' .. table.concat(a, ',') .. ')'
+    if not sess then chaseBit = false; return head .. src end   -- (linea Y: sin numero de orden; la vista de avion se enciende con la primera orden)
+    local out = sess .. ' ' .. (2 * tonumber(num)) .. rest .. src
+    if extra then return out, sess .. ' ' .. (2 * tonumber(num) + 1) .. rest .. extra end
+    return out
 end
 local fh = assert(io.open(FRAMES, 'rb'))
 -- lineas antes del primer fotograma: estado inicial (Z, Y) y mensajes del hook que llegaron al empezar a grabar (M)
@@ -89,7 +100,8 @@ while true do
     if l:sub(1, 2) == 'F ' then fh:seek('set', pos); break end
     if l:sub(1, 2) == 'Z ' then pre.Z = split(l:sub(3))
     elseif l:sub(1, 2) == 'Y ' then pre.Y = oldCall('call', unesc(l:sub(3)))
-    elseif l:sub(1, 2) == 'M ' then local kind, data = l:match('^M (%S+) ?(.*)$'); if kind then pre.msgs[#pre.msgs + 1] = { kind, oldCall(kind, unesc(data)) } end end
+    elseif l:sub(1, 2) == 'M ' then local kind, data = l:match('^M (%S+) ?(.*)$')
+        if kind then local d1, d2 = oldCall(kind, unesc(data)); pre.msgs[#pre.msgs + 1] = { kind, d1 }; if d2 then pre.msgs[#pre.msgs + 1] = { kind, d2 } end end end
 end
 local function nextFrame()
     -- devuelve la hora y las lineas del fotograma siguiente
@@ -163,7 +175,8 @@ while true do
         elseif k == 'S' then local t = split(l:sub(3)); Sq[#Sq + 1] = (t[1] ~= '-') and { Position = vec(t, 1) } or false
         elseif k == 'P' then local v = l:sub(3); Pq[#Pq + 1] = (v ~= '-') and tonumber(v) or false
         elseif k == 'C' then Crec[#Crec + 1] = l:sub(3)
-        elseif k == 'M' then local kind, data = l:match('^M (%S+) ?(.*)$'); if kind then msgs[#msgs + 1] = { kind, oldCall(kind, unesc(data)) } end
+        elseif k == 'M' then local kind, data = l:match('^M (%S+) ?(.*)$')
+            if kind then local d1, d2 = oldCall(kind, unesc(data)); msgs[#msgs + 1] = { kind, d1 }; if d2 then msgs[#msgs + 1] = { kind, d2 } end end
         end
     end
     if not loaded then

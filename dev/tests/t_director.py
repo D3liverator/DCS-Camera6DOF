@@ -7,7 +7,7 @@ import shutil, tempfile
 from lupa.lua51 import LuaRuntime
 SRC = sys.argv[1] if len(sys.argv) > 1 else MOD
 T = os.path.dirname(os.path.abspath(__file__))
-MODS = ('link.lua', 'bm_files.lua', 'bm_world.lua', 'bm_track.lua', 'bm_groups.lua', 'hook_input.lua', 'hook_instance.lua', 'hook_zoom.lua', 'hook_viewcmd.lua', 'hook_remote.lua', 'vec.lua', 'views.lua', 'freecam.lua', 'director.lua', 'recorder.lua', 'chase.lua', 'motion.lua', 'bookmarks.lua', 'shared.lua', 'switch_instance.ps1')
+MODS = ('link.lua', 'bm_files.lua', 'bm_world.lua', 'bm_track.lua', 'bm_groups.lua', 'hook_input.lua', 'hook_instance.lua', 'hook_zoom.lua', 'hook_viewcmd.lua', 'hook_remote.lua', 'vec.lua', 'views.lua', 'freecam.lua', 'director.lua', 'recorder.lua', 'chase.lua', 'control.lua', 'motion.lua', 'bookmarks.lua', 'shared.lua', 'switch_instance.ps1')
 R = []
 def chk(n, ok, i=''):
     R.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (' | ' + str(i)[:500] if i != '' and not ok else ''))
@@ -61,6 +61,12 @@ def run(export_src, hook_src=None, bm_src=None):
     esrc = open(export_src, encoding='utf-8').read()
     a2 = 'function Camera6DOF_Set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track, ext, fov)'
     if a2 in esrc: esrc = esrc.replace(a2, 'function Camera6DOF_Set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track, fov, ext)', 1)   # v0.10.0
+    # v0.11.0: los botones de marcador llegan como Camera6DOF_Btn (las versiones de antes recibian Camera6DOF_BM)
+    a3 = 'local BRIDGE_FN = { Camera6DOF_Set = true, Camera6DOF_Cmd = true, Camera6DOF_BM = true }'
+    if a3 in esrc:
+        esrc = esrc.replace(a3, a3.replace(' }', ', Camera6DOF_Btn = true }'), 1)
+        esrc += ("\nfunction Camera6DOF_Btn(name, arg, fov, map) local a = tostring(name):match('^bm_(%a+)$'); "
+                 "if a then return Camera6DOF_BM(a, 'free', map, fov, 1, 0, 0, tonumber(arg) or 0) end return 'ok' end\n")
     open(DIR + 'Scripts/Camera6DOF/export.lua', 'w', encoding='utf-8').write(esrc)
     if bm_src: shutil.copy(bm_src, DIR + 'Scripts/Camera6DOF/bookmarks.lua')
     lua = LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR = DIR
