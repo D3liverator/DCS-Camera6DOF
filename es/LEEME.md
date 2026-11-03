@@ -1,4 +1,4 @@
-# Camera6DOF v0.11.1
+# Camera6DOF v0.11.2
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -35,6 +35,8 @@ v0.10.0). Probado con DCS World Stable en Windows.
 
 ```
 LEEME.md                          este archivo
+Actualizar.cmd                    instala o actualiza el mod en tus carpetas de DCS (doble clic; ver «Instalación»)
+Actualizar.ps1                    lo que hace Actualizar.cmd (PowerShell)
 Camera6DOF-Configurador.html      configurador (ábrelo con Chrome o Edge)
 Saved Games/DCS/Config/
     Camera6DOF.lua                configuración completa del mod, con todas las opciones comentadas
@@ -71,6 +73,21 @@ TouchPortal/Camera6DOF-Airshow.tpz2  página de Touch Portal lista para usar (7�
 
 ## Instalación
 
+**Lo más fácil (desde la v0.11.2): descomprime el zip y haz doble clic en `Actualizar.cmd`** (mejor con DCS cerrado). Sirve para
+instalar la primera vez y para cada versión nueva:
+
+- Busca tus carpetas de DCS en Saved Games (`DCS`, `DCS.openbeta`, `DCS.instancia1`…), te las enseña con la versión que tiene cada
+  una y te pregunta si instalar en todas o elegir una a una.
+- Si varias comparten `Scripts` por *junction*, la copia una sola vez.
+- Antes de copiar guarda lo que había en `Saved Games\Camera6DOF_copias\<fecha>\`, y quita los archivos del mod que la versión
+  nueva ya no usa (también los hooks viejos del mod; los de otros mods no los toca).
+- Añade la línea del mod a `Scripts\Export.lua` si falta (sin quitar lo que ya hubiera).
+- **No toca tu `Config\Camera6DOF.lua`**; si no tienes, copia el del paquete.
+- Te avisa si el plugin de Touch Portal instalado es de otra versión (entonces hay que reimportarlo).
+- Deja un registro en `%TEMP%\Camera6DOF_Actualizar.log`.
+
+**A mano**, si lo prefieres:
+
 1. **Copia la carpeta `Scripts`** del paquete (la que está dentro de `Saved Games\DCS`) dentro de tu
    `Saved Games\DCS\` (se fusiona con la que ya tengas). Si usas DCS Open Beta, la carpeta es `Saved Games\DCS.openbeta`.
    **Si es la primera vez que instalas el mod**, copia también `Config\Camera6DOF.lua` a tu `Saved Games\DCS\Config\`.
@@ -100,7 +117,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.11.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.11.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 

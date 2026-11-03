@@ -5,3 +5,6 @@
 # Paquetes de Touch Portal (zip)
 *.tpp  binary
 *.tpz2 binary
+
+# Actualizar.ps1: UTF-8 con BOM y CRLF (PowerShell 5.1 de Windows), tal cual
+Actualizar.ps1 -text

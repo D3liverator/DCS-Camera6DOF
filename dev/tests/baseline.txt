@@ -5,6 +5,7 @@ configurador/t_fov3.py pass=7 fail=0 err=0
 configurador/t_own.py pass=33 fail=0 err=0
 configurador/t_shift_ui.py pass=8 fail=0 err=0
 configurador/t_vwinst.py pass=17 fail=0 err=0
+t_actualizar.py pass=12 fail=0 err=0
 t_ahead.py pass=9 fail=0 err=0
 t_az.py pass=10 fail=0 err=0
 t_bm_cfg.py pass=31 fail=0 err=0

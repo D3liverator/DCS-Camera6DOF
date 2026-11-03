@@ -3,6 +3,20 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.11.2
+- **Nuevo: `Actualizar.cmd`** (en la raíz del zip) para instalar o actualizar el mod con un doble clic, mejor con DCS cerrado:
+  - busca tus carpetas de DCS en Saved Games, te enseña la versión de cada una y te deja instalar en todas o elegir;
+  - copia `Scripts` una sola vez si las instancias la comparten por *junction* (como las tuyas);
+  - guarda antes una copia de lo que había (`Saved Games\Camera6DOF_copias\<fecha>`) y quita los archivos del mod que ya no se usan
+    (por ejemplo `transition.lua` y `bm_nav.lua`); los hooks de otros mods no los toca;
+  - añade la línea del mod a `Export.lua` si falta, **no toca tu `Camera6DOF.lua`** (si no hay, copia el del paquete) y avisa si hay que
+    reimportar el plugin de Touch Portal;
+  - deja un registro en `%TEMP%\Camera6DOF_Actualizar.log`.
+- El mod no cambia respecto a la v0.11.1.
+- **Para instalar:** descomprime el zip y haz doble clic en `Actualizar.cmd`.
+- **Para probar:** que encuentre `DCS` y `DCS.instancia1`, que diga que comparten `Scripts`, que quite `transition.lua` y `bm_nav.lua`, y
+  que al arrancar DCS salga «Camera6DOF v0.11.2 listo» en las dos instancias. Si algo no cuadra, mándame el registro.
+
 ## v0.11.1
 **Mejoras pequeñas por dentro** (no cambia nada de lo que ves):
 - **Fuera las órdenes antiguas.** Export ya no acepta las órdenes de marcador y de vista de avión del formato de antes del paso 4
