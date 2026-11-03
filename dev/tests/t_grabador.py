@@ -27,7 +27,8 @@ do local nC, lastT = 0, -1
 end
 local o=W.obj.pos
 W.freecam(); W.cam={p={x=o.x-800,y=o.y+200,z=o.z},x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1}}
-W.frame(30)
+W.frame(25)
+for i=1,5 do W.env.LuaExportBeforeNextFrame(); W.frame(1) end   -- v0.8.3: lineas U (antes del fotograma)
 W.axis('JOY_Y',0.6); W.axis('JOY_RX',0.3); W.frame(60); W.axis('JOY_Y',0); W.axis('JOY_RX',0); W.frame(30)
 BUS.send(47713, string.format('C6R1 %d bm_save tap', os.time()*1000)); W.frame(10)
 W.axis('JOY_Y',-0.8); W.frame(40); W.axis('JOY_Y',0); W.frame(20)
@@ -56,7 +57,7 @@ fr = c6r.fotogramas(g)
 kinds = set(l[0] for _, ls in fr for l in ls)
 def chk(n, c, i=None): print(('PASS ' if c else 'FAIL ') + n + ('   [%s]' % (i,) if i is not None else ''))
 chk('R5. la grabacion se lee: cabecera, configuracion, fotogramas y fin', g.version and 'debug' in g.config and len(fr) > 500 and g.fin == 'fin de la mision', (g.version, len(fr), g.fin))
-chk('R6. graba lecturas y poses de la camara, objetos, mensajes del hook, vista y tiempo de simulacion', {'R', 'W', 'N', 'O', 'M', 'E', 'T'} <= kinds, sorted(kinds))
+chk('R6. graba lecturas y poses de la camara, objetos, mensajes del hook, vista y tiempo de simulacion', {'R', 'W', 'N', 'O', 'M', 'E', 'T', 'U'} <= kinds, sorted(kinds))
 r = reproducir.reproducir(rec, SRC)
 chk('R7. reproducida con el mismo codigo: ningun fotograma distinto', r['fotogramas'] == len(fr) and r['distintos'] == 0 and r['comandos_distintos'] == 0 and not r['errores'], r)
 # un cambio en el codigo (transicion lineal en vez de suave): la reproduccion lo detecta

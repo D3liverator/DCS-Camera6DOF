@@ -84,3 +84,41 @@ chk('CR3. sin chase.predict: tiron de unos 12 cm en uno de cada nueve fotogramas
     s1[0] > 400 and s1[1] > 0.2 and s1[2] > 25, s1)
 chk('CR4. con chase.predict: la camara va con el avion del fotograma siguiente (p95 < 0.05 m, menos del 6 % por encima de 5 cm, solo en los tirones de DCS)',
     s2[0] > 400 and s2[1] < 0.05 and s2[2] < 6, s2)
+
+# v0.8.3: grabacion de la v0.8.2 (3-11, con el tiempo de simulacion grabado). Lo que queda son los fotogramas en que DCS se
+# retrasa o adelanta uno (pasos de 10 / 8 fotogramas entre los de 12 ms) y los tirones de DCS (29-31 s).
+import numpy as np
+REC2 = os.path.join(T, 'fixtures', 'rec', 'real_20261103_104824_chase_t.c6r.gz')
+g2 = c6r.leer(REC2); fr2 = c6r.fotogramas(g2)
+dump = tempfile.mktemp(suffix='.txt'); os.environ['C6R_DUMP'] = dump
+r3 = reproducir.reproducir(REC2, SRC)
+del os.environ['C6R_DUMP']
+W2 = {}
+for l in open(dump):
+    x = l.split()
+    if len(x) >= 5: W2[int(x[0]) - 1] = np.array([float(v) for v in x[2:5]])
+os.remove(dump)
+cur, Os2, P2, E2 = {}, [], [], []
+for t, ls in fr2:
+    o_ = []
+    for l in ls:
+        if l.startswith('O '): p = l.split(); cur[p[1]] = np.array([float(x) for x in p[2:5]]); o_.append(p[1])
+    Os2.append(o_); P2.append(dict(cur)); E2.append(next((l for l in ls if l.startswith('E ')), ''))
+REL2 = {}
+for i in range(1, len(fr2) - 1):
+    if i not in W2 or 'avion' not in E2[i]: continue
+    c_ = [o for o in Os2[i] if o in Os2[i + 1]]
+    if not c_: continue
+    o = min(c_, key=lambda q: np.linalg.norm(P2[i][q] - W2[i]))
+    REL2[i] = (o, W2[i] - P2[i + 1][o])
+xs = np.arange(-3, 4); dev = []
+t00 = fr2[0][0]
+for i in sorted(REL2):
+    if not (9 < fr2[i][0] - t00 < 29) or not all(j in REL2 and REL2[j][0] == REL2[i][0] for j in range(i - 3, i + 4)): continue
+    Y = np.array([REL2[j][1] for j in range(i - 3, i + 4)])
+    cf = np.polyfit(xs, Y, 2)
+    dev.append(np.linalg.norm(Y[3] - np.array([np.polyval(cf[:, k], 0) for k in range(3)])))
+dev = np.array(dev)
+chk('CR5. grabacion de la v0.8.2: se reproduce sin errores', not r3['errores'] and r3['fotogramas'] == len(fr2), r3['errores'][:2])
+chk('CR6. vista de avion de 9 a 29 s: la camara va con el avion del fotograma siguiente (mediana < 2 mm, como mucho 10 fotogramas con mas de 5 cm)',
+    len(dev) > 1500 and np.median(dev) < 0.002 and (dev > 0.05).sum() <= 10, (len(dev), round(float(np.median(dev)), 5), int((dev > 0.05).sum())))

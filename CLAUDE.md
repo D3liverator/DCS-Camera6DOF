@@ -41,7 +41,7 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
       `C.now()` (la del comienzo del fotograma, desde v0.7.1; desde v0.8.1 suavizada con `C.frameClock`, porque `os.clock` en DCS va a
       saltos de 1 ms y hacía vibrar lo que se mueve con la velocidad): no usar `os.clock()` en código nuevo de Export. Desde v0.8.2,
       lo que siga a un avión usa su posición prevista para el fotograma siguiente: `C.ahead(clave, pos)` y `C.aheadStep()` (export.lua,
-      con `LoGetModelTime`, que el grabador guarda como líneas `T`), porque la cámara de un fotograma se dibuja con los aviones del siguiente. Las grabaciones
+      con `LoGetModelTime`, que el grabador guarda como líneas `T`; desde v0.8.3 también en `LuaExportBeforeNextFrame`, líneas `U`), porque la cámara de un fotograma se dibuja con los aviones del siguiente. Las grabaciones
       guardan la hora cruda; `reproducir.py --reloj-crudo` reproduce las anteriores a la v0.8.1.
     Un archivo nuevo de `Scripts/Camera6DOF/` hay que añadirlo a las listas de archivos que copian las pruebas.
   - `Scripts/Camera6DOF/bookmarks.lua` — marcadores (estado, `M.step`, `M.command`, `M.freeTarget`); desde v0.6.3 carga sus partes

@@ -3,6 +3,25 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.8.3
+- **Vista de avión: menos saltos sueltos.** Con tu grabación de la v0.8.2 he medido lo que queda: la cámara va con el avión del
+  fotograma siguiente con menos de 2 mm de diferencia en casi todos los fotogramas. Los saltos sueltos salen de dos sitios:
+  - DCS a veces da un fotograma un poco antes o después (el paso de 12 ms llega uno tarde y el siguiente uno pronto). Eso no se puede
+    prever y da un saltito de unos 8 cm de vez en cuando (en tu grabación, a los 13 y a los 25 s): es el «pequeño salto cada 5 o
+    10 segundos»;
+  - los **tirones del propio DCS** (fotogramas que tardan 15–90 ms en vez de 11; en tu grabación a los 6 s y entre los 29,6 y los
+    30,5 s, justo cuando el avión empezaba a girar). Ahí la imagen da un tirón en cualquier vista. Tras un tirón, la v0.8.2 podía
+    quedarse varios fotogramas seguidos esperando el paso largo que no llegaba (y la cámara se adelantaba al avión): corregido. También
+    se ignoran los pasos desordenados de justo después de un tirón al calcular el ritmo, y el reloj del mod salta con el tirón en vez
+    de desajustarse un par de segundos.
+- **Al girar el avión:** la vista va con `chase.lag = 0,6` s de retraso en los giros (la cámara se queda un poco por fuera del giro y
+  luego vuelve detrás). Si la quieres más pegada, bájalo (0,3) o ponlo a 0 (rígida).
+- El grabador anota también el tiempo de simulación justo antes de cada fotograma (líneas `U`), para comprobar si ahí DCS ya sabe el
+  paso que viene (si es así, se podrían quitar también los saltitos de 8 cm).
+- **Para instalar:** copia la carpeta `Scripts`. La configuración y el plugin de Touch Portal no cambian.
+- **Para probar:** lo mismo que antes (vista de avión con zoom, recto y girando). Mándame otra grabación, que con las líneas nuevas
+  sabré si se puede ir más allá.
+
 ## v0.8.2
 - **Corregido (esta vez de raíz): el avión vibraba adelante y atrás en la vista de avión y en el seguimiento.** Con tu última
   grabación he comparado la cámara de DCS en F2 (que se ve bien) con la del mod. La F2 de DCS pone su cámara con la posición del

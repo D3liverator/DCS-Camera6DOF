@@ -47,6 +47,10 @@ function C.frameClock(raw)
     if rawget((getfenv and getfenv(1)) or _G, '__Camera6DOF_rawclock') then return raw end   -- reproduccion fiel de grabaciones antiguas (dev/grabador)
     if not CLK.raw or raw - CLK.raw > 0.25 or raw <= CLK.raw then
         CLK.t = raw
+    elseif raw - CLK.raw > 2.5 * CLK.dt then
+        -- tiron (un fotograma que tarda mucho mas): la hora salta con el, sin tocar la duracion media (v0.8.3; antes la media se
+        -- desajustaba y lo que se mueve con la hora iba a tirones durante un par de segundos)
+        CLK.t = raw
     else
         local d = raw - CLK.raw
         CLK.dt = CLK.dt + (d - CLK.dt) * 0.05
@@ -96,10 +100,11 @@ function C.aheadBegin()
     -- pasos raros (el de un ms mas o menos que el normal): cada uno con su ritmo (fotogramas entre dos seguidos)
     if d ~= mode then
         if math.abs(d - mode) == 1 then
-            if AH.last[d] then
+            -- dos raros seguidos: desorden tras un tiron, no es el ritmo (v0.8.3; a 60 fps el raro llega cada 3)
+            if AH.last[d] and AH.n - AH.last[d] >= 2 then
                 local l = AH.iv[d] or {}
                 l[#l + 1] = AH.n - AH.last[d]
-                if #l > 7 then table.remove(l, 1) end
+                if #l > 15 then table.remove(l, 1) end
                 AH.iv[d] = l
             end
             AH.last[d] = AH.n
@@ -108,7 +113,12 @@ function C.aheadBegin()
     local nxt, best = mode, 0
     for _, r in ipairs({ mode + 1, mode - 1 }) do
         local l = AH.iv[r]
-        if AH.last[r] and l and #l >= 2 and #l > best and AH.n + 1 - AH.last[r] >= median(l) then nxt, best = r, #l end
+        -- toca el raro en su fotograma o en el siguiente (a veces llega uno tarde); si tampoco llega, se ha perdido el compas
+        -- (tiron de DCS) y hasta que vuelva se prevé el normal (v0.8.3: antes se seguia previendo el raro en cada fotograma)
+        if AH.last[r] and l and #l >= 2 and #l > best then
+            local k, per = AH.n + 1 - AH.last[r], median(l)
+            if k >= per and k <= per + 1 then nxt, best = r, #l end
+        end
     end
     AH.nxt = nxt
 end
@@ -412,10 +422,19 @@ pcall(openLink)
 -- Encadenado con otras funciones LuaExport* (SRS, Tacview, DCS-BIOS...)
 ---------------------------------------------------------------------------
 local prevAfter = LuaExportAfterNextFrame
+local prevBefore = LuaExportBeforeNextFrame
 local prevStop  = LuaExportStop
 C.prevAfter, C.linkTick = prevAfter, linkTick
 
 function LuaExportAfterNextFrame() D.frame() end
+-- antes de cada fotograma: solo para el grabador (tiempo de simulacion en ese momento, lineas U; v0.8.3)
+function LuaExportBeforeNextFrame()
+    if REC and REC.on then pcall(REC.before) end
+    if prevBefore then
+        local okP, errP = pcall(prevBefore)
+        if not okP then noteError('LuaExportBeforeNextFrame encadenado: ' .. tostring(errP)) end
+    end
+end
 
 function LuaExportStop()
     pcall(REC.stop, 'fin de la mision')

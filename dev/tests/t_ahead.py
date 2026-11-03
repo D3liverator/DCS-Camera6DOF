@@ -66,9 +66,26 @@ end
 RES_TRACK=math.deg(math.acos(math.min(1,worst)))
 local el=io.open(DIR..'Logs/Camera6DOF_Export.log','rb'); local s=el and el:read('*a') or ''; if el then el:close() end
 RES_ERR=s:match('ERROR[^\n]*') or ''
+-- prediccion del paso con una secuencia de pasos dada (90 fps: 11 ms y 12 cada nueve; tirones; un rato sin el paso raro; ruido)
+do
+  local Cx=W.env.__Camera6DOF_C
+  local seq={}
+  local function pat(n) for i=1,n do seq[#seq+1]=(i%%9==0) and 12 or 11 end end
+  pat(270); seq[#seq+1]=40; for i=1,30 do seq[#seq+1]=11 end; seq[#seq+1]=12; seq[#seq+1]=11; seq[#seq+1]=12; seq[#seq+1]=12; pat(90); for i=1,25 do seq[#seq+1]=11 end; seq[#seq+1]=12; pat(180)
+  local saved=W.env.LoGetModelTime; local M=500000
+  W.env.LoGetModelTime=function() return M/1000 end; LoGetModelTime=W.env.LoGetModelTime
+  local pred, run, maxrun, miss, missEnd = {}, 0, 0, 0, 0
+  for i,d in ipairs(seq) do
+    M=M+d; Cx.aheadBegin(); local p=Cx.aheadStep(); pred[i]=p and math.floor(p*1000+0.5) or nil
+    if pred[i]==12 then run=run+1; if run>maxrun then maxrun=run end else run=0 end
+    if i>1 and pred[i-1] and pred[i-1]~=d then miss=miss+1; if i>#seq-150 then missEnd=missEnd+1 end end
+  end
+  W.env.LoGetModelTime=saved; LoGetModelTime=saved
+  RES_SEQ_RUN, RES_SEQ_MISS, RES_SEQ_END = maxrun, miss, missEnd
+end
 """ % ((('true' if predict else 'false'),) * 2))
     G = lua.globals()
-    r = dict(rough=G.RES_ROUGH, steps=G.RES_STEPS, dist=G.RES_DIST, pause=G.RES_PAUSE, after=G.RES_AFTER, track=G.RES_TRACK, err=G.RES_ERR)
+    r = dict(rough=G.RES_ROUGH, steps=G.RES_STEPS, dist=G.RES_DIST, pause=G.RES_PAUSE, after=G.RES_AFTER, track=G.RES_TRACK, err=G.RES_ERR, seqrun=G.RES_SEQ_RUN, seqmiss=G.RES_SEQ_MISS, seqend=G.RES_SEQ_END)
     shutil.rmtree(DIR, ignore_errors=True)
     return r
 
@@ -82,3 +99,5 @@ chk('P4. en pausa (el tiempo de simulacion no avanza) la camara se queda quieta'
 chk('P5. al seguir tras la pausa, vuelve a ir con el avion', abs(b['after'] - 60) < 0.5, round(b['after'], 2))
 chk('P6. seguimiento: con track.predict apunta al avion del fotograma siguiente (error < 0.01 grados; sin el, mas de 0.1)', b['track'] < 0.01 and a['track'] > 0.1, (round(a['track'], 4), round(b['track'], 5)))
 chk('P7. sin errores', not a['err'] and not b['err'], (a['err'], b['err']))
+chk('P8. prediccion del paso: tras un tiron y un rato sin el paso raro no se sigue previendo el raro mas de dos fotogramas seguidos (v0.8.3)', b['seqrun'] <= 2, b['seqrun'])
+chk('P9. y al volver el ritmo acierta todos los pasos (ultimos 150 fotogramas)', b['seqend'] == 0, (b['seqmiss'], b['seqend']))

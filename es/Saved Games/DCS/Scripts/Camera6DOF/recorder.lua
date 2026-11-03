@@ -18,6 +18,8 @@
 --   X <id>                                   el objeto ya no esta (o se ha salido del radio grabado)
 --   G <altura> | G -                         LoGetAltitude
 --   T <segundos> | T -                       LoGetModelTime (tiempo de simulacion; desde v0.8.2)
+--   U <segundos> <os.clock> | U -            LoGetModelTime en LuaExportBeforeNextFrame (desde v0.8.3; va antes de la F del
+--                                            fotograma siguiente, para saber si ahi ya se conoce el paso que viene)
 --   S <px> <py> <pz> | S -                   LoGetSelfData (posicion)
 --   P <id> | P -                             LoGetPlayerPlaneId
 --   C <codigo> <valor>                       LoSetCommand del mod
@@ -257,6 +259,14 @@ function R.frameBegin(now)
     frames = frames + 1
     inFrame = true
     put(string.format('F %.17g', now))
+end
+-- LuaExportBeforeNextFrame (fuera del fotograma): solo se anota, no lo usa el mod
+function R.before()
+    if not R.on or inFrame then return end
+    local fn = orig.LoGetModelTime or (type(LoGetModelTime) == 'function' and LoGetModelTime) or nil
+    local ok, t = false, nil
+    if fn then ok, t = pcall(fn) end
+    put((ok and tonumber(t)) and string.format('U %.6f %.17g', t, os.clock()) or 'U -')
 end
 function R.frameEnd(kind, layer, owner)
     if not R.on or not inFrame then return end
