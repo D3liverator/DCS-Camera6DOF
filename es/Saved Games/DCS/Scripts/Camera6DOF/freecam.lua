@@ -507,6 +507,7 @@ end
 FC.step = step
 function FC.axes() return { fwd = target.fwd, pan = target.pan, tilt = target.tilt, right = target.right, up = target.up, roll = target.roll } end
 function FC.mode() return curMode end
+function FC.level() return levelCode end      -- nivelado pedido (0 nada, 1 cabeceo, 2 alabeo, 3 ambos): tambien en onboard (chase.lua)
 function FC.stats() return nSteps, nOver end
 return FC
 end

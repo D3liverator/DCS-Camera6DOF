@@ -1,4 +1,4 @@
-# Camera6DOF v0.11.3
+# Camera6DOF v0.11.4
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -117,7 +117,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.11.3 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.11.4 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -638,6 +638,8 @@ los demás).
     derecha / arriba en los ejes de la propia cámara (`chase.onboard_speed` m/s a fondo) y giro, cabeceo y alabeo
     (`chase.onboard_turn` grados/s); guarda la cámara para quedártela. Si el tipo no tiene cámaras, empieza detrás y encima.
     Al pasar a otro avión sigue en onboard, en la última cámara usada en ese avión. El formato de DCS no guarda el alabeo de la cámara.
+    Con **nivelar con el horizonte** (v0.11.4) la cámara sigue en su sitio del avión pero con el horizonte recto mientras el avión alabea
+    (y con `level.pitch`, también sin cabeceo); entra y sale suavizado (`level.smoothing`). Si guardas una cámara así, se guarda tal como se ve.
   - El botón F2 estando en onboard vuelve a la persecución, y el de Ctrl der.+F2 estando en persecución pasa a onboard; el de F11 apaga
     la vista de avión.
 - Desde la v0.9.0 el mod **ya no usa la F2 ni la vista de objeto (Ctrl der.+F2) de DCS**: esta vista las sustituye. Las teclas de DCS

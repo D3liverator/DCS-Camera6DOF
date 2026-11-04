@@ -3,6 +3,17 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.11.4
+- **Arreglado: el nivelado no hacía nada en la vista onboard.** El nivelado solo estaba en la cámara libre, y en la vista de avión la
+  cámara la lleva otra parte del mod. Ahora, en onboard, con **nivelar con el horizonte** la cámara sigue clavada en su sitio del avión,
+  pero con el horizonte recto aunque el avión alabee (y sin cabeceo si tienes `level.pitch`). Entra y sale suavizado (`level.smoothing`)
+  y se apaga con el mismo botón.
+- En persecución no cambia nada: la cámara ya va con el horizonte recto.
+- Si guardas una cámara del avión con el nivelado puesto, se guarda tal como la ves.
+- **Para instalar:** `Actualizar.cmd`. Touch Portal y la configuración no cambian.
+- **Para probar:** onboard en un avión que vire o alabee, pulsa nivelar (botón o Touch Portal): el horizonte debe quedarse recto y la
+  cámara seguir en el mismo sitio del avión; vuelve a pulsar y la cámara debe volver a girar con el avión.
+
 ## v0.11.3
 - **Arreglado: la cámara onboard se desplazaba al girar el avión.** El mod sacaba los ejes del avión de su rumbo, cabeceo y alabeo
   (`Heading / Pitch / Bank`), pero DCS no da ahí la actitud del avión: el rumbo es el de la velocidad y el cabeceo lleva sumado el

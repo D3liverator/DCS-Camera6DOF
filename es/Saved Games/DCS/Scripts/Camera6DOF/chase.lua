@@ -372,6 +372,35 @@ function CH.step(now, ax)
             if bF and bU then p, F, U = bp, bF, bU end
         end
     end
+    -- nivelado (boton de nivelar, v0.11.4): en onboard la camara sigue en su sitio del avion, pero con el horizonte recto (alabeo y, si
+    -- se pide, cabeceo a 0) mientras el avion gira. Entra y sale suavizado (level.smoothing); en persecucion no hace falta (la camara
+    -- ya va con el horizonte y el cabeceo es el de mirar al avion)
+    do
+        local lc = (CH.bm and C.free and C.free.level) and C.free.level() or 0
+        local want = lc > 0
+        if want then CH.lvlCode = lc end
+        local ls = tonumber(C.cfg.level and C.cfg.level.smoothing) or 0
+        local aL = ls > 0 and (1 - math.exp(-dt / ls)) or 1
+        local w = (CH.lvlW or 0) + ((want and 1 or 0) - (CH.lvlW or 0)) * aL
+        if not want and w < 0.002 then w = 0 end
+        CH.lvlW = w
+        if w > 0 and CH.bm and C.motion then
+            local code = CH.lvlCode or 0
+            local F2 = F
+            if code % 2 == 1 then F2 = unit({ x = F.x, y = 0, z = F.z }) or F end      -- cabeceo a 0
+            local U2
+            if code >= 2 then U2 = unit(sub(UP, scale(F2, dot(F2, UP)))) end            -- alabeo a 0
+            if not U2 then U2 = unit(sub(U, scale(F2, dot(F2, U)))) end
+            if U2 then
+                local MO = C.motion
+                local q0 = quat(F, U)
+                local r = MO.qlog(MO.qmul(quat(F2, U2), MO.qconj(q0)))
+                local q = MO.qnorm(MO.qmul(MO.qexp(scale(r, w)), q0))
+                local Fq, Uq = axes(q)
+                if Fq and Uq then F, U = Fq, Uq end
+            end
+        end
+    end
     -- velocidad del avion (de su posicion prevista; el viaje la necesita para salir sin tiron)
     local tv = nil
     if CH.prevOP and CH.prevId == CH.id and dt > 0 then tv = scale(sub(OP, CH.prevOP), 1 / dt) end
