@@ -16,13 +16,14 @@ t_cfg38.py pass=12 fail=0 err=0
 t_cfgdef.py pass=2 fail=0 err=0
 t_cfgdef2.py pass=4 fail=0 err=0
 t_chase.py pass=13 fail=0 err=0
+t_chase_orbit.py pass=4 fail=0 err=0
 t_chase_real.py pass=7 fail=0 err=0
 t_combo.py pass=20 fail=0 err=0
 t_combo2.py pass=21 fail=0 err=0
 t_combo_q.py pass=20 fail=0 err=0
 t_combo_real.py pass=21 fail=0 err=0
 t_conflict.py pass=10 fail=0 err=0
-t_control.py pass=9 fail=0 err=0
+t_control.py pass=11 fail=0 err=0
 t_dbg.py pass=8 fail=0 err=0
 t_director.py pass=11 fail=0 err=0
 t_ff.py pass=2 fail=0 err=0

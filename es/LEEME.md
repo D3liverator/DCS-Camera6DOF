@@ -1,4 +1,4 @@
-# Camera6DOF v0.11.4
+# Camera6DOF v0.11.5
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -117,7 +117,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.11.4 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.11.5 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -642,6 +642,14 @@ los demás).
     (y con `level.pitch`, también sin cabeceo); entra y sale suavizado (`level.smoothing`). Si guardas una cámara así, se guarda tal como se ve.
   - El botón F2 estando en onboard vuelve a la persecución, y el de Ctrl der.+F2 estando en persecución pasa a onboard; el de F11 apaga
     la vista de avión.
+  - **Órbita de grupo (v0.11.5, Touch Portal: *Cámara* → *Órbita de grupo*):** la persecución orbita alrededor del **centro de la
+    formación** del avión que sigues en vez de alrededor del avión. La formación es la misma que la del seguimiento y el salto de grupo:
+    los aviones a menos de `track.radius` metros unos de otros, en cadena (aunque cada piloto sea su propio grupo, como en multijugador).
+    Al encenderla la cámara viaja hasta la distancia en que cabe la formación (2,5 veces su radio + 30 m, como poco `chase.distance`),
+    que luego cambias con el eje de adelante como siempre; el giro y el cabeceo orbitan igual, en los ejes de rumbo del avión que sigues.
+    Si un avión entra o sale de la formación, el centro se desplaza suave. Desde onboard pasa a persecución; sin vista de avión, la
+    enciende (desde fuera de F11 entra antes). Al apagarla vuelves a orbitar el avión, a la distancia de antes. Se queda puesta para
+    la próxima vez que enciendas la persecución. Siguiente / anterior / líder siguen cambiando de avión (y la órbita, de formación).
 - Desde la v0.9.0 el mod **ya no usa la F2 ni la vista de objeto (Ctrl der.+F2) de DCS**: esta vista las sustituye. Las teclas de DCS
   siguen funcionando como siempre si las pulsas tú (y desde la v0.10.0 el mod no toca esas vistas).
 - **`view_transition`** (`duration`, `duration_long`, `max_distance`): el viaje al encender la vista de avión y al cambiar de avión.
@@ -805,7 +813,7 @@ la instancia en la que haces clic con el ratón pase a ser el destino de los bot
 
 | Acción | Opciones | Mantener pulsado (pestaña *On Hold*) |
 |---|---|---|
-| Cámara | Seguimiento, Seguimiento fijo, Nivelado, Zoom automático, Encuadre de grupo, Cámara en mano, Boost de traslación, Boost de giro, Grabador, Vista de avión × Alternar / Encender / Apagar | activo solo mientras se pulsa (útil para el boost) |
+| Cámara | Seguimiento, Seguimiento fijo, Nivelado, Zoom automático, Encuadre de grupo, Cámara en mano, Boost de traslación, Boost de giro, Grabador, Vista de avión, Órbita de grupo × Alternar / Encender / Apagar | activo solo mientras se pulsa (útil para el boost) |
 | Velocidad base | Traslación + / −, Giro + / −, Restablecer | se repite mientras se pulsa |
 | Vista | F2 (vista de avión: persecución), Objeto (Ctrl der.+F2: vista de avión onboard), Cámara libre (F11), Avión siguiente, Avión anterior, Líder del grupo (vista de avión) | — |
 | Marcadores | Guardar, Siguiente, Anterior, Borrar | — |
@@ -841,7 +849,7 @@ la instancia en la que haces clic con el ratón pase a ser el destino de los bot
 Además, el estado *instancia de destino* y el estado *ventana de DCS activa* (*Instancia 1*, *Instancia 2*, *Otra ventana*).
 
 **Eventos.** Hay un evento por dato (*estado*, *vista*, *vista F11 activa*, *vista de objeto activa*, *vista externa
-activa*, *seguimiento*, *seguimiento fijo*, *nivelado*, *boost de traslación*, *boost de giro*, *zoom automático*, *encuadre de grupo*, *cámara en mano*) y la
+activa*, *seguimiento*, *seguimiento fijo*, *nivelado*, *boost de traslación*, *boost de giro*, *zoom automático*, *encuadre de grupo*, *cámara en mano*, *órbita de grupo*) y la
 instancia se elige en el mismo desplegable que el valor: *«Camera6DOF: cuando seguimiento pasa a Instancia 1: On»*. Para
 un botón que se ponga verde o gris: en *On Event*, ese evento con *Instancia n: On* y debajo *Cambiar aspecto del botón* →
 color de fondo verde; y otro igual con *Instancia n: Off* y gris. Para los botones de vista usa *vista F11 activa* (y las

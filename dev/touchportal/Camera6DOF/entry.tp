@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 15,
+  "version": 16,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -85,7 +85,7 @@
       "actions": [
         {
           "id": "camera6dof.act.camera",
-          "name": "Cámara: seguimiento, seguimiento fijo, nivelado, zoom automático, encuadre de grupo, cámara en mano, boost, grabador, vista de avión",
+          "name": "Cámara: seguimiento, seguimiento fijo, nivelado, zoom automático, encuadre de grupo, cámara en mano, boost, grabador, vista de avión, órbita de grupo",
           "type": "communicate",
           "lines": {
             "action": [
@@ -124,7 +124,8 @@
                 "Boost de traslación",
                 "Boost de giro",
                 "Grabador",
-                "Vista de avión"
+                "Vista de avión",
+                "Órbita de grupo"
               ]
             },
             {
@@ -570,6 +571,22 @@
           "valueStateId": "camera6dof.ev_shake"
         },
         {
+          "id": "camera6dof.ev.orbit",
+          "name": "Cambia órbita de grupo",
+          "format": "Camera6DOF: cuando órbita de grupo pasa a $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "valueStateId": "camera6dof.ev_orbit"
+        },
+        {
           "id": "camera6dof.ev.group_fit",
           "name": "Cambia encuadre de grupo",
           "format": "Camera6DOF: cuando encuadre de grupo pasa a $val",
@@ -809,6 +826,17 @@
           ]
         },
         {
+          "id": "camera6dof.cur.orbit",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): órbita de grupo",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
           "id": "camera6dof.cur.group_fit",
           "type": "choice",
           "desc": "Camera6DOF (Destino actual): encuadre de grupo",
@@ -1011,6 +1039,13 @@
           "parentGroup": "Camera6DOF - Destino actual - colores"
         },
         {
+          "id": "camera6dof.cur.orbit_color",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): color de órbita de grupo",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Destino actual - colores"
+        },
+        {
           "id": "camera6dof.cur.group_fit_color",
           "type": "text",
           "desc": "Camera6DOF (Destino actual): color de encuadre de grupo",
@@ -1118,6 +1153,17 @@
           "id": "camera6dof.i1.shake",
           "type": "choice",
           "desc": "Camera6DOF (Instancia 1): cámara en mano",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.orbit",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): órbita de grupo",
           "default": "Off",
           "parentGroup": "Camera6DOF - Instancia 1",
           "valueChoices": [
@@ -1328,6 +1374,13 @@
           "parentGroup": "Camera6DOF - Instancia 1 - colores"
         },
         {
+          "id": "camera6dof.i1.orbit_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): color de órbita de grupo",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 1 - colores"
+        },
+        {
           "id": "camera6dof.i1.group_fit_color",
           "type": "text",
           "desc": "Camera6DOF (Instancia 1): color de encuadre de grupo",
@@ -1435,6 +1488,17 @@
           "id": "camera6dof.i2.shake",
           "type": "choice",
           "desc": "Camera6DOF (Instancia 2): cámara en mano",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.orbit",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): órbita de grupo",
           "default": "Off",
           "parentGroup": "Camera6DOF - Instancia 2",
           "valueChoices": [
@@ -1645,6 +1709,13 @@
           "parentGroup": "Camera6DOF - Instancia 2 - colores"
         },
         {
+          "id": "camera6dof.i2.orbit_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): color de órbita de grupo",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 2 - colores"
+        },
+        {
           "id": "camera6dof.i2.group_fit_color",
           "type": "text",
           "desc": "Camera6DOF (Instancia 2): color de encuadre de grupo",
@@ -1785,6 +1856,21 @@
           "id": "camera6dof.ev_shake",
           "type": "choice",
           "desc": "Camera6DOF (interno): último cambio de cámara en mano",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.ev_orbit",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): último cambio de órbita de grupo",
           "default": "",
           "valueChoices": [
             "Instancia 1: On",

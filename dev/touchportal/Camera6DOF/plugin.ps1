@@ -28,14 +28,14 @@ function Fold([string]$s) {
 
 # Opciones de las acciones (entry.tp) -> órdenes del mod
 $CAM   = @{ 'seguimiento' = 'track'; 'seguimiento fijo' = 'sticky'; 'nivelado' = 'level'; 'zoom automatico' = 'autozoom'; 'encuadre de grupo' = 'group_fit'; 'camara en mano' = 'shake'
-            'boost de traslacion' = 'boost_move'; 'boost de giro' = 'boost_turn'; 'grabador' = 'record'; 'vista de avion' = 'chase' }
+            'boost de traslacion' = 'boost_move'; 'boost de giro' = 'boost_turn'; 'grabador' = 'record'; 'vista de avion' = 'chase'; 'orbita de grupo' = 'chase_orbit' }
 $CAMOP = @{ 'alternar' = 'toggle'; 'encender' = 'on'; 'apagar' = 'off' }
 $SPEED = @{ 'traslacion +' = 'move_up'; 'traslacion -' = 'move_down'; 'giro +' = 'turn_up'; 'giro -' = 'turn_down'; 'restablecer' = 'speed_reset' }
 $VIEW  = @{ 'f2' = 'view_f2'; 'objeto (ctrl der.+f2)' = 'view_object'; 'camara libre (f11)' = 'view_free'
             'avion siguiente' = 'aircraft_next'; 'avion anterior' = 'aircraft_prev'; 'lider del grupo (vista de avion)' = 'chase_leader' }
 $BM    = @{ 'guardar' = 'bm_save'; 'siguiente' = 'bm_next'; 'anterior' = 'bm_prev'; 'borrar' = 'bm_delete' }
 $VIEWNAME = @{ 'free' = 'F11'; 'object' = 'Objeto'; 'external' = 'Externa'; 'other' = 'Otra'; 'none' = 'Ninguna' }
-$TOGGLES = @('track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake')
+$TOGGLES = @('track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit')
 $TEXTKEYS = @('bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev')
 # colores para «Cambiar aspecto según estado del plug-in»: Touch Portal los quiere como #AARRGGBB
 $Colors = @{ on = '#FF2E9E44'; off = '#FF3A3A3A'; warn = '#FFC98A00'; err = '#FFA62E2E' }
@@ -143,7 +143,7 @@ function Set-State([string]$id, [string]$value) {
 }
 # datos On/Off, de estado y de vista: cada cambio se publica tambien en el estado interno ev_<dato> como
 # «<instancia>: <valor>», que es el que escuchan los eventos (un evento por dato, con la instancia en el desplegable)
-$CHOICEKEYS = @('status', 'view', 'track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'view_free', 'view_object', 'view_external')
+$CHOICEKEYS = @('status', 'view', 'track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'view_free', 'view_object', 'view_external')
 $GROUPNAME = @{ 'i1' = 'Instancia 1'; 'i2' = 'Instancia 2'; 'cur' = 'Destino actual' }
 function Set-Field([string]$g, [string]$k, [string]$value) {
     if ((Set-State ($g + '.' + $k) $value) -and $CHOICEKEYS -contains $k) {
@@ -343,7 +343,7 @@ function On-Message($m) {
                 foreach ($k in 'vinfo', 'tgtinfo') { Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.ev_' + $k); value = '' } }
                 $tick.Clear()                         # los textos de la pagina nueva se refrescan en el siguiente ciclo
                 foreach ($id in @($cache.Keys)) {
-                    if ($id -match '\.(status|view|track|sticky|level|boost_move|boost_turn|autozoom|group_fit|shake|view_free|view_object|view_external)$' -or $id -eq 'target') {
+                    if ($id -match '\.(status|view|track|sticky|level|boost_move|boost_turn|autozoom|group_fit|shake|orbit|view_free|view_object|view_external)$' -or $id -eq 'target') {
                         Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.' + $id); value = '' }
                         $cache.Remove($id)
                     }
@@ -454,7 +454,7 @@ function Update-States {
 }
 
 # ---------------------------------------------------------------------------- arranque y bucle principal
-Log ('plugin v15 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
+Log ('plugin v16 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
 $deadline = (Get-Date).AddSeconds(60)
 while ($true) {
     try { $tcp = New-Object System.Net.Sockets.TcpClient; $tcp.Connect($TpHost, $TpPort); break }

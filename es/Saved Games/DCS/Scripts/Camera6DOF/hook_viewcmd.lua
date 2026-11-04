@@ -46,7 +46,7 @@ H.mapName = mapName
 
 -- Boton pulsado -> Export. name: view_f2 | view_object | view_free | next_aircraft | prev_aircraft | leader | chase |
 -- bm_save | bm_next | bm_prev | bm_delete | bm_goto; arg: on / off / toggle (chase) o el numero (bm_goto)
-local VIEWBTN = { view_f2 = true, view_object = true, view_free = true, next_aircraft = true, prev_aircraft = true, bm_goto = true }
+local VIEWBTN = { view_f2 = true, view_object = true, view_free = true, next_aircraft = true, prev_aircraft = true, bm_goto = true, chase_orbit = true }
 function H.sendBtn(name, arg)
     if VIEWBTN[name] then pcall(H.zoomViewRequested) end   -- puede cambiar de vista: sin aprender limites de FOV mientras tanto
     if name:sub(1, 3) == 'bm_' or name == 'next_aircraft' or name == 'prev_aircraft' then H.fovT = nil end   -- el FOV lo pone el marcador

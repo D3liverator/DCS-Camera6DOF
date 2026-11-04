@@ -14,7 +14,8 @@ return function(H)
 --         bm_save, bm_next, bm_prev, bm_delete, view_f2, view_object, view_free, aircraft_next, aircraft_prev,
 --         bm_goto (con un numero en lugar de op: 'C6R1 <ms> bm_goto 3' = ir al marcador 3 de la camara libre),
 --         instance_switch, speed_reset (velocidades base al valor del archivo), record (grabador: tap/toggle, on, off),
---         chase (vista de avion: tap/toggle, on, off), chase_leader (vista de avion: al lider del grupo) o ping
+--         chase (vista de avion: tap/toggle, on, off), chase_leader (vista de avion: al lider del grupo),
+--         chase_orbit (orbita de grupo: tap/toggle, on, off) o ping
 --         (pide el estado ya).
 --   op  = tap (pulsar y soltar; en las funciones de interruptor = alternar), toggle, on, off,
 --         down / up (mantener pulsado y soltar). Mientras se mantiene, el remitente repite 'down' (cada 0.5 s);
@@ -156,6 +157,14 @@ local function remoteCmd(data, now)
         H.sendBtn('leader')
         return
     end
+    if name == 'chase_orbit' then
+        -- orbita de grupo (v0.11.5): la persecucion orbita el centro del grupo; tap / toggle alterna, on / off
+        if op == 'up' then return end
+        local o = (op == 'on' or op == 'off') and op or 'toggle'
+        H.log('boton remoto: orbita de grupo (' .. o .. ')')
+        H.sendBtn('chase_orbit', o)
+        return
+    end
     if name == 'chase' and op ~= 'down' and op ~= 'up' then
         -- vista de avion (la lleva Export, v0.11.0): tap / toggle alterna, on / off (down / up: como un boton, mas abajo)
         local o = (op == 'on' or op == 'off') and op or 'toggle'
@@ -247,10 +256,10 @@ function H.remoteState(now, force)
     local function b(name) return latched(H.FEATS[name]) and 1 or 0 end
     local function enc(s) return (tostring(s or ''):sub(1, 120):gsub('[^%w%-%._~]', function(c) return string.format('%%%02X', c:byte()) end)) end
     local st = string.format('inst=%s mission=%d view=%s track=%d sticky=%d level=%d boost_move=%d boost_turn=%d autozoom=%d group_fit=%d shake=%d speed_move=%.1f speed_turn=%.1f ver=%s' ..
-        ' rec=%d chase=%d chase_grp=%s bm=%d/%d bm_name=%s grp=%d/%d grp_name=%s msg=%s',
+        ' rec=%d chase=%d orbit=%d chase_grp=%s bm=%d/%d bm_name=%s grp=%d/%d grp_name=%s msg=%s',
         H.RM.inst, H.RM.mission and 1 or 0, remoteView(), b('track'), b('sticky'), b('level'), b('boostMove'), b('boostTurn'),
         H.cfg.autozoom.auto and 1 or b('autozoom'), H.cfg.group_fit.auto and 1 or b('groupFit'), b('shake'), H.cfg.speed.move * H.ADJ.move, H.cfg.speed.turn * H.ADJ.turn, H.S.VERSION,
-        (H.REC and H.REC.on) and 1 or 0, (H.CHASE and H.CHASE.on) and 1 or 0, enc(H.CHASE and H.CHASE.on and H.CHASE.group or ''), H.NOTE.bm_i, H.NOTE.bm_n, enc(H.NOTE.bm_name), H.NOTE.grp_i, H.NOTE.grp_n, enc(H.NOTE.grp_name), enc(H.NOTE.msg)) .. tgtRead(now, enc) .. viewRead(now, enc)
+        (H.REC and H.REC.on) and 1 or 0, (H.CHASE and H.CHASE.on) and 1 or 0, (H.CHASE and H.CHASE.on and H.CHASE.orbit and H.CHASE.mode ~= 'onboard') and 1 or 0, enc(H.CHASE and H.CHASE.on and H.CHASE.group or ''), H.NOTE.bm_i, H.NOTE.bm_n, enc(H.NOTE.bm_name), H.NOTE.grp_i, H.NOTE.grp_n, enc(H.NOTE.grp_name), enc(H.NOTE.msg)) .. tgtRead(now, enc) .. viewRead(now, enc)
     if not force and st == H.RM.lastState and now - H.RM.stateT < 1 / H.cfg.remote.state_hz then return end
     H.RM.lastState, H.RM.stateT = st, now
     pcall(function() return H.RM.tx:sendto('C6S1 ' .. H.RM.port .. ' ' .. st, '127.0.0.1', H.cfg.remote.notify_port) end)

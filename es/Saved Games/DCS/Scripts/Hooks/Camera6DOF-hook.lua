@@ -316,12 +316,14 @@ local function linkTick(now)
             local _, txt = data:match('^(%d+)\t(.*)$')
             H.noteResult('[' .. tostring(txt or data) .. ']')
         elseif kind == 'ch' then
-            -- vista de avion (chase.lua): '1 <grupo>\t<unidad>\t<modo>' = siguiendo a ese avion, '0' = apagada. La lleva Export
+            -- vista de avion (chase.lua): '1 <grupo>\t<unidad>\t<modo>\t<grupo|>' = siguiendo a ese avion, '0' = apagada. La lleva Export
             -- (v0.11.0); aqui solo se guarda para el control remoto y el aviso en pantalla
             local on, rest = data:match('^(%d)%s*(.*)$')
             local g, u, md = (rest or ''):match('^([^\t]*)\t?([^\t]*)\t?(.*)$')
-            H.CHASE = { on = on == '1', group = g or '', unit = u or '', mode = (md ~= nil and md ~= '') and md or 'chase' }
-            if on == '1' then H.overlay((md == 'onboard' and 'Onboard: ' or 'Vista de avion: ') .. tostring(g), 2, true) end
+            local orb = false                                  -- v0.11.5: cuarto campo 'grupo' = orbita de grupo
+            if md then local m1, m2 = md:match('^([^\t]*)\t(.*)$'); if m1 then md, orb = m1, m2 == 'grupo' end end
+            H.CHASE = { on = on == '1', group = g or '', unit = u or '', mode = (md ~= nil and md ~= '') and md or 'chase', orbit = orb }
+            if on == '1' then H.overlay((md == 'onboard' and 'Onboard: ' or (orb and 'Orbita de grupo: ' or 'Vista de avion: ')) .. tostring(g), 2, true) end
             if H.RM then H.RM.lastState = nil end
         elseif kind == 'rec' then
             -- grabador (recorder.lua de Export): '1 <archivo>' = grabando, '0 <archivo>' = parado

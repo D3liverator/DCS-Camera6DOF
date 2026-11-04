@@ -6,6 +6,7 @@
 -- CameraFree ('enter'), como mucho 3 s.
 --   Camera6DOF_Btn(nombre, arg, fov, mapa, codigoF11)
 --     nombre = view_f2 | view_object | view_free | next_aircraft | prev_aircraft | leader | chase (arg on|off|toggle)
+--              | chase_orbit (arg on|off|toggle)
 --              | bm_save | bm_next | bm_prev | bm_delete | bm_goto (arg = numero)
 --     fov = FOV actual (lo lee el hook); mapa = mapa de la mision; codigoF11 = comando de DCS para entrar en F11 (lo resuelve el hook)
 return function(C)
@@ -90,6 +91,23 @@ ACT.chase = function(arg)
     if not want then CH().stop('boton'); return end
     if not inFree() then notify('Vista de avion: solo en la camara libre (F11)'); log('vista de avion pedida fuera de F11'); return end
     chaseStart()
+end
+-- orbita de grupo (v0.11.5; Touch Portal: Camara -> Orbita de grupo; arg on|off|toggle): la persecucion orbita el centro del grupo.
+-- Al encenderla, si no hay persecucion se enciende (y desde onboard se pasa a persecucion); fuera de F11 se entra antes
+ACT.chase_orbit = function(arg)
+    local op = (arg == 'on' or arg == 'off') and arg or 'toggle'
+    local was = CH() and CH().orbit
+    chaseCmd('orbit_' .. op)
+    local now = CH() and CH().orbit
+    if not now or was == now and op ~= 'on' then return end
+    if not inFree() then
+        chaseCmd('mode_chase')
+        enterFree({ chase = true }, 'orbita de grupo')
+    elseif not chaseOn() then
+        chaseCmd('mode_chase'); chaseStart()
+    elseif CH().mode_() == 'onboard' then
+        chaseCmd('mode_chase')
+    end
 end
 -- marcadores: en F11 los de F11; con la vista de avion en modo onboard, las camaras del avion; fuera de F11 no hacen nada
 local function bmKind()

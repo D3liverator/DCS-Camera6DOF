@@ -3,6 +3,21 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.11.5
+- **Nuevo: órbita de grupo.** La persecución orbita alrededor del **centro de la formación** del avión que sigues, en vez de alrededor
+  del avión. En Touch Portal: acción *Cámara* → **Órbita de grupo** × Alternar / Encender / Apagar (y su estado *órbita de grupo*, con su
+  color y su evento, para el botón).
+  - La formación es la misma que la del seguimiento y el salto de grupo: los aviones a menos de `track.radius` metros (150) unos de otros,
+    en cadena, aunque cada piloto sea su propio grupo (multijugador).
+  - Al encenderla, la cámara viaja (5 s) hasta la distancia en que cabe la formación (2,5 veces su radio + 30 m); luego la cambias con el
+    eje de adelante, y el giro y el cabeceo orbitan como siempre, en los ejes de rumbo del avión que sigues.
+  - Si un avión entra o sale de la formación, el centro se mueve suave, sin saltos.
+  - Sin vista de avión la enciende (desde fuera de F11 entra antes); desde onboard pasa a persecución. Al apagarla vuelves a orbitar
+    el avión a la distancia de antes. Se queda puesta para la próxima persecución; siguiente / anterior / líder siguen cambiando de avión.
+- **Para instalar:** `Actualizar.cmd` y **reimporta el plugin de Touch Portal** (`TouchPortal\Camera6DOF.tpp`, v16). La configuración no cambia.
+- **Para probar:** en un airshow, persecución de un avión de la formación y pulsa *Órbita de grupo*: la cámara se aleja hasta que cabe
+  toda la formación y orbita alrededor de su centro; prueba el giro y el zoom, cambia de avión con siguiente / anterior y apágala.
+
 ## v0.11.4
 - **Arreglado: el nivelado no hacía nada en la vista onboard.** El nivelado solo estaba en la cámara libre, y en la vista de avión la
   cámara la lleva otra parte del mod. Ahora, en onboard, con **nivelar con el horizonte** la cámara sigue clavada en su sitio del avión,
