@@ -1,4 +1,4 @@
--- Camera6DOF v0.11.5 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
+-- Camera6DOF v0.11.6 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Es la configuracion completa del mod: el mod no lleva valores por defecto propios. Pensada para un mando ('Controller'),
 -- pedales Saitek Pro (alabeo y zoom); marcadores, seguimiento, zoom automatico y camara en mano sin boton

@@ -47,7 +47,7 @@ local function H1(s) return s * (1 - s * s * (6 - 8 * s + 3 * s * s)) end
 M.H0, M.H1 = H0, H1
 
 -- Viaje de la pose cur = {p, q, v, w} (v: velocidad en m/s, w: giro en rad/s, en el mundo; pueden faltar) a la pose de destino
--- tgt = {p, q} en dur segundos. El desfase se guarda respecto al destino de partida; en cada paso se suma al destino de ese
+-- tgt = {p, q, v, w} (v, w: velocidad y giro del destino; pueden faltar) en dur segundos. El desfase se guarda respecto al destino de partida; en cada paso se suma al destino de ese
 -- momento (que puede haberse movido). vmax: velocidad de partida como mucho (m/s; una lectura rara no lanza la camara).
 function M.travel(cur, tgt, dur, now)
     local tr = { t0 = now, dur = math.max(0, tonumber(dur) or 0) }
@@ -57,7 +57,10 @@ function M.travel(cur, tgt, dur, now)
     local w = (cur.w and V.finiteVec(cur.w)) and cur.w or { x = 0, y = 0, z = 0 }
     local tv = (tgt.v and V.finiteVec(tgt.v)) and tgt.v or { x = 0, y = 0, z = 0 }
     tr.de0 = sub(v, tv)                       -- velocidad del desfase al salir
-    tr.dr0 = w
+    -- giro del desfase al salir: el de la camara menos el del destino (v0.11.6; un destino que gira, como mirar a un punto desde una
+    -- camara que se mueve, hacia saltar el giro en el primer fotograma)
+    local tw = (tgt.w and V.finiteVec(tgt.w)) and tgt.w or { x = 0, y = 0, z = 0 }
+    tr.dr0 = sub(w, tw)
     return tr
 end
 -- Pose del viaje en el instante now con el destino de ese momento tgt = {p, q}. Devuelve p, q, terminado.

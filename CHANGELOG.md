@@ -3,6 +3,22 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.11.6
+- **Arreglado: la transición entre persecución y órbita de grupo daba un tirón.** Al encender o apagar la órbita, la cámara salía
+  disparada (en tu grabación, a unos 3.600 m/s durante un instante) y daba una vuelta antes de llegar: la velocidad del punto al que
+  viaja se medía entre el avión y el centro del grupo, que están a decenas de metros. Ahora el viaje de 5 s sale con la velocidad y el
+  giro que llevaba la cámara y llega suave, en los dos sentidos. De paso, el primer fotograma de cualquier viaje de la vista de avión
+  ya no gira de golpe (se calculaba a dónde mirar con la posición del avión de un fotograma después).
+- **Arreglado: la cámara onboard temblaba.** La orientación del avión que da DCS avanza a saltos desiguales (y algún fotograma no
+  cambia). El mod llevaba el último salto al fotograma siguiente, y eso triplicaba esos saltos. Ahora la orientación pasa por un
+  filtro que sigue los giros sin retraso y suaviza los saltos: con tus dos últimas grabaciones el temblor de la cámara baja a la quinta o sexta
+  parte (por debajo del de los propios datos de DCS), y la cámara sigue pegada al avión (a menos de 0,2°).
+- Queda una cosa que no se puede quitar del todo: alguna vez (menos de una por segundo) DCS avanza la simulación 1 ms más o menos de
+  lo previsto y el avión da un saltito de unos 15 cm en un fotograma. Se nota más cuanto más cerca está la cámara.
+- **Para instalar:** `Actualizar.cmd`. Touch Portal y la configuración no cambian.
+- **Para probar:** enciende y apaga la órbita de grupo en una persecución (debe ir suave en los dos sentidos) y mira la vista onboard en
+  varias cámaras del avión, sobre todo las cercanas. Si sigue temblando, dime si tiembla el avión o el fondo, y mándame una grabación.
+
 ## v0.11.5
 - **Nuevo: órbita de grupo.** La persecución orbita alrededor del **centro de la formación** del avión que sigues, en vez de alrededor
   del avión. En Touch Portal: acción *Cámara* → **Órbita de grupo** × Alternar / Encender / Apagar (y su estado *órbita de grupo*, con su

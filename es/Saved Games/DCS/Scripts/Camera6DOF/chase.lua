@@ -23,6 +23,9 @@ local CH = { on = false, id = nil, group = nil, unit = nil, az = 0, el = 0, dist
 -- los aviones a menos de track.radius unos de otros (en cadena), sean o no del mismo grupo del editor (en multijugador cada piloto
 -- es un grupo).
 local UP = { x = 0, y = 1, z = 0 }
+-- filtro de la actitud del avion en onboard (v0.11.6, alfa-beta-gamma): correccion de la actitud, del giro y de su cambio con cada
+-- medida, y salto (rad) a partir del cual se empieza de cero
+local ATT_ALPHA, ATT_BETA, ATT_GAMMA, ATT_RESET = 0.5, 0.15, 0.01, 0.2
 
 local function log(msg) if CH.logs < 200 then CH.logs = CH.logs + 1; C.log('vista de avion: ' .. msg) end end
 local function getObj(id)
@@ -281,6 +284,7 @@ function CH.command(op, now)
             if want then CH.distSave = CH.dist; CH.refit = true
             else CH.dist = CH.distSave or CH.dist; CH.distSave = nil end
             CH.grp = nil
+            CH.off = nil                    -- el punto de la vista salta al nuevo y el viaje se lleva el salto (sin el retraso de chase.lag)
             local cam = readCam()
             local dur = math.max(0, tonumber(C.cfg.bookmarks.duration) or 0)
             if cam and dur > 0 then
@@ -427,25 +431,40 @@ function CH.step(now, ax)
         local fr = C.BM.objFrame(o)
         if fr then
             fr.p = OP
-            -- el giro del avion hasta el fotograma siguiente (con el que se dibuja esta camara), como la posicion prevista: se mide
-            -- entre dos cambios de la actitud, con su tiempo de simulacion, y se lleva hasta el fotograma siguiente desde el ultimo
-            -- cambio (con Heading / Pitch / Bank, antes de la v0.11.3, DCS los ponia al dia uno de cada dos fotogramas)
+            -- el giro del avion hasta el fotograma siguiente (con el que se dibuja esta camara), como la posicion prevista. v0.11.6: con
+            -- un filtro alfa-beta-gamma sobre la actitud (actitud, giro y su cambio estimados; se corrigen con cada cambio de la matriz, con su tiempo de
+            -- simulacion). La actitud que da DCS avanza a saltos desiguales (y en algun fotograma no cambia): llevar el ultimo giro
+            -- medido al fotograma siguiente, como antes, multiplicaba por tres esos saltos y la camara temblaba (grabacion del 4-11 de
+            -- las 11:34). El filtro sigue un giro constante sin retraso y deja el temblor por debajo del de los propios datos.
             local qf = C.motion and C.motion.qnorm(quat(fr.x, fr.y))
             local M, nxt = nil, nil
             if C.aheadTime then M, nxt = C.aheadTime() end
             if qf and M and cfg.predict then
                 local MO = C.motion
                 local A = CH.att
+                local Z0 = { x = 0, y = 0, z = 0 }
                 if not A or A.id ~= CH.id or M < A.M or M - A.M > 250 then
-                    CH.att = { id = CH.id, q = qf, M = M, w = nil }
+                    CH.att = { id = CH.id, q = qf, M = M, w = Z0, a = Z0, last = qf }
                 else
-                    local d = MO.qlog(MO.qmul(qf, MO.qconj(A.q)))
-                    if dot(d, d) > 1e-14 then
-                        if M > A.M then A.w = scale(d, 1 / (M - A.M)) end      -- giro por ms
-                        A.q, A.M = qf, M
+                    local dt = M - A.M
+                    local wp = add3(A.w, scale(A.a, dt))
+                    local qp = MO.qnorm(MO.qmul(MO.qexp(scale(add3(A.w, scale(A.a, 0.5 * dt)), dt)), A.q))
+                    local dl = MO.qlog(MO.qmul(qf, MO.qconj(A.last)))
+                    if dot(dl, dl) > 1e-14 and dt > 0 then
+                        local r = MO.qlog(MO.qmul(qf, MO.qconj(qp)))
+                        if dot(r, r) > ATT_RESET * ATT_RESET then                  -- salto (o el filtro se ha ido): de cero
+                            A.q, A.w, A.a = qf, Z0, Z0
+                        else
+                            A.q = MO.qnorm(MO.qmul(MO.qexp(scale(r, ATT_ALPHA)), qp))
+                            A.w = add3(wp, scale(r, ATT_BETA / dt))                    -- giro por ms
+                            A.a = add3(A.a, scale(r, ATT_GAMMA / (dt * dt)))           -- y su cambio por ms
+                        end
+                    else
+                        A.q, A.w = qp, wp
                     end
-                    if A.w and dot(A.w, A.w) < 1e-4 then                      -- < ~0.6 grados por ms
-                        local X, Y = axes(MO.qnorm(MO.qmul(MO.qexp(scale(A.w, M + nxt - A.M)), A.q)))
+                    A.M, A.last = M, qf
+                    if dot(A.w, A.w) < 1e-4 then                                         -- < ~0.6 grados por ms
+                        local X, Y = axes(MO.qnorm(MO.qmul(MO.qexp(scale(add3(A.w, scale(A.a, 0.5 * nxt)), nxt)), A.q)))
                         fr.x, fr.y, fr.z = X, Y, cross(X, Y)
                     end
                 end
@@ -486,8 +505,11 @@ function CH.step(now, ax)
     end
     -- velocidad del avion (de su posicion prevista; el viaje la necesita para salir sin tiron)
     local tv = nil
-    if CH.prevOP and CH.prevId == CH.id and dt > 0 then tv = scale(sub(OP, CH.prevOP), 1 / dt) end
-    CH.prevOP, CH.prevId = { x = OP.x, y = OP.y, z = OP.z }, CH.id
+    -- (v0.11.6: con otra referencia que en el fotograma anterior, el avion o el centro del grupo, no hay velocidad: el salto entre
+    -- los dos puntos lanzaba la camara a miles de m/s al encender o apagar la orbita de grupo)
+    local ref = (CH.orbit and CH.mode == 'chase') and 'grupo' or 'avion'
+    if CH.prevOP and CH.prevId == CH.id and CH.prevRef == ref and dt > 0 then tv = scale(sub(OP, CH.prevOP), 1 / dt) end
+    CH.prevOP, CH.prevId, CH.prevRef = { x = OP.x, y = OP.y, z = OP.z }, CH.id, ref
     local B = CH.blend
     if B then
         local MO = C.motion
@@ -511,11 +533,16 @@ function CH.step(now, ax)
             local qT = quat(F, U)
             -- el desfase de partida es respecto al punto de la vista en t0 (un fotograma antes)
             B.mo = MO.travel({ p = B.p, q = quat(B.F, B.U), v = B.v }, { p = sub(p, scale(tv, now - t0)), q = qT, v = tv }, B.dur, t0)
-            local Fl0 = unit(sub(OP, B.p)) or F
+            -- a donde mirar al salir: al avion (o al centro del grupo) en t0, como el destino de la posicion (v0.11.6: con el de ahora, la
+            -- camara de t0, un fotograma atras, salia girada y daba un tiron en el primer fotograma)
+            local Fl0 = unit(sub(sub(OP, scale(tv, now - t0)), B.p)) or F
             local Ul0 = unit(sub(upRef, scale(Fl0, dot(Fl0, upRef)))) or UP
             if CH.bm then Fl0, Ul0 = F, U end                -- a un marcador del avion: gira a su orientacion en todo el viaje
             B.fixedRot = CH.bm ~= nil
-            B.mr = MO.travel({ p = B.p, q = quat(B.F, B.U), w = B.w }, { p = B.p, q = quat(Fl0, Ul0) }, B.fixedRot and B.dur or B.dur * 0.25, t0)
+            -- giro del destino al salir: el del avion en sus marcadores (v0.11.6)
+            local tw = nil
+            if B.fixedRot and CH.att and CH.att.id == CH.id and CH.att.w then tw = scale(CH.att.w, 1000) end
+            B.mr = MO.travel({ p = B.p, q = quat(B.F, B.U), w = B.w }, { p = B.p, q = quat(Fl0, Ul0), w = tw }, B.fixedRot and B.dur or B.dur * 0.25, t0)
         end
         local pc, _, done = MO.step(B.mo, { p = p, q = quat(F, U) }, now)
         local Fl = unit(sub(OP, pc))

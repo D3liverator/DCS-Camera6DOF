@@ -64,3 +64,25 @@ chk('O2. en los virajes (hasta 42 grados de alabeo) la camara no se aparta de su
     (len(rows),) + tuple(round(q(c), 3) for c in range(5)))
 chk('O3. la camara esta donde dice el marcador del avion (6 m detras, 0,9 m por debajo)', abs(np.median(a[:, 0]) - 6) < 0.02 and abs(np.median(a[:, 1]) + 0.9) < 0.02,
     (round(float(np.median(a[:, 0])), 3), round(float(np.median(a[:, 1])), 3)))
+
+# 4) v0.11.6: la camara no tiembla. La actitud que da DCS avanza a saltos desiguales; prever el giro con el ultimo salto (v0.11.5)
+# multiplicaba el temblor. Temblor = cambio del giro de la camara de un fotograma al siguiente (en el mundo: lo que se ve en el fondo).
+def rq(F, U):
+    R = np.array([F, U, np.cross(F, U)]).T
+    w = math.sqrt(max(0.0, 1 + R[0, 0] + R[1, 1] + R[2, 2])) / 2
+    return R, w
+def rotang(Ra, Rb):
+    c = (np.trace(Rb @ Ra.T) - 1) / 2
+    return math.degrees(math.acos(max(-1.0, min(1.0, c))))
+def rotvec(Ra, Rb):
+    Rr = Rb @ Ra.T
+    th = math.acos(max(-1.0, min(1.0, (np.trace(Rr) - 1) / 2)))
+    if th < 1e-9: return np.zeros(3)
+    return np.array([Rr[2, 1] - Rr[1, 2], Rr[0, 2] - Rr[2, 0], Rr[1, 0] - Rr[0, 1]]) / (2 * math.sin(th)) * th
+idx = [i for i in sorted(W) if 67 < fr[i][0] - t0 < 83 and (i + 1) in raw]
+Cs = [rq(W[i][3:6], W[i][6:9])[0] for i in idx]
+inc = [rotvec(Cs[k], Cs[k + 1]) for k in range(len(Cs) - 1)]
+acc = np.degrees([np.linalg.norm(inc[k + 1] - inc[k]) for k in range(len(inc) - 1)])
+rms = math.sqrt(float((acc ** 2).mean()))
+chk('O4. la camara onboard no tiembla: cambio del giro de un fotograma al siguiente rms < 0,04 grados, p99 < 0,1 (v0.11.5: 0,13 y 0,33)',
+    rms < 0.04 and np.percentile(acc, 99) < 0.1, (round(rms, 4), round(float(np.percentile(acc, 99)), 4)))
