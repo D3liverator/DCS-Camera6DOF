@@ -125,6 +125,10 @@ OPCIONES = [
     dict(p='shake.position', t='num', d=0.1, lo=0, hi=10, txt='Metros de vaivén'),
     dict(p='shake.frequency', t='num', d=0.4, lo=0.02, hi=5, txt='Ritmo (Hz)'),
     dict(p='shake.ramp', t='num', d=1, lo=0, hi=10, txt='Segundos de entrada y salida'),
+    # --- v0.11.7: en la vista onboard, el soporte de la camara se mueve con la aceleracion del avion (solo giro y cabeceo) ---
+    dict(p='shake.onboard_gain', t='num', d=0.5, lo=0, hi=10, txt='Onboard: grados que cede el soporte por cada g de aceleración'),
+    dict(p='shake.onboard_frequency', t='num', d=2.5, lo=0.2, hi=15, txt='Onboard: frecuencia propia del soporte (Hz)'),
+    dict(p='shake.onboard_damping', t='num', d=0.3, lo=0.02, hi=2, txt='Onboard: amortiguación del soporte (1 = sin rebote)'),
     # --- vista de avion (v0.8.0, chase.lua): la camara libre sigue a un avion, sin F2 ---
     dict(p='chase.button', t='button', txt='Botón de la vista de avión (la cámara libre sigue al avión al que mira o al del seguimiento)'),
     dict(p='chase.toggle', t='bool', d=True, txt='Un pulso activa y otro desactiva'),

@@ -233,7 +233,10 @@ numField('track.radius', 'Radio del grupo', 20, 2000, 10, 'Dos aviones a menos d
       numField('shake.amplitude', 'Giro', 0, 3, 0.05, 'Amplitud del balanceo en grados (cabeceo y giro; el alabeo, la mitad).', { unit:'°', hard:[0, 10] }),
       numField('shake.position', 'Desplazamiento', 0, 2, 0.05, 'Amplitud del vaivén de posición en metros.', { unit:'m', hard:[0, 10] }),
       numField('shake.frequency', 'Ritmo', 0.05, 2, 0.05, 'Frecuencia principal del movimiento. Bajo = lento y suave; alto = nervioso.', { unit:'Hz', hard:[0.02, 5] }),
-      numField('shake.ramp', 'Entrada / salida', 0, 5, 0.1, 'Segundos en que el efecto aparece y desaparece al pulsar el botón.', { unit:'s', hard:[0, 10] })]),
+      numField('shake.ramp', 'Entrada / salida', 0, 5, 0.1, 'Segundos en que el efecto aparece y desaparece al pulsar el botón.', { unit:'s', hard:[0, 10] }),
+      numField('shake.onboard_gain', 'Onboard: cesión del soporte', 0, 3, 0.05, 'En la vista onboard la cámara en mano es otra: la cámara está en un soporte que cede con la aceleración del avión (tirones, virajes, turbulencia) y rebota. Grados de giro y cabeceo por cada g de más o de menos. 0 = sin efecto.', { unit:'°/g', hard:[0, 10] }),
+      numField('shake.onboard_frequency', 'Onboard: rigidez del soporte', 0.5, 8, 0.1, 'Frecuencia propia del soporte: bajo = blando y lento; alto = rígido y rápido.', { unit:'Hz', hard:[0.2, 15] }),
+      numField('shake.onboard_damping', 'Onboard: amortiguación', 0.05, 1.5, 0.05, 'Cuánto rebota el soporte: bajo = rebota varias veces; 1 = vuelve sin rebotar.', { unit:'', hard:[0.02, 2] })]),
     featGroup('Vista de avión', 'chase', [
       btnAssign('chase', 'Botón', 'En la cámara libre (F11), la cámara sigue al avión al que mira (o al del seguimiento) sin usar F2: se coloca detrás y por encima y lo mira siempre. Giro y cabeceo orbitan alrededor del avión; adelante / atrás acercan y alejan. «Avión siguiente / anterior» pasan al líder del grupo siguiente / anterior (orden de los nombres). Con ella, los marcadores son los del avión (los de la vista de objeto de DCS). Un salto de grupo o salir de F11 la apagan. También desde Touch Portal (Cámara → Vista de avión).'),
       boolField('chase.toggle', 'Toggle (un pulso activa, otro desactiva)', ''),

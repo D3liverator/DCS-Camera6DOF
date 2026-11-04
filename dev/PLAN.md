@@ -148,3 +148,12 @@ hook (bit 16 de `Camera6DOF_Set`, que se sincronizaba con los avisos de Export):
 ## Ideas apuntadas (sin fecha)
 
 - Recorridos de cámara: varios marcadores encadenados en una toma (tiempo total), desde Touch Portal.
+- **Pendiente (4-11): saltitos de la cámara onboard.** Con la cámara a 1–6 m del avión se ven los fotogramas en que el mod prevé
+  mal el paso de simulación (unos 15 cm, 0,5–1 por segundo) y los tramos en que DCS recupera tiempo con pasos dobles. Medido con las
+  grabaciones r7–r12: DCS va a ~90 Hz (89,87–90,00 Hz según el momento, no un número fijo) y el tiempo de simulación sigue al reloj
+  real exactamente (relación 1,000001) pero en ms enteros, así que cada fotograma avanza 11 o 12 ms (el de 12 cada ~9). Ese paso
+  depende de lo que dure el fotograma siguiente: ni el ritmo, ni una recta ajustada, ni el reloj del sistema (os.clock, también en ms)
+  ni el reloj de LuaExportBeforeNextFrame lo prevén mejor que el predictor actual (~0,5 % de fallos). Ideas: (1) que la onboard la
+  ponga la vista de objeto de DCS (Ctrl der.+F2), que se coloca después del paso; (2) probar con DCS limitado a un número de
+  fotogramas con periodo entero en ms (100 fps = 10 ms, 50 fps = 20 ms; sin VSync a 90 Hz): todos los pasos serían iguales y no
+  habría nada que prever. El usuario prefirió dejar la del mod de momento.

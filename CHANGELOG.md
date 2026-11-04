@@ -3,6 +3,35 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.11.7
+- **Arreglado: los viajes entre las cámaras del avión (onboard).**
+  - **El salto:** si acababas de mover el mando, la cola de su suavizado contaba como «el usuario está moviendo la cámara» y cortaba
+    el viaje nada más empezar: la cámara saltaba a la cámara siguiente (en tu grabación, a los 29 s). Ahora solo lo corta mover el
+    mando de verdad, y si lo haces, la cámara se queda donde iba el viaje y la mueves desde ahí, sin salto.
+  - **La curva:** el viaje iba en los ejes del mundo y, como el avión gira mientras tanto, respecto al avión hacía una curva. Ahora
+    va en los ejes del avión: en línea recta de una cámara a otra.
+  - **La velocidad de salida:** el viaje salía con 16 m/s de más respecto al avión cuando arrancaba en un fotograma de 12 ms (la
+    velocidad de la cámara y la del avión se medían en fotogramas distintos). Ahora sale con la que llevaba respecto al avión (si
+    estaba quieta en él, desde cero y acelerando suave). Lo de medir en los mismos fotogramas vale también para los viajes de la
+    persecución.
+- **Nuevo: cámara en mano en la vista onboard.** En onboard, la cámara en mano ya no es el vaivén de siempre: la cámara va en un
+  soporte que cede con la aceleración del avión y rebota. Solo gira y cabecea (no se desplaza): con más g (un tirón, un looping,
+  turbulencia) cabecea hacia abajo, con la aceleración lateral gira a los lados, y en un viraje mantenido se queda algo caída y
+  quieta. Opciones nuevas (configurador → *Botones* → «Cámara en mano»): `shake.onboard_gain` (grados por g, 0,6),
+  `shake.onboard_frequency` (rigidez del soporte, 2,5 Hz) y `shake.onboard_damping` (rebote, 0,3; 1 = sin rebote).
+- **Lo que me preguntabas de la frecuencia:** lo he medido en tus seis últimas grabaciones. DCS no va a 60 Hz sino a unos **90 Hz**,
+  y no exactos: entre 89,87 y 90,00 Hz según el momento. El tiempo de simulación sigue al reloj real exactamente, pero en
+  milisegundos enteros, así que cada fotograma avanza 11 o 12 ms (el de 12, más o menos uno de cada nueve). El mod no tiene una
+  frecuencia propia: se ejecuta en cada fotograma de DCS. Lo que no puede saber es si el fotograma que viene será de 11 o de 12 ms,
+  porque depende de cuánto dure ese fotograma, y eso aún no ha pasado. Ni el reloj del sistema ni el de antes de cada fotograma lo
+  prevén mejor. De ahí salen los saltitos sueltos (uno de cada 100–200 fotogramas). Una prueba que podría quitarlos sin tocar el
+  mod: limitar DCS a 100 fps (o a 50) sin VSync, para que todos los fotogramas duren 10 ms (o 20) y todos los pasos sean iguales.
+  Si lo pruebas, mándame una grabación y lo compruebo. Lo dejo apuntado como pendiente.
+- **Para instalar:** `Actualizar.cmd`, y en tu `Config\Camera6DOF.lua` añade a la línea `shake` `onboard_gain = 0.6,
+  onboard_frequency = 2.5, onboard_damping = 0.3` (o guarda la configuración con el configurador nuevo). Touch Portal no cambia.
+- **Para probar:** en onboard, cambia de cámara con «marcador siguiente / anterior» justo después de mover el mando (no debe saltar)
+  y fíjate en que el viaje vaya recto y salga suave. Enciende la cámara en mano en onboard en un avión que haga maniobras.
+
 ## v0.11.6
 - **Arreglado: la transición entre persecución y órbita de grupo daba un tirón.** Al encender o apagar la órbita, la cámara salía
   disparada (en tu grabación, a unos 3.600 m/s durante un instante) y daba una vuelta antes de llegar: la velocidad del punto al que

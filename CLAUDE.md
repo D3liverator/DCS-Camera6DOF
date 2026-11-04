@@ -114,6 +114,9 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
   los ejes del avión salen de ella con la tercera fila = fila 1 × fila 2 (`objFrame` en bm_world.lua; DCS la pone al día en cada
   fotograma). `Heading / Pitch / Bank` NO son la actitud del avión (Heading = rumbo de la velocidad, Pitch = trayectoria + ángulo de
   ataque en vertical): en los virajes se apartan del morro hasta ~10° (solo se usan si falta la matriz).
+  El tiempo de simulación (`LoGetModelTime`) sigue al reloj real (1,000001) en ms enteros; el usuario va a ~90 Hz (89,9–90,0), así
+  que el paso es 11 o 12 ms (12 cada ~9 fotogramas) y tras un tirón DCS recupera con pasos dobles (22/23 ms). El paso que viene no
+  se puede saber antes (ver `dev/PLAN.md`, pendiente de los saltitos onboard).
 
 ## Entorno del usuario (para diagnosticar logs)
 

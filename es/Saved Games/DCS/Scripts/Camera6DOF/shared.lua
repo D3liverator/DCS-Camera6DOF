@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.11.6'
+M.VERSION = '0.11.7'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -111,6 +111,9 @@ local RULES = {
     { 'shake.position', 'num', 0.1, 0, 10 },
     { 'shake.frequency', 'num', 0.4, 0.02, 5 },
     { 'shake.ramp', 'num', 1, 0, 10 },
+    { 'shake.onboard_gain', 'num', 0.5, 0, 10 },
+    { 'shake.onboard_frequency', 'num', 2.5, 0.2, 15 },
+    { 'shake.onboard_damping', 'num', 0.3, 0.02, 2 },
     { 'chase.button', 'button' },
     { 'chase.toggle', 'bool', true },
     { 'chase.distance', 'num', 60, 5, 5000 },

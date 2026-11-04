@@ -23,6 +23,9 @@ local CH = { on = false, id = nil, group = nil, unit = nil, az = 0, el = 0, dist
 -- los aviones a menos de track.radius unos de otros (en cadena), sean o no del mismo grupo del editor (en multijugador cada piloto
 -- es un grupo).
 local UP = { x = 0, y = 1, z = 0 }
+local AXK = { 'fwd', 'right', 'up', 'pan', 'tilt', 'roll' }
+-- viajes de onboard en los ejes del avion si la camara sale a menos de estos metros de el (v0.11.7)
+local LOCAL_MAX = 300
 -- filtro de la actitud del avion en onboard (v0.11.6, alfa-beta-gamma): correccion de la actitud, del giro y de su cambio con cada
 -- medida, y salto (rad) a partir del cual se empieza de cero
 local ATT_ALPHA, ATT_BETA, ATT_GAMMA, ATT_RESET = 0.5, 0.15, 0.01, 0.2
@@ -223,7 +226,7 @@ end
 function CH.stop(why)
     if not CH.on then return end
     CH.on, CH.blend, CH.off, CH.lastT, CH.prevOP, CH.bm, CH.mode, CH.grp = false, nil, nil, nil, nil, nil, 'chase', nil
-    CH.distSave, CH.refit = nil, nil
+    CH.distSave, CH.refit, CH.hist, CH.tvLast = nil, nil, nil, nil
     log('apagada (' .. tostring(why) .. ')')
     C.lastApplied = nil
     notify()
@@ -345,6 +348,63 @@ function CH.command(op, now)
     if e then follow(e, op == 'prev' and 'grupo anterior' or 'grupo siguiente', now) end
     return 'ok'
 end
+-- soporte de la camara onboard (camara en mano en onboard, v0.11.7). Devuelve F, U con el giro del soporte
+local G0 = 9.81
+local function mountShake(now, dt, o, F, U)
+    local sk = C.cfg.shake or {}
+    local want = (CH.bm and C.free and C.free.shakeOn and C.free.shakeOn()) and 1 or 0
+    local S = CH.ms
+    if not S or S.id ~= CH.id then S = { id = CH.id, w = 0, x = { 0, 0 }, v = { 0, 0 } }; CH.ms = S end
+    local ramp = tonumber(sk.ramp) or 0
+    if ramp > 0 then S.w = S.w + (want - S.w) * (1 - math.exp(-dt / ramp)) else S.w = want end
+    if want == 0 and S.w < 0.002 then S.w = 0 end
+    -- aceleracion del avion con su tiempo de simulacion (la posicion avanza a pasos de 11 o 12 ms: con la hora del fotograma saldria
+    -- ruido), suavizada un poco
+    local M = C.aheadTime and C.aheadTime() or nil
+    local P = o.Position
+    local fr = CH.curFr
+    if not (M and P and fr) then S.P, S.M, S.vel = nil, nil, nil; return F, U end
+    if S.M and M > S.M and M - S.M <= 100 then
+        local h = (M - S.M) / 1000
+        local vel = scale(sub(P, S.P), 1 / h)
+        if S.vel then
+            local acc = scale(sub(vel, S.vel), 1 / h)
+            if dot(acc, acc) < 1e6 then                       -- < 100 g: si no, es un salto de la posicion
+                local k = 1 - math.exp(-h / 0.08)
+                S.acc = S.acc and add3(S.acc, scale(sub(acc, S.acc), k)) or acc
+            end
+        end
+        S.vel = vel
+    elseif not S.M or M ~= S.M then
+        S.vel, S.acc = nil, nil
+    end
+    if not S.M or M ~= S.M then S.P, S.M = { x = P.x, y = P.y, z = P.z }, M end
+    -- muelle del soporte (con la hora del mod: va suave)
+    local gain = tonumber(sk.onboard_gain) or 0
+    local wn = 2 * math.pi * (tonumber(sk.onboard_frequency) or 2.5)
+    local z = tonumber(sk.onboard_damping) or 0.3
+    local inT, inP = 0, 0
+    if S.acc and S.w > 0 then
+        local f = add3(S.acc, { x = 0, y = G0, z = 0 })     -- lo que nota el avion (aceleracion menos la gravedad)
+        inT = -gain * (dot(f, fr.y) - G0) / G0               -- mas g: el soporte cede y la camara cabecea hacia abajo
+        inP = gain * dot(f, fr.z) / G0                       -- aceleracion lateral: gira hacia ese lado
+        inT = math.max(-15, math.min(15, inT)); inP = math.max(-15, math.min(15, inP))
+    end
+    local h = math.min(dt, 0.05)
+    if S.w <= 0 then S.x, S.v = { 0, 0 }, { 0, 0 }; return F, U end
+    local tgt = { inP, inT }
+    for i = 1, 2 do
+        local a = wn * wn * (tgt[i] - S.x[i]) - 2 * z * wn * S.v[i]
+        S.v[i] = S.v[i] + a * h
+        S.x[i] = S.x[i] + S.v[i] * h
+    end
+    local pan, tilt = math.rad(S.x[1] * S.w), math.rad(S.x[2] * S.w)
+    local R = cross(F, U)
+    if tilt ~= 0 then F = rot(F, R, tilt); U = rot(U, R, tilt) end
+    if pan ~= 0 then F = rot(F, U, -pan) end
+    F = unit(F) or F; U = unit(sub(U, scale(F, dot(F, U)))) or U
+    return F, U
+end
 -- un paso (cada fotograma, si esta activa). ax = ejes del hook (fwd, pan, tilt de -1 a 1)
 function CH.step(now, ax)
     if not CH.on then return false end
@@ -400,6 +460,21 @@ function CH.step(now, ax)
         local bF, bU = CH.bm.F, CH.bm.U
         local bR = cross(bF, bU)
         local moved = math.abs(c.fwd) + math.abs(c.right) + math.abs(c.up) + math.abs(c.pan) + math.abs(c.tilt) + math.abs(c.roll) > 0.002
+        -- el viaje lo corta el usuario solo si mueve los ejes ahora (v0.11.7: antes bastaba con la cola del suavizado de un movimiento
+        -- anterior, y el viaje al marcador siguiente se cortaba nada mas empezar: la camara saltaba al marcador). Al cortarlo, la camara
+        -- se queda donde esta el viaje y los ejes la mueven desde ahi
+        local raw = 0
+        if ax then for _, k in ipairs(AXK) do raw = raw + math.abs(tonumber(ax[k]) or 0) end end
+        if raw > 0.002 and CH.blend then
+            local h = CH.hist and CH.hist.cur
+            if h and h.fr and h.id == CH.id and C.BM and C.BM.worldToLocal then
+                local lp, lF, lU = C.BM.worldToLocal(h.fr, h.p, h.F, h.U)
+                CH.bm = { p = lp, F = lF, U = lU }
+            end
+            CH.blend = nil
+            bF, bU = CH.bm.F, CH.bm.U
+            bR = cross(bF, bU)
+        end
         if moved then
             CH.bm.p = add3(CH.bm.p, add3(add3(scale(bF, c.fwd * mv), scale(bR, c.right * mv)), scale(bU, c.up * mv)))
             if c.roll ~= 0 then bU = rot(bU, bF, c.roll * tr) end
@@ -407,7 +482,6 @@ function CH.step(now, ax)
             if c.pan ~= 0 then bF = rot(bF, bU, -c.pan * tr) end
             bF = unit(bF); bU = bF and unit(sub(bU, scale(bF, dot(bF, bU))))
             if bF and bU then CH.bm.F, CH.bm.U = bF, bU end
-            CH.blend = nil                                  -- el usuario la coloca: el viaje se acaba aqui
         end
     else
         CH.az = CH.az + c.pan * cfg.orbit_rate * dt
@@ -426,6 +500,7 @@ function CH.step(now, ax)
     local F = unit(sub(OP, p))
     if not F then return false end
     local U = unit(sub(upRef, scale(F, dot(F, upRef)))) or UP
+    CH.curFr = nil
     if CH.bm and C.BM and C.BM.objFrame then
         -- en un marcador del avion: pose fija en los ejes del avion (con su alabeo), como la vista de objeto de DCS
         local fr = C.BM.objFrame(o)
@@ -469,11 +544,103 @@ function CH.step(now, ax)
                     end
                 end
             end
+            CH.curFr = fr
             local bp, bF, bU = C.BM.localToWorld(fr, CH.bm.p, CH.bm.F, CH.bm.U)
             bF = unit(bF); bU = bF and unit(sub(bU, scale(bF, dot(bF, bU))))
             if bF and bU then p, F, U = bp, bF, bU end
         end
     end
+    -- velocidad del avion (de su posicion prevista; el viaje la necesita para salir sin tiron)
+    local tv = nil
+    -- (v0.11.6: con otra referencia que en el fotograma anterior, el avion o el centro del grupo, no hay velocidad: el salto entre
+    -- los dos puntos lanzaba la camara a miles de m/s al encender o apagar la orbita de grupo)
+    local ref = (CH.orbit and CH.mode == 'chase') and 'grupo' or 'avion'
+    if CH.prevOP and CH.prevId == CH.id and CH.prevRef == ref and dt > 0 then tv = scale(sub(OP, CH.prevOP), 1 / dt) end
+    CH.prevOP, CH.prevId, CH.prevRef = { x = OP.x, y = OP.y, z = OP.z }, CH.id, ref
+    -- la velocidad del avion entre los dos fotogramas anteriores: la de la camara (C.camObs) se mide entre esos mismos (v0.11.7: con la
+    -- de este fotograma, en los pasos de 12 ms el viaje salia con 16 m/s de mas respecto al avion)
+    local tvPrev = CH.tvLast
+    CH.tvLast = tv
+    local B = CH.blend
+    -- onboard: el viaje va en los ejes del avion (v0.11.7), en linea recta respecto a el y saliendo con la velocidad que la camara
+    -- llevaba respecto a el (cero si estaba quieta en el avion). En los ejes del mundo, el avion giraba durante el viaje y la camara
+    -- hacia una curva respecto a el
+    if B and B.loc == nil then
+        B.loc = false
+        local h = CH.hist and CH.hist.cur
+        local MO = C.motion
+        if CH.bm and CH.curFr and MO and h and h.fr and h.id == CH.id and C.BM.worldToLocal then
+            local d = sub(h.p, h.fr.p)
+            if dot(d, d) < LOCAL_MAX * LOCAL_MAX then
+                local lp, lF, lU = C.BM.worldToLocal(h.fr, h.p, h.F, h.U)
+                local v, w = nil, nil
+                local hp = CH.hist.prev
+                if hp and hp.fr and hp.id == CH.id and h.t > hp.t and h.t - hp.t < 0.2 then
+                    local pp, pF, pU = C.BM.worldToLocal(hp.fr, hp.p, hp.F, hp.U)
+                    v = scale(sub(lp, pp), 1 / (h.t - hp.t))
+                    w = scale(MO.qlog(MO.qmul(quat(lF, lU), MO.qconj(quat(pF, pU)))), 1 / (h.t - hp.t))
+                end
+                B.lt = MO.travel({ p = lp, q = quat(lF, lU), v = v, w = w }, { p = CH.bm.p, q = quat(CH.bm.F, CH.bm.U) }, B.dur, h.t)
+                B.loc = true
+            end
+        end
+    end
+    if B and B.loc and CH.curFr and CH.bm then
+        local MO = C.motion
+        local lp, lq, done = MO.step(B.lt, { p = CH.bm.p, q = quat(CH.bm.F, CH.bm.U) }, now)
+        local lF, lU = axes(lq)
+        local wp, wF, wU = C.BM.localToWorld(CH.curFr, lp, lF, lU)
+        wF = unit(wF); wU = wF and unit(sub(wU, scale(wF, dot(wF, wU))))
+        if wF and wU then p, F, U = wp, wF, wU end
+        if done then CH.blend = nil end
+    elseif B then
+        local MO = C.motion
+        if not B.mo then
+            -- el viaje lleva la posicion al punto de la vista (que va con el avion) en B.dur; la orientacion, a mirar al avion en la
+            -- cuarta parte (asi se ve el avion durante el viaje). Sin la velocidad del avion todavia, este fotograma la camara sigue libre.
+            if not tv then
+                -- este fotograma la camara sigue como iba (su velocidad y su giro), para no pararse un fotograma
+                local cam, v = readCam(), nil
+                if C.camObs then v = C.camObs.vel(now) end
+                local fdt = (dt > 0 and dt) or (C.camObs and C.camObs.dt) or 0     -- al encenderla, dt es 0: el del fotograma
+                if cam and v and fdt > 0 then setCam(add3(cam.p, scale(v, fdt)), cam.F, cam.U); C.lastApplied = nil; return true end
+                return false
+            end
+            -- desde la pose y la velocidad de la camara de ahora (el fotograma de espera la ha podido mover)
+            local cam = readCam()
+            if cam then B.p, B.F, B.U = cam.p, cam.F, cam.U end
+            local fdt = nil
+            if C.camObs then B.v, B.w, fdt = C.camObs.vel(now) end
+            local t0 = now - (fdt or 0)
+            local qT = quat(F, U)
+            -- el desfase de partida es respecto al punto de la vista en t0 (un fotograma antes)
+            B.mo = MO.travel({ p = B.p, q = quat(B.F, B.U), v = B.v }, { p = sub(p, scale(tv, now - t0)), q = qT, v = tvPrev or tv }, B.dur, t0)
+            -- a donde mirar al salir: al avion (o al centro del grupo) en t0, como el destino de la posicion (v0.11.6: con el de ahora, la
+            -- camara de t0, un fotograma atras, salia girada y daba un tiron en el primer fotograma)
+            local Fl0 = unit(sub(sub(OP, scale(tv, now - t0)), B.p)) or F
+            local Ul0 = unit(sub(upRef, scale(Fl0, dot(Fl0, upRef)))) or UP
+            if CH.bm then Fl0, Ul0 = F, U end                -- a un marcador del avion: gira a su orientacion en todo el viaje
+            B.fixedRot = CH.bm ~= nil
+            -- giro del destino al salir: el del avion en sus marcadores (v0.11.6)
+            local tw = nil
+            if B.fixedRot and CH.att and CH.att.id == CH.id and CH.att.w then tw = scale(CH.att.w, 1000) end
+            B.mr = MO.travel({ p = B.p, q = quat(B.F, B.U), w = B.w }, { p = B.p, q = quat(Fl0, Ul0), w = tw }, B.fixedRot and B.dur or B.dur * 0.25, t0)
+        end
+        local pc, _, done = MO.step(B.mo, { p = p, q = quat(F, U) }, now)
+        local Fl = unit(sub(OP, pc))
+        if B.fixedRot and CH.bm then
+            local _, q = MO.step(B.mr, { p = pc, q = quat(F, U) }, now)
+            F, U = axes(q)
+        elseif Fl then
+            local Ul = unit(sub(upRef, scale(Fl, dot(Fl, upRef)))) or UP
+            local _, q = MO.step(B.mr, { p = pc, q = quat(Fl, Ul) }, now)
+            F, U = axes(q)
+        end
+        p = pc
+        if done then CH.blend = nil end
+    end
+    -- pose de este fotograma (antes del nivelado) en los ejes del avion con que se pone: para los viajes de onboard y para cortarlos
+    CH.hist = { prev = CH.hist and CH.hist.cur, cur = { p = p, F = F, U = U, fr = CH.curFr, t = now, id = CH.id } }
     -- nivelado (boton de nivelar, v0.11.4): en onboard la camara sigue en su sitio del avion, pero con el horizonte recto (alabeo y, si
     -- se pide, cabeceo a 0) mientras el avion gira. Entra y sale suavizado (level.smoothing); en persecucion no hace falta (la camara
     -- ya va con el horizonte y el cabeceo es el de mirar al avion)
@@ -503,60 +670,10 @@ function CH.step(now, ax)
             end
         end
     end
-    -- velocidad del avion (de su posicion prevista; el viaje la necesita para salir sin tiron)
-    local tv = nil
-    -- (v0.11.6: con otra referencia que en el fotograma anterior, el avion o el centro del grupo, no hay velocidad: el salto entre
-    -- los dos puntos lanzaba la camara a miles de m/s al encender o apagar la orbita de grupo)
-    local ref = (CH.orbit and CH.mode == 'chase') and 'grupo' or 'avion'
-    if CH.prevOP and CH.prevId == CH.id and CH.prevRef == ref and dt > 0 then tv = scale(sub(OP, CH.prevOP), 1 / dt) end
-    CH.prevOP, CH.prevId, CH.prevRef = { x = OP.x, y = OP.y, z = OP.z }, CH.id, ref
-    local B = CH.blend
-    if B then
-        local MO = C.motion
-        if not B.mo then
-            -- el viaje lleva la posicion al punto de la vista (que va con el avion) en B.dur; la orientacion, a mirar al avion en la
-            -- cuarta parte (asi se ve el avion durante el viaje). Sin la velocidad del avion todavia, este fotograma la camara sigue libre.
-            if not tv then
-                -- este fotograma la camara sigue como iba (su velocidad y su giro), para no pararse un fotograma
-                local cam, v = readCam(), nil
-                if C.camObs then v = C.camObs.vel(now) end
-                local fdt = (dt > 0 and dt) or (C.camObs and C.camObs.dt) or 0     -- al encenderla, dt es 0: el del fotograma
-                if cam and v and fdt > 0 then setCam(add3(cam.p, scale(v, fdt)), cam.F, cam.U); C.lastApplied = nil; return true end
-                return false
-            end
-            -- desde la pose y la velocidad de la camara de ahora (el fotograma de espera la ha podido mover)
-            local cam = readCam()
-            if cam then B.p, B.F, B.U = cam.p, cam.F, cam.U end
-            local fdt = nil
-            if C.camObs then B.v, B.w, fdt = C.camObs.vel(now) end
-            local t0 = now - (fdt or 0)
-            local qT = quat(F, U)
-            -- el desfase de partida es respecto al punto de la vista en t0 (un fotograma antes)
-            B.mo = MO.travel({ p = B.p, q = quat(B.F, B.U), v = B.v }, { p = sub(p, scale(tv, now - t0)), q = qT, v = tv }, B.dur, t0)
-            -- a donde mirar al salir: al avion (o al centro del grupo) en t0, como el destino de la posicion (v0.11.6: con el de ahora, la
-            -- camara de t0, un fotograma atras, salia girada y daba un tiron en el primer fotograma)
-            local Fl0 = unit(sub(sub(OP, scale(tv, now - t0)), B.p)) or F
-            local Ul0 = unit(sub(upRef, scale(Fl0, dot(Fl0, upRef)))) or UP
-            if CH.bm then Fl0, Ul0 = F, U end                -- a un marcador del avion: gira a su orientacion en todo el viaje
-            B.fixedRot = CH.bm ~= nil
-            -- giro del destino al salir: el del avion en sus marcadores (v0.11.6)
-            local tw = nil
-            if B.fixedRot and CH.att and CH.att.id == CH.id and CH.att.w then tw = scale(CH.att.w, 1000) end
-            B.mr = MO.travel({ p = B.p, q = quat(B.F, B.U), w = B.w }, { p = B.p, q = quat(Fl0, Ul0), w = tw }, B.fixedRot and B.dur or B.dur * 0.25, t0)
-        end
-        local pc, _, done = MO.step(B.mo, { p = p, q = quat(F, U) }, now)
-        local Fl = unit(sub(OP, pc))
-        if B.fixedRot and CH.bm then
-            local _, q = MO.step(B.mr, { p = pc, q = quat(F, U) }, now)
-            F, U = axes(q)
-        elseif Fl then
-            local Ul = unit(sub(upRef, scale(Fl, dot(Fl, upRef)))) or UP
-            local _, q = MO.step(B.mr, { p = pc, q = quat(Fl, Ul) }, now)
-            F, U = axes(q)
-        end
-        p = pc
-        if done then CH.blend = nil end
-    end
+    -- camara en mano en onboard (v0.11.7): la camara va en un soporte que cede con la aceleracion del avion. Solo giro y cabeceo (no se
+    -- desplaza): un muelle amortiguado (shake.onboard_frequency, shake.onboard_damping) al que empuja la aceleracion que nota el avion,
+    -- menos el 1 g de siempre, en g (shake.onboard_gain grados por g): la normal lo cabecea y la lateral lo gira
+    F, U = mountShake(now, dt, o, F, U)
     setCam(p, F, U)
     CH.refP = { x = OP.x, y = OP.y, z = OP.z }       -- posicion del avion con la que se ha puesto esta camara (marcadores)
     C.lastApplied = nil

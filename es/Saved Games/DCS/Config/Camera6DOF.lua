@@ -1,4 +1,4 @@
--- Camera6DOF v0.11.6 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
+-- Camera6DOF v0.11.7 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Es la configuracion completa del mod: el mod no lleva valores por defecto propios. Pensada para un mando ('Controller'),
 -- pedales Saitek Pro (alabeo y zoom); marcadores, seguimiento, zoom automatico y camara en mano sin boton
@@ -48,7 +48,7 @@ return {
     autozoom = { toggle = true, auto = false, strength = 75, smoothing = 1, fit = 75 },   -- fit = % de la imagen que puede ocupar el grupo
     -- encuadre de grupo: interruptor propio para mantener todo el grupo en camara (el % es autozoom.fit); sin boton, desde Touch Portal
     group_fit = { toggle = true, auto = false },
-    shake = { toggle = true, amplitude = 0.1, position = 0, frequency = 0.15, ramp = 2 },
+    shake = { toggle = true, amplitude = 0.1, position = 0, frequency = 0.15, ramp = 2, onboard_gain = 0.6, onboard_frequency = 2.5, onboard_damping = 0.3 },
     -- vista de avion: la camara libre (F11) sigue a un avion sin usar F2 (giro / cabeceo = orbitar, adelante = acercarse);
     -- sin boton, desde Touch Portal; avion siguiente / anterior pasan al grupo siguiente / anterior, a su lider;
     -- boton F2 = persecucion (marcadores de F11); boton de la vista de objeto = onboard: camaras fijas en el avion (sus marcadores,

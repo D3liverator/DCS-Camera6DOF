@@ -1,4 +1,4 @@
-# Camera6DOF v0.11.6
+# Camera6DOF v0.11.7
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -117,7 +117,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.11.6 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.11.7 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -307,6 +307,9 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `shake.position` | número de 0 a 10 | 0 | 0.1 | Metros de vaivén |
 | `shake.frequency` | número de 0.02 a 5 | 0.15 | 0.4 | Ritmo (Hz) |
 | `shake.ramp` | número de 0 a 10 | 2 | 1 | Segundos de entrada y salida |
+| `shake.onboard_gain` | número de 0 a 10 | 0.6 | 0.5 | Onboard: grados que cede el soporte por cada g de aceleración |
+| `shake.onboard_frequency` | número de 0.2 a 15 | 2.5 | 2.5 | Onboard: frecuencia propia del soporte (Hz) |
+| `shake.onboard_damping` | número de 0.02 a 2 | 0.3 | 0.3 | Onboard: amortiguación del soporte (1 = sin rebote) |
 | `chase.button` | botón | — | sin botón | Botón de la vista de avión (la cámara libre sigue al avión al que mira o al del seguimiento) |
 | `chase.toggle` | `true` / `false` | `true` | `true` | Un pulso activa y otro desactiva |
 | `chase.distance` | número de 5 a 5000 | 60 | 60 | Metros del avión a la cámara al empezar |
@@ -596,6 +599,12 @@ Mientras se cambia de avión o de grupo (avión siguiente / anterior, transició
 golpe al terminar, para que el vaivén no se mezcle con el salto.
 `amplitude` = grados de balanceo (0.1 en el archivo del paquete), `position` = metros de vaivén (0), `frequency` = ritmo en Hz (0.15),
 `ramp` = segundos de entrada y salida (2).
+
+**En la vista onboard (v0.11.7) la cámara en mano es otra:** la cámara va en un soporte que cede con la aceleración del avión.
+Solo gira y cabecea (no se desplaza): con más g en un viaje o un tirón de la palanca cabecea hacia abajo y rebota; con la
+aceleración lateral (derrape, turbulencia) gira a los lados. Lo que se nota son los cambios: en un viraje mantenido se queda algo
+caída y quieta. `onboard_gain` = grados por cada g de más o de menos (0.6 en el paquete; 0 = sin efecto), `onboard_frequency` =
+rigidez del soporte en Hz (2.5), `onboard_damping` = amortiguación (0.3; 1 = sin rebote). Entra y sale con `ramp`.
 
 ## Vista de avión (v0.8.0)
 
