@@ -227,7 +227,7 @@ while true do
     if not okF and #RESULT.errors < 10 then RESULT.errors[#RESULT.errors + 1] = string.format('fotograma %d: %s', idx, tostring(errF)) end
     RESULT.frames = idx
     local DUMP = rawget(_G, 'DUMPF')
-    if DUMP then local w = Wout[#Wout]; if w then DUMP:write(string.format('%d %.17g %.6f %.6f %.6f %.7f %.7f %.7f\n', idx, fr.t, w.p.x, w.p.y, w.p.z, w.x.x, w.x.y, w.x.z)) else DUMP:write(string.format('%d %.17g -\n', idx, fr.t)) end end
+    if DUMP then local w = Wout[#Wout]; if w then DUMP:write(string.format('%d %.17g %.6f %.6f %.6f %.7f %.7f %.7f %.7f %.7f %.7f\n', idx, fr.t, w.p.x, w.p.y, w.p.z, w.x.x, w.x.y, w.x.z, w.y.x, w.y.y, w.y.z)) else DUMP:write(string.format('%d %.17g -\n', idx, fr.t)) end end
     if nReads ~= nRrec then
         RESULT.readDiff = (RESULT.readDiff or 0) + 1
         if rawget(_G, 'DBGR') and RESULT.readDiff <= 12 then print('lecturas', idx, nReads, nRrec) end

@@ -3,6 +3,19 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.11.3
+- **Arreglado: la cámara onboard se desplazaba al girar el avión.** El mod sacaba los ejes del avión de su rumbo, cabeceo y alabeo
+  (`Heading / Pitch / Bank`), pero DCS no da ahí la actitud del avión: el rumbo es el de la velocidad y el cabeceo lleva sumado el
+  ángulo de ataque en vertical. En vuelo recto coincide con el avión, pero al virar se aparta del morro (unos 4° con 40° de alabeo y 9°
+  con 60°): la cámara se iba hacia un lado y giraba. Ahora los ejes salen de la matriz de orientación del avión, que DCS da con un
+  dato mal (se reconstruye con los otros) y pone al día en cada fotograma. En tu grabación, la cámara se queda a menos de 2 cm de su
+  sitio en todo el viraje (antes, hasta 40 cm de lado y 4° de giro).
+- También cambia, un poco, lo que hace «detrás del avión» en la vista de persecución: ahora es detrás del morro y no de la trayectoria.
+- Los marcadores del avión que hayas guardado con el mod siguen valiendo (se guardaron en vuelo recto, donde los dos ejes coinciden).
+- **Para instalar:** `Actualizar.cmd` (o copia `Scripts\Camera6DOF` como siempre). Touch Portal y la configuración no cambian.
+- **Para probar:** vista onboard en un avión que haga virajes fuertes y alabeos: la cámara debe ir clavada al avión. Si notas algo raro,
+  mándame una grabación.
+
 ## v0.11.2
 - **Nuevo: `Actualizar.cmd`** (en la raíz del zip) para instalar o actualizar el mod con un doble clic, mejor con DCS cerrado:
   - busca tus carpetas de DCS en Saved Games, te enseña la versión de cada una y te deja instalar en todas o elegir;

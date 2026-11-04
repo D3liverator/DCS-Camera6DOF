@@ -89,28 +89,38 @@ return function(B)
     end
 
     -- Sistema de ejes del objeto (x adelante, y arriba, z derecha), todo en ejes del mundo.
-    -- v0.9.5: de Heading / Pitch / Bank. La PositionAsMatrix que da LoGetObjectById no vale: en las grabaciones del 3-11 su tercera
-    -- componente repite la segunda (x = (Fx, Fy, Fy)...) y su eje x no va hacia donde vuela el avion (coseno medio 0,25 con la
-    -- velocidad, frente a 0,995 de Heading / Pitch); la camara onboard y el "detras" de la persecucion salian girados. La matriz
-    -- solo se usa si faltan Heading / Pitch / Bank y parece una rotacion de verdad.
+    -- v0.11.3: de la PositionAsMatrix reparada. DCS da su tercera componente repetida (x = (Fx, Fy, Fy)...), pero las dos primeras
+    -- filas de la matriz (las componentes x e y de los tres ejes) estan bien y la tercera fila es su producto vectorial. Asi sale la
+    -- actitud de verdad del avion, que DCS pone al dia en cada fotograma. Heading / Pitch / Bank no valen para esto: Heading es el
+    -- rumbo de la velocidad y Pitch le suma en vertical el angulo de ataque, de modo que en un viraje sus ejes se apartan del morro
+    -- (unos 10 grados con 60 de alabeo, grabacion del 4-11: la camara onboard se desplazaba al girar el avion). Solo si la matriz
+    -- falta o no es una rotacion se usan Heading / Pitch / Bank.
     local warnedFrame = false
+    local function matFrame(m)
+        if type(m) ~= 'table' or type(m.x) ~= 'table' or type(m.y) ~= 'table' or type(m.z) ~= 'table' then return nil end
+        local r1 = { x = tonumber(m.x.x), y = tonumber(m.y.x), z = tonumber(m.z.x) }
+        local r2 = { x = tonumber(m.x.y), y = tonumber(m.y.y), z = tonumber(m.z.y) }
+        if not B.finiteVec(r1) or not B.finiteVec(r2) then return nil end
+        if math.abs(B.dot(r1, r1) - 1) > 0.02 or math.abs(B.dot(r2, r2) - 1) > 0.02 or math.abs(B.dot(r1, r2)) > 0.02 then return nil end
+        local r3 = B.cross(r1, r2)
+        local F = B.unit({ x = r1.x, y = r2.x, z = r3.x })
+        local U0 = { x = r1.y, y = r2.y, z = r3.y }
+        local U = F and B.unit(B.sub(U0, B.scale(F, B.dot(F, U0))))
+        if not F or not U then return nil end
+        return F, U
+    end
     function B.objFrame(o)
         if type(o) ~= 'table' or not B.finiteVec(o.Position) then return nil end
-        local h, p, b = tonumber(o.Heading), tonumber(o.Pitch), tonumber(o.Bank)
-        local F, U
-        if h and p and b and B.finite(h) and B.finite(p) and B.finite(b) then
-            F = { x = math.cos(p) * math.cos(h), y = math.sin(p), z = math.cos(p) * math.sin(h) }
-            local up = B.unit(B.sub({ x = 0, y = 1, z = 0 }, B.scale(F, F.y))) or { x = 1, y = 0, z = 0 }
-            U = B.rot(up, F, b)
-        else
-            local m = o.PositionAsMatrix
-            if type(m) == 'table' and B.finiteVec(m.x) and B.finiteVec(m.y) and math.abs(B.dot(m.x, m.x) - 1) < 0.02
-               and math.abs(B.dot(m.y, m.y) - 1) < 0.02 and math.abs(B.dot(m.x, m.y)) < 0.02 then
-                F = B.unit(m.x)
-                U = F and B.unit(B.sub(m.y, B.scale(F, B.dot(F, m.y))))
+        local F, U = matFrame(o.PositionAsMatrix)
+        if not F then
+            local h, p, b = tonumber(o.Heading), tonumber(o.Pitch), tonumber(o.Bank)
+            if h and p and b and B.finite(h) and B.finite(p) and B.finite(b) then
+                F = { x = math.cos(p) * math.cos(h), y = math.sin(p), z = math.cos(p) * math.sin(h) }
+                local up = B.unit(B.sub({ x = 0, y = 1, z = 0 }, B.scale(F, F.y))) or { x = 1, y = 0, z = 0 }
+                U = B.rot(up, F, b)
             elseif not warnedFrame then
                 warnedFrame = true
-                B.log('AVISO marcadores: el objeto no trae Heading / Pitch / Bank ni una PositionAsMatrix valida; no se puede saber su orientacion')
+                B.log('AVISO marcadores: el objeto no trae una PositionAsMatrix valida ni Heading / Pitch / Bank; no se puede saber su orientacion')
             end
         end
         if not F or not U then return nil end

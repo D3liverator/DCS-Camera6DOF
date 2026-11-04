@@ -110,6 +110,11 @@ pose al empezar cada fotograma); a bookmarks.lua le llega por `ctx.camVel`.
   segunda; su eje x no sigue al vuelo). Los ejes del avión salen de `Heading / Pitch / Bank` (bm_world.lua `objFrame`), que DCS pone
   al día uno de cada dos fotogramas (chase.lua `CH.att`: giro entre cambios con el tiempo de simulación). Las líneas `U` (tiempo de
   simulación en `LuaExportBeforeNextFrame`) dan el mismo que el fotograma anterior: no hay forma de saber antes el paso que viene.
+- Aprendido (v0.11.3, grabación del 4-11 de las 09:01): lo anterior era a medias. `Heading` es el rumbo de la velocidad y `Pitch` la
+  trayectoria más el ángulo de ataque en vertical, así que con alabeo los ejes de HPB se apartan del morro (≈ α·sen(alabeo), 9° con 60°
+  de alabeo: la cámara onboard se desplazaba al girar). Las dos primeras filas de la `PositionAsMatrix` están bien y la tercera es su
+  producto vectorial: así sale la actitud de verdad (derrape < 0,3° en todas las grabaciones) y cambia en cada fotograma
+  (`t_onboard_real.py`).
 - `reproducir.py --camara-mod`: la cámara de DCS de cada fotograma es la que puso el mod en el anterior (para reproducir con código que
   mueve la cámara de otra forma sin que el mod vea saltos).
 - Pieza 3 (v0.9.2): seguimiento. Al empezar o al cambiar de objetivo (`TK.fresh` en freecam.lua), si hay que girar más de 3°, viaje de

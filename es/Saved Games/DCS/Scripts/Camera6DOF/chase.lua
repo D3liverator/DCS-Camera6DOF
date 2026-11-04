@@ -94,7 +94,7 @@ end
 local function frameOf(o)
     local fr = C.cfg.chase.frame
     if fr == 'world' then return { x = 1, y = 0, z = 0 }, { x = 0, y = 0, z = 1 }, UP end
-    -- ejes del avion de Heading / Pitch / Bank (bm_world.lua, v0.9.5: la PositionAsMatrix de DCS no vale)
+    -- ejes del avion (bm_world.lua: de la PositionAsMatrix reparada desde v0.11.3)
     local of = C.BM and C.BM.objFrame and C.BM.objFrame(o)
     local Fw = of and of.x
     if not Fw then
@@ -344,9 +344,9 @@ function CH.step(now, ax)
         local fr = C.BM.objFrame(o)
         if fr then
             fr.p = OP
-            -- el giro del avion hasta el fotograma siguiente (con el que se dibuja esta camara), como la posicion prevista. DCS pone al
-            -- dia Heading / Pitch / Bank uno de cada dos fotogramas (grabacion del 3-11): el giro se mide entre dos cambios, con su
-            -- tiempo de simulacion, y se lleva hasta el fotograma siguiente desde el ultimo cambio
+            -- el giro del avion hasta el fotograma siguiente (con el que se dibuja esta camara), como la posicion prevista: se mide
+            -- entre dos cambios de la actitud, con su tiempo de simulacion, y se lleva hasta el fotograma siguiente desde el ultimo
+            -- cambio (con Heading / Pitch / Bank, antes de la v0.11.3, DCS los ponia al dia uno de cada dos fotogramas)
             local qf = C.motion and C.motion.qnorm(quat(fr.x, fr.y))
             local M, nxt = nil, nil
             if C.aheadTime then M, nxt = C.aheadTime() end

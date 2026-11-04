@@ -42,6 +42,7 @@ t_nocfg.py pass=2 fail=0 err=0
 t_nodefaults.py pass=6 fail=0 err=0
 t_off.py pass=4 fail=0 err=0
 t_onboard.py pass=10 fail=0 err=0
+t_onboard_real.py pass=3 fail=0 err=0
 t_overlay.py pass=5 fail=0 err=0
 t_rec_real.py pass=3 fail=0 err=0
 t_schema.py pass=11 fail=0 err=0
