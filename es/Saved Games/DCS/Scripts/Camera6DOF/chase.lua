@@ -23,7 +23,6 @@ local CH = { on = false, id = nil, group = nil, unit = nil, az = 0, el = 0, dist
 -- los aviones a menos de track.radius unos de otros (en cadena), sean o no del mismo grupo del editor (en multijugador cada piloto
 -- es un grupo).
 local UP = { x = 0, y = 1, z = 0 }
-local AXK = { 'fwd', 'right', 'up', 'pan', 'tilt', 'roll' }
 -- viajes de onboard en los ejes del avion si la camara sale a menos de estos metros de el (v0.11.7)
 local LOCAL_MAX = 300
 -- filtro de la actitud del avion en onboard (v0.11.6, alfa-beta-gamma): correccion de la actitud, del giro y de su cambio con cada
@@ -460,21 +459,9 @@ function CH.step(now, ax)
         local bF, bU = CH.bm.F, CH.bm.U
         local bR = cross(bF, bU)
         local moved = math.abs(c.fwd) + math.abs(c.right) + math.abs(c.up) + math.abs(c.pan) + math.abs(c.tilt) + math.abs(c.roll) > 0.002
-        -- el viaje lo corta el usuario solo si mueve los ejes ahora (v0.11.7: antes bastaba con la cola del suavizado de un movimiento
-        -- anterior, y el viaje al marcador siguiente se cortaba nada mas empezar: la camara saltaba al marcador). Al cortarlo, la camara
-        -- se queda donde esta el viaje y los ejes la mueven desde ahi
-        local raw = 0
-        if ax then for _, k in ipairs(AXK) do raw = raw + math.abs(tonumber(ax[k]) or 0) end end
-        if raw > 0.002 and CH.blend then
-            local h = CH.hist and CH.hist.cur
-            if h and h.fr and h.id == CH.id and C.BM and C.BM.worldToLocal then
-                local lp, lF, lU = C.BM.worldToLocal(h.fr, h.p, h.F, h.U)
-                CH.bm = { p = lp, F = lF, U = lU }
-            end
-            CH.blend = nil
-            bF, bU = CH.bm.F, CH.bm.U
-            bR = cross(bF, bU)
-        end
+        -- durante un viaje (a otra camara del avion, a otro avion, al entrar en onboard) los ejes no lo cortan: mueven la camara de
+        -- destino y el viaje sigue hasta ella (v0.11.8; en la v0.11.7, moverlos dejaba la camara clavada donde iba el viaje, a veces a
+        -- un kilometro del avion)
         if moved then
             CH.bm.p = add3(CH.bm.p, add3(add3(scale(bF, c.fwd * mv), scale(bR, c.right * mv)), scale(bU, c.up * mv)))
             if c.roll ~= 0 then bU = rot(bU, bF, c.roll * tr) end

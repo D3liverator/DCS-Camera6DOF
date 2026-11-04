@@ -3,6 +3,18 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.11.8
+- **Arreglado: mover el giro o el cabeceo durante un viaje de la vista de avión lo rompía.** En la v0.11.7, tocar los ejes en mitad de
+  un viaje (en tu grabación, al pasar al avión siguiente en onboard, a los 138 s) dejaba la cámara clavada donde iba el viaje, a
+  un kilómetro del avión, y luego se iba con él. Ahora los ejes no cortan el viaje: mueven la cámara de destino y el viaje sigue
+  hasta ella (en persecución ya era así).
+- **Confirmado lo de la frecuencia:** con DCS a 50 fps, en tu grabación todos los pasos de simulación son de 20 ms y solo hay 6
+  fallos de previsión en 145 s (los de los tirones del propio DCS), frente a uno cada uno o dos segundos a 90 fps. Lo he añadido
+  como consejo en el LEEME (vista de avión): 50 fps (o 100), mejor sin VSync.
+- **Para instalar:** `Actualizar.cmd`. Touch Portal y la configuración no cambian.
+- **Para probar:** en onboard y en persecución, mueve el giro y el cabeceo en mitad de un viaje (al avión siguiente, a otra cámara
+  del avión, al entrar en onboard): el viaje debe seguir y acabar en el avión con el encuadre que hayas movido.
+
 ## v0.11.7
 - **Arreglado: los viajes entre las cámaras del avión (onboard).**
   - **El salto:** si acababas de mover el mando, la cola de su suavizado contaba como «el usuario está moviendo la cámara» y cortaba

@@ -157,3 +157,5 @@ hook (bit 16 de `Camera6DOF_Set`, que se sincronizaba con los avisos de Export):
   ponga la vista de objeto de DCS (Ctrl der.+F2), que se coloca después del paso; (2) probar con DCS limitado a un número de
   fotogramas con periodo entero en ms (100 fps = 10 ms, 50 fps = 20 ms; sin VSync a 90 Hz): todos los pasos serían iguales y no
   habría nada que prever. El usuario prefirió dejar la del mod de momento.
+  **Resuelto (4-11, v0.11.8) con DCS a 50 fps:** grabación de las 15:04, todos los pasos de 20 ms (6 fallos en 145 s, solo en los
+  tirones) y el usuario confirma que va todo bien. Recomendado en el LEEME (vista de avión).

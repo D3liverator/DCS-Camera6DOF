@@ -112,6 +112,12 @@ local function lastState() local r=BUS.sent(47700); return r[#r] or '' end
 R8 = lastState():match('bmv_n=(%d+)') .. ' ' .. (lastState():match('bmv_next=(%S*)') or '?')
 local bmMsg = BUS.msg('bm') or ''
 R8b = bmMsg; R8c = BUS.msg("view") or "nil"
+-- 11) v0.11.8: mover el giro (pan) a mitad del viaje al avion siguiente (3 km) no lo corta: la camara llega a #2 (en la v0.11.7 se
+-- quedaba clavada donde iba el viaje)
+send('aircraft_next'); W.frame(40)
+W.axis('JOY_RX', 0.5); W.frame(20); W.axis('JOY_RX', 0); W.frame(500)
+do local p2=state(202, model()); R11 = dd(W.cam.p, p2) end
+send('aircraft_prev'); W.frame(500)
 -- 9) v0.9.6: «Centro Airshow» (boton de Touch Portal con F11 + ir a marcador 1, seguidos) desde onboard: apaga la vista de avion y
 -- viaja al marcador 1 de F11 (el guardado en el paso 1)
 send('view_free'); BUS.send(47713, string.format('C6R1 %d bm_goto 1', os.time()*1000)); W.frame(200)
@@ -135,6 +141,7 @@ chk('O3. onboard: el eje adelante la mueve 5 m en 1 s en el eje del avion (sin d
 chk('O4. onboard: guardar dos camaras y volver a la primera con marcador anterior', G.R4[1] < 0.05 and G.R4[2] < 0.2 and G.R4[3] > 1, tuple(round(x, 3) for x in G.R4.values()))
 chk('O5. avion siguiente sigue en onboard; al volver al avion anterior, la ultima camara usada en el', G.R5[1] and G.R5[2] < 0.05, (G.R5[1], round(G.R5[2], 3)))
 chk('O6. sin errores', G.R6)
+chk('O11. mover el giro a mitad del viaje al avion siguiente no lo corta (la camara llega al avion)', G.R11 < 40, round(G.R11, 2))
 chk('O8. onboard: los textos de marcador siguiente / anterior (Touch Portal) son las camaras del avion (2) y el aviso llega al hook', G.R8.startswith('2 ') and 'Marcador' in G.R8b, (G.R8, G.R8b, G.R8c))
 chk('O9. desde onboard, F11 + ir a marcador 1 seguidos («Centro Airshow»): apaga la vista de avion y viaja al marcador 1 de F11', G.R9[1] and G.R9[2] and G.R9[3] and G.R9[4] < 0.5, tuple(G.R9.values()))
 chk('O10. desde persecucion, ir a marcador 1: apaga la vista de avion y viaja al marcador', G.R10[1] > 50 and G.R10[2] < 0.5, tuple(round(x, 3) for x in G.R10.values()))
