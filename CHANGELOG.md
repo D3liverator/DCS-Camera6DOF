@@ -3,6 +3,26 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.11.9
+- **Arreglado: tirón de giro al empezar el seguimiento en F11.** Era el mismo fallo que se arregló en la vista de avión en la v0.11.6: el
+  giro de arranque calculaba a dónde mirar con la posición del avión de un fotograma después. Ahora sale con el giro que llevaba la
+  cámara y el de la línea de vista al avión, sin tirón aunque el avión pase cerca.
+- **Mejorado: la órbita de grupo se abre si la formación crece.** Si se une un avión o la formación se abre más que cuando encendiste
+  la órbita, la cámara se aleja, suave, lo que haga falta para que quepa. Si se cierra no se acerca sola (el zoom es tuyo). De paso,
+  arreglado un saltito de unos 2 m del centro del grupo que podía salir una vez por segundo.
+- **Limpieza:** se quitan las opciones `chase.predict` y `chase.stabilize`: la vista de avión va siempre rígida con el avión y con su
+  posición del fotograma siguiente (si las tienes en tu configuración, el mod las ignora y lo avisa en el log). La parte de la vista
+  de avión que se ejecuta en cada fotograma está ahora repartida en piezas (punto que se sigue, ejes, persecución, onboard, viaje,
+  nivelado, soporte): no cambia lo que ves, pero será más fácil de arreglar.
+- **Grabador:**
+  - Las aeronaves que ya se estaban grabando se graban en cada fotograma, las lea el mod o no. Antes, las que el mod solo veía de
+    vez en cuando llegaban a saltos a la reproducción (los compañeros de formación en la órbita de grupo, por ejemplo).
+  - **Se borran solas las grabaciones antiguas:** al empezar una grabación quedan como mucho `debug.record_keep` en `Logs` (10 en el
+    paquete, contando la nueva). Opción nueva en el configurador, junto a las del grabador.
+- **Para instalar:** `Actualizar.cmd`. Si quieres otro número de grabaciones, añade `record_keep = 10` a la línea `debug` de tu
+  `Config\Camera6DOF.lua` (sin ella se guardan 10). Touch Portal no cambia.
+- **Para probar:** seguimiento en F11 de un avión que pase cerca (arranque sin tirón) y órbita de grupo en una formación que se abre.
+
 ## v0.11.8
 - **Arreglado: mover el giro o el cabeceo durante un viaje de la vista de avión lo rompía.** En la v0.11.7, tocar los ejes en mitad de
   un viaje (en tu grabación, al pasar al avión siguiente en onboard, a los 138 s) dejaba la cámara clavada donde iba el viaje, a

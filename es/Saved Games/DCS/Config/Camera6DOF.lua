@@ -1,4 +1,4 @@
--- Camera6DOF v0.11.8 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
+-- Camera6DOF v0.11.9 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Es la configuracion completa del mod: el mod no lleva valores por defecto propios. Pensada para un mando ('Controller'),
 -- pedales Saitek Pro (alabeo y zoom); marcadores, seguimiento, zoom automatico y camara en mano sin boton
@@ -53,7 +53,7 @@ return {
     -- sin boton, desde Touch Portal; avion siguiente / anterior pasan al grupo siguiente / anterior, a su lider;
     -- boton F2 = persecucion (marcadores de F11); boton de la vista de objeto = onboard: camaras fijas en el avion (sus marcadores,
     -- que los ejes mueven respecto al avion a onboard_speed m/s y onboard_turn grados/s); el boton F11 la apaga
-    chase = { toggle = true, distance = 60, elevation = 8, azimuth = 180, frame = 'heading', lag = 0.6, stabilize = 0, predict = true, orbit_rate = 60, zoom_rate = 1, min_distance = 10, max_distance = 3000, onboard_speed = 5, onboard_turn = 45 },
+    chase = { toggle = true, distance = 60, elevation = 8, azimuth = 180, frame = 'heading', lag = 0.6, orbit_rate = 60, zoom_rate = 1, min_distance = 10, max_distance = 3000, onboard_speed = 5, onboard_turn = 45 },
     -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo)
     bookmarks = { duration = 5 },
     -- botones de vista: f2 = vista de avion en persecucion, object = onboard, free = F11 (apaga la vista de avion), avion siguiente /
@@ -67,7 +67,7 @@ return {
     instance = { switch = { src = 'JOY_BTN10' } },
 
     -- grabador (debug.record = true: graba cada mision en Logs\Camera6DOF_Rec_*.c6r; tambien desde Touch Portal)
-    debug = { overlay = true, record = true, record_minutes = 10, record_radius = 20000 },
+    debug = { overlay = true, record = true, record_minutes = 10, record_radius = 20000, record_keep = 10 },
 
     apply_mode = 'export_frame',
     udp_port = 47613,

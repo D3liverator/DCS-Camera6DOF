@@ -70,6 +70,8 @@ chk('O2. con la orbita de grupo mira al centro de la formacion (p95 < 0,3 grados
     (len(a), round(float(np.percentile(a[:, 1], 95)), 3), round(float(np.median(a[:, 0])), 2)) if len(a) else None)
 m = re.search(r'orbita de grupo: .*, (\d+) avion\(es\), radio (\d+) m, distancia (\d+) m', LOG)
 nA, R, D = (int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else (0, 0, 0)
+allr = [x[4] for x in after] + rads
 chk('O3. el grupo es la formacion (3 aviones a menos de track.radius en cadena) y la camara se pone a la distancia en que cabe '
-    '(2,5 x radio + 30 m, mas que los 60 m de la persecucion)', nA == 3 and rads and min(rads) - 3 <= R <= max(rads) + 3 and abs(D - (2.5 * R + 30)) <= 2
-    and D > 60 and len(a) and abs(np.median(a[:, 2]) - D) < 2, (nA, R, D, round(float(np.median(a[:, 2])), 1) if len(a) else None))
+    '(2,5 x radio + 30 m, mas que los 60 m de la persecucion); si la formacion se abre, se aleja (v0.11.9; en la grabacion los otros '
+    'aviones llegan cada medio segundo y el radio da saltos)', nA == 3 and rads and min(rads) - 3 <= R <= max(rads) + 3 and abs(D - (2.5 * R + 30)) <= 2
+    and D > 60 and len(a) and D - 2 < np.median(a[:, 2]) < 2.5 * max(allr) + 35, (nA, R, D, round(float(np.median(a[:, 2])), 1), round(2.5 * max(allr) + 30, 1)))

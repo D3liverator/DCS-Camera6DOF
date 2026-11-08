@@ -68,7 +68,7 @@ local function objLine(id, o)
         local t = type(o.Type) == 'table' and o.Type or {}
         put(string.format('N %s %s %s %s %s\t%s\t%s\t%s', tostring(id), tostring(t.level1 or 0), tostring(t.level2 or 0), tostring(t.level3 or 0),
             tostring(t.level4 or 0), txt(o.Name), txt(o.GroupName), txt(o.UnitName)))
-        k = {}
+        k = { air = t.level1 == 1 }
         known[id] = k
     end
     local m = o.PositionAsMatrix
@@ -207,9 +207,28 @@ local function snapBookmarks()
 end
 
 function R.active() return R.on end
+-- borra las grabaciones mas antiguas de Logs para que, con la nueva, queden debug.record_keep (v0.11.9)
+local function cleanOld()
+    local dir = lfs.writedir() .. 'Logs/'
+    local list = {}
+    local okD, it, st = pcall(lfs.dir, dir)
+    if not okD then return end
+    for name in it, st do
+        if name:match('^Camera6DOF_Rec_%d+_%d+.*%.c6r$') then list[#list + 1] = name end
+    end
+    table.sort(list)                                  -- el nombre lleva la fecha y la hora: de la mas antigua a la mas nueva
+    local keep = math.max(1, math.floor(tonumber(C.cfg.debug.record_keep) or 10))
+    local del = #list - (keep - 1)
+    local n = 0
+    for i = 1, del do
+        if os.remove(dir .. list[i]) then n = n + 1 end
+    end
+    if n > 0 then C.log(string.format('grabador: borradas %d grabaciones antiguas (se guardan %d)', n, keep)) end
+end
 function R.start(why)
     if R.on then return true end
     if rawget(ENV, '__Camera6DOF_replay') then return false end    -- reproduciendo una grabacion (dev/grabador): no se graba
+    pcall(cleanOld)
     local stamp = 'Camera6DOF_Rec_' .. os.date('%Y%m%d_%H%M%S')
     local name = stamp .. '.c6r'
     local path = lfs.writedir() .. 'Logs/' .. name
@@ -270,6 +289,19 @@ function R.before()
 end
 function R.frameEnd(kind, layer, owner)
     if not R.on or not inFrame then return end
+    -- v0.11.9: las aeronaves ya grabadas se graban en cada fotograma (si se mueven), las lea el mod o no: si no, las que el mod solo ve
+    -- con LoGetWorldObjects (cada medio segundo) llegaban a saltos a la reproduccion (orbita de grupo, viajes a otro avion)
+    local get = orig.LoGetObjectById
+    if get then
+        local nA = 0
+        for id, k in pairs(known) do
+            if k.air and nA < 80 then
+                nA = nA + 1
+                local ok, o = pcall(get, id)
+                if ok and type(o) == 'table' then objLine(id, o) end
+            end
+        end
+    end
     put(string.format('E %s %s %s', tostring(kind), tostring(layer), tostring(owner)))
     inFrame = false
     local now = os.clock()

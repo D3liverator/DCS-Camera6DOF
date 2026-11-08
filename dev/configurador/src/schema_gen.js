@@ -32,12 +32,12 @@ const DEFAULTS = {
   autozoom: { toggle: true, auto: false, strength: 75, smoothing: 1, fit: 75 },
   group_fit: { toggle: true, auto: false },
   shake: { toggle: true, amplitude: 0.1, position: 0, frequency: 0.15, ramp: 2, onboard_gain: 0.6, onboard_frequency: 2.5, onboard_damping: 0.3 },
-  chase: { toggle: true, distance: 60, elevation: 8, azimuth: 180, frame: 'heading', lag: 0.6, stabilize: 0, predict: true, orbit_rate: 60, zoom_rate: 1, min_distance: 10, max_distance: 3000, onboard_speed: 5, onboard_turn: 45 },
+  chase: { toggle: true, distance: 60, elevation: 8, azimuth: 180, frame: 'heading', lag: 0.6, orbit_rate: 60, zoom_rate: 1, min_distance: 10, max_distance: 3000, onboard_speed: 5, onboard_turn: 45 },
   bookmarks: { duration: 5 },
   views: { next_aircraft: { src: 'JOY_BTN2' }, prev_aircraft: { src: 'JOY_BTN1' } },
   view_transition: { duration: 5, duration_long: 10, max_distance: 20000 },
   instance: { switch: { src: 'JOY_BTN10' } },
-  debug: { overlay: true, record: true, record_minutes: 10, record_radius: 20000 },
+  debug: { overlay: true, record: true, record_minutes: 10, record_radius: 20000, record_keep: 10 },
   apply_mode: 'export_frame',
   udp_port: 47613,
   send_hz: 120,
@@ -148,8 +148,8 @@ const RULES = [
   ['chase.azimuth', 'num', 180, -180, 180],
   ['chase.frame', 'enum', 'heading', ['heading', 'world', 'attitude']],
   ['chase.lag', 'num', 0.6, 0, 10],
-  ['chase.stabilize', 'num', 0, 0, 1],
-  ['chase.predict', 'bool', true],
+  ['chase.stabilize', 'removed'],
+  ['chase.predict', 'removed'],
   ['chase.orbit_rate', 'num', 60, 1, 360],
   ['chase.zoom_rate', 'num', 1, 0.05, 10],
   ['chase.min_distance', 'num', 10, 1, 1000],
@@ -187,6 +187,7 @@ const RULES = [
   ['debug.record', 'bool', false],
   ['debug.record_minutes', 'num', 10, 1, 120],
   ['debug.record_radius', 'num', 20000, 1000, 100000],
+  ['debug.record_keep', 'int', 10, 1, 500],
 ];
 /* Orden de las claves de cada tabla en el Camera6DOF.lua que escribe toLua */
 const ORDER = {
@@ -204,13 +205,13 @@ const ORDER = {
   "autozoom": ['button', 'toggle', 'auto', 'strength', 'smoothing', 'fit'],
   "group_fit": ['button', 'toggle', 'auto'],
   "shake": ['button', 'toggle', 'amplitude', 'position', 'frequency', 'ramp', 'onboard_gain', 'onboard_frequency', 'onboard_damping'],
-  "chase": ['button', 'toggle', 'distance', 'elevation', 'azimuth', 'frame', 'lag', 'stabilize', 'predict', 'orbit_rate', 'zoom_rate', 'min_distance', 'max_distance', 'onboard_speed', 'onboard_turn'],
+  "chase": ['button', 'toggle', 'distance', 'elevation', 'azimuth', 'frame', 'lag', 'orbit_rate', 'zoom_rate', 'min_distance', 'max_distance', 'onboard_speed', 'onboard_turn'],
   "bookmarks": ['save', 'next', 'prev', 'delete', 'duration'],
   "views": ['f2', 'object', 'free', 'next_aircraft', 'prev_aircraft', 'codes'],
   "view_transition": ['duration', 'duration_long', 'max_distance'],
   "instance": ['switch', 'autostart'],
   "remote": ['enabled', 'port', 'notify_port', 'state_hz'],
-  "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius']
+  "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
 const KNOWN_KEYS = ['enabled', 'device_patterns', 'cockpit_release', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];

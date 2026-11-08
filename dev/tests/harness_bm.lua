@@ -1,4 +1,4 @@
-package.preload['lfs']=function() return {writedir=function() return DIR end, mkdir=function(p) return PYMK(p) end, attributes=function(p,k) if ALIVE_MTIME and k=='modification' then return ALIVE_MTIME end return nil end} end
+package.preload['lfs']=function() return {writedir=function() return DIR end, mkdir=function(p) return PYMK(p) end, dir=function(p) local t = PYLS and PYLS(p) or nil; local i = 0; return function() i = i + 1; return t and t[i] or nil end end, attributes=function(p,k) if ALIVE_MTIME and k=='modification' then return ALIVE_MTIME end return nil end} end
 function check(n,c,i) print((c and 'PASS ' or 'FAIL ')..n..(i~=nil and ('   ['..tostring(i)..']') or '')) end
 deg=180/math.pi
 function writeFile(p,s) local f=assert(io.open(p,'w')); f:write(s); f:close() end

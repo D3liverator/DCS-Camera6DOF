@@ -79,9 +79,9 @@ def stats(rel):
     e = sorted(x for x in (rough(rel, i) for i in steady) if x is not None)
     return len(e), round(e[int(.95 * len(e))], 4), round(100 * sum(x > 0.05 for x in e) / len(e), 1)
 s0, s1, s2 = stats(rel0), stats(rel1), stats(rel2)
-chk('CR2. sin el tiempo de simulacion (grabacion tal cual) no se predice: igual que sin chase.predict', s0 == s1, (s0, s1))
-chk('CR3. sin chase.predict: tiron de unos 12 cm en uno de cada nueve fotogramas (p95 > 0.2 m, mas del 25 % por encima de 5 cm)',
-    s1[0] > 400 and s1[1] > 0.2 and s1[2] > 25, s1)
+chk('CR2. sin el tiempo de simulacion (grabacion tal cual) no se puede prever: tiron de unos 12 cm en uno de cada nueve fotogramas (p95 > 0.2 m, mas del 25 % por encima de 5 cm)',
+    s0[0] > 400 and s0[1] > 0.2 and s0[2] > 25, s0)
+chk('CR3. v0.11.9: chase.predict se quito (la vista de avion preve siempre): con predict = false, igual que sin ponerlo', s1 == s2, (s1, s2))
 chk('CR4. con chase.predict: la camara va con el avion del fotograma siguiente (p95 < 0.05 m, menos del 6 % por encima de 5 cm, solo en los tirones de DCS)',
     s2[0] > 400 and s2[1] < 0.05 and s2[2] < 6, s2)
 

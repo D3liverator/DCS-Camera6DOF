@@ -428,12 +428,12 @@ const DEFAULTS = {
   autozoom: { toggle: true, auto: false, strength: 75, smoothing: 1, fit: 75 },
   group_fit: { toggle: true, auto: false },
   shake: { toggle: true, amplitude: 0.1, position: 0, frequency: 0.15, ramp: 2, onboard_gain: 0.6, onboard_frequency: 2.5, onboard_damping: 0.3 },
-  chase: { toggle: true, distance: 60, elevation: 8, azimuth: 180, frame: 'heading', lag: 0.6, stabilize: 0, predict: true, orbit_rate: 60, zoom_rate: 1, min_distance: 10, max_distance: 3000, onboard_speed: 5, onboard_turn: 45 },
+  chase: { toggle: true, distance: 60, elevation: 8, azimuth: 180, frame: 'heading', lag: 0.6, orbit_rate: 60, zoom_rate: 1, min_distance: 10, max_distance: 3000, onboard_speed: 5, onboard_turn: 45 },
   bookmarks: { duration: 5 },
   views: { next_aircraft: { src: 'JOY_BTN2' }, prev_aircraft: { src: 'JOY_BTN1' } },
   view_transition: { duration: 5, duration_long: 10, max_distance: 20000 },
   instance: { switch: { src: 'JOY_BTN10' } },
-  debug: { overlay: true, record: true, record_minutes: 10, record_radius: 20000 },
+  debug: { overlay: true, record: true, record_minutes: 10, record_radius: 20000, record_keep: 10 },
   apply_mode: 'export_frame',
   udp_port: 47613,
   send_hz: 120,
@@ -544,8 +544,8 @@ const RULES = [
   ['chase.azimuth', 'num', 180, -180, 180],
   ['chase.frame', 'enum', 'heading', ['heading', 'world', 'attitude']],
   ['chase.lag', 'num', 0.6, 0, 10],
-  ['chase.stabilize', 'num', 0, 0, 1],
-  ['chase.predict', 'bool', true],
+  ['chase.stabilize', 'removed'],
+  ['chase.predict', 'removed'],
   ['chase.orbit_rate', 'num', 60, 1, 360],
   ['chase.zoom_rate', 'num', 1, 0.05, 10],
   ['chase.min_distance', 'num', 10, 1, 1000],
@@ -583,6 +583,7 @@ const RULES = [
   ['debug.record', 'bool', false],
   ['debug.record_minutes', 'num', 10, 1, 120],
   ['debug.record_radius', 'num', 20000, 1000, 100000],
+  ['debug.record_keep', 'int', 10, 1, 500],
 ];
 /* Orden de las claves de cada tabla en el Camera6DOF.lua que escribe toLua */
 const ORDER = {
@@ -600,13 +601,13 @@ const ORDER = {
   "autozoom": ['button', 'toggle', 'auto', 'strength', 'smoothing', 'fit'],
   "group_fit": ['button', 'toggle', 'auto'],
   "shake": ['button', 'toggle', 'amplitude', 'position', 'frequency', 'ramp', 'onboard_gain', 'onboard_frequency', 'onboard_damping'],
-  "chase": ['button', 'toggle', 'distance', 'elevation', 'azimuth', 'frame', 'lag', 'stabilize', 'predict', 'orbit_rate', 'zoom_rate', 'min_distance', 'max_distance', 'onboard_speed', 'onboard_turn'],
+  "chase": ['button', 'toggle', 'distance', 'elevation', 'azimuth', 'frame', 'lag', 'orbit_rate', 'zoom_rate', 'min_distance', 'max_distance', 'onboard_speed', 'onboard_turn'],
   "bookmarks": ['save', 'next', 'prev', 'delete', 'duration'],
   "views": ['f2', 'object', 'free', 'next_aircraft', 'prev_aircraft', 'codes'],
   "view_transition": ['duration', 'duration_long', 'max_distance'],
   "instance": ['switch', 'autostart'],
   "remote": ['enabled', 'port', 'notify_port', 'state_hz'],
-  "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius']
+  "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
 const KNOWN_KEYS = ['enabled', 'device_patterns', 'cockpit_release', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
@@ -874,7 +875,7 @@ function toLua(cfg){
   L.push('    autozoom = ' + inl(cfg.autozoom, ORDER.autozoom) + ',');
   L.push('    group_fit = ' + inl(cfg.group_fit, ORDER.group_fit) + ',');
   L.push('    shake = ' + inl(cfg.shake, ORDER.shake) + ',');
-  L.push('    -- vista de avion: la camara libre (F11) sigue a un avion sin usar F2 (giro / cabeceo = orbitar, adelante = acercarse; predict = con el avion del fotograma siguiente)');
+  L.push('    -- vista de avion: la camara libre (F11) sigue a un avion sin usar F2 (giro / cabeceo = orbitar, adelante = acercarse)');
   L.push('    chase = ' + inl(cfg.chase, ORDER.chase) + ',');
   L.push('    -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo)');
   L.push('    bookmarks = ' + inl(cfg.bookmarks, ORDER.bookmarks) + ',');
@@ -1659,8 +1660,6 @@ numField('track.radius', 'Radio del grupo', 20, 2000, 10, 'Dos aviones a menos d
       numField('chase.azimuth', 'Ángulo al empezar', -180, 180, 5, '180 = detrás, 0 = delante, 90 = a la derecha.', { unit:'°', hard:[-180, 180] }),
       selField('chase.frame', 'Referencia', [['heading', 'Rumbo del avión'], ['world', 'Fija respecto al mapa'], ['attitude', 'El avión entero (también su alabeo)']], 'Con «Rumbo del avión» la cámara se queda detrás aunque el avión gire, sin inclinarse con él.'),
       numField('chase.lag', 'Retraso', 0, 3, 0.05, 'Segundos con que la cámara sigue los giros del avión. 0 = rígida.', { unit:'s', hard:[0, 10] }),
-      boolField('chase.predict', 'Ir con el fotograma siguiente', 'La cámara que pone el mod se dibuja en el fotograma siguiente, con el avión ya un paso más allá (y ese paso no es igual en todos los fotogramas). Con esto la cámara va con la posición que tendrá entonces el avión y no vibra adelante y atrás. Va con la estabilidad a 0.'),
-      numField('chase.stabilize', 'Estabilidad', 0, 1, 0.05, 'Suavizado de la posición del avión (el de la v0.8.1). Con «Ir con el fotograma siguiente», 0 = rígida con el avión, que es lo correcto; súbelo solo para probar o si en multijugador el avión llega a saltos.', { hard:[0, 1] }),
       numField('chase.orbit_rate', 'Velocidad de órbita', 1, 180, 1, 'Grados por segundo con el eje a fondo.', { unit:'°/s', hard:[1, 360] }),
       numField('chase.zoom_rate', 'Velocidad de acercamiento', 0.05, 3, 0.05, 'Factor por segundo con el eje adelante a fondo.', { hard:[0.05, 10] }),
       numField('chase.min_distance', 'Distancia mínima', 1, 200, 1, '', { unit:'m', hard:[1, 1000] }),
@@ -1704,6 +1703,7 @@ function renderAvanzado(){
     boolField('debug.record', 'Grabador: grabar cada misión', 'Graba, fotograma a fotograma, lo que el mod lee de DCS y lo que hace, en Logs\\Camera6DOF_Rec_<fecha>.c6r (sirve para diagnosticar fallos: mándalo junto con los logs). También se enciende y apaga desde Touch Portal (acción Cámara → Grabador). Unos 5-20 MB por minuto.', { on:'Sí', off:'No' }),
     numField('debug.record_minutes', 'Grabador: minutos máximos', 1, 60, 1, 'Cada grabación se para sola al llegar a este tiempo.', { unit:'min', hard:[1, 120] }),
     numField('debug.record_radius', 'Grabador: radio de las aeronaves', 1000, 50000, 500, 'Se graban las aeronaves a menos de esta distancia de la cámara (los demás objetos, a 3 km).', { unit:'m', hard:[1000, 100000] }),
+    numField('debug.record_keep', 'Grabador: grabaciones que se guardan', 1, 100, 1, 'Al empezar una grabación nueva se borran las más antiguas de Logs y quedan como mucho estas (contando la nueva).', { hard:[1, 500] }),
     selField('apply_mode', 'Modo de aplicación', [['export_frame', 'En cada fotograma (recomendado)'], ['direct', 'Directo']], 'Directo solo si quisieras mover con el juego en pausa (no lo necesitas).'),
     numField('udp_port', 'Puerto UDP del mod', 1024, 65535, 1, 'El hook y el script de Export se hablan por UDP local: Export escucha en este puerto y el hook en este + 200; el control remoto (Touch Portal) usa este + 100. Si ejecutas varias instancias de DCS a la vez, cada una (cada carpeta de Saved Games) necesita un puerto distinto. Este valor es el de la configuración que estás editando.', { hard:[1024, 65535] }),
     numField('send_hz', 'Órdenes por segundo', 1, 120, 1, 'Frecuencia con la que el hook envía datos a la cámara.', { unit:'Hz', hard:[1, 120] }),
@@ -2721,8 +2721,8 @@ function renderMain(focusId){
   }
   if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'Al guardar un archivo de marcadores, la primera vez que se reescribe uno que no era de Camera6DOF se guarda una copia como .c6d_backup. Sin carpeta conectada, «Guardar» descarga el archivo: cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11) o \\CameraObject (onboard). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda todo.')));
   else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.11.8 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
-    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.11.8. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
+    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.11.9 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
+    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.11.9. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });

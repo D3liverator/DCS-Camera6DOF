@@ -1,4 +1,4 @@
-# Camera6DOF v0.11.8
+# Camera6DOF v0.11.9
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -117,7 +117,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.11.8 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.11.9 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -317,8 +317,6 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `chase.azimuth` | número de -180 a 180 | 180 | 180 | Grados alrededor del avión al empezar (180 = detrás, 0 = delante, 90 = a la derecha) |
 | `chase.frame` | `'heading'` / `'world'` / `'attitude'` | `'heading'` | `'heading'` | `heading`: gira con el rumbo del avión; `world`: fija respecto al mapa; `attitude`: con el avión entero, también su alabeo |
 | `chase.lag` | número de 0 a 10 | 0.6 | 0.6 | Segundos de retraso con que la cámara sigue los giros del avión (0 = rígida) |
-| `chase.stabilize` | número de 0 a 1 | 0 | 0 | Suavizado de la posición del avión (0 = rígida con el avión, lo normal con `predict`; 1 = muy suave, con algo más de retraso al acelerar) |
-| `chase.predict` | `true` / `false` | `true` | `true` | La cámara va con la posición que tendrá el avión en el fotograma siguiente, que es con el que se dibuja (quita la vibración adelante / atrás) |
 | `chase.orbit_rate` | número de 1 a 360 | 60 | 60 | Grados por segundo al orbitar con los ejes de giro y cabeceo |
 | `chase.zoom_rate` | número de 0.05 a 10 | 1 | 1 | Rapidez al acercarse / alejarse con el eje adelante (factor por segundo) |
 | `chase.min_distance` | número de 1 a 1000 | 10 | 10 | Distancia mínima al avión (m) |
@@ -352,6 +350,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `debug.record` | `true` / `false` | `true` | `false` | Grabador: graba cada misión desde que empieza en `Logs\Camera6DOF_Rec_*.c6r` (también se enciende y apaga con Touch Portal o el control remoto `record`) |
 | `debug.record_minutes` | número de 1 a 120 | 10 | 10 | Minutos máximos de cada grabación (después se para sola) |
 | `debug.record_radius` | número de 1000 a 100000 | 20000 | 20000 | Metros alrededor de la cámara dentro de los que se graban las aeronaves (los demás objetos, a 3 km) |
+| `debug.record_keep` | entero de 1 a 500 | 10 | 10 | Grabaciones que se guardan en Logs: al empezar una nueva se borran las más antiguas |
 
 <!-- <<< OPCIONES -->
 
@@ -624,9 +623,8 @@ los demás).
   avión mientras vuela, en el tiempo de `view_transition` (según la distancia); gira para mirarlo en la primera cuarta parte del viaje.
 - `chase.frame`: `heading` (la cámara gira con el rumbo del avión, sin inclinarse con él), `world` (fija respecto al mapa) o
   `attitude` (con el avión entero, también su alabeo). `chase.lag`: segundos con que sigue los giros del avión (0 = rígida).
-  `chase.predict` (**true**, v0.8.2): la cámara va con la posición que tendrá el avión en el fotograma siguiente, que es con el que
-  se dibuja; así va rígida con el avión y no vibra adelante y atrás. `chase.stabilize` (0 a 1, **0** desde v0.8.2): el suavizado
-  de la v0.8.1, que cambiaba la vibración por un diente de sierra; déjalo en 0 salvo para probar.
+  La cámara va siempre con la posición que tendrá el avión en el fotograma siguiente, que es con el que se dibuja (así va rígida con
+  él y no vibra adelante y atrás); las opciones `chase.predict` y `chase.stabilize` se quitaron en la v0.11.9.
 - **Botones de vista (v0.9.0):** los botones «vista F2» y «Ctrl der.+F2» del mod (y los de Touch Portal → *Vista* → F2 / Objeto)
   encienden esta vista; si no estás en F11, entran antes en F11 y la vista empieza en el avión que se mira. El botón F11 la apaga
   (la cámara se queda donde está).
@@ -944,7 +942,8 @@ volver a pasar la escena por el código del mod fuera de DCS para ver exactament
   «Camera6DOF: grabando…» y en los logs «grabador: GRABANDO en Logs\Camera6DOF_Rec_<fecha>_<hora>.c6r».
 - **Archivo:** `Logs\Camera6DOF_Rec_<fecha>_<hora>.c6r`, de 5 a 20 MB por minuto según los aviones que haya cerca. Se para solo a los
   `debug.record_minutes` minutos (10 en el paquete) y al terminar la misión. Graba las aeronaves a menos de `debug.record_radius` m
-  de la cámara (20 km) y los demás objetos a menos de 3 km.
+  de la cámara (20 km) y los demás objetos a menos de 3 km. Desde la v0.11.9 se borran solas las más antiguas: al empezar una
+  grabación quedan como mucho `debug.record_keep` (10 en el paquete, contando la nueva).
 - **Qué hacer con él:** cuando algo falle, para la grabación (o termina la misión) y mándame el `.c6r` con los logs, diciendo más o
   menos en qué momento pasó.
 - No graba el zoom (FOV) ni los botones físicos tal cual: solo lo que llega a Export.

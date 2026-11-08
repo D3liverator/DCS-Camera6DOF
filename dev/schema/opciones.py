@@ -137,8 +137,8 @@ OPCIONES = [
     dict(p='chase.azimuth', t='num', d=180, lo=-180, hi=180, txt='Grados alrededor del avión al empezar (180 = detrás, 0 = delante, 90 = a la derecha)'),
     dict(p='chase.frame', t='enum', d='heading', v=['heading', 'world', 'attitude'], txt='`heading`: gira con el rumbo del avión; `world`: fija respecto al mapa; `attitude`: con el avión entero, también su alabeo'),
     dict(p='chase.lag', t='num', d=0.6, lo=0, hi=10, txt='Segundos de retraso con que la cámara sigue los giros del avión (0 = rígida)'),
-    dict(p='chase.stabilize', t='num', d=0, lo=0, hi=1, txt='Suavizado de la posición del avión (0 = rígida con el avión, lo normal con `predict`; 1 = muy suave, con algo más de retraso al acelerar)'),
-    dict(p='chase.predict', t='bool', d=True, txt='La cámara va con la posición que tendrá el avión en el fotograma siguiente, que es con el que se dibuja (quita la vibración adelante / atrás)'),
+    dict(p='chase.stabilize', t='removed', txt='Opción de la v0.8.1: desde la v0.11.9 la vista de avión va siempre rígida con el avión (con la previsión, tenía que estar a 0)'),
+    dict(p='chase.predict', t='removed', txt='Opción de la v0.8.2: desde la v0.11.9 la vista de avión siempre va con la posición prevista del avión para el fotograma siguiente'),
     dict(p='chase.orbit_rate', t='num', d=60, lo=1, hi=360, txt='Grados por segundo al orbitar con los ejes de giro y cabeceo'),
     dict(p='chase.zoom_rate', t='num', d=1, lo=0.05, hi=10, txt='Rapidez al acercarse / alejarse con el eje adelante (factor por segundo)'),
     dict(p='chase.min_distance', t='num', d=10, lo=1, hi=1000, txt='Distancia mínima al avión (m)'),
@@ -182,4 +182,5 @@ OPCIONES = [
     dict(p='debug.record', t='bool', d=False, txt='Grabador: graba cada misión desde que empieza en `Logs\\Camera6DOF_Rec_*.c6r` (también se enciende y apaga con Touch Portal o el control remoto `record`)'),
     dict(p='debug.record_minutes', t='num', d=10, lo=1, hi=120, txt='Minutos máximos de cada grabación (después se para sola)'),
     dict(p='debug.record_radius', t='num', d=20000, lo=1000, hi=100000, txt='Metros alrededor de la cámara dentro de los que se graban las aeronaves (los demás objetos, a 3 km)'),
+    dict(p='debug.record_keep', t='int', d=10, lo=1, hi=500, txt='Grabaciones que se guardan en Logs: al empezar una nueva se borran las más antiguas'),
 ]

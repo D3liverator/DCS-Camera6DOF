@@ -313,8 +313,19 @@ local function step()
                     local dur = math.max(0.4, 3 * cfg.track.smoothing, 1.875 * a0 / math.max(0.01, math.rad(cfg.track.rate)))
                     local _, w0, fdt = nil, nil, nil
                     if C.camObs then _, w0, fdt = C.camObs.vel(now) end
-                    local Ud0 = unit(sub(U, scale(Fd0, dot(Fd0, U)))) or U
-                    TK.mt = C.motion.travel({ p = cam.p, q = C.vec.quat(F, U), w = w0 }, { p = cam.p, q = C.vec.quat(Fd0, Ud0) }, dur, now - (fdt or 0))
+                    -- v0.11.9: el viaje sale en t0 = un fotograma antes, desde la camara de entonces: a donde mirar en t0 es al objetivo de
+                    -- entonces (Tp - Vt * fdt), y el destino gira lo que gira la linea de vista al objetivo (si no, el primer fotograma
+                    -- daba un tiron de giro cuando el avion pasa cerca, como en la vista de avion hasta la v0.11.6)
+                    local Ft0, tw = Fd0, nil
+                    if Vt and finiteVec(Vt) and fdt and fdt > 0 then
+                        local r0 = sub(sub(Tp, scale(Vt, fdt)), cam.p)
+                        local Fr = unit(r0)
+                        if Fr then Ft0 = BM.aimDir(Fr, U, TK.offPan, TK.offTilt) or Fd0 end
+                        local rr = dot(r0, r0)
+                        if rr > 1 then tw = scale(cross(r0, TK.camV and sub(Vt, TK.camV) or Vt), 1 / rr) end
+                    end
+                    local Ud0 = unit(sub(U, scale(Ft0, dot(Ft0, U)))) or U
+                    TK.mt = C.motion.travel({ p = cam.p, q = C.vec.quat(F, U), w = w0 }, { p = cam.p, q = C.vec.quat(Ft0, Ud0), w = tw }, dur, now - (fdt or 0))
                     TK.mu = U
                 end
             end

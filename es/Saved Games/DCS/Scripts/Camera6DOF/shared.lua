@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.11.8'
+M.VERSION = '0.11.9'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -121,8 +121,8 @@ local RULES = {
     { 'chase.azimuth', 'num', 180, -180, 180 },
     { 'chase.frame', 'enum', 'heading', { 'heading', 'world', 'attitude' } },
     { 'chase.lag', 'num', 0.6, 0, 10 },
-    { 'chase.stabilize', 'num', 0, 0, 1 },
-    { 'chase.predict', 'bool', true },
+    { 'chase.stabilize', 'removed' },
+    { 'chase.predict', 'removed' },
     { 'chase.orbit_rate', 'num', 60, 1, 360 },
     { 'chase.zoom_rate', 'num', 1, 0.05, 10 },
     { 'chase.min_distance', 'num', 10, 1, 1000 },
@@ -160,6 +160,7 @@ local RULES = {
     { 'debug.record', 'bool', false },
     { 'debug.record_minutes', 'num', 10, 1, 120 },
     { 'debug.record_radius', 'num', 20000, 1000, 100000 },
+    { 'debug.record_keep', 'int', 10, 1, 500 },
 }
 -- <<< ESQUEMA
 M.ASPECT = 16 / 9    -- proporcion de la imagen que se supone (ancho / alto) para pasar del FOV horizontal al vertical
