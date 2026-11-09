@@ -1,4 +1,4 @@
-# Camera6DOF v0.12.1
+# Camera6DOF v0.12.2
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -117,7 +117,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.12.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.12.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -685,7 +685,8 @@ Para realizar en directo con Touch Portal, los botones se reparten en dos clases
     avión). Con el seguimiento encendido, el objetivo pasa a ser el avión elegido (con su grupo) durante `track.hop_hold` segundos,
     o siempre con el seguimiento fijo.
 - **Seguimiento fijo**: su objetivo es **el avión elegido y su grupo** (los aviones a menos de `track.radius` m en cadena). Al
-  encenderlo, y cada vez que eliges otro avión con él encendido, el objetivo pasa a ser el elegido. Así, si una formación se separa
+  encenderlo el objetivo pasa a ser el elegido; si luego eliges otro avión, el objetivo no cambia hasta que pulsas **Libre**
+  (v0.12.2). Así, si una formación se separa
   en 1-2 y 3-4, cada instancia puede seguir a una parte.
 - **En cámara** (estado de Touch Portal, el de los botones grandes de cada instancia): con la vista de avión, el avión seguido (con
   la órbita de grupo, los números de los aviones de su formación: `1-2-3-4`); en F11 con el seguimiento, el grupo seguido (`1-2`

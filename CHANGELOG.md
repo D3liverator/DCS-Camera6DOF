@@ -3,6 +3,14 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.12.2
+- **Cambiado: en la cámara libre, el avión elegido se toma al pulsar LIBRE.** Antes, con el seguimiento fijo encendido, elegir otro
+  avión con las flechas cambiaba en el acto el objetivo del seguimiento y la cámara giraba hacia él. Ahora las flechas solo eligen
+  y el objetivo cambia al pulsar LIBRE (como ÓRBITA y ONBOARD en sus vistas). Al encender el seguimiento fijo, el objetivo sigue
+  siendo el avión elegido.
+- **Para instalar:** `Actualizar.cmd`. Touch Portal y la configuración no cambian.
+- **Para probar:** en F11 con seguimiento (y seguimiento fijo), elegir otro avión: la cámara no se mueve; LIBRE: pasa a seguirlo.
+
 ## v0.12.1
 - **Touch Portal: las flechas muestran a cuál pasarían y los botones del centro, lo elegido.** ◀ muestra el anterior de la lista y
   ▶ el siguiente, cada uno con su posición (`YILDIZ-2` / `[2/7]`); ÓRBITA, ONBOARD y LIBRE muestran debajo el avión, la vista onboard

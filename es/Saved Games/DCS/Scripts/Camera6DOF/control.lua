@@ -252,7 +252,7 @@ local function selStep(what, dir)
         local j = (i - 1 + dir) % #list + 1
         SEL.id, SEL.unit = list[j].id, list[j].name
         log(string.format('avion elegido: %s (%d/%d)', SEL.unit, j, #list))
-        stickyApply('avion elegido')
+        -- v0.12.2: elegir no cambia el objetivo del seguimiento (ni con el fijo): lo cambia Libre
     elseif what == 'view' then
         local vl, vi, ty = viewList((selCur()))
         if #vl == 0 then log('camara onboard: ' .. tostring(ty) .. ' no tiene camaras'); return end
@@ -308,7 +308,7 @@ ACT.take_free = function()
         return
     end
     if chaseOn() then CH().stop('libre') end
-    if track and e and C.BM.forceTarget then pcall(C.BM.forceTarget, e.id) end
+    if track and e and C.BM.forceTarget then pcall(C.BM.forceTarget, e.id); log('seguimiento: objetivo ' .. e.name .. ' (libre)') end
     if n then bm('goto', 'free', n) end
     SEL.force = true
 end

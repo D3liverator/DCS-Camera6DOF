@@ -91,6 +91,8 @@ send('track', 'on'); send('sticky', 'on'); W.frame(90)
 S[13] = ST()
 send('sel_ac_next'); send('sel_ac_next'); W.frame(120)
 S[14] = ST()
+send('take_free'); W.frame(120)
+S[14.5] = ST()
 -- botones de siempre con views.buttons = 'select': avion siguiente elige; el de F11 = Libre (al marcador elegido)
 send('aircraft_next'); W.frame(40)
 S[15] = ST()
@@ -124,8 +126,10 @@ chk('E9. Orbita en el mismo avion: persecucion; con la orbita de grupo, en camar
 s11, s12 = st(11), st(12)
 chk('E10. marcador siguiente solo elige (del 2, el ultimo guardado, al 1); Libre apaga la vista de avion y viaja a el', s2.get('sel_bm_i') == '2' and s11.get('sel_bm_i') == '1' and s12.get('chase') == '0' and s12.get('view') == 'free' and G.D12 < 0.5, (sel(s11, 'bm'), s12.get('chase'), round(G.D12, 2)))
 s13, s14 = st(13), st(14)
-chk('E11. seguimiento fijo: el objetivo es el elegido (YILDIZ-1); al elegir YILDIZ-3, pasa a el', s13.get('tgt') == 'YILDIZ-1' and s14.get('tgt') == 'YILDIZ-3' and s14.get('cam') == 'YILDIZ-3' and 'seguimiento fijo: objetivo YILDIZ-3' in G.EL,
-    (s13.get('tgt'), s14.get('tgt'), s14.get('cam')))
+s14b = st(14.5)
+chk('E11. seguimiento fijo: el objetivo es el elegido (YILDIZ-1); elegir YILDIZ-3 no lo cambia (v0.12.2); Libre si', s13.get('tgt') == 'YILDIZ-1' and s14.get('tgt') == 'YILDIZ-1'
+    and s14b.get('tgt') == 'YILDIZ-3' and s14b.get('cam') == 'YILDIZ-3' and 'seguimiento: objetivo YILDIZ-3 (libre)' in G.EL,
+    (s13.get('tgt'), s14.get('tgt'), s14b.get('tgt'), s14b.get('cam')))
 s15 = st(15)
 chk('E12. con views.buttons = select, «avion siguiente» elige (de YILDIZ-3 a YILDIZ-1) y el boton de F11 va al marcador elegido', sel(s15, 'ac') == 'YILDIZ-1 [1/3]' and G.D16 < 0.5, (sel(s15, 'ac'), round(G.D16, 2)))
 nb = lambda s, k: '%s [%s] / %s [%s]' % (s.get('sel_%s_prev' % k), s.get('sel_%s_pi' % k), s.get('sel_%s_next' % k), s.get('sel_%s_ni' % k))
