@@ -33,10 +33,12 @@ $CAMOP = @{ 'alternar' = 'toggle'; 'encender' = 'on'; 'apagar' = 'off' }
 $SPEED = @{ 'traslacion +' = 'move_up'; 'traslacion -' = 'move_down'; 'giro +' = 'turn_up'; 'giro -' = 'turn_down'; 'restablecer' = 'speed_reset' }
 $VIEW  = @{ 'f2' = 'view_f2'; 'objeto (ctrl der.+f2)' = 'view_object'; 'camara libre (f11)' = 'view_free'
             'avion siguiente' = 'aircraft_next'; 'avion anterior' = 'aircraft_prev'; 'lider del grupo (vista de avion)' = 'chase_leader' }
+$SEL   = @{ 'avion siguiente' = 'sel_ac_next'; 'avion anterior' = 'sel_ac_prev'; 'vista onboard siguiente' = 'sel_view_next'; 'vista onboard anterior' = 'sel_view_prev'
+            'marcador siguiente' = 'sel_bm_next'; 'marcador anterior' = 'sel_bm_prev'; 'tomar orbita' = 'take_orbit'; 'tomar onboard' = 'take_onboard'; 'tomar libre' = 'take_free' }
 $BM    = @{ 'guardar' = 'bm_save'; 'siguiente' = 'bm_next'; 'anterior' = 'bm_prev'; 'borrar' = 'bm_delete' }
 $VIEWNAME = @{ 'free' = 'F11'; 'object' = 'Objeto'; 'external' = 'Externa'; 'other' = 'Otra'; 'none' = 'Ninguna' }
 $TOGGLES = @('track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit')
-$TEXTKEYS = @('bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev')
+$TEXTKEYS = @('bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw', 'sel_bm')
 # colores para «Cambiar aspecto según estado del plug-in»: Touch Portal los quiere como #AARRGGBB
 $Colors = @{ on = '#FF2E9E44'; off = '#FF3A3A3A'; warn = '#FFC98A00'; err = '#FFA62E2E' }
 $colorLower = $false
@@ -287,6 +289,12 @@ function On-Action($m, [string]$kind) {
             $cmd = $VIEW[(Fold $d['func'])]; if ($null -eq $cmd) { Log ('vista desconocida: ' + $d['func']); return }
             foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p $cmd 'tap' }
         }
+        'select' {
+            # v0.12.0: elegir (no mueve la camara) y tomar (lleva la camara a lo elegido)
+            if ($kind -eq 'up') { return }
+            $cmd = $SEL[(Fold $d['func'])]; if ($null -eq $cmd) { Log ('elegir / tomar desconocido: ' + $d['func']); return }
+            foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p $cmd 'tap' }
+        }
         'bookmark' {
             if ($kind -eq 'up') { return }
             $cmd = $BM[(Fold $d['func'])]; if ($null -eq $cmd) { Log ('marcador desconocido: ' + $d['func']); return }
@@ -415,6 +423,13 @@ function Get-Group([int]$i) {
     $g['bm_next_pos'] = $(if ($hasB) { [string]$s.kv['bmv_ni'] + '/' + $bn } else { '' })
     $g['bm_prev_name'] = $(if ($hasB) { [string]$s.kv['bmv_prev'] } else { '' })
     $g['bm_prev_pos'] = $(if ($hasB) { [string]$s.kv['bmv_pi'] + '/' + $bn } else { '' })
+    # v0.12.0: lo que esta en camara y lo elegido (avion, vista onboard de su tipo, marcador de F11), con su posicion [i/n]
+    $g['cam_name'] = $(if ($live) { [string]$s.kv['cam'] } else { '' })
+    foreach ($p in @(@('ac', 'sel_ac'), @('view', 'sel_vw'), @('bm', 'sel_bm'))) {
+        $n = 0; if ($live) { [void][int]::TryParse([string]$s.kv[$p[1] + '_n'], [ref]$n) }
+        $g['sel_' + $p[0] + '_name'] = $(if ($live) { [string]$s.kv[$p[1]] } else { '' })
+        $g['sel_' + $p[0] + '_pos'] = $(if ($n -gt 0) { '[' + [string]$s.kv[$p[1] + '_i'] + '/' + $n + ']' } else { '' })
+    }
     # colores
     $sc = switch ($status) { 'En misión' { $Colors.on } 'Sin misión' { $Colors.off } 'Sin respuesta' { $Colors.warn } default { $Colors.err } }
     $g['status_color'] = $sc
@@ -426,7 +441,8 @@ function Get-Group([int]$i) {
 # (tgt_*, solo mientras hay objetivo) de un grupo, su estado interno ev_vinfo / ev_tgtinfo alterna entre «<grupo>: A» y
 # «<grupo>: B». Un boton con los dos eventos (A y B) y «cambiar texto del boton» se actualiza con cada cambio. Se mandan
 # despues de actualizar los datos, para que el texto ya los lleve.
-$VKEYS = @('veh_group', 'veh_unit', 'veh_type', 'veh_n', 'next_name', 'next_n', 'prev_name', 'prev_n', 'bm_next_name', 'bm_next_pos', 'bm_prev_name', 'bm_prev_pos')
+$VKEYS = @('veh_group', 'veh_unit', 'veh_type', 'veh_n', 'next_name', 'next_n', 'prev_name', 'prev_n', 'bm_next_name', 'bm_next_pos', 'bm_prev_name', 'bm_prev_pos',
+           'cam_name', 'sel_ac_name', 'sel_ac_pos', 'sel_view_name', 'sel_view_pos', 'sel_bm_name', 'sel_bm_pos')
 $TKEYS = @('tgt_name', 'tgt_type', 'tgt_n', 'tgt_dist', 'tgt_alt', 'tgt_agl', 'tgt_spd')
 $tick = @{}
 function Tick-Info([string]$g, [string]$kind, $data, $keys, [bool]$only) {
@@ -454,7 +470,7 @@ function Update-States {
 }
 
 # ---------------------------------------------------------------------------- arranque y bucle principal
-Log ('plugin v16 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
+Log ('plugin v17 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
 $deadline = (Get-Date).AddSeconds(60)
 while ($true) {
     try { $tcp = New-Object System.Net.Sockets.TcpClient; $tcp.Connect($TpHost, $TpPort); break }

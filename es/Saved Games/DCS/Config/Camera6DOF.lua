@@ -1,4 +1,4 @@
--- Camera6DOF v0.11.9 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
+-- Camera6DOF v0.12.0 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Es la configuracion completa del mod: el mod no lleva valores por defecto propios. Pensada para un mando ('Controller'),
 -- pedales Saitek Pro (alabeo y zoom); marcadores, seguimiento, zoom automatico y camara en mano sin boton
@@ -59,7 +59,7 @@ return {
     -- botones de vista: f2 = vista de avion en persecucion, object = onboard, free = F11 (apaga la vista de avion), avion siguiente /
     -- anterior (en F11, salto de grupo; con la vista de avion, al lider del grupo siguiente / anterior); codes = { free = n } fuerza el
     -- codigo de comando de DCS para entrar en F11
-    views = { next_aircraft = { src = 'JOY_BTN2' }, prev_aircraft = { src = 'JOY_BTN1' } },
+    views = { buttons = 'select', next_aircraft = { src = 'JOY_BTN2' }, prev_aircraft = { src = 'JOY_BTN1' } },
     -- viaje al encender la vista de avion o cambiar de avion (duration 0 = salto instantaneo; max_distance = metros;
     -- duration_long = segundos en max_distance: los viajes de mas de 1 km tardan mas, hasta ese valor)
     view_transition = { duration = 5, duration_long = 10, max_distance = 20000 },

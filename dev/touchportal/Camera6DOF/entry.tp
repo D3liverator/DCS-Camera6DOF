@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 16,
+  "version": 17,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -192,6 +192,52 @@
             },
             {
               "id": "camera6dof.act.speed.inst",
+              "type": "choice",
+              "default": "Destino actual",
+              "valueChoices": [
+                "Destino actual",
+                "Instancia 1",
+                "Instancia 2",
+                "Ambas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "camera6dof.act.select",
+          "name": "Producción: elegir (avión, vista onboard, marcador) y tomar (Órbita, Onboard, Libre)",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Camera6DOF: {$camera6dof.act.select.func$} en {$camera6dof.act.select.inst$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "camera6dof.act.select.func",
+              "type": "choice",
+              "default": "Avión siguiente",
+              "valueChoices": [
+                "Avión siguiente",
+                "Avión anterior",
+                "Vista onboard siguiente",
+                "Vista onboard anterior",
+                "Marcador siguiente",
+                "Marcador anterior",
+                "Tomar Órbita",
+                "Tomar Onboard",
+                "Tomar Libre"
+              ]
+            },
+            {
+              "id": "camera6dof.act.select.inst",
               "type": "choice",
               "default": "Destino actual",
               "valueChoices": [
@@ -668,8 +714,8 @@
         },
         {
           "id": "camera6dof.ev.vinfo",
-          "name": "Refrescar texto: cambian los datos de la aeronave en vista / siguiente / anterior",
-          "format": "Camera6DOF: cuando cambian los datos de la aeronave en vista / siguiente / anterior ($val)",
+          "name": "Refrescar texto: cambian los datos de la aeronave en vista, lo elegido o lo que está en cámara",
+          "format": "Camera6DOF: cuando cambian los datos de la aeronave en vista, lo elegido o lo que está en cámara ($val)",
           "type": "communicate",
           "valueType": "choice",
           "valueChoices": [
@@ -2236,6 +2282,153 @@
           "id": "camera6dof.i2.bm_prev_pos",
           "type": "text",
           "desc": "Camera6DOF (Instancia 2): posición del marcador anterior (2/5)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.cur.cam_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): avión en cámara (o los números del grupo: 1-2-3-4)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_ac_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): avión elegido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_ac_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): posición del avión elegido ([2/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_view_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): vista onboard elegida (sin vistas si el tipo no tiene)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_view_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): posición de la vista onboard elegida ([1/3])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_bm_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): marcador de F11 elegido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_bm_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): posición del marcador elegido ([2/5])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.i1.cam_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): avión en cámara (o los números del grupo: 1-2-3-4)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_ac_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): avión elegido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_ac_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): posición del avión elegido ([2/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_view_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): vista onboard elegida (sin vistas si el tipo no tiene)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_view_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): posición de la vista onboard elegida ([1/3])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_bm_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): marcador de F11 elegido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_bm_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): posición del marcador elegido ([2/5])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i2.cam_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): avión en cámara (o los números del grupo: 1-2-3-4)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_ac_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): avión elegido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_ac_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): posición del avión elegido ([2/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_view_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): vista onboard elegida (sin vistas si el tipo no tiene)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_view_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): posición de la vista onboard elegida ([1/3])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_bm_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): marcador de F11 elegido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_bm_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): posición del marcador elegido ([2/5])",
           "default": "",
           "parentGroup": "Camera6DOF - Instancia 2"
         }

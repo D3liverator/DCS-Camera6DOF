@@ -195,7 +195,11 @@ local function bmSendRaw(action, kind, index, dur)
     if not ok or (res ~= nil and tostring(res) ~= 'ok') then H.noteResult('[marcadores ' .. tostring(res) .. ']') end
 end
 -- botones de marcadores e ir a marcador N (v0.11.0): los decide Export (control.lua) segun la vista; ver H.sendBtn (hook_viewcmd.lua)
-H.bookmarkCmd = function(action) H.sendBtn('bm_' .. action) end
+-- v0.12.0, con views.buttons = 'select': marcador siguiente / anterior solo eligen el marcador de F11 (Libre lo toma); guardar y
+-- borrar, como antes
+H.bookmarkCmd = function(action)
+    if (action == 'next' or action == 'prev') and H.selectModel() then H.sendBtn('sel_bm_' .. action) else H.sendBtn('bm_' .. action) end
+end
 function H.bookmarkGoto(n)
     n = math.floor(tonumber(n) or 0)
     if n < 1 then return end
@@ -333,7 +337,7 @@ local function linkTick(now)
             H.overlay(on == '1' and ('Camera6DOF: grabando (Logs\\' .. tostring(name) .. ')') or 'Camera6DOF: grabacion parada', 3, true)
             if H.RM then H.RM.lastState = nil end
         elseif kind == 'bm' then bmApply(data, now)
-        elseif kind == 'tgt' or kind == 'view' or kind == 'az' or kind == 'vk' then
+        elseif kind == 'tgt' or kind == 'view' or kind == 'az' or kind == 'vk' or kind == 'sel' then
             H.LK.last[kind], H.LK.lastT[kind] = data, now
         end
     end)

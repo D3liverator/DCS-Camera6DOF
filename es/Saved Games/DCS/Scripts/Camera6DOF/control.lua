@@ -8,6 +8,10 @@
 --     nombre = view_f2 | view_object | view_free | next_aircraft | prev_aircraft | leader | chase (arg on|off|toggle)
 --              | chase_orbit (arg on|off|toggle)
 --              | bm_save | bm_next | bm_prev | bm_delete | bm_goto (arg = numero)
+--              | v0.12.0 (Touch Portal y botones: elegir y tomar): sel_ac_next | sel_ac_prev (avion elegido) | sel_view_next |
+--              sel_view_prev (camara onboard elegida del tipo de ese avion) | sel_bm_next | sel_bm_prev (marcador de F11 elegido) |
+--              take_orbit (persecucion del avion elegido) | take_onboard (onboard del avion elegido en la camara elegida) |
+--              take_free (al marcador elegido; con el seguimiento, el objetivo es el avion elegido)
 --     fov = FOV actual (lo lee el hook); mapa = mapa de la mision; codigoF11 = comando de DCS para entrar en F11 (lo resuelve el hook)
 return function(C)
 local V = C.views
@@ -132,6 +136,171 @@ ACT.bm_goto = function(arg)
     end
 end
 
+---------------------------------------------------------------------------
+-- v0.12.0: elegir y tomar (modelo de produccion de Touch Portal). Los botones anterior / siguiente solo ELIGEN (avion, camara
+-- onboard de su tipo, marcador de F11); Orbita / Onboard / Libre llevan la camara a lo elegido. Lo elegido y el avion o grupo que
+-- esta en camara se publican al hook ('sel') dos veces por segundo y al cambiar.
+---------------------------------------------------------------------------
+local SEL = { id = nil, unit = nil, view = {}, bm = {}, viewSeen = {}, bmSeen = {}, pubT = -1e9, sticky = false }
+local function acName(o) local u = o.UnitName; if type(u) ~= 'string' or u == '' then u = o.GroupName end; if type(u) ~= 'string' or u == '' then u = tostring(o.Name) end; return u end
+-- aviones de la mision en orden natural de sus nombres de unidad (YILDIZ-1, YILDIZ-2 ... YILDIZ-10)
+local function acList()
+    if not CH() then return {} end
+    local list = (C.BM and C.BM.aircraftList) and C.BM.aircraftList() or CH().list()
+    local nk = CH().natKey
+    for _, e in ipairs(list) do e.name = acName(e.o); e.k = nk(e.name) end
+    table.sort(list, function(a, b) if a.k ~= b.k then return a.k < b.k end return tostring(a.id) < tostring(b.id) end)
+    return list
+end
+-- aviones en camara: con la vista de avion, el seguido (y su formacion con la orbita de grupo); en F11 con el seguimiento, el grupo
+-- seguido; si no, el avion al que mira la camara
+local function camIds(list)
+    if not inFree() then return nil end
+    if chaseOn() then return CH().shown() end
+    if C.BM and C.BM.tracking then
+        local on, _, ids = C.BM.tracking()
+        if on and ids and #ids > 0 then return ids end
+    end
+    local e = CH() and CH().looked(list)
+    return e and { e.id } or nil
+end
+-- elegido: el que se eligio (si sigue en la mision; si volvio a entrar con otro id, por su nombre); si no hay, el que esta en camara
+local function selCur(list)
+    list = list or acList()
+    if #list == 0 then return nil, 0, list end
+    for i, e in ipairs(list) do if e.id == SEL.id then SEL.unit = e.name; return e, i, list end end
+    if SEL.unit then for i, e in ipairs(list) do if e.name == SEL.unit then SEL.id = e.id; return e, i, list end end end
+    local ids = camIds(list)
+    local want = ids and ids[1]
+    for i, e in ipairs(list) do if e.id == want then SEL.id, SEL.unit = e.id, e.name; return e, i, list end end
+    SEL.id, SEL.unit = list[1].id, list[1].name
+    return list[1], 1, list
+end
+-- camaras onboard del tipo del avion elegido: lista y la elegida (por tipo; al principio, la ultima usada en ese tipo)
+local function viewList(e)
+    if not (e and C.BM and C.BM.cachedList) then return {}, 0, nil end
+    local ty = tostring(e.o.Name)
+    local list = C.BM.cachedList(C.BM.objectPath(ty)) or {}
+    local n = #list
+    if n == 0 then return list, 0, ty end
+    -- al guardar, borrar o ir a una camara del tipo (marcadores), la elegida pasa a ser esa
+    local cur = C.BM.curIdx and C.BM.curIdx('o:' .. ty)
+    if cur ~= SEL.viewSeen[ty] then SEL.viewSeen[ty] = cur; if cur then SEL.view[ty] = cur end end
+    local i = SEL.view[ty] or 1
+    if i < 1 or i > n then i = 1 end
+    SEL.view[ty] = i
+    return list, i, ty
+end
+local function curMap() return K.map or (C.BM and C.BM.curMap and C.BM.curMap()) end
+local function bmList()
+    local map = curMap()
+    if not (map and C.BM and C.BM.cachedList) then return {}, 0, map end
+    local list = C.BM.cachedList(C.BM.freePath(map)) or {}
+    local n = #list
+    if n == 0 then return list, 0, map end
+    local cur = C.BM.curIdx and C.BM.curIdx('f:' .. map)
+    if cur ~= SEL.bmSeen[map] then SEL.bmSeen[map] = cur; if cur then SEL.bm[map] = cur end end
+    local i = SEL.bm[map] or 1
+    if i < 1 or i > n then i = 1 end
+    SEL.bm[map] = i
+    return list, i, map
+end
+-- etiqueta de lo que esta en camara: un avion, su nombre; un grupo, los numeros de sus aviones (YILDIZ-1..4 -> 1-2-3-4)
+local function camLabel(list)
+    local ids = camIds(list)
+    if not ids or #ids == 0 then return '' end
+    local names = {}
+    for _, e in ipairs(list) do for _, id in ipairs(ids) do if e.id == id then names[#names + 1] = e end end end
+    if #names == 0 then return '' end
+    if #names == 1 then return names[1].name end
+    table.sort(names, function(a, b) return a.k < b.k end)
+    local parts = {}
+    for _, e in ipairs(names) do parts[#parts + 1] = e.name:match('(%d+)%s*$') or e.name end
+    return table.concat(parts, '-')
+end
+-- seguimiento fijo: el objetivo es el avion elegido (y su grupo)
+local function stickyApply(why)
+    if not (C.BM and C.BM.tracking and C.BM.forceTarget) then return end
+    local _, sticky = C.BM.tracking()
+    if sticky and SEL.id then pcall(C.BM.forceTarget, SEL.id); log('seguimiento fijo: objetivo ' .. tostring(SEL.unit) .. ' (' .. why .. ')') end
+end
+local function publish()
+    local function c(x) return (tostring(x or ''):gsub('[\t\r\n]', ' ')) end
+    local e, ai, list = selCur()
+    local vl, vi = viewList(e)
+    local bl, bi = bmList()
+    local vname = e and (#vl == 0 and 'sin vistas' or tostring(vl[vi].name or '')) or ''
+    local bname = (#bl > 0) and tostring(bl[bi].name or '') or 'sin marcadores'
+    C.hookSend('sel', table.concat({ c(camLabel(list)), c(e and e.name or ''), ai, #list, c(vname), vi, #vl, c(bname), bi, #bl }, '\t'))
+end
+local function selStep(what, dir)
+    if what == 'ac' then
+        local e, i, list = selCur()
+        if not e then log('elegir avion: no hay aviones'); return end
+        local j = (i - 1 + dir) % #list + 1
+        SEL.id, SEL.unit = list[j].id, list[j].name
+        log(string.format('avion elegido: %s (%d/%d)', SEL.unit, j, #list))
+        stickyApply('avion elegido')
+    elseif what == 'view' then
+        local vl, vi, ty = viewList((selCur()))
+        if #vl == 0 then log('camara onboard: ' .. tostring(ty) .. ' no tiene camaras'); return end
+        SEL.view[ty] = (vi - 1 + dir) % #vl + 1
+        log(string.format('camara onboard elegida: %s %d/%d (%s)', tostring(ty), SEL.view[ty], #vl, tostring(vl[SEL.view[ty]].name)))
+    else
+        local bl, bi, map = bmList()
+        if #bl == 0 then log('marcador: no hay marcadores de F11 en ' .. tostring(map)); return end
+        SEL.bm[map] = (bi - 1 + dir) % #bl + 1
+        log(string.format('marcador elegido: %d/%d (%s)', SEL.bm[map], #bl, tostring(bl[SEL.bm[map]].name)))
+    end
+    SEL.force = true
+end
+ACT.sel_ac_next = function() selStep('ac', 1) end
+ACT.sel_ac_prev = function() selStep('ac', -1) end
+ACT.sel_view_next = function() selStep('view', 1) end
+ACT.sel_view_prev = function() selStep('view', -1) end
+ACT.sel_bm_next = function() selStep('bm', 1) end
+ACT.sel_bm_prev = function() selStep('bm', -1) end
+-- Orbita / Onboard: vista de avion (persecucion / onboard) sobre el avion elegido; fuera de F11 se entra antes
+local function take(mode)
+    if not CH() then return end
+    local e = selCur()
+    if not e then notify('Camera6DOF: no hay aviones en la mision'); log('tomar ' .. mode .. ': no hay aviones'); return end
+    local vi
+    if mode == 'onboard' then
+        -- sin camaras del tipo: la de por defecto (detras y encima), para poder colocar y guardar las primeras
+        local vl, i = viewList(e)
+        if #vl > 0 then vi = i else log('onboard: ' .. tostring(e.o.Name) .. ' no tiene camaras: la de por defecto (detras y encima)') end
+    end
+    log(string.format('tomar %s: %s%s', mode == 'onboard' and 'onboard' or 'orbita', e.name, vi and (' (camara ' .. vi .. ')') or ''))
+    local okT, r = pcall(CH().take, e.id, mode, vi, C.now())
+    if not okT then C.noteError('vista de avion: ' .. tostring(r)); return end
+    if r == 'start' then
+        if inFree() then chaseStart() else enterFree({ chase = true }, mode == 'onboard' and 'onboard' or 'orbita') end
+    elseif r == 'goto' then
+        bm('goto', 'chase', vi)
+    end
+    SEL.force = true
+end
+ACT.take_orbit = function() take('chase') end
+ACT.take_onboard = function() take('onboard') end
+-- Libre: al marcador de F11 elegido (sin marcadores, solo la camara libre); con el seguimiento (o el fijo), objetivo = avion elegido
+ACT.take_free = function()
+    local e = selCur()
+    local bl, bi = bmList()
+    local n = (#bl > 0) and bi or nil
+    local track = false
+    if C.BM and C.BM.tracking then local on, st = C.BM.tracking(); track = on or st end
+    log(string.format('tomar libre: %s%s', n and ('marcador ' .. n .. ' (' .. tostring(bl[n].name) .. ')') or 'sin marcadores', (track and e) and (', objetivo ' .. e.name) or ''))
+    if not inFree() then
+        enterFree({ go = n, track = track and e and e.id or nil, free = true }, 'libre')
+        return
+    end
+    if chaseOn() then CH().stop('libre') end
+    if track and e and C.BM.forceTarget then pcall(C.BM.forceTarget, e.id) end
+    if n then bm('goto', 'free', n) end
+    SEL.force = true
+end
+
 function K.button(name, arg, fov, map, freeCode)
     name = tostring(name)
     local f = ACT[name]
@@ -140,11 +309,18 @@ function K.button(name, arg, fov, map, freeCode)
     if map ~= nil and tostring(map) ~= '' then K.map = tostring(map) end
     freeCode = tonumber(freeCode); if freeCode and freeCode > 0 then K.freeCode = freeCode end
     f(arg ~= nil and tostring(arg) or nil)
+    SEL.force = true
     return 'ok'
 end
 
 -- cada fotograma (director): lo pendiente de entrar en F11
 function K.tick(now)
+    -- seguimiento fijo recien encendido: su objetivo es el avion elegido
+    if C.BM and C.BM.tracking then
+        local _, sticky = C.BM.tracking()
+        if sticky and not SEL.sticky and SEL.id then stickyApply('seguimiento fijo encendido') end
+        SEL.sticky = sticky
+    end
     local p = K.pend
     if not p then return end
     if inFree() then
@@ -152,6 +328,7 @@ function K.tick(now)
         if now > p.at then
             K.pend = nil
             if p.what.chase then chaseStart() end
+            if p.what.track and C.BM and C.BM.forceTarget then pcall(C.BM.forceTarget, p.what.track) end
             if p.what.go then log('ir a marcador ' .. p.what.go .. ' (al entrar en F11)'); bm('goto', 'free', p.what.go, 0) end
         end
     elseif now - p.t0 > 3 then
@@ -160,6 +337,16 @@ function K.tick(now)
     end
 end
 function K.reset() K.pend = nil end
+-- lo elegido y lo que esta en camara, al hook ('sel'): cada 0,5 s (el director lo llama justo despues de los datos de la vista, con la
+-- misma lista de objetos del fotograma) y en el fotograma siguiente a un cambio
+function K.publish(now)
+    local due = now - SEL.pubT >= 0.5
+    if not (due or SEL.force) then return end
+    if due then SEL.pubT = now end
+    SEL.force = false
+    local okP, errP = pcall(publish)
+    if not okP then C.noteError('seleccion: ' .. tostring(errP)) end
+end
 
 return K
 end

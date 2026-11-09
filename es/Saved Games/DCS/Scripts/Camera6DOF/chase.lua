@@ -716,5 +716,38 @@ function CH.ref() if not CH.on then return nil end return CH.id, CH.refP end
 function CH.setBmIdx(i) if CH.on then CH.bmIdx[tostring(CH.unit)] = i end end
 function CH.mode_() return CH.on and CH.mode or nil end
 function CH.info() return CH.on, CH.group, CH.unit end
+-- v0.12.0: para la seleccion de Touch Portal (control.lua)
+CH.list, CH.natKey = aircraft, natKey
+function CH.looked(list) local cam = readCam(); return cam and lookedAt(cam, list or aircraft()) or nil end
+-- aviones que se ven con la vista de avion: el seguido y, con la orbita de grupo, los de su formacion
+function CH.shown()
+    if not CH.on then return nil end
+    local ids = { CH.id }
+    if CH.orbit and CH.mode == 'chase' and CH.grp and CH.grp.lead == CH.id then
+        for _, id in ipairs(CH.grp.ids or {}) do ids[#ids + 1] = id end
+    end
+    return ids
+end
+-- tomar la camara (botones Orbita / Onboard de Touch Portal): vista de avion en el modo dado sobre el avion id y, en onboard, en su
+-- camara vi. Con la vista apagada la deja pendiente para CH.start (devuelve 'start'); si ya es ese avion en onboard y solo cambia de
+-- camara, devuelve 'goto' (la pone bookmarks.lua con el viaje de los marcadores)
+function CH.take(id, mode, vi, now)
+    now = now or C.now()
+    if mode ~= 'onboard' then mode = 'chase' end
+    local e
+    for _, x in ipairs(aircraft()) do if x.id == id then e = x end end
+    if not e then return nil end
+    if vi then CH.bmIdx[tostring(e.o.UnitName or e.o.Name)] = vi end
+    if not CH.on then CH.reqMode = mode; CH.pend = { id = id, t = now }; return 'start' end
+    if e.id ~= CH.id then
+        CH.mode = mode
+        if mode == 'chase' then CH.bm = nil end
+        follow(e, mode == 'onboard' and 'onboard elegido' or 'persecucion elegida', now)
+        return 'ok'
+    end
+    if mode ~= CH.mode then CH.setMode(mode, now); return 'ok' end
+    if mode == 'onboard' and vi then return 'goto' end
+    return 'ok'
+end
 return CH
 end

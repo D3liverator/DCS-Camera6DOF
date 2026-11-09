@@ -77,6 +77,7 @@ function D.frame()
     if BM and BM.newFrame then BM.newFrame() end         -- la lista de objetos del mundo se vuelve a pedir en este fotograma
     local okW, errW = pcall(viewWrite, now)
     if not okW then C.noteError('datos de vista: ' .. tostring(errW)) end
+    if C.control and C.control.publish then C.control.publish(now) end   -- eleccion de Touch Portal (v0.12.0)
     local okB, errB = pcall(C.linkTick, now)
     if not okB then C.noteError('canal: ' .. tostring(errB)) end
     if BM then

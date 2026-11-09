@@ -46,10 +46,12 @@ H.mapName = mapName
 
 -- Boton pulsado -> Export. name: view_f2 | view_object | view_free | next_aircraft | prev_aircraft | leader | chase |
 -- bm_save | bm_next | bm_prev | bm_delete | bm_goto; arg: on / off / toggle (chase) o el numero (bm_goto)
-local VIEWBTN = { view_f2 = true, view_object = true, view_free = true, next_aircraft = true, prev_aircraft = true, bm_goto = true, chase_orbit = true }
+-- v0.12.0: sel_* (elegir: avion, camara onboard, marcador; no mueven la camara) y take_orbit | take_onboard | take_free (tomar)
+local VIEWBTN = { view_f2 = true, view_object = true, view_free = true, next_aircraft = true, prev_aircraft = true, bm_goto = true, chase_orbit = true,
+    take_orbit = true, take_onboard = true, take_free = true }
 function H.sendBtn(name, arg)
     if VIEWBTN[name] then pcall(H.zoomViewRequested) end   -- puede cambiar de vista: sin aprender limites de FOV mientras tanto
-    if name:sub(1, 3) == 'bm_' or name == 'next_aircraft' or name == 'prev_aircraft' then H.fovT = nil end   -- el FOV lo pone el marcador
+    if name:sub(1, 3) == 'bm_' or name:sub(1, 5) == 'take_' or name == 'next_aircraft' or name == 'prev_aircraft' then H.fovT = nil end   -- el FOV lo pone el marcador
     local okF, fov = pcall(DCS.getCurrentFOV)
     fov = okF and tonumber(fov) or 0
     if not (fov > 0 and fov < 180) then fov = 0 end
@@ -57,9 +59,14 @@ function H.sendBtn(name, arg)
     local ok, res = H.toExport(src)
     if not ok or (res ~= nil and tostring(res) ~= 'ok') then H.noteResult('[botones ' .. tostring(res) .. ']') end
 end
--- botones de vista (los de la configuracion: f2, object, free, next_aircraft, prev_aircraft)
+-- botones de vista (los de la configuracion: f2, object, free, next_aircraft, prev_aircraft). v0.12.0, con views.buttons = 'select':
+-- elegir y tomar, como Touch Portal: F2 = Orbita (persecucion del avion elegido), vista de objeto = Onboard, F11 = Libre (al
+-- marcador elegido), avion siguiente / anterior = elegir avion. Con 'direct', como antes
+local VIEWSEL = { f2 = 'take_orbit', object = 'take_onboard', free = 'take_free', next_aircraft = 'sel_ac_next', prev_aircraft = 'sel_ac_prev' }
+local VIEWDIR = { f2 = 'view_f2', object = 'view_object', free = 'view_free', next_aircraft = 'next_aircraft', prev_aircraft = 'prev_aircraft' }
+function H.selectModel() return H.cfg.views.buttons == 'select' end
 H.viewCmd = function(key)
-    local name = ({ f2 = 'view_f2', object = 'view_object', free = 'view_free', next_aircraft = 'next_aircraft', prev_aircraft = 'prev_aircraft' })[key]
+    local name = (H.selectModel() and VIEWSEL or VIEWDIR)[key]
     if name then H.sendBtn(name) end
 end
 

@@ -1,4 +1,4 @@
-# Camera6DOF v0.11.9
+# Camera6DOF v0.12.0
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -68,7 +68,7 @@ Saved Games/DCS/Scripts/
     Camera6DOF/remote_test.ps1    prueba del control remoto (órdenes y estado por UDP, sin Touch Portal)
     Camera6DOF/Camera6DOF-RemoteTest.cmd  lanzador de esa prueba
 TouchPortal/Camera6DOF.tpp        plugin de Touch Portal (se importa desde Touch Portal; ver «Plugin de Touch Portal»)
-TouchPortal/Camera6DOF-Airshow.tpz2  página de Touch Portal lista para usar (7×6, una mitad por instancia)
+TouchPortal/Camera6DOF-Airshow.tpz2  página de Touch Portal lista para usar (13×6, una mitad por instancia)
 ```
 
 ## Instalación
@@ -117,7 +117,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.11.9 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.12.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -328,6 +328,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `bookmarks.prev` | botón | — | sin botón | Botón de marcador anterior |
 | `bookmarks.delete` | botón | — | sin botón | Botón de borrar el marcador actual |
 | `bookmarks.duration` | número de 0 a 30 | 5 | 1 | Segundos de la transición entre marcadores (0 = instantánea) |
+| `views.buttons` | `'select'` / `'direct'` | `'select'` | `'direct'` | Qué hacen los botones de vista y de marcadores: `select` = elegir y tomar, como Touch Portal (avión siguiente / anterior y marcador siguiente / anterior solo eligen; F2 = Órbita, Ctrl der.+F2 = Onboard y F11 = Libre llevan la cámara a lo elegido); `direct` = como antes de la v0.12.0 (cada botón mueve la cámara) |
 | `views.f2` | botón | — | sin botón | Botón de la vista de avión en persecución (el de la F2) |
 | `views.object` | botón | — | sin botón | Botón de la vista de avión onboard (el de Ctrl der.+F2) |
 | `views.free` | botón | — | sin botón | Botón de la cámara libre (F11; en F11 apaga la vista de avión) |
@@ -667,9 +668,38 @@ los demás).
   Hasta 1 km dura `duration`; a partir de ahí crece poco a poco hasta `duration_long` a `max_distance` metros (en el archivo del paquete:
   5 s hasta 1 km, que crecen hasta 10 s a 20 km); más lejos, salta sin viaje. `duration = 0` = siempre salto.
 
+## Elegir y tomar (producción, v0.12.0)
+
+Para realizar en directo con Touch Portal, los botones se reparten en dos clases:
+
+- **Elegir** (no mueven la cámara): *avión* anterior / siguiente (todos los aviones de la misión, en orden natural de sus nombres de
+  unidad: YILDIZ-1, YILDIZ-2… YILDIZ-10), *vista onboard* anterior / siguiente (las cámaras del tipo del avión elegido, los marcadores
+  de su archivo `CameraObject\<tipo>.lua`; *sin vistas* si el tipo no tiene) y *marcador* anterior / siguiente (los de F11 del mapa).
+  Al guardar, borrar o ir a un marcador o a una cámara onboard, lo elegido pasa a ser ese. Al empezar, el avión elegido es el que
+  está en cámara.
+- **Tomar** (llevan la cámara a lo elegido; si no estás en F11, entran antes):
+  - **Órbita**: vista de avión en persecución sobre el avión elegido (viaje suave; desde onboard en el mismo avión, pasa a persecución).
+  - **Onboard**: vista de avión onboard en el avión elegido y en la cámara elegida. Si el tipo no tiene cámaras, la de por defecto
+    (detrás y encima), para colocar y guardar las primeras.
+  - **Libre**: apaga la vista de avión y viaja al marcador de F11 elegido (sin marcadores, solo entra en F11 o apaga la vista de
+    avión). Con el seguimiento encendido, el objetivo pasa a ser el avión elegido (con su grupo) durante `track.hop_hold` segundos,
+    o siempre con el seguimiento fijo.
+- **Seguimiento fijo**: su objetivo es **el avión elegido y su grupo** (los aviones a menos de `track.radius` m en cadena). Al
+  encenderlo, y cada vez que eliges otro avión con él encendido, el objetivo pasa a ser el elegido. Así, si una formación se separa
+  en 1-2 y 3-4, cada instancia puede seguir a una parte.
+- **En cámara** (estado de Touch Portal, el de los botones grandes de cada instancia): con la vista de avión, el avión seguido (con
+  la órbita de grupo, los números de los aviones de su formación: `1-2-3-4`); en F11 con el seguimiento, el grupo seguido (`1-2`
+  o el nombre si es uno solo); en F11 sin seguimiento, el avión al que mira la cámara. Vacío fuera de F11.
+
+Con `views.buttons = 'select'` (el valor del paquete) **los botones del mando hacen lo mismo**: F2 = Órbita, Ctrl der.+F2 = Onboard,
+F11 = Libre, avión siguiente / anterior y marcador siguiente / anterior = elegir (guardar y borrar marcador, como siempre). Con
+`'direct'` hacen lo de antes de la v0.12.0, que se describe en el apartado siguiente. Las órdenes de Touch Portal de *Vista* y
+*Marcadores* siguen la misma opción; las de *Producción* son siempre de elegir y tomar.
+
 ## Vistas y cambio de avión
 
-Botones (configurador → *Botones* → «Vistas y cambio de avión», o `views` en `Config\Camera6DOF.lua`; también en Touch Portal):
+Botones (configurador → *Botones* → «Vistas y cambio de avión», o `views` en `Config\Camera6DOF.lua`; también en Touch Portal).
+Lo que sigue es lo que hacen con `views.buttons = 'direct'`; con `'select'`, ver el apartado anterior:
 
 - `views.f2`: **vista de avión en persecución**; `views.object`: **vista de avión onboard** (ver «Vista de avión»). Si no estás en F11,
   entran antes. `views.free`: entra en la **cámara libre** (F11); si ya estás en ella con la vista de avión, la apaga.
@@ -793,7 +823,9 @@ orden:  C6R1 <ms> <funcion> <op>
         ms      = hora de envío en milisegundos desde 1970 (UTC); se descartan las de más de 5 s
         funcion = boost_move boost_turn level track sticky autozoom group_fit shake move_up move_down turn_up turn_down
                   bm_save bm_next bm_prev bm_delete bm_goto view_f2 view_object view_free aircraft_next aircraft_prev
-                  instance_switch speed_reset record chase chase_leader ping
+                  instance_switch speed_reset record chase chase_leader chase_orbit ping
+                  sel_ac_next sel_ac_prev sel_view_next sel_view_prev sel_bm_next sel_bm_prev (elegir; v0.12.0)
+                  take_orbit take_onboard take_free (tomar; v0.12.0)
                   (record = grabador y chase = vista de avión: tap / toggle, on, off; chase_leader = al líder del grupo)
         op      = tap | toggle | on | off | down | up   (down se repite cada 0,5 s mientras se mantiene)
                   bm_goto lleva el número del marcador en lugar de op: C6R1 <ms> bm_goto 3
@@ -805,6 +837,8 @@ estado: C6S1 <puerto de órdenes> inst=<carpeta> mission=0|1 view=free|object|ex
         vmode=free|ext|none veh=<grupo en vista> veh_unit=<unidad> veh_type=<tipo> veh_n=<aviones del grupo>
         nxt=<grupo siguiente> nxt_n=<aviones> prv=<grupo anterior> prv_n=<aviones>
         bmv_n=<marcadores> bmv_cur=<actual> bmv_ni=<siguiente> bmv_next=<nombre> bmv_pi=<anterior> bmv_prev=<nombre>
+        cam=<en cámara: avión, o números del grupo 1-2-3-4> sel_ac=<avión elegido> sel_ac_i= sel_ac_n= sel_vw=<vista onboard
+        elegida, «sin vistas»> sel_vw_i= sel_vw_n= sel_bm=<marcador de F11 elegido> sel_bm_i= sel_bm_n=   (v0.12.0)
         (textos codificados como en una URL: %20 = espacio, UTF-8; i = 0 = ninguno)
 ```
 
@@ -826,6 +860,7 @@ la instancia en la que haces clic con el ratón pase a ser el destino de los bot
 |---|---|---|
 | Cámara | Seguimiento, Seguimiento fijo, Nivelado, Zoom automático, Encuadre de grupo, Cámara en mano, Boost de traslación, Boost de giro, Grabador, Vista de avión, Órbita de grupo × Alternar / Encender / Apagar | activo solo mientras se pulsa (útil para el boost) |
 | Velocidad base | Traslación + / −, Giro + / −, Restablecer | se repite mientras se pulsa |
+| Producción (v0.12.0) | Avión siguiente / anterior, Vista onboard siguiente / anterior, Marcador siguiente / anterior (eligen), Tomar Órbita, Tomar Onboard, Tomar Libre (ver «Elegir y tomar») | — |
 | Vista | F2 (vista de avión: persecución), Objeto (Ctrl der.+F2: vista de avión onboard), Cámara libre (F11), Avión siguiente, Avión anterior, Líder del grupo (vista de avión) | — |
 | Marcadores | Guardar, Siguiente, Anterior, Borrar | — |
 | Ir a marcador N (cámara libre F11) | número del marcador (1, 2, 3…). Entra en F11 si hace falta | — |
@@ -850,6 +885,8 @@ la instancia en la que haces clic con el ratón pase a ser el destino de los bot
   con la vista de avión onboard, las cámaras del avión.
   **Los nombres son siempre los del editor de misiones** (nombre de grupo y de unidad); el tipo de aeronave solo aparece en
   los campos de *tipo*;
+- **en cámara y lo elegido** (v0.12.0): *avión en cámara* (o los números del grupo, `1-2-3-4`), *avión elegido*, *vista onboard
+  elegida* (*sin vistas* si el tipo no tiene) y *marcador elegido*, cada uno con su posición (`[2/7]`, vacía si no hay ninguno);
 - **refrescar texto** (eventos *«cuando cambian los datos de la aeronave en vista…»* y *«…del objetivo del seguimiento»*,
   con *Instancia n: A* y *: B*): saltan cada vez que cambian esos datos. Pon en el botón los dos eventos (A y B) y, debajo de
   cada uno, *Cambiar aspecto del botón* → *texto* con los valores; así el texto se actualiza solo;
@@ -882,26 +919,25 @@ el plugin) y `Logs\Camera6DOF_Hook.log` de la instancia (cada orden aparece como
 
 ### Página «Camera6DOF Airshow»
 
-`TouchPortal\Camera6DOF-Airshow.tpz2` es una página de 7 columnas × 6 filas (horizontal) para el plugin v12. Se importa en
-Touch Portal con *Importar página* (menú de páginas). Columnas 1–3: instancia 2; columna 4: aeronave en vista del destino
-actual y guardar / borrar marcador del destino actual; columnas 5–7: instancia 1.
+`TouchPortal\Camera6DOF-Airshow.tpz2` es una página de 13 columnas × 6 filas (horizontal) para el plugin v17. Se importa en
+Touch Portal con *Importar página* (menú de páginas). Columnas 1–6: instancia 2 (*IZQUIERDA*); columna 7: cámara en mano y boost
+de las dos; columnas 8–13: instancia 1 (*CENTRO*).
 
-| Fila | Instancia 2 (columnas 1–3) | Centro | Instancia 1 (columnas 5–7) |
-|---|---|---|---|
-| 1 | botón de instancia (*IZQUIERDA*) | *EN VISTA* | botón de instancia (*CENTRO*) |
-| 2 | seguimiento · seguimiento fijo · encuadre de grupo | — | igual |
-| 3 | zoom automático · nivelado · cámara en mano | — | igual |
-| 4 | avión anterior / siguiente · boost de traslación | guardar marcador | boost de traslación · avión anterior / siguiente |
-| 5 | marcador anterior / siguiente · boost de giro | borrar marcador | boost de giro · marcador anterior / siguiente |
-| 6 | F2 · *onboard* (Ctrl der.+F2) · F11 | — | igual |
+| Fila | Cada instancia |
+|---|---|
+| 1 | botón de instancia: pasa el foco a esa ventana de DCS y la hace destino; muestra lo que está **en cámara** |
+| 2 | seguimiento (con el grupo seguido y sus aviones) · seguimiento fijo · encuadre de grupo |
+| 3 | nivelado · órbita de grupo · zoom automático |
+| 4 | ◀ avión · **ÓRBITA** · avión ▶ |
+| 5 | ◀ vista onboard · **ONBOARD** · vista onboard ▶ |
+| 6 | ◀ marcador · **LIBRE** · marcador ▶ |
 
-El botón de instancia pasa el foco a esa ventana de DCS y la hace destino: verde = destino, gris = no; ámbar / rojo / gris
-oscuro si está sin respuesta, desconectada o sin misión. Con *Destino = ventana de DCS activa* (plugin v12) se pone verde
-también al hacer clic con el ratón en esa ventana de DCS. Los interruptores se ponen verdes cuando están activos.
+Las flechas **eligen** y muestran lo elegido con su posición (`YILDIZ-3` y debajo `[3/7]`); los botones del centro **toman** (ver
+«Elegir y tomar») y se ponen verdes cuando esa es la vista de la instancia. Los interruptores se ponen verdes cuando están activos.
 
-**Al actualizar desde una versión anterior** vuelve a importar `Camera6DOF.tpp` (plugin v12): trae las opciones nuevas de la acción
-*Cámara* (*Seguimiento fijo*, *Encuadre de grupo*), sus estados y eventos, y el ajuste *Destino = ventana de DCS activa*. Los botones que ya tenías guardan la lista de opciones de la versión con la que se crearon: para
-ver la opción nueva en la acción *Cámara*, arrastra la acción otra vez desde la lista.
+**Al actualizar desde una versión anterior** vuelve a importar `Camera6DOF.tpp` (plugin v17: trae la acción *Producción* y los
+estados de lo elegido) y después la página. Los botones que ya tenías guardan la lista de opciones de la versión con la que se
+crearon: para ver una opción nueva en una acción, arrastra la acción otra vez desde la lista.
 
 **Pasar el foco a una instancia.** El vigilante (`Camera6DOF-SwitchHelper.cmd`) busca la ventana de DCS que tiene abierto el
 puerto de órdenes de esa instancia (47713 / 47714, el que usa el plugin). Si ese puerto aún no está abierto (DCS en el menú

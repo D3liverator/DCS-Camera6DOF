@@ -3,6 +3,34 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.12.0
+- **Nuevo: elegir y tomar (modo de producción para Touch Portal).** Los botones anterior / siguiente ya no mueven la cámara: solo
+  **eligen**, y los del centro **toman** lo elegido:
+  - *Avión* ◀ ▶ elige el avión (todos los de la misión, en orden de sus nombres: YILDIZ-1, YILDIZ-2…; al empezar, el que está en cámara).
+  - *Vista onboard* ◀ ▶ elige la cámara onboard del tipo del avión elegido (*sin vistas* si no tiene ninguna).
+  - *Marcador* ◀ ▶ elige el marcador de F11.
+  - **Órbita** pone la persecución en el avión elegido; **Onboard**, la vista onboard en el avión elegido y en la cámara elegida (si
+    el tipo no tiene cámaras, la de por defecto, para que puedas colocar y guardar las primeras); **Libre** apaga la vista de avión y
+    viaja al marcador elegido y, con el seguimiento encendido, el objetivo pasa a ser el avión elegido. Si no estás en F11, entran antes.
+  - Los botones muestran lo elegido y debajo su posición (`YILDIZ-3` / `[3/7]`). Al guardar, borrar o ir a un marcador o a una cámara
+    onboard, lo elegido pasa a ser ese.
+- **Nuevo: «en cámara».** El botón grande de cada instancia muestra lo que está en cámara: el avión de la vista de avión (con la
+  órbita de grupo, los números de su formación: `1-2-3-4`), el grupo seguido en F11 (`1-2`) o, sin seguimiento, el avión al que mira
+  la cámara.
+- **Cambiado: el seguimiento fijo sigue al avión elegido y a su grupo.** Al encenderlo, y cada vez que eliges otro avión con él
+  encendido, el objetivo pasa a ser el elegido. Si la formación se separa en 1-2 y 3-4, cada instancia puede seguir a una parte.
+- **Botones del mando:** con la opción nueva `views.buttons = 'select'` (la del paquete) hacen lo mismo que Touch Portal: F2 = Órbita,
+  Ctrl der.+F2 = Onboard, F11 = Libre, avión y marcador siguiente / anterior eligen (guardar y borrar, como siempre). Con `'direct'`
+  vuelven a lo de antes. Está en el configurador (*Botones → Vistas y cambio de avión*).
+- **Touch Portal:** plugin v17, con la acción nueva *Producción* (elegir y tomar) y los estados de lo elegido y de lo que está en
+  cámara. La página *Camera6DOF Airshow* está actualizada con todo esto: las flechas eligen, los botones del centro toman, el botón de
+  cada instancia muestra lo que está en cámara, y los botones de la instancia 2 que leían datos de la instancia 1 ya leen los suyos.
+- **Para instalar:** `Actualizar.cmd`; añade `buttons = 'select',` a la línea `views` de tu `Config\Camera6DOF.lua` (sin ella los
+  botones del mando siguen como antes). En Touch Portal, reimporta `TouchPortal\Camera6DOF.tpp` (plugin v17) y después la página
+  `TouchPortal\Camera6DOF-Airshow.tpz2`.
+- **Para probar:** elegir avión, vista y marcador sin que se mueva la cámara; Órbita / Onboard / Libre en cada instancia; el
+  seguimiento fijo con una formación separada (1-2 en una instancia, 3-4 en la otra); y el texto «en cámara» de los botones grandes.
+
 ## v0.11.9
 - **Arreglado: tirón de giro al empezar el seguimiento en F11.** Era el mismo fallo que se arregló en la vista de avión en la v0.11.6: el
   giro de arranque calculaba a dónde mirar con la posición del avión de un fotograma después. Ahora sale con el giro que llevaba la

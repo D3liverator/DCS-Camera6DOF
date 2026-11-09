@@ -176,6 +176,19 @@ return function(B)
         if m or sz then listCache[path] = { m = m, sz = sz, list = list } end   -- sin datos del archivo (no existe): se relee
         return list
     end
+    -- v0.12.0: para la seleccion de Touch Portal (control.lua)
+    B.M.cachedList = cachedList
+    function B.M.curMap() return B.curMap end
+    -- aeronaves del mundo { id, o } con la lista del fotograma (la misma que el salto de grupo y los datos de la vista)
+    function B.M.aircraftList()
+        local r = {}
+        B.eachObject(function(k, o)
+            if type(o) == 'table' and type(o.Type) == 'table' and o.Type.level1 == 1 and B.finiteVec(o.Position) then r[#r + 1] = { id = k, o = o } end
+        end)
+        return r
+    end
+    function B.M.curIdx(key) return B.idx[key] end
+    function B.M.tracking() return B.trackWanted, B.trk.sticky and true or false, B.trk.ids end
     function B.M.bmPreview(layer)
         local r = { n = 0, cur = 0, next_i = 0, next = '', prev_i = 0, prev = '' }
         local list, cur, key
