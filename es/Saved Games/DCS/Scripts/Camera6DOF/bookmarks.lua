@@ -310,6 +310,16 @@ return function(ctx)
                 return 'ok'
             end
             B.idx[key] = i
+            -- v0.13.0: con el nivelado, el viaje llega ya nivelado (alabeo y, si se pide, cabeceo a 0; el seguimiento manda en el
+            -- cabeceo): asi no se ve torcido al llegar ni hay que enderezarlo despues
+            local lc = (kind == 'free' and B.ctx.level) and (tonumber(B.ctx.level()) or 0) or 0
+            if lc > 0 then
+                local tF, tU = target.F, target.U
+                if lc % 2 == 1 and not B.trackWanted then tF = B.unit({ x = tF.x, y = 0, z = tF.z }) or tF end
+                if lc >= 2 then tU = B.unit(B.sub({ x = 0, y = 1, z = 0 }, B.scale(tF, tF.y))) or tU
+                else tU = B.unit(B.sub(tU, B.scale(tF, B.dot(tF, tU)))) or tU end
+                target = { p = target.p, F = tF, U = tU }
+            end
             local start = { p = cam.p, F = F, U = U }
             B.tr = { kind = kind, a = start, b = target, qa = B.toQuat(start.F, start.U), qb = B.toQuat(target.F, target.U),
                    t0 = B.ctx.now(), dur = duration }

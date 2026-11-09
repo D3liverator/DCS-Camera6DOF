@@ -133,7 +133,7 @@ local function step()
     -- Mientras un marcador mueve la camara el nivelado se suspende (si no, pelea con la transicion);
     -- al terminar vuelve a subir de forma suave.
     local bmBusy = BM and BM.active()
-    if bmBusy then levelW, C.lastApplied = 0, nil end
+    if bmBusy then levelW, C.lastApplied, TK.lres = 0, nil, nil end
     local lvlWant = active and levelCode ~= 0 and not bmBusy
     if lvlWant then levelLast = levelCode end
     local ls = cfg.level.smoothing
@@ -141,6 +141,7 @@ local function step()
     levelW = levelW + ((lvlWant and 1 or 0) - levelW) * aL
     if not lvlWant and levelW < 0.002 then levelW = 0 end
     local leveling = levelW > 0
+    if not leveling or levelLast < 2 then TK.lres = nil end
     local tracking = trackOn and active and BM ~= nil and not bmBusy
     if not trackOn and tgtLive then                 -- sin seguimiento: el control remoto deja de mostrar el objetivo
         tgtLive = false
@@ -406,7 +407,14 @@ local function step()
                 local U1 = unit(sub(U, scale(F1, dot(F1, U))))
                 if Ut and U1 then
                     local phi = math.atan2(dot(cross(U1, Ut), F1), dot(U1, Ut))
-                    local d = stepTo(phi)
+                    -- v0.13.0: lo que queda por enderezar al empezar (TK.lres) se quita suave; el alabeo que aparece despues (los giros
+                    -- del seguimiento no son alrededor de la vertical y cada fotograma metian un poco: con el paso limitado quedaba
+                    -- torcida) se quita entero en el mismo fotograma
+                    local res = TK.lres
+                    if res == nil or math.abs(phi - res) > math.pi then res = phi end
+                    local sr = stepTo(res)
+                    local d = (phi - res) + sr
+                    TK.lres = res - sr
                     if d ~= 0 then acted = true end
                     U = rot(U1, F1, d)
                 end

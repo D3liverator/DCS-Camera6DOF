@@ -273,8 +273,16 @@ ACT.sel_view_prev = function() selStep('view', -1) end
 ACT.sel_bm_next = function() selStep('bm', 1) end
 ACT.sel_bm_prev = function() selStep('bm', -1) end
 -- Orbita / Onboard: vista de avion (persecucion / onboard) sobre el avion elegido; fuera de F11 se entra antes
+-- v0.13.0: dos pulsaciones seguidas (menos de 1 s) del mismo boton de tomar = corte (sin viaje)
+local function double(name)
+    local now, L = C.now(), SEL.lastTake
+    SEL.lastTake = { name = name, t = now }
+    if L and L.name == name and now - L.t < 1 then SEL.lastTake = nil; return true end
+    return false
+end
 local function take(mode)
     if not CH() then return end
+    local cut = double(mode)
     local e = selCur()
     if not e then notify('Camera6DOF: no hay aviones en la mision'); log('tomar ' .. mode .. ': no hay aviones'); return end
     local vi
@@ -283,13 +291,13 @@ local function take(mode)
         local vl, i = viewList(e)
         if #vl > 0 then vi = i else log('onboard: ' .. tostring(e.o.Name) .. ' no tiene camaras: la de por defecto (detras y encima)') end
     end
-    log(string.format('tomar %s: %s%s', mode == 'onboard' and 'onboard' or 'orbita', e.name, vi and (' (camara ' .. vi .. ')') or ''))
-    local okT, r = pcall(CH().take, e.id, mode, vi, C.now())
+    log(string.format('tomar %s: %s%s%s', mode == 'onboard' and 'onboard' or 'orbita', e.name, vi and (' (camara ' .. vi .. ')') or '', cut and ' [corte]' or ''))
+    local okT, r = pcall(CH().take, e.id, mode, vi, C.now(), cut)
     if not okT then C.noteError('vista de avion: ' .. tostring(r)); return end
     if r == 'start' then
         if inFree() then chaseStart() else enterFree({ chase = true }, mode == 'onboard' and 'onboard' or 'orbita') end
     elseif r == 'goto' then
-        bm('goto', 'chase', vi)
+        bm('goto', 'chase', vi, cut and 0 or nil)
     end
     SEL.force = true
 end
@@ -297,19 +305,20 @@ ACT.take_orbit = function() take('chase') end
 ACT.take_onboard = function() take('onboard') end
 -- Libre: al marcador de F11 elegido (sin marcadores, solo la camara libre); con el seguimiento (o el fijo), objetivo = avion elegido
 ACT.take_free = function()
+    local cut = double('free')
     local e = selCur()
     local bl, bi = bmList()
     local n = (#bl > 0) and bi or nil
     local track = false
     if C.BM and C.BM.tracking then local on, st = C.BM.tracking(); track = on or st end
-    log(string.format('tomar libre: %s%s', n and ('marcador ' .. n .. ' (' .. tostring(bl[n].name) .. ')') or 'sin marcadores', (track and e) and (', objetivo ' .. e.name) or ''))
+    log(string.format('tomar libre%s: %s%s', cut and ' [corte]' or '', n and ('marcador ' .. n .. ' (' .. tostring(bl[n].name) .. ')') or 'sin marcadores', (track and e) and (', objetivo ' .. e.name) or ''))
     if not inFree() then
         enterFree({ go = n, track = track and e and e.id or nil, free = true }, 'libre')
         return
     end
     if chaseOn() then CH().stop('libre') end
     if track and e and C.BM.forceTarget then pcall(C.BM.forceTarget, e.id); log('seguimiento: objetivo ' .. e.name .. ' (libre)') end
-    if n then bm('goto', 'free', n) end
+    if n then bm('goto', 'free', n, cut and 0 or nil) end
     SEL.force = true
 end
 

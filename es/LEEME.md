@@ -1,4 +1,4 @@
-# Camera6DOF v0.12.2
+# Camera6DOF v0.13.0
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -117,7 +117,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.12.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.13.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -313,8 +313,8 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `chase.button` | botón | — | sin botón | Botón de la vista de avión (la cámara libre sigue al avión al que mira o al del seguimiento) |
 | `chase.toggle` | `true` / `false` | `true` | `true` | Un pulso activa y otro desactiva |
 | `chase.distance` | número de 5 a 5000 | 60 | 60 | Metros del avión a la cámara al empezar |
-| `chase.elevation` | número de -80 a 80 | 8 | 8 | Grados por encima del avión al empezar (negativo = por debajo) |
-| `chase.azimuth` | número de -180 a 180 | 180 | 180 | Grados alrededor del avión al empezar (180 = detrás, 0 = delante, 90 = a la derecha) |
+| `chase.elevation` | número de -80 a 80 | 8 | 8 | Grados por encima del avión al empezar si no se sabe dónde está la cámara (negativo = por debajo; desde la v0.13.0 la persecución empieza en la dirección en que está la cámara) |
+| `chase.azimuth` | número de -180 a 180 | 180 | 180 | Grados alrededor del avión al empezar si no se sabe dónde está la cámara (180 = detrás, 0 = delante, 90 = a la derecha) |
 | `chase.frame` | `'heading'` / `'world'` / `'attitude'` | `'heading'` | `'heading'` | `heading`: gira con el rumbo del avión; `world`: fija respecto al mapa; `attitude`: con el avión entero, también su alabeo |
 | `chase.lag` | número de 0 a 10 | 0.6 | 0.6 | Segundos de retraso con que la cámara sigue los giros del avión (0 = rígida) |
 | `chase.orbit_rate` | número de 1 a 360 | 60 | 60 | Grados por segundo al orbitar con los ejes de giro y cabeceo |
@@ -500,7 +500,9 @@ onboard (las cámaras del avión).
   el avión se mueva deprisa.
 - El configurador tiene una pestaña **Marcadores** para editarlos (ver «Editor de marcadores», arriba). Los archivos se escriben
   con una copia `.c6d_backup` la primera vez.
-- **Nivelado con el horizonte:** mientras un marcador mueve la cámara el nivelado se suspende y se retoma suavemente al llegar.
+- **Nivelado con el horizonte:** mientras un marcador mueve la cámara el nivelado se suspende y se retoma suavemente al llegar
+  (desde la v0.13.0 el viaje ya llega nivelado). Con el seguimiento, los giros para seguir al avión ya no dejan la cámara torcida:
+  el alabeo que meten se quita en el mismo fotograma (lo que hubiera que enderezar al encender el nivelado, se endereza suave).
 - Para leer los aviones usa `LoGetObjectById` (mucho más barato que pedir todos los objetos del mundo) cuando comprueba que devuelve
   los mismos datos; si no, vuelve a la lista completa. El log dice cuál usa: `LoGetObjectById VALIDO …` o `NO valido …`.
 - El texto en pantalla («Marcador 2/5: …») solo sale en un jugador; en multijugador queda en `Camera6DOF_Export.log`
@@ -559,6 +561,9 @@ onboard (las cámaras del avión).
 Mientras está activo, el seguimiento **se queda con el avión o grupo actual** aunque otro quede más cerca. Si lo activas y luego eliges otro grupo con «avión siguiente/anterior» en F11, se queda con ese.
 Sin seguimiento fijo, el grupo elegido con «avión siguiente/anterior» dura `track.hop_hold` segundos (**10** por defecto; 0 = hasta
 apagar el seguimiento) y después vuelve la elección automática. Al apagar el seguimiento fijo vuelve la elección automática.
+**Grupo congelado (v0.13.0):** al fijarlo (al encender el seguimiento fijo, o al pulsar Libre con él encendido) el grupo se queda
+con los aviones que tiene en ese momento: si uno se separa más de `track.radius` sale del grupo y, si vuelve, entra otra vez, pero
+**ningún avión nuevo entra** aunque pase pegado a la formación. En el log: «seguimiento fijo: grupo congelado con N avion(es)».
 En pantalla sale «Seguimiento fijo: ACTIVADO / desactivado» y el plugin de Touch Portal tiene su botón y su estado.
 
 ## Zoom automático
@@ -613,8 +618,10 @@ usar F2 ni Ctrl der.+F2 (así no tiene sus límites: transiciones a cualquier di
 los demás).
 
 - **Encenderla:** Touch Portal → *Cámara* → *Vista de avión* (o un botón en `chase.button`), estando en F11. Sigue al avión del
-  seguimiento si está activo; si no, al avión al que mira la cámara (hasta 20 km). La cámara viaja suave hasta detrás y por encima
-  de él (`chase.distance`, `chase.elevation`, `chase.azimuth`) en el tiempo de `view_transition`, y lo mira siempre.
+  seguimiento si está activo; si no, al avión al que mira la cámara (hasta 20 km). La cámara viaja suave hacia él y se queda **donde
+  la recta desde ella hasta el avión corta la esfera de `chase.distance` metros** (v0.13.0; antes iba detrás y por encima, con
+  `chase.elevation` y `chase.azimuth`, que ahora solo valen si no se sabe dónde está la cámara), en el tiempo de `view_transition`, y
+  lo mira siempre. Lo mismo al cambiar de avión y al pasar de onboard a persecución.
 - **Mandos:** giro y cabeceo **orbitan** alrededor del avión (`chase.orbit_rate`); adelante / atrás **acercan y alejan**
   (`chase.zoom_rate`, entre `chase.min_distance` y `chase.max_distance`). El zoom (FOV) funciona como siempre.
 - **Avión siguiente / anterior** (botones, Touch Portal) pasan al **líder del grupo siguiente / anterior** en el orden natural de los
@@ -648,6 +655,8 @@ los demás).
     Al pasar a otro avión sigue en onboard, en la última cámara usada en ese avión. El formato de DCS no guarda el alabeo de la cámara.
     Con **nivelar con el horizonte** (v0.11.4) la cámara sigue en su sitio del avión pero con el horizonte recto mientras el avión alabea
     (y con `level.pitch`, también sin cabeceo); entra y sale suavizado (`level.smoothing`). Si guardas una cámara así, se guarda tal como se ve.
+    **Con el nivelado, el giro y el cabeceo con los ejes (v0.13.0) van con el arriba del mundo** (el giro, alrededor de la vertical;
+    el cabeceo, sin torcer el horizonte) y no con el del avión; la traslación sigue en los ejes de la cámara en el avión.
   - **Consejo (v0.11.8): limita DCS a 50 fps** (o a 100), mejor sin VSync, si ves saltitos sueltos del avión en onboard. El tiempo
     de simulación de DCS va en milisegundos enteros: a 90 fps un fotograma de cada nueve avanza 12 ms en vez de 11 y el mod no puede
     saber cuál será; con 50 fps todos avanzan 20 ms y no hay nada que adivinar (comprobado con una grabación: de ~1 saltito por
@@ -657,7 +666,9 @@ los demás).
   - **Órbita de grupo (v0.11.5, Touch Portal: *Cámara* → *Órbita de grupo*):** la persecución orbita alrededor del **centro de la
     formación** del avión que sigues en vez de alrededor del avión. La formación es la misma que la del seguimiento y el salto de grupo:
     los aviones a menos de `track.radius` metros unos de otros, en cadena (aunque cada piloto sea su propio grupo, como en multijugador).
-    Al encenderla la cámara viaja hasta la distancia en que cabe la formación (2,5 veces su radio + 30 m, como poco `chase.distance`),
+    **v0.13.0: al encenderla y al apagarla el movimiento es el mismo:** la cámara sigue en su órbita mientras el punto que mira pasa
+    del avión al centro de la formación (o al revés) y la distancia, a la nueva, con una curva suave en `bookmarks.duration` segundos.
+    Al encenderla la cámara se aleja hasta la distancia en que cabe la formación (2,5 veces su radio + 30 m, como poco `chase.distance`),
     que luego cambias con el eje de adelante como siempre; el giro y el cabeceo orbitan igual, en los ejes de rumbo del avión que sigues.
     Si un avión entra o sale de la formación, el centro se desplaza suave. Desde onboard pasa a persecución; sin vista de avión, la
     enciende (desde fuera de F11 entra antes). Al apagarla vuelves a orbitar el avión, a la distancia de antes. Se queda puesta para
@@ -683,8 +694,11 @@ Para realizar en directo con Touch Portal, los botones se reparten en dos clases
     (detrás y encima), para colocar y guardar las primeras.
   - **Libre**: apaga la vista de avión y viaja al marcador de F11 elegido (sin marcadores, solo entra en F11 o apaga la vista de
     avión). Con el seguimiento encendido, el objetivo pasa a ser el avión elegido (con su grupo) durante `track.hop_hold` segundos,
-    o siempre con el seguimiento fijo.
-- **Seguimiento fijo**: su objetivo es **el avión elegido y su grupo** (los aviones a menos de `track.radius` m en cadena). Al
+    o siempre con el seguimiento fijo. Con el nivelado, el viaje llega ya nivelado.
+  - **Corte (v0.13.0):** pulsar **dos veces seguidas** (en menos de 1 s) Órbita, Onboard o Libre lleva la cámara al momento, sin
+    viaje (también si la primera pulsación ya había empezado el viaje).
+- **Seguimiento fijo**: su objetivo es **el avión elegido y su grupo** (los aviones a menos de `track.radius` m en cadena, congelado
+  al fijarlo: ver «Seguimiento fijo»). Al
   encenderlo el objetivo pasa a ser el elegido; si luego eliges otro avión, el objetivo no cambia hasta que pulsas **Libre**
   (v0.12.2). Así, si una formación se separa
   en 1-2 y 3-4, cada instancia puede seguir a una parte.

@@ -100,8 +100,8 @@ function newWorld()
   function W.button(down,ev0) ev0=ev0 or 5004; table.insert(W.queue,{hasValue=false,action=down and (ev0+99999) or -(ev0+99999),deviceId=3}) end
   function W.leave() table.remove(W.stack,1) end
   function W.freecam(on) table.insert(W.stack,1,'CameraFree') end
-  function W.frame(n) for i=1,n do W.T=W.T+1/60
-      local o=W.obj; o.pos={x=o.pos.x+o.vel.x/60,y=o.pos.y+o.vel.y/60,z=o.pos.z+o.vel.z/60}; o.h=o.h+o.dh/60
+  function W.frame(n) local h=1/(W.FPS or 60); for i=1,n do W.T=W.T+h     -- W.FPS: fotogramas por segundo (60 si no se dice)
+      local o=W.obj; o.pos={x=o.pos.x+o.vel.x*h,y=o.pos.y+o.vel.y*h,z=o.pos.z+o.vel.z*h}; o.h=o.h+o.dh*h
       if W.att and W.f2lag and W.attT then   -- F2 de DCS 2.9.31 (modelo): va hacia la posicion que se le da con retraso y se la queda
         local a,b=W.att.p,W.attT.p; W.att={p={x=a.x+(b.x-a.x)*0.3,y=a.y+(b.y-a.y)*0.3,z=a.z+(b.z-a.z)*0.3},x=W.att.x,y=W.att.y}
       end

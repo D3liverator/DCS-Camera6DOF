@@ -97,11 +97,12 @@ A, B = a.split('\n'), b.split('\n')
 # curva); v0.9.2: tambien el giro al empezar el seguimiento (188 a 640). El resto tiene que salir igual
 TRAVEL = set(range(747, 1085)) | set(range(188, 641))      # (v0.10.0: sin las vistas de objeto y F2, los saltos van antes)
 # despues del giro al empezar el seguimiento, el seguimiento normal (amortiguacion exponencial) se acerca al mismo sitio sin llegar
-# a ser identico: fuera de los viajes, como mucho 1 mm / 0.001 en los ejes
+# a ser identico: fuera de los viajes, como mucho 1 mm / 0.001 en los ejes. v0.13.0: el nivelado quita en el mismo fotograma el
+# alabeo que meten los giros del seguimiento (antes quedaba un poco): la camara avanza con otros ejes, como mucho 5 mm de diferencia
 def near(a, b):
     if a == b: return True
     x, y = a.split(), b.split()
-    return len(x) == len(y) and all(abs(float(u) - float(v)) <= 1e-3 for u, v in zip(x, y))
+    return len(x) == len(y) and all(abs(float(u) - float(v)) <= (5e-3 if k < 3 else 1e-3) for k, (u, v) in enumerate(zip(x, y)))
 diff = next((i for i in range(min(len(A), len(B))) if i not in TRAVEL and not near(A[i], B[i])), None)
 chk('D1. misma camara fotograma a fotograma que la v0.5.1 (%d fotogramas; salvo los viajes: marcador, salto de grupo y giro al empezar el seguimiento)' % len(A), len(A) == len(B) and diff is None,
     'fotograma %s: %s / %s' % (diff, A[diff] if diff is not None else '', B[diff] if diff is not None else ''))

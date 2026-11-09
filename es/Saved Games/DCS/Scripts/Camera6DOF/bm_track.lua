@@ -91,6 +91,11 @@ return function(B)
             elseif best.s >= curS * (1 - B.trackMargin) then seed = prev end            -- no esta claramente mejor: se mantiene
         end
         if B.trk.sticky and not forced then B.trk.force, B.trk.forceUntil = seed.id, nil end   -- seguimiento fijo: el primer objetivo se queda
+        -- v0.13.0: con el seguimiento fijo el grupo se congela al fijarlo: sus aviones pueden salir (si se separan) y volver, pero no
+        -- entra ninguno nuevo
+        local fixed = B.trk.sticky and B.trk.force == seed.id and not B.trk.forceUntil
+        local pool = nil
+        if fixed and B.trk.poolFor == seed.id then pool = B.trk.pool else B.trk.pool, B.trk.poolFor = nil, nil end
         -- grupo con histeresis: un avion entra a 'radius' m de otro del grupo y solo sale al pasar de 1.3 x radius
         local same = (seed.id == B.trk.seed) and B.trk.members
         local r2, rOut2 = radius * radius, (radius * 1.3) ^ 2
@@ -99,7 +104,7 @@ return function(B)
         while qi <= #bfs and #ids < 32 do
             local cur = bfs[qi]; qi = qi + 1
             for _, e in ipairs(list) do
-                if not members[e.id] then
+                if not members[e.id] and (not pool or pool[e.id]) then
                     local lim = (same and same[e.id] and same[cur.id]) and rOut2 or r2
                     if d2(e.p, cur.p) <= lim then
                         members[e.id] = true; ids[#ids + 1] = e.id; bfs[#bfs + 1] = e
@@ -107,6 +112,12 @@ return function(B)
                     end
                 end
             end
+        end
+        if fixed and not pool then
+            local pl = {}
+            for _, id in ipairs(ids) do pl[id] = true end
+            B.trk.pool, B.trk.poolFor = pl, seed.id
+            B.log(string.format('seguimiento fijo: grupo congelado con %d avion(es) (id %s)', #ids, idSig(ids)))
         end
         if same and B.trk.ids then
             -- mismo objetivo, otro grupo: el cambio tiene que durar 1 s antes de aplicarse (sin parpadeos 1-2-1 en el borde)
@@ -228,6 +239,7 @@ return function(B)
         on = on and true or false
         if on == (B.trk.sticky or false) then return end
         B.trk.sticky = on
+        B.trk.pool, B.trk.poolFor = nil, nil
         if on then
             if B.trk.force then B.trk.forceUntil = nil elseif B.trk.seed then B.trk.force, B.trk.forceUntil = B.trk.seed, nil end
             B.log('seguimiento fijo: ACTIVADO' .. (B.trk.force and (' (objetivo id ' .. tostring(B.trk.force) .. ')') or ' (se fija el siguiente objetivo)'))
@@ -252,6 +264,7 @@ return function(B)
     function B.M.forceTarget(id)
         if id == nil then return end
         B.trk.force, B.trk.ids, B.trk.nextT = id, nil, 0
+        B.trk.pool, B.trk.poolFor = nil, nil                -- se vuelve a congelar el grupo (seguimiento fijo) alrededor de este
         B.trk.forceUntil = (not B.trk.sticky and B.trackHopHold > 0) and (B.ctx.now() + B.trackHopHold) or nil
     end
     -- Datos del objetivo para el control remoto: nombre de grupo y tipo del avion de referencia, aviones del grupo, centro y velocidad

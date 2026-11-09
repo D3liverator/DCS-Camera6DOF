@@ -128,11 +128,14 @@ function C.aheadStep() return AH.nxt and AH.d and AH.d > 0 and AH.nxt / 1000 or 
 function C.aheadRatio() return AH.nxt and AH.d and AH.d > 0 and AH.nxt / AH.d or nil end
 -- tiempo de simulacion de este fotograma y paso previsto hasta el siguiente (ms), o nil
 function C.aheadTime() if AH.M and AH.nxt then return AH.M, AH.nxt end return nil end
--- id: clave del objeto; P: su posicion en este fotograma. Devuelve la prevista para el fotograma siguiente (o P tal cual).
+-- id: clave del objeto; P: su posicion en este fotograma. Devuelve la prevista para el fotograma siguiente (o P tal cual) y, como
+-- segundo valor, true si no se pudo prever por ser la primera vez que se pide (v0.13.0: el fotograma siguiente ya va prevista y salta
+-- un paso; quien mida velocidades con ella tiene que descartar ese salto)
 function C.ahead(id, P)
     if type(P) ~= 'table' or id == nil then return P end
     local o = AH.obj[id]
-    if o and o.f == AH.frame then return o.out end
+    if o and o.f == AH.frame then return o.out, o.cold end
+    local cold = AH.nxt ~= nil and not (o and o.f == AH.frame - 1)
     local res = P
     if o and o.f == AH.frame - 1 and AH.nxt and AH.d and AH.d > 0 then
         local dx, dy, dz = P.x - o.p.x, P.y - o.p.y, P.z - o.p.z
@@ -141,8 +144,8 @@ function C.ahead(id, P)
             res = { x = P.x + dx * k, y = P.y + dy * k, z = P.z + dz * k }
         end
     end
-    AH.obj[id] = { f = AH.frame, p = { x = P.x, y = P.y, z = P.z }, out = res }
-    return res
+    AH.obj[id] = { f = AH.frame, p = { x = P.x, y = P.y, z = P.z }, out = res, cold = cold }
+    return res, cold
 end
 -- los datos que antes iban a archivos de Logs\: se escriben igual (write / close) y salen como un mensaje al cerrar
 local function hookFile(kind)
@@ -189,6 +192,8 @@ do
             camVel = function() if C.camObs then return C.camObs.vel(C.now()) end return nil end,
             -- vista de avion (chase.lua): con ella encendida, los marcadores son los del avion seguido (v0.9.3)
             chase = function() return C.chase end,
+            -- nivelado pedido (0 nada, 1 cabeceo, 2 alabeo, 3 ambos): los viajes a marcadores de F11 llegan nivelados (v0.13.0)
+            level = function() if C.free and C.free.level then return C.free.level() end return 0 end,
             -- posicion prevista para el fotograma siguiente (seguimiento de objetivo, con track.predict)
             ahead = function(id, p) if C.cfg.track.predict and C.ahead then return C.ahead('tk:' .. tostring(id), p) end return p end })
         if okB and type(m) == 'table' then

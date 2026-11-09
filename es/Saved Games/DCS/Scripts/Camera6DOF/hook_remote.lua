@@ -115,6 +115,9 @@ local function viewBurst(name, now)
     -- v0.9.6: en F11, el boton de F11 (apaga la vista de avion) e ir a marcador N (viaje) no cambian de vista: no bloquean la
     -- orden siguiente ni los bloquea la anterior (un boton de Touch Portal con «F11» + «ir a marcador N» seguidos hace las dos)
     if (name == 'view_free' or name == 'bm_goto' or name == 'take_free') and H.curLayer == 'CameraFree' then return false end
+    -- v0.13.0: el mismo boton de tomar dos veces seguidas es el corte (dos pulsaciones en menos de 1 s, control.lua): no se bloquea
+    if name:sub(1, 5) == 'take_' and H.RM.viewN == name then H.RM.viewT = now; return false end
+    H.RM.viewN = name
     if now - (H.RM.viewT or -1e9) < VIEW_GAP then
         H.RM.burst = (H.RM.burst or 0) + 1
         if H.RM.burst <= 10 then H.log(string.format('control remoto: orden %s ignorada (llego %.2f s despues de otro cambio de vista)', name, now - H.RM.viewT)) end

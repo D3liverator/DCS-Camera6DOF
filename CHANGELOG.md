@@ -3,6 +3,31 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.13.0
+- **Cambiado: el seguimiento fijo congela el grupo.** Al fijarlo (al encenderlo, o al pulsar LIBRE con él encendido) el grupo se
+  queda con los aviones que tiene: un avión que se separa sale y, si vuelve, entra otra vez, pero ya no entra ningún avión nuevo
+  aunque pase pegado a la formación (antes entraban y salían grupos solos). ENCUADRE no tiene que ver: solo abre el zoom.
+- **Nuevo: corte.** Dos pulsaciones seguidas (en menos de 1 s) de ÓRBITA, ONBOARD o LIBRE llevan la cámara al momento, sin viaje.
+- **Cambiado: entrada en ÓRBITA.** La cámara ya no vuela a la vista de detrás: se queda donde la recta desde ella hasta el avión
+  corta la esfera de la distancia de persecución, y orbita desde ahí. También al cambiar de avión y al pasar de onboard a órbita.
+- **Cambiado: ÓRBITA GRUPO, el mismo movimiento al encenderla y al apagarla.** La cámara sigue en su órbita mientras el punto que
+  mira pasa del avión al centro de la formación (o al revés) y la distancia cambia a la nueva, con una curva suave.
+- **Arreglado: tirones al empezar las transiciones** a otro avión (órbita u onboard), al encender la vista de avión y al encender
+  la órbita de grupo. La primera vez que se pedía la posición prevista de un avión salía la de ahora y la siguiente vez la prevista:
+  el viaje calculaba la velocidad del avión con un paso de más (el doble) y salía con un tirón (encendiendo la órbita, la cámara
+  llegaba a ir hacia atrás). Ahora esos fotogramas no cuentan, y un avión que entra en la formación lo hace un fotograma después.
+- **Arreglado: horizonte torcido con el nivelado.** Con el seguimiento, cada giro para seguir al avión metía un poco de alabeo y el
+  nivelado, con el paso limitado, no llegaba a quitarlo (quedaba torcida 1-2 grados, más con aviones que pasan cerca). Ahora el
+  alabeo nuevo se quita en el mismo fotograma; lo que haya que enderezar al encenderlo, suave como antes. Los viajes a marcadores
+  de F11 llegan ya nivelados.
+- **Nuevo: onboard con nivelado.** El giro y el cabeceo con los ejes van con el arriba del mundo (el giro alrededor de la vertical)
+  y no con el del avión; la traslación sigue en los ejes de la cámara en el avión.
+- **Para instalar:** `Actualizar.cmd`. Touch Portal y la configuración no cambian.
+- **Para probar:** seguimiento fijo con un avión que pasa por la formación (no entra) y uno que se separa y vuelve; doble pulsación
+  de ÓRBITA / ONBOARD / LIBRE; entrar en ÓRBITA desde distintos sitios (se queda en tu lado del avión); encender y apagar ÓRBITA GRUPO;
+  transiciones entre aviones (sin tirón al empezar); LIBRE con nivelado y seguimiento (horizonte recto); onboard con nivelado
+  moviendo el giro y el cabeceo.
+
 ## v0.12.2
 - **Cambiado: en la cámara libre, el avión elegido se toma al pulsar LIBRE.** Antes, con el seguimiento fijo encendido, elegir otro
   avión con las flechas cambiaba en el acto el objetivo del seguimiento y la cámara giraba hacia él. Ahora las flechas solo eligen

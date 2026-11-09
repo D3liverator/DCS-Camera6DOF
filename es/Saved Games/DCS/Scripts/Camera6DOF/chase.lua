@@ -119,7 +119,21 @@ local function offsetFor(o)
     local f, r, u = frameOf(o)
     local az, el = math.rad(CH.az), math.rad(CH.el)
     local hor = add3(scale(f, math.cos(az)), scale(r, math.sin(az)))
-    return add3(scale(hor, math.cos(el) * CH.dist), scale(u, math.sin(el) * CH.dist)), u
+    local dist = CH.dTr or CH.dist                -- durante el paso a / desde la orbita de grupo, la distancia de la transicion
+    return add3(scale(hor, math.cos(el) * dist), scale(u, math.sin(el) * dist)), u
+end
+-- v0.13.0: al entrar en persecucion la camara no va a la vista de detras: se queda donde la recta desde ella hasta el avion corta la
+-- esfera de la distancia de persecucion (az / el = direccion del avion a la camara, en los ejes de la vista)
+local function aimFromCam(o, cam)
+    cam = cam or readCam()
+    if not (cam and o and finiteVec(o.Position)) then return false end
+    local d = sub(cam.p, o.Position)
+    local n = math.sqrt(dot(d, d))
+    if n < 0.5 then return false end
+    local f, r, u = frameOf(o)
+    CH.el = math.max(-80, math.min(80, math.deg(math.asin(math.max(-1, math.min(1, dot(d, u) / n))))))
+    CH.az = math.deg(math.atan2(dot(d, r), dot(d, f)))
+    return true
 end
 local function blendDur(d)
     local vt = C.cfg.view_transition
@@ -161,8 +175,12 @@ local function groupCenter(lead, LP, now, dt)
     local function posOf(id)
         local o = getObj(id)
         if not o then return nil end
-        return C.ahead and (C.ahead('ch:' .. tostring(id), o.Position) or o.Position) or o.Position
+        if not C.ahead then return o.Position end
+        local q, cold = C.ahead('ch:' .. tostring(id), o.Position)
+        if cold and id ~= CH.id then G.cold = (G.cold or 0) + 1; return nil end   -- recien llegado: entra cuando ya va prevista (si no, el centro salta)
+        return q or o.Position
     end
+    G.cold = 0
     local sum, n, pts, present = { x = LP.x, y = LP.y, z = LP.z }, 1, { LP }, {}
     for _, id in ipairs(G.ids) do
         local P = posOf(id)
@@ -188,7 +206,7 @@ local function groupCenter(lead, LP, now, dt)
         G.off = scale(G.off, math.exp(-dt / 0.6))
         if dot(G.off, G.off) < 1e-4 then G.off = nil end
     end
-    return G.off and add3(c, G.off) or c, r, n
+    return G.off and add3(c, G.off) or c, r, n, G.cold
 end
 -- distancia para que quepa un grupo de radio r
 local function fitDist(r)
@@ -214,7 +232,9 @@ local function follow(e, why, now)
     CH.id, CH.group, CH.unit = e.id, groupOf(e.o), e.o.UnitName or e.o.Name
     CH.lastId = e.id                                   -- el avion elegido (para volver a el, v0.9.5)
     CH.grp = nil
+    CH.otr, CH.dTr, CH.otrK = nil, nil, nil
     if CH.orbit then CH.refit = true end
+    if CH.mode ~= 'onboard' and cam then aimFromCam(e.o, cam) end
     local off = offsetFor(e.o)
     CH.off = off
     local dest = add3(e.o.Position, off)
@@ -239,6 +259,7 @@ function CH.stop(why)
     if not CH.on then return end
     CH.on, CH.blend, CH.off, CH.lastT, CH.prevOP, CH.bm, CH.mode, CH.grp = false, nil, nil, nil, nil, nil, 'chase', nil
     CH.distSave, CH.refit, CH.hist, CH.tvLast = nil, nil, nil, nil
+    CH.otr, CH.dTr, CH.otrK = nil, nil, nil
     log('apagada (' .. tostring(why) .. ')')
     C.lastApplied = nil
     notify()
@@ -266,6 +287,7 @@ function CH.start(now)
     for k in pairs(CH.cur) do CH.cur[k] = 0 end
     CH.lastT = now
     follow(e, 'ACTIVADA', now)
+    if pend and pend.cut then CH.blend = nil; log('corte: sin viaje') end
 end
 function CH.active() return CH.on end
 -- 'next' / 'prev': grupo siguiente / anterior en orden natural de los nombres (a su lider); 'leader': lider del grupo actual
@@ -278,8 +300,8 @@ function CH.setMode(mode, now)
     CH.mode = mode
     local o = getObj(CH.id)
     local dur = math.max(0, tonumber(C.cfg.bookmarks.duration) or 0)
-    if mode == 'onboard' and o then onboardPick(o, dur) else CH.bm, CH.off = nil, nil end
     local cam = readCam()
+    if mode == 'onboard' and o then onboardPick(o, dur) else CH.bm, CH.off = nil, nil; aimFromCam(o, cam) end
     if cam and dur > 0 then
         local v, w
         if C.camObs then v, w = C.camObs.vel(now) end
@@ -296,17 +318,16 @@ function CH.command(op, now)
         if want == CH.orbit then notify(); return 'ok' end
         CH.orbit = want
         if CH.on and CH.mode == 'chase' then
-            if want then CH.distSave = CH.dist; CH.refit = true
+            -- v0.13.0: el mismo movimiento al encenderla y al apagarla. La camara sigue en su orbita: el punto que se mira pasa del
+            -- avion al centro del grupo (o al reves) y la distancia, a la nueva, suave (bookmarks.duration). Si ya habia un paso a
+            -- medias, sale de donde iba
+            local d0 = CH.dTr or CH.dist
+            if want then CH.distSave = CH.distSave or CH.dist; CH.refit = true
             else CH.dist = CH.distSave or CH.dist; CH.distSave = nil end
-            CH.grp = nil
-            CH.off = nil                    -- el punto de la vista salta al nuevo y el viaje se lleva el salto (sin el retraso de chase.lag)
-            local cam = readCam()
             local dur = math.max(0, tonumber(C.cfg.bookmarks.duration) or 0)
-            if cam and dur > 0 then
-                local v, w
-                if C.camObs then v, w = C.camObs.vel(now) end
-                CH.blend = { p = cam.p, F = cam.F, U = cam.U, v = v, w = w, dur = dur }
-            end
+            local k0 = (CH.otr and CH.otrK) or (want and 0 or 1)   -- k: cuanto del camino del avion al centro del grupo
+            CH.otr = dur > 0 and { t0 = now, dur = dur, k0 = k0, k1 = want and 1 or 0, d0 = d0 } or nil
+            if not CH.otr then CH.grp = nil; CH.off = nil; CH.dTr, CH.otrK = nil, nil end
         elseif want then CH.refit = true end
         log(want and 'orbita de grupo: encendida' or 'orbita de grupo: apagada')
         notify()
@@ -426,13 +447,20 @@ end
 -- grupo, el centro de la formacion. Devuelve la posicion prevista del avion y el punto.
 local function followPoint(o, now, dt)
     local Pm = o.Position
-    if C.ahead then Pm = C.ahead('ch:' .. tostring(CH.id), Pm) or Pm end
+    if C.ahead then
+        local q, cold = C.ahead('ch:' .. tostring(CH.id), Pm)
+        Pm = q or Pm
+        if cold then CH.cold = true end                  -- primera vez: la velocidad del punto de este y del siguiente no vale
+    end
     local OP = Pm
+    local T = CH.otr
+    if T and CH.mode ~= 'chase' then CH.otr, CH.dTr, CH.otrK, T = nil, nil, nil, nil end
+    local gc, gr, gn, gcold
+    if (CH.orbit and CH.mode == 'chase') or T then gc, gr, gn, gcold = groupCenter(o, Pm, now, dt) end
     if CH.orbit and CH.mode == 'chase' then
-        local gc, gr, gn = groupCenter(o, Pm, now, dt)
         OP = gc
         local fit = fitDist(gr)
-        if CH.refit then
+        if CH.refit and (gcold or 0) == 0 then        -- (con todos los de la formacion: los recien llegados entran un fotograma despues)
             CH.refit = nil
             if not CH.distSave then CH.distSave = CH.dist end
             CH.dist, CH.fitMax, CH.widen = fit, fit, 0
@@ -449,6 +477,16 @@ local function followPoint(o, now, dt)
         end
     else
         CH.fitMax, CH.widen = nil, nil
+    end
+    -- paso a / desde la orbita de grupo (v0.13.0): punto y distancia van del de antes al de ahora con una curva suave
+    if T then
+        local u = T.dur > 0 and math.max(0, math.min(1, (now - T.t0) / T.dur)) or 1
+        local sm = u * u * (3 - 2 * u)
+        local k = T.k0 + (T.k1 - T.k0) * sm
+        OP = add3(Pm, scale(sub(gc, Pm), k))
+        CH.dTr = T.d0 + (CH.dist - T.d0) * sm
+        CH.otrK = k
+        if u >= 1 then CH.otr, CH.dTr, CH.otrK = nil, nil, nil end
     end
     return Pm, OP
 end
@@ -468,8 +506,27 @@ local function readAxes(ax, dt, cfg)
         if math.abs(c.fwd) + math.abs(c.right) + math.abs(c.up) + math.abs(c.pan) + math.abs(c.tilt) + math.abs(c.roll) > 0.002 then
             CH.bm.p = add3(CH.bm.p, add3(add3(scale(bF, c.fwd * mv), scale(bR, c.right * mv)), scale(bU, c.up * mv)))
             if c.roll ~= 0 then bU = rot(bU, bF, c.roll * tr) end
-            if c.tilt ~= 0 then local R2 = cross(bF, bU); bF = rot(bF, R2, c.tilt * tr); bU = rot(bU, R2, c.tilt * tr) end
-            if c.pan ~= 0 then bF = rot(bF, bU, -c.pan * tr) end
+            -- v0.13.0: con el nivelado, el giro (pan / tilt) va con el arriba del mundo y no con el del avion; la traslacion sigue en
+            -- los ejes de la camara en el avion
+            local fr = CH.curFr
+            local lv = fr and C.BM.worldToLocal and C.free and C.free.level and (C.free.level() or 0) > 0
+            local wF, wU
+            if lv and (c.tilt ~= 0 or c.pan ~= 0) then
+                local _, F1, U1 = C.BM.localToWorld(fr, CH.bm.p, bF, bU)
+                wF = unit(F1); wU = wF and unit(sub(U1, scale(wF, dot(wF, U1))))
+            end
+            if wF and wU then
+                if c.tilt ~= 0 then
+                    local Rh = unit(cross(wF, UP))
+                    if Rh then wF = rot(wF, Rh, c.tilt * tr); wU = rot(wU, Rh, c.tilt * tr) end
+                end
+                if c.pan ~= 0 then wF = rot(wF, UP, -c.pan * tr); wU = rot(wU, UP, -c.pan * tr) end
+                local _, lF, lU = C.BM.worldToLocal(fr, fr.p, wF, wU)
+                if lF and lU then bF, bU = lF, lU end
+            else
+                if c.tilt ~= 0 then local R2 = cross(bF, bU); bF = rot(bF, R2, c.tilt * tr); bU = rot(bU, R2, c.tilt * tr) end
+                if c.pan ~= 0 then bF = rot(bF, bU, -c.pan * tr) end
+            end
             bF = unit(bF); bU = bF and unit(sub(bU, scale(bF, dot(bF, bU))))
             if bF and bU then CH.bm.F, CH.bm.U = bF, bU end
         end
@@ -553,8 +610,10 @@ end
 local function pointVel(OP, dt)
     local tv = nil
     local ref = (CH.orbit and CH.mode == 'chase') and 'grupo' or 'avion'
-    if CH.prevOP and CH.prevId == CH.id and CH.prevRef == ref and dt > 0 then tv = scale(sub(OP, CH.prevOP), 1 / dt) end
-    CH.prevOP, CH.prevId, CH.prevRef = { x = OP.x, y = OP.y, z = OP.z }, CH.id, ref
+    if CH.otr and CH.prevRef then ref = CH.prevRef end    -- paso a / desde la orbita de grupo: el punto no salta
+    if CH.prevOP and CH.prevId == CH.id and CH.prevRef == ref and dt > 0 and not CH.cold and not CH.prevCold then tv = scale(sub(OP, CH.prevOP), 1 / dt) end
+    CH.prevOP, CH.prevId, CH.prevRef, CH.prevCold = { x = OP.x, y = OP.y, z = OP.z }, CH.id, ref, CH.cold
+    CH.cold = nil
     local tvPrev = CH.tvLast
     CH.tvLast = tv
     return tv, tvPrev
@@ -731,8 +790,16 @@ end
 -- tomar la camara (botones Orbita / Onboard de Touch Portal): vista de avion en el modo dado sobre el avion id y, en onboard, en su
 -- camara vi. Con la vista apagada la deja pendiente para CH.start (devuelve 'start'); si ya es ese avion en onboard y solo cambia de
 -- camara, devuelve 'goto' (la pone bookmarks.lua con el viaje de los marcadores)
-function CH.take(id, mode, vi, now)
+function CH.take(id, mode, vi, now, cut)
     now = now or C.now()
+    local r = CH.take_(id, mode, vi, now)
+    if cut then
+        if r == 'start' and CH.pend then CH.pend.cut = true
+        elseif r == 'ok' and (CH.blend or CH.otr) then CH.blend = nil; CH.otr, CH.dTr, CH.otrK = nil, nil, nil; log('corte: sin viaje') end
+    end
+    return r
+end
+function CH.take_(id, mode, vi, now)
     if mode ~= 'onboard' then mode = 'chase' end
     local e
     for _, x in ipairs(aircraft()) do if x.id == id then e = x end end
