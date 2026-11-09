@@ -128,5 +128,9 @@ chk('E11. seguimiento fijo: el objetivo es el elegido (YILDIZ-1); al elegir YILD
     (s13.get('tgt'), s14.get('tgt'), s14.get('cam')))
 s15 = st(15)
 chk('E12. con views.buttons = select, «avion siguiente» elige (de YILDIZ-3 a YILDIZ-1) y el boton de F11 va al marcador elegido', sel(s15, 'ac') == 'YILDIZ-1 [1/3]' and G.D16 < 0.5, (sel(s15, 'ac'), round(G.D16, 2)))
+nb = lambda s, k: '%s [%s] / %s [%s]' % (s.get('sel_%s_prev' % k), s.get('sel_%s_pi' % k), s.get('sel_%s_next' % k), s.get('sel_%s_ni' % k))
+chk('E3b. v0.12.1: el estado trae el anterior y el siguiente de cada lista (lo que elegirian las flechas)',
+    nb(s3, 'ac') == 'YILDIZ-1 [1] / YILDIZ-3 [3]' and nb(s2, 'bm') == 'Marcador 1 [1] / Marcador 1 [1]' and nb(s6, 'vw') == 'Marcador 2 [2] / Marcador 2 [2]',
+    (nb(s3, 'ac'), nb(s2, 'bm'), nb(s6, 'vw')))
 chk('E13. sin errores', 'ERROR' not in G.EL and 'ERROR' not in G.HL)
 shutil.rmtree(DIR, ignore_errors=True)

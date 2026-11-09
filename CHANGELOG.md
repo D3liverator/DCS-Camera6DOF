@@ -3,6 +3,14 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.12.1
+- **Touch Portal: las flechas muestran a cuál pasarían y los botones del centro, lo elegido.** ◀ muestra el anterior de la lista y
+  ▶ el siguiente, cada uno con su posición (`YILDIZ-2` / `[2/7]`); ÓRBITA, ONBOARD y LIBRE muestran debajo el avión, la vista onboard
+  o el marcador elegido con su posición. Plugin v18 (estados nuevos del anterior y el siguiente de cada lista) y página actualizada.
+- **Para instalar:** `Actualizar.cmd` y, en Touch Portal, reimporta `TouchPortal\Camera6DOF.tpp` (plugin v18) y después la página
+  `TouchPortal\Camera6DOF-Airshow.tpz2`. La configuración no cambia.
+- **Para probar:** con las flechas, que el texto de ◀ y ▶ sea el que pasa a mostrar el botón del centro al pulsarlas.
+
 ## v0.12.0
 - **Nuevo: elegir y tomar (modo de producción para Touch Portal).** Los botones anterior / siguiente ya no mueven la cámara: solo
   **eligen**, y los del centro **toman** lo elegido:

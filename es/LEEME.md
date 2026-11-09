@@ -1,4 +1,4 @@
-# Camera6DOF v0.12.0
+# Camera6DOF v0.12.1
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -117,7 +117,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.12.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.12.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -839,6 +839,7 @@ estado: C6S1 <puerto de órdenes> inst=<carpeta> mission=0|1 view=free|object|ex
         bmv_n=<marcadores> bmv_cur=<actual> bmv_ni=<siguiente> bmv_next=<nombre> bmv_pi=<anterior> bmv_prev=<nombre>
         cam=<en cámara: avión, o números del grupo 1-2-3-4> sel_ac=<avión elegido> sel_ac_i= sel_ac_n= sel_vw=<vista onboard
         elegida, «sin vistas»> sel_vw_i= sel_vw_n= sel_bm=<marcador de F11 elegido> sel_bm_i= sel_bm_n=   (v0.12.0)
+        sel_<ac|vw|bm>_pi=<anterior> sel_<..>_prev=<nombre> sel_<..>_ni=<siguiente> sel_<..>_next=<nombre>   (v0.12.1)
         (textos codificados como en una URL: %20 = espacio, UTF-8; i = 0 = ninguno)
 ```
 
@@ -886,7 +887,8 @@ la instancia en la que haces clic con el ratón pase a ser el destino de los bot
   **Los nombres son siempre los del editor de misiones** (nombre de grupo y de unidad); el tipo de aeronave solo aparece en
   los campos de *tipo*;
 - **en cámara y lo elegido** (v0.12.0): *avión en cámara* (o los números del grupo, `1-2-3-4`), *avión elegido*, *vista onboard
-  elegida* (*sin vistas* si el tipo no tiene) y *marcador elegido*, cada uno con su posición (`[2/7]`, vacía si no hay ninguno);
+  elegida* (*sin vistas* si el tipo no tiene) y *marcador elegido*, cada uno con su posición (`[2/7]`, vacía si no hay ninguno), y
+  el **anterior y el siguiente** de cada lista (lo que elegirían las flechas, v0.12.1);
 - **refrescar texto** (eventos *«cuando cambian los datos de la aeronave en vista…»* y *«…del objetivo del seguimiento»*,
   con *Instancia n: A* y *: B*): saltan cada vez que cambian esos datos. Pon en el botón los dos eventos (A y B) y, debajo de
   cada uno, *Cambiar aspecto del botón* → *texto* con los valores; así el texto se actualiza solo;
@@ -919,7 +921,7 @@ el plugin) y `Logs\Camera6DOF_Hook.log` de la instancia (cada orden aparece como
 
 ### Página «Camera6DOF Airshow»
 
-`TouchPortal\Camera6DOF-Airshow.tpz2` es una página de 13 columnas × 6 filas (horizontal) para el plugin v17. Se importa en
+`TouchPortal\Camera6DOF-Airshow.tpz2` es una página de 13 columnas × 6 filas (horizontal) para el plugin v18. Se importa en
 Touch Portal con *Importar página* (menú de páginas). Columnas 1–6: instancia 2 (*IZQUIERDA*); columna 7: cámara en mano y boost
 de las dos; columnas 8–13: instancia 1 (*CENTRO*).
 
@@ -932,10 +934,11 @@ de las dos; columnas 8–13: instancia 1 (*CENTRO*).
 | 5 | ◀ vista onboard · **ONBOARD** · vista onboard ▶ |
 | 6 | ◀ marcador · **LIBRE** · marcador ▶ |
 
-Las flechas **eligen** y muestran lo elegido con su posición (`YILDIZ-3` y debajo `[3/7]`); los botones del centro **toman** (ver
-«Elegir y tomar») y se ponen verdes cuando esa es la vista de la instancia. Los interruptores se ponen verdes cuando están activos.
+Las flechas **eligen** y muestran a cuál pasarían, con su posición (◀ `YILDIZ-2` / `[2/7]` y `YILDIZ-4` ▶ / `[4/7]`); los botones del
+centro **toman** (ver «Elegir y tomar»), muestran lo elegido (`ORBITA` / `YILDIZ-3` / `[3/7]`) y se ponen verdes cuando esa es la
+vista de la instancia. Los interruptores se ponen verdes cuando están activos.
 
-**Al actualizar desde una versión anterior** vuelve a importar `Camera6DOF.tpp` (plugin v17: trae la acción *Producción* y los
+**Al actualizar desde una versión anterior** vuelve a importar `Camera6DOF.tpp` (plugin v18: trae la acción *Producción* y los
 estados de lo elegido) y después la página. Los botones que ya tenías guardan la lista de opciones de la versión con la que se
 crearon: para ver una opción nueva en una acción, arrastra la acción otra vez desde la lista.
 

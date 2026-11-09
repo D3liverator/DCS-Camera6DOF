@@ -231,7 +231,19 @@ local function publish()
     local bl, bi = bmList()
     local vname = e and (#vl == 0 and 'sin vistas' or tostring(vl[vi].name or '')) or ''
     local bname = (#bl > 0) and tostring(bl[bi].name or '') or 'sin marcadores'
-    C.hookSend('sel', table.concat({ c(camLabel(list)), c(e and e.name or ''), ai, #list, c(vname), vi, #vl, c(bname), bi, #bl }, '\t'))
+    -- v0.12.1: tambien el anterior y el siguiente de cada lista (lo que elegirian las flechas): indice y nombre
+    local function nb(L, i, nameOf)
+        local n = #L
+        if n == 0 or i < 1 then return 0, '', 0, '' end
+        local pi, ni = (i - 2) % n + 1, i % n + 1
+        return pi, c(nameOf(L[pi])), ni, c(nameOf(L[ni]))
+    end
+    local function bmName(x) return tostring(x.name or '') end
+    local api, apn, ani, ann = nb(list, ai, function(x) return x.name end)
+    local vpi, vpn, vni, vnn = nb(vl, vi, bmName)
+    local bpi, bpn, bni, bnn = nb(bl, bi, bmName)
+    C.hookSend('sel', table.concat({ c(camLabel(list)), c(e and e.name or ''), ai, #list, c(vname), vi, #vl, c(bname), bi, #bl,
+        api, apn, ani, ann, vpi, vpn, vni, vnn, bpi, bpn, bni, bnn }, '\t'))
 end
 local function selStep(what, dir)
     if what == 'ac' then

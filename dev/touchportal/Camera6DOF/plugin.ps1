@@ -38,7 +38,7 @@ $SEL   = @{ 'avion siguiente' = 'sel_ac_next'; 'avion anterior' = 'sel_ac_prev';
 $BM    = @{ 'guardar' = 'bm_save'; 'siguiente' = 'bm_next'; 'anterior' = 'bm_prev'; 'borrar' = 'bm_delete' }
 $VIEWNAME = @{ 'free' = 'F11'; 'object' = 'Objeto'; 'external' = 'Externa'; 'other' = 'Otra'; 'none' = 'Ninguna' }
 $TOGGLES = @('track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit')
-$TEXTKEYS = @('bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw', 'sel_bm')
+$TEXTKEYS = @('bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw', 'sel_bm', 'sel_ac_prev', 'sel_ac_next', 'sel_vw_prev', 'sel_vw_next', 'sel_bm_prev', 'sel_bm_next')
 # colores para «Cambiar aspecto según estado del plug-in»: Touch Portal los quiere como #AARRGGBB
 $Colors = @{ on = '#FF2E9E44'; off = '#FF3A3A3A'; warn = '#FFC98A00'; err = '#FFA62E2E' }
 $colorLower = $false
@@ -429,6 +429,11 @@ function Get-Group([int]$i) {
         $n = 0; if ($live) { [void][int]::TryParse([string]$s.kv[$p[1] + '_n'], [ref]$n) }
         $g['sel_' + $p[0] + '_name'] = $(if ($live) { [string]$s.kv[$p[1]] } else { '' })
         $g['sel_' + $p[0] + '_pos'] = $(if ($n -gt 0) { '[' + [string]$s.kv[$p[1] + '_i'] + '/' + $n + ']' } else { '' })
+        # v0.12.1: el anterior y el siguiente de la lista (lo que elegirian las flechas)
+        foreach ($w in @(@('prev', '_pi'), @('next', '_ni'))) {
+            $g['sel_' + $p[0] + '_' + $w[0] + '_name'] = $(if ($n -gt 0) { [string]$s.kv[$p[1] + '_' + $w[0]] } else { '' })
+            $g['sel_' + $p[0] + '_' + $w[0] + '_pos'] = $(if ($n -gt 0) { '[' + [string]$s.kv[$p[1] + $w[1]] + '/' + $n + ']' } else { '' })
+        }
     }
     # colores
     $sc = switch ($status) { 'En misión' { $Colors.on } 'Sin misión' { $Colors.off } 'Sin respuesta' { $Colors.warn } default { $Colors.err } }
@@ -442,7 +447,9 @@ function Get-Group([int]$i) {
 # «<grupo>: B». Un boton con los dos eventos (A y B) y «cambiar texto del boton» se actualiza con cada cambio. Se mandan
 # despues de actualizar los datos, para que el texto ya los lleve.
 $VKEYS = @('veh_group', 'veh_unit', 'veh_type', 'veh_n', 'next_name', 'next_n', 'prev_name', 'prev_n', 'bm_next_name', 'bm_next_pos', 'bm_prev_name', 'bm_prev_pos',
-           'cam_name', 'sel_ac_name', 'sel_ac_pos', 'sel_view_name', 'sel_view_pos', 'sel_bm_name', 'sel_bm_pos')
+           'cam_name', 'sel_ac_name', 'sel_ac_pos', 'sel_view_name', 'sel_view_pos', 'sel_bm_name', 'sel_bm_pos',
+           'sel_ac_prev_name', 'sel_ac_prev_pos', 'sel_ac_next_name', 'sel_ac_next_pos', 'sel_view_prev_name', 'sel_view_prev_pos',
+           'sel_view_next_name', 'sel_view_next_pos', 'sel_bm_prev_name', 'sel_bm_prev_pos', 'sel_bm_next_name', 'sel_bm_next_pos')
 $TKEYS = @('tgt_name', 'tgt_type', 'tgt_n', 'tgt_dist', 'tgt_alt', 'tgt_agl', 'tgt_spd')
 $tick = @{}
 function Tick-Info([string]$g, [string]$kind, $data, $keys, [bool]$only) {
@@ -470,7 +477,7 @@ function Update-States {
 }
 
 # ---------------------------------------------------------------------------- arranque y bucle principal
-Log ('plugin v17 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
+Log ('plugin v18 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
 $deadline = (Get-Date).AddSeconds(60)
 while ($true) {
     try { $tcp = New-Object System.Net.Sockets.TcpClient; $tcp.Connect($TpHost, $TpPort); break }

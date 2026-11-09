@@ -34,6 +34,7 @@ return function(H)
 --        bmv_n=<marcadores> bmv_cur=<actual, 0 = ninguno> bmv_ni=<siguiente> bmv_next=<nombre> bmv_pi=<anterior> bmv_prev=<nombre>
 --        cam=<avion en camara, o los numeros del grupo: 1-2-3-4> sel_ac=<avion elegido> sel_ac_i= sel_ac_n= sel_vw=<camara onboard
 --        elegida, 'sin vistas'> sel_vw_i= sel_vw_n= sel_bm=<marcador elegido> sel_bm_i= sel_bm_n=   (v0.12.0)
+--        sel_<ac|vw|bm>_pi=<anterior> sel_<..>_prev=<nombre> sel_<..>_ni=<siguiente> sel_<..>_next=<nombre>   (v0.12.1; 0 = ninguno)
 --        (los textos van codificados: todo lo que no sea letra, numero o - . _ ~ se escribe %XX; i = 0 = ninguno)
 ---------------------------------------------------------------------------
 local REMOTE_FEAT = { boost_move = 'boostMove', boost_turn = 'boostTurn', level = 'level', track = 'track', sticky = 'sticky',
@@ -276,8 +277,18 @@ local function selRead(now, enc)
     if cam then
         SELI.s = string.format(' cam=%s sel_ac=%s sel_ac_i=%s sel_ac_n=%s sel_vw=%s sel_vw_i=%s sel_vw_n=%s sel_bm=%s sel_bm_i=%s sel_bm_n=%s',
             enc(cam), enc(ac), ai, an, enc(vw), vi, vn, enc(bmn), bi, bn)
+        -- v0.12.1: anterior y siguiente de cada lista (lo que elegirian las flechas)
+        local rest = line:match('^[^\t]*\t[^\t]*\t%d+\t%d+\t[^\t]*\t%d+\t%d+\t[^\t]*\t%d+\t%d+(.*)$') or ''
+        local f = {}
+        for x in (rest .. '\t'):gmatch('\t([^\t]*)') do f[#f + 1] = x end
+        for k, key in ipairs({ 'ac', 'vw', 'bm' }) do
+            local b = (k - 1) * 4
+            SELI.s = SELI.s .. string.format(' sel_%s_pi=%s sel_%s_prev=%s sel_%s_ni=%s sel_%s_next=%s', key, tonumber(f[b + 1]) or 0, key, enc(f[b + 2] or ''),
+                key, tonumber(f[b + 3]) or 0, key, enc(f[b + 4] or ''))
+        end
     else
-        SELI.s = ' cam= sel_ac= sel_ac_i=0 sel_ac_n=0 sel_vw= sel_vw_i=0 sel_vw_n=0 sel_bm= sel_bm_i=0 sel_bm_n=0'
+        SELI.s = ' cam= sel_ac= sel_ac_i=0 sel_ac_n=0 sel_vw= sel_vw_i=0 sel_vw_n=0 sel_bm= sel_bm_i=0 sel_bm_n=0' ..
+            ' sel_ac_pi=0 sel_ac_prev= sel_ac_ni=0 sel_ac_next= sel_vw_pi=0 sel_vw_prev= sel_vw_ni=0 sel_vw_next= sel_bm_pi=0 sel_bm_prev= sel_bm_ni=0 sel_bm_next='
     end
     return SELI.s
 end

@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 17,
+  "version": 18,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -2429,6 +2429,258 @@
           "id": "camera6dof.i2.sel_bm_pos",
           "type": "text",
           "desc": "Camera6DOF (Instancia 2): posición del marcador elegido ([2/5])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.cur.sel_ac_prev_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): avión anterior (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_ac_prev_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): posición del avión anterior ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_ac_next_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): avión siguiente (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_ac_next_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): posición del avión siguiente ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_view_prev_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): vista onboard anterior (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_view_prev_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): posición del vista onboard anterior ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_view_next_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): vista onboard siguiente (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_view_next_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): posición del vista onboard siguiente ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_bm_prev_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): marcador de F11 anterior (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_bm_prev_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): posición del marcador de F11 anterior ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_bm_next_name",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): marcador de F11 siguiente (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.sel_bm_next_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): posición del marcador de F11 siguiente ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.i1.sel_ac_prev_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): avión anterior (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_ac_prev_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): posición del avión anterior ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_ac_next_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): avión siguiente (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_ac_next_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): posición del avión siguiente ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_view_prev_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): vista onboard anterior (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_view_prev_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): posición del vista onboard anterior ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_view_next_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): vista onboard siguiente (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_view_next_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): posición del vista onboard siguiente ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_bm_prev_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): marcador de F11 anterior (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_bm_prev_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): posición del marcador de F11 anterior ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_bm_next_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): marcador de F11 siguiente (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.sel_bm_next_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): posición del marcador de F11 siguiente ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i2.sel_ac_prev_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): avión anterior (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_ac_prev_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): posición del avión anterior ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_ac_next_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): avión siguiente (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_ac_next_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): posición del avión siguiente ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_view_prev_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): vista onboard anterior (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_view_prev_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): posición del vista onboard anterior ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_view_next_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): vista onboard siguiente (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_view_next_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): posición del vista onboard siguiente ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_bm_prev_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): marcador de F11 anterior (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_bm_prev_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): posición del marcador de F11 anterior ([3/7])",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_bm_next_name",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): marcador de F11 siguiente (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.sel_bm_next_pos",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): posición del marcador de F11 siguiente ([3/7])",
           "default": "",
           "parentGroup": "Camera6DOF - Instancia 2"
         }
