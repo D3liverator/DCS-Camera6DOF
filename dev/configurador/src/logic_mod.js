@@ -263,6 +263,7 @@ function toLua(cfg){
   L.push('    group_fit = ' + inl(cfg.group_fit, ORDER.group_fit) + ',');
   L.push('    shake = ' + inl(cfg.shake, ORDER.shake) + ',');
   L.push('    -- vista de avion: la camara libre (F11) sigue a un avion sin usar F2 (giro / cabeceo = orbitar, adelante = acercarse)');
+  L.push('    -- hook_onboard (experimental): la camara onboard la pone el hook tras el paso de la simulacion, pegada al avion');
   L.push('    chase = ' + inl(cfg.chase, ORDER.chase) + ',');
   L.push('    -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo)');
   L.push('    bookmarks = ' + inl(cfg.bookmarks, ORDER.bookmarks) + ',');

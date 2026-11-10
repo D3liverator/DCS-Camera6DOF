@@ -159,3 +159,10 @@ hook (bit 16 de `Camera6DOF_Set`, que se sincronizaba con los avisos de Export):
   habría nada que prever. El usuario prefirió dejar la del mod de momento.
   **Resuelto (4-11, v0.11.8) con DCS a 50 fps:** grabación de las 15:04, todos los pasos de 20 ms (6 fallos en 145 s, solo en los
   tirones) y el usuario confirma que va todo bien. Recomendado en el LEEME (vista de avión).
+- **Multijugador (10-11, grabación de las 17:01, v0.13.1).** A 50 fps en MP hay pasos de 19 / 21 ms sin ritmo (≈3 %; tras 19 suele
+  venir 21) y la actitud de los aviones de otros jugadores llega con saltos de red cada 60-80 ms (el giro por fotograma cambia de golpe
+  ~0,25° en alabeos rápidos). La vista de objeto de DCS va rígida a la pose del fotograma en que se dibuja. Arsen no quiere sistemas
+  híbridos (nada de pasar a Ctrl der.+F2). Prueba: `hook_onboard.lua` pone la onboard desde `onSimulationFrame` con la API `Export.*`
+  del hook; falta saber con una grabación si el hook corre tras el paso de simulación y antes de dibujar (en la grabación, la cámara R
+  de cada fotograma debe quedar rígida respecto a la O del mismo fotograma, como la nativa). Paso previsto: marcador ritmo / último paso.
+

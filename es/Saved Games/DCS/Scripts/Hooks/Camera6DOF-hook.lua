@@ -281,6 +281,7 @@ end
 if not hookModule('hook_zoom.lua') then return end   -- Zoom: campo de vision (DCS.setCurrentFOV), modos de teclas, limites de View.lua, cambio de vista y zoom automatico.
 if not hookModule('hook_viewcmd.lua') then return end   -- Vistas (F2, Ctrl der.+F2, F11) y cambio de avion: busqueda de los comandos de DCS y orden a Export.
 if not hookModule('hook_remote.lua') then return end   -- Control remoto (plugin de Touch Portal u otro programa): ordenes y estado por UDP local.
+if not hookModule('hook_onboard.lua') then return end   -- Onboard colocada desde el hook (v0.13.1, experimental: chase.hook_onboard).
 local function overlayText()
     local zoomTxt = ''
     if H.zoomWanted() then
@@ -337,6 +338,7 @@ local function linkTick(now)
             H.overlay(on == '1' and ('Camera6DOF: grabando (Logs\\' .. tostring(name) .. ')') or 'Camera6DOF: grabacion parada', 3, true)
             if H.RM then H.RM.lastState = nil end
         elseif kind == 'bm' then bmApply(data, now)
+        elseif kind == 'ob' then H.obMessage(data, now)
         elseif kind == 'tgt' or kind == 'view' or kind == 'az' or kind == 'vk' or kind == 'sel' then
             H.LK.last[kind], H.LK.lastT[kind] = data, now
         end
@@ -420,6 +422,7 @@ end
 
 local function tick()
     linkTick(DCS.getRealTime())
+    pcall(H.obPlace, DCS.getRealTime())           -- onboard desde el hook (hook_onboard.lua): lo antes posible en el fotograma
     if not H.Input or not H.cfg.enabled then return end
     local now = DCS.getRealTime()
 
@@ -556,6 +559,7 @@ local ok, err = pcall(function()
         pcall(H.swEnsureWatcher, 'inicio de simulacion')
         H.ADJ.move, H.ADJ.turn = 1, 1
         H.defOkCache = {}
+        pcall(H.obReset)
         H.LK.simT, H.LK.warned = DCS.getRealTime(), false
         pcall(H.toExport, RELOAD_SRC)            -- si Export aun no escucha, se repite cuando avise ('hello')
         H.log('onSimulationStart: configuracion recargada' ..

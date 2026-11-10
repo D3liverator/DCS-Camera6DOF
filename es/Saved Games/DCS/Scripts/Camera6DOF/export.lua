@@ -79,24 +79,14 @@ local function median(t)
     table.sort(s)
     return s[math.floor(#s / 2) + 1]
 end
-function C.aheadBegin()
-    AH.frame = AH.frame + 1
-    if AH.frame % 300 == 0 then for id, o in pairs(AH.obj) do if o.f < AH.frame - 10 then AH.obj[id] = nil end end end
-    local okT, t = pcall(function() return type(LoGetModelTime) == 'function' and LoGetModelTime() or nil end)
-    t = okT and tonumber(t) or nil
-    if not t or t ~= t then AH.M, AH.d, AH.nxt = nil, nil, nil; return end
-    local M = math.floor(t * 1000 + 0.5)
-    local d = AH.M and (M - AH.M) or nil
-    AH.M = M
-    if not d or d < 0 or d > 250 then AH.d, AH.nxt, AH.steps, AH.iv, AH.last = nil, nil, {}, {}, {}; return end
-    AH.d = d
-    if d == 0 then AH.nxt = 0; return end                              -- pausa: el siguiente tampoco avanza
+-- Prevision por ritmo (la de siempre): el paso que mas se repite, salvo cuando toca el raro, que llega con un ritmo fijo
+local function rhythmNext(d)
     local st = AH.steps
     st[#st + 1] = d
     if #st > 40 then table.remove(st, 1) end
     AH.n = AH.n + 1
     local mode, mn = modeOf(st)
-    if #st < 6 or mn * 2 < #st then AH.nxt = d; AH.last = {}; return end   -- sin ritmo claro: como el ultimo
+    if #st < 6 or mn * 2 < #st then AH.last = {}; return d end   -- sin ritmo claro: como el ultimo
     -- pasos raros (el de un ms mas o menos que el normal): cada uno con su ritmo (fotogramas entre dos seguidos)
     if d ~= mode then
         if math.abs(d - mode) == 1 then
@@ -114,13 +104,71 @@ function C.aheadBegin()
     for _, r in ipairs({ mode + 1, mode - 1 }) do
         local l = AH.iv[r]
         -- toca el raro en su fotograma o en el siguiente (a veces llega uno tarde); si tampoco llega, se ha perdido el compas
-        -- (tiron de DCS) y hasta que vuelva se prevé el normal (v0.8.3: antes se seguia previendo el raro en cada fotograma)
+        -- (tiron de DCS) y hasta que vuelva se preve el normal (v0.8.3: antes se seguia previendo el raro en cada fotograma)
         if AH.last[r] and l and #l >= 2 and #l > best then
             local k, per = AH.n + 1 - AH.last[r], median(l)
             if k >= per and k <= per + 1 then nxt, best = r, #l end
         end
     end
-    AH.nxt = nxt
+    return nxt
+end
+-- Prevision por el ultimo paso (v0.13.1): el paso que mas veces ha venido detras del de ahora (ultimos 2000 fotogramas). En
+-- multijugador a 50 fps los pasos raros (19 / 21 ms) llegan sin ritmo, pero tras uno de 19 suele venir uno de 21 (grabacion del 10-11):
+-- ahi el ritmo se equivoca mas que esta. Se usa la que mas haya acertado en los ultimos 200 fotogramas (con empate, el ritmo).
+local function condNext(d)
+    local CD = AH.cd
+    if CD.prev then
+        local row = CD.tab[CD.prev] or {}
+        CD.tab[CD.prev] = row
+        row[d] = (row[d] or 0) + 1
+        CD.n = CD.n + 1
+        local k = CD.n % 2000
+        local old = CD.ring[k]
+        if old then local r = CD.tab[old[1]]; if r and r[old[2]] then r[old[2]] = r[old[2]] - 1 end end
+        CD.ring[k] = { CD.prev, d }
+    end
+    CD.prev = d
+    local row, best, bn, tot = CD.tab[d], d, 0, 0
+    if row then for v, c in pairs(row) do tot = tot + c; if c > bn or (c == bn and v == d) then best, bn = v, c end end end
+    if tot < 3 then return d end
+    return best
+end
+local function score(sc, hit)
+    sc.i = sc.i % 200 + 1
+    sc.sum = sc.sum - (sc[sc.i] or 0) + (hit and 1 or 0)
+    sc[sc.i] = hit and 1 or 0
+end
+local function ahReset()
+    AH.d, AH.nxt, AH.steps, AH.iv, AH.last = nil, nil, {}, {}, {}
+    AH.cd = { tab = {}, ring = {}, n = 0, prev = nil }
+    AH.scR, AH.scC, AH.pR, AH.pC = { i = 0, sum = 0 }, { i = 0, sum = 0 }, nil, nil
+end
+ahReset()
+function C.aheadBegin()
+    AH.frame = AH.frame + 1
+    if AH.frame % 300 == 0 then for id, o in pairs(AH.obj) do if o.f < AH.frame - 10 then AH.obj[id] = nil end end end
+    local okT, t = pcall(function() return type(LoGetModelTime) == 'function' and LoGetModelTime() or nil end)
+    t = okT and tonumber(t) or nil
+    if not t or t ~= t then AH.M, AH.d, AH.nxt = nil, nil, nil; return end
+    local M = math.floor(t * 1000 + 0.5)
+    local d = AH.M and (M - AH.M) or nil
+    AH.M = M
+    if not d or d < 0 or d > 250 then ahReset(); return end
+    AH.d = d
+    if d == 0 then AH.nxt = 0; return end                              -- pausa: el siguiente tampoco avanza
+    if AH.pR then score(AH.scR, AH.pR == d) end
+    if AH.pC then score(AH.scC, AH.pC == d) end
+    AH.pR, AH.pC = rhythmNext(d), condNext(d)
+    local useC = AH.scC.sum > AH.scR.sum
+    if useC ~= (AH.useC or false) then
+        AH.useC = useC
+        if (AH.switches or 0) < 20 then
+            AH.switches = (AH.switches or 0) + 1
+            log(string.format('paso previsto: %s (aciertos en 200 fotogramas: ritmo %d, ultimo paso %d)',
+                useC and 'por el ultimo paso' or 'por ritmo', AH.scR.sum, AH.scC.sum))
+        end
+    end
+    AH.nxt = useC and AH.pC or AH.pR
 end
 -- paso de tiempo de simulacion previsto hasta el fotograma siguiente (s), o nil sin LoGetModelTime
 function C.aheadStep() return AH.nxt and AH.d and AH.d > 0 and AH.nxt / 1000 or nil end

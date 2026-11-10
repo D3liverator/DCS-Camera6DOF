@@ -428,7 +428,7 @@ const DEFAULTS = {
   autozoom: { toggle: true, auto: false, strength: 75, smoothing: 1, fit: 75 },
   group_fit: { toggle: true, auto: false },
   shake: { toggle: true, amplitude: 0.1, position: 0, frequency: 0.15, ramp: 2, onboard_gain: 0.6, onboard_frequency: 2.5, onboard_damping: 0.3 },
-  chase: { toggle: true, distance: 60, elevation: 8, azimuth: 180, frame: 'heading', lag: 0.6, orbit_rate: 60, zoom_rate: 1, min_distance: 10, max_distance: 3000, onboard_speed: 5, onboard_turn: 45 },
+  chase: { toggle: true, distance: 60, elevation: 8, azimuth: 180, frame: 'heading', lag: 0.6, orbit_rate: 60, zoom_rate: 1, min_distance: 10, max_distance: 3000, onboard_speed: 5, onboard_turn: 45, hook_onboard: true },
   bookmarks: { duration: 5 },
   views: { buttons: 'select', next_aircraft: { src: 'JOY_BTN2' }, prev_aircraft: { src: 'JOY_BTN1' } },
   view_transition: { duration: 5, duration_long: 10, max_distance: 20000 },
@@ -552,6 +552,7 @@ const RULES = [
   ['chase.max_distance', 'num', 3000, 10, 50000],
   ['chase.onboard_speed', 'num', 5, 0.1, 200],
   ['chase.onboard_turn', 'num', 45, 1, 360],
+  ['chase.hook_onboard', 'bool', false],
   ['chase.from_f2', 'removed'],
   ['bookmarks.save', 'button'],
   ['bookmarks.next', 'button'],
@@ -602,7 +603,7 @@ const ORDER = {
   "autozoom": ['button', 'toggle', 'auto', 'strength', 'smoothing', 'fit'],
   "group_fit": ['button', 'toggle', 'auto'],
   "shake": ['button', 'toggle', 'amplitude', 'position', 'frequency', 'ramp', 'onboard_gain', 'onboard_frequency', 'onboard_damping'],
-  "chase": ['button', 'toggle', 'distance', 'elevation', 'azimuth', 'frame', 'lag', 'orbit_rate', 'zoom_rate', 'min_distance', 'max_distance', 'onboard_speed', 'onboard_turn'],
+  "chase": ['button', 'toggle', 'distance', 'elevation', 'azimuth', 'frame', 'lag', 'orbit_rate', 'zoom_rate', 'min_distance', 'max_distance', 'onboard_speed', 'onboard_turn', 'hook_onboard'],
   "bookmarks": ['save', 'next', 'prev', 'delete', 'duration'],
   "views": ['buttons', 'f2', 'object', 'free', 'next_aircraft', 'prev_aircraft', 'codes'],
   "view_transition": ['duration', 'duration_long', 'max_distance'],
@@ -877,6 +878,7 @@ function toLua(cfg){
   L.push('    group_fit = ' + inl(cfg.group_fit, ORDER.group_fit) + ',');
   L.push('    shake = ' + inl(cfg.shake, ORDER.shake) + ',');
   L.push('    -- vista de avion: la camara libre (F11) sigue a un avion sin usar F2 (giro / cabeceo = orbitar, adelante = acercarse)');
+  L.push('    -- hook_onboard (experimental): la camara onboard la pone el hook tras el paso de la simulacion, pegada al avion');
   L.push('    chase = ' + inl(cfg.chase, ORDER.chase) + ',');
   L.push('    -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo)');
   L.push('    bookmarks = ' + inl(cfg.bookmarks, ORDER.bookmarks) + ',');
@@ -1666,7 +1668,8 @@ numField('track.radius', 'Radio del grupo', 20, 2000, 10, 'Dos aviones a menos d
       numField('chase.min_distance', 'Distancia mínima', 1, 200, 1, '', { unit:'m', hard:[1, 1000] }),
       numField('chase.max_distance', 'Distancia máxima', 100, 10000, 50, '', { unit:'m', hard:[10, 50000] }),
       numField('chase.onboard_speed', 'Onboard: velocidad al mover la cámara', 0.5, 30, 0.5, 'Con el botón de la vista de objeto (onboard), la cámara va fija en el avión, en sus marcadores (los de la vista de objeto de DCS). Los ejes la mueven respecto al avión: metros por segundo con el eje a fondo.', { unit:'m/s', hard:[0.1, 200] }),
-      numField('chase.onboard_turn', 'Onboard: velocidad de giro', 5, 180, 5, 'Grados por segundo con el eje a fondo al girar la cámara onboard respecto al avión.', { unit:'°/s', hard:[1, 360] })]),
+      numField('chase.onboard_turn', 'Onboard: velocidad de giro', 5, 180, 5, 'Grados por segundo con el eje a fondo al girar la cámara onboard respecto al avión.', { unit:'°/s', hard:[1, 360] }),
+      boolField('chase.hook_onboard', 'Onboard: cámara colocada por el hook (experimental)', 'La cámara onboard la pone el hook de DCS justo después de mover los aviones, con su posición y su giro de ese momento, en lugar de preverlos desde Export. Es una prueba para quitar los saltitos en multijugador; si da problemas, apágalo.')]),
     h('div', { class:'grp' }, subHead('Vistas y cambio de avión'),
       selField('views.buttons', 'Qué hacen los botones', [['select', 'Elegir y tomar (como Touch Portal)'], ['direct', 'Directos (como antes de la v0.12.0)']], '«Elegir y tomar»: avión siguiente / anterior y marcador siguiente / anterior solo ELIGEN (el avión, el marcador de F11; lo elegido se ve en Touch Portal); F2 = Órbita (persecución del avión elegido), Ctrl der.+F2 = Onboard (en la cámara onboard elegida) y F11 = Libre (al marcador elegido; con el seguimiento, el objetivo es el avión elegido). «Directos»: cada botón mueve la cámara al pulsarlo, como se describe abajo.'),
       btnAssign('views', 'Botón «vista F2» (vista de avión: persecución)', 'No usa la F2 de DCS: enciende la vista de avión en persecución en la cámara libre (si no estás en F11, entra antes; empieza en el avión que miras). Los marcadores son los de F11.', '.f2'),
@@ -2723,8 +2726,8 @@ function renderMain(focusId){
   }
   if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'Al guardar un archivo de marcadores, la primera vez que se reescribe uno que no era de Camera6DOF se guarda una copia como .c6d_backup. Sin carpeta conectada, «Guardar» descarga el archivo: cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11) o \\CameraObject (onboard). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda todo.')));
   else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.13.0 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
-    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.13.0. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
+    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.13.1 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
+    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.13.1. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });

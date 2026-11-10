@@ -1,4 +1,4 @@
-# Camera6DOF v0.13.0
+# Camera6DOF v0.13.1
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -117,7 +117,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.13.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.13.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -323,6 +323,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `chase.max_distance` | número de 10 a 50000 | 3000 | 3000 | Distancia máxima al avión (m) |
 | `chase.onboard_speed` | número de 0.1 a 200 | 5 | 5 | Onboard (cámaras fijas en el avión, botón de la vista de objeto): metros por segundo con el eje a fondo al mover la cámara respecto al avión |
 | `chase.onboard_turn` | número de 1 a 360 | 45 | 45 | Onboard: grados por segundo con el eje a fondo al girar la cámara respecto al avión |
+| `chase.hook_onboard` | `true` / `false` | `true` | `false` | Onboard: la cámara la pone el hook después del paso de la simulación, pegada al avión (experimental, v0.13.1) |
 | `bookmarks.save` | botón | — | sin botón | Botón de guardar marcador |
 | `bookmarks.next` | botón | — | sin botón | Botón de marcador siguiente |
 | `bookmarks.prev` | botón | — | sin botón | Botón de marcador anterior |
@@ -661,6 +662,16 @@ los demás).
     de simulación de DCS va en milisegundos enteros: a 90 fps un fotograma de cada nueve avanza 12 ms en vez de 11 y el mod no puede
     saber cuál será; con 50 fps todos avanzan 20 ms y no hay nada que adivinar (comprobado con una grabación: de ~1 saltito por
     segundo a ninguno fuera de los tirones del propio DCS).
+  - **Multijugador: onboard colocada por el hook (v0.13.1, experimental, `chase.hook_onboard`).** En multijugador, aun a 50 fps,
+    DCS da a veces pasos de 19 o 21 ms sin ningún ritmo, y la actitud de los aviones de otros jugadores llega a saltos (cada 60-80 ms,
+    con la red). Export pone la cámara antes de que DCS mueva los aviones, así que tiene que adivinar las dos cosas y en multijugador
+    no puede: de ahí los saltitos que la vista de objeto de DCS no tiene (ella se coloca después). Con esta opción, Export calcula la
+    cámara como siempre (marcadores, ejes, nivelado, cámara en mano) y se la pasa al hook en los ejes del avión; el hook la pone en
+    cada fotograma con la posición y el giro del avión que lee él. Si DCS llama al hook después de mover los aviones, la cámara queda
+    pegada al avión como en Ctrl der.+F2. En `Logs\Camera6DOF_Hook.log` sale «onboard (hook): API de Export disponible…» y
+    `Logs\Camera6DOF_HookOnboard.log` guarda los primeros fotogramas para ver en qué momento lo llama DCS. Si va peor, apágala.
+    Además, desde la v0.13.1 el paso previsto usa lo que más acierte en los últimos 200 fotogramas: el ritmo (90 fps) o lo que suele
+    venir tras el último paso (multijugador: tras uno de 19 ms suele venir uno de 21).
   - El botón F2 estando en onboard vuelve a la persecución, y el de Ctrl der.+F2 estando en persecución pasa a onboard; el de F11 apaga
     la vista de avión.
   - **Órbita de grupo (v0.11.5, Touch Portal: *Cámara* → *Órbita de grupo*):** la persecución orbita alrededor del **centro de la

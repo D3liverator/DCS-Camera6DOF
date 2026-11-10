@@ -145,6 +145,7 @@ OPCIONES = [
     dict(p='chase.max_distance', t='num', d=3000, lo=10, hi=50000, txt='Distancia máxima al avión (m)'),
     dict(p='chase.onboard_speed', t='num', d=5, lo=0.1, hi=200, txt='Onboard (cámaras fijas en el avión, botón de la vista de objeto): metros por segundo con el eje a fondo al mover la cámara respecto al avión'),
     dict(p='chase.onboard_turn', t='num', d=45, lo=1, hi=360, txt='Onboard: grados por segundo con el eje a fondo al girar la cámara respecto al avión'),
+    dict(p='chase.hook_onboard', t='bool', d=False, txt='Onboard: la cámara la pone el hook después del paso de la simulación, pegada al avión (experimental, v0.13.1)'),
     dict(p='chase.from_f2', t='removed', txt='Opción de la v0.8.1: desde la v0.9.0 «avión siguiente / anterior» fuera de F11 siempre pasan a F11 con la vista de avión'),
     # --- marcadores y vistas ---
     dict(p='bookmarks.save', t='button', txt='Botón de guardar marcador'),

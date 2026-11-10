@@ -1,4 +1,4 @@
--- Camera6DOF v0.13.0 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
+-- Camera6DOF v0.13.1 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Es la configuracion completa del mod: el mod no lleva valores por defecto propios. Pensada para un mando ('Controller'),
 -- pedales Saitek Pro (alabeo y zoom); marcadores, seguimiento, zoom automatico y camara en mano sin boton
@@ -52,8 +52,9 @@ return {
     -- vista de avion: la camara libre (F11) sigue a un avion sin usar F2 (giro / cabeceo = orbitar, adelante = acercarse);
     -- sin boton, desde Touch Portal; avion siguiente / anterior pasan al grupo siguiente / anterior, a su lider;
     -- boton F2 = persecucion (marcadores de F11); boton de la vista de objeto = onboard: camaras fijas en el avion (sus marcadores,
-    -- que los ejes mueven respecto al avion a onboard_speed m/s y onboard_turn grados/s); el boton F11 la apaga
-    chase = { toggle = true, distance = 60, elevation = 8, azimuth = 180, frame = 'heading', lag = 0.6, orbit_rate = 60, zoom_rate = 1, min_distance = 10, max_distance = 3000, onboard_speed = 5, onboard_turn = 45 },
+    -- que los ejes mueven respecto al avion a onboard_speed m/s y onboard_turn grados/s); el boton F11 la apaga;
+    -- hook_onboard (experimental): la camara onboard la pone el hook tras el paso de la simulacion, pegada al avion
+    chase = { toggle = true, distance = 60, elevation = 8, azimuth = 180, frame = 'heading', lag = 0.6, orbit_rate = 60, zoom_rate = 1, min_distance = 10, max_distance = 3000, onboard_speed = 5, onboard_turn = 45, hook_onboard = true },
     -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo)
     bookmarks = { duration = 5 },
     -- botones de vista: f2 = vista de avion en persecucion, object = onboard, free = F11 (apaga la vista de avion), avion siguiente /

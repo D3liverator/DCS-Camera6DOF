@@ -3,6 +3,14 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.13.1
+Saltitos de la cámara onboard en multijugador. Con tu grabación del 10-11 (17:01), en la que alternas Ctrl der.+F2 y la onboard del mod siguiendo a un NF-5A de otro jugador:
+- **Lo que pasa.** La vista de objeto de DCS se coloca después de mover los aviones, pegada a la posición del avión de ese fotograma. El mod pone la cámara desde Export, antes, y tiene que adivinar dónde estará el avión. En multijugador no se puede: (1) aun a 50 fps, unos 240 fotogramas de 7.700 avanzan 19 o 21 ms en vez de 20, sin ritmo (a 185 m/s, cada ms son 18 cm); (2) la actitud de un avión de otro jugador llega a saltos con la red (cada 60-80 ms), y en los alabeos rápidos el giro de un fotograma cambia de golpe unos 0,25°. Ningún predictor bajaba de ese temblor.
+- **Nuevo (experimental): onboard colocada por el hook** (`chase.hook_onboard`, encendida en el paquete; en el configurador, «Onboard: cámara colocada por el hook»). Export sigue calculando la cámara onboard como siempre (marcadores, ejes, nivelado, cámara en mano), pero se la pasa al hook en los ejes del avión. El hook la pone en cada fotograma con la posición y el giro del avión que lee él, con la API de Export que DCS da también al hook. Si DCS llama al hook después de mover los aviones y antes de dibujar, la cámara queda pegada al avión como en Ctrl der.+F2. Es la prueba que hay que hacer: no sé en qué momento del fotograma llama DCS al hook.
+- **Mejorado: paso previsto.** Ahora hay dos formas de preverlo: el ritmo (la de siempre, buena a 90 fps) y «lo que suele venir tras el último paso» (en multijugador, tras uno de 19 ms suele venir uno de 21). Se usa la que más ha acertado en los últimos 200 fotogramas. Con tu grabación, de 344 fallos a 230; con las grabaciones a 90 fps, igual que antes.
+- **Para instalar:** copia la carpeta `Scripts` (hay un archivo nuevo, `Scripts\Camera6DOF\hook_onboard.lua`) y añade `hook_onboard = true` en la línea `chase` de tu `Config\Camera6DOF.lua` (de las dos instancias), o copia el del paquete. No cambia el plugin.
+- **Para probar:** en multijugador, onboard en un avión de otro jugador. Graba con el grabador alternando la onboard del mod y Ctrl der.+F2, como la otra vez, y mándame la grabación, `Logs\Camera6DOF_Hook.log` y `Logs\Camera6DOF_HookOnboard.log`. En el Hook.log debe salir «onboard (hook): API de Export disponible…». Si la onboard va peor (saltos hacia atrás, temblor nuevo), pon `hook_onboard = false` y dímelo.
+
 ## v0.13.0
 - **Cambiado: el seguimiento fijo congela el grupo.** Al fijarlo (al encenderlo, o al pulsar LIBRE con él encendido) el grupo se
   queda con los aviones que tiene: un avión que se separa sale y, si vuelve, entra otra vez, pero ya no entra ningún avión nuevo
