@@ -10,13 +10,15 @@ def chk(n, ok, i=''):
 
 OPS = runpy.run_path(REPO + 'dev/schema/opciones.py')['OPCIONES']
 NEWOPT = ('cockpit_release', 'shift', 'chase', 'hook_camera')          # opciones nuevas desde la v0.4.2 (se prueban en t_shift.py y t_chase.py)
-OPS = [o for o in OPS if o['p'].split('.')[0] not in NEWOPT and not (o['p'].startswith('zoom.') and o['t'] == 'removed') and not o['p'].startswith('shake.onboard_') and o['p'] not in ('debug.record_keep', 'views.buttons')]
+OPS = [o for o in OPS if o['p'].split('.')[0] not in NEWOPT and not (o['p'].startswith('zoom.') and o['t'] == 'removed') and not o['p'].startswith('shake.onboard_') and o['p'] not in ('debug.record_keep', 'views.buttons', 'view_transition.duration', 'view_transition.duration_long')]   # view_transition: limites mas altos desde la v0.13.2
 ZOOM_OLD = ('set', 'threshold', 'proportional', 'period', 'axis_mode', 'rate', 'axis_symbol', 'axis_action', 'dump', 'in_cmd', 'out_cmd')   # quitadas en v0.6.3
 import re as _re
 def _zoomline(l):
     if l.strip().startswith('track = {'): return _re.sub(r', predict = (true|false)', '', l)      # track.predict: nueva en v0.8.2
     if l.strip().startswith('views = {'): l = _re.sub(r'(buttons = \'[a-z]+\', |, buttons = \'[a-z]+\'|buttons = \'[a-z]+\')', '', l).replace('{  }', '{}')   # nueva en v0.12.0
     if l.strip().startswith('debug = {'): return _re.sub(r', record_keep = [^,}\s]+', '', l)   # nueva en v0.11.9
+    l = _re.sub(r"(\{ src = '[^']*'[^{}]*?), shift = true", r"\1", l)   # shift en ejes y botones (posterior a la v0.4.2; la v0.4.2 lo hereda del de por defecto)
+    if l.strip().startswith('view_transition = {'): return _re.sub(r'duration(_long)? = [^,}\s]+, ', '', l)   # limites mas altos en v0.13.2
     if l.strip().startswith('shake = {'): return _re.sub(r', onboard_(gain|frequency|damping) = [^,}\s]+', '', l)   # nuevas en v0.11.7
     if not l.strip().startswith('zoom = {'): return l
     for k in ZOOM_OLD: l = _re.sub(r', %s = (\{[^}]*\}|[^,}\s]+)' % k, '', l)
@@ -141,7 +143,7 @@ for i in range(400):
     cases.append(('fuzz%d' % i, 'return ' + lua_src(fuzz_cfg(valid=False))))
 bad = []
 for name, text in cases:
-    o_ = old.load(text); o_.cockpit_release = None; o_.hook_camera = None; o_.shift = None; o_.chase = None; o_.debug.record = None; o_.debug.record_minutes = None; o_.debug.record_radius = None; o_.track.predict = None; o_.shake.onboard_gain = None; o_.shake.onboard_frequency = None; o_.shake.onboard_damping = None; o_.debug.record_keep = None; o_.views.buttons = None; a = old.ser(old.lua.eval(LUA_V010)(old.lua.eval(LUA_ZOOM_OLD)(o_))); n = new.load(text); n.cockpit_release = None; n.hook_camera = None; n.shift = None; n.chase = None; n.debug.record = None; n.debug.record_minutes = None; n.debug.record_radius = None; n.track.predict = None; n.shake.onboard_gain = None; n.shake.onboard_frequency = None; n.shake.onboard_damping = None; n.debug.record_keep = None; n.views.buttons = None; b = new.ser(n)
+    o_ = old.load(text); o_.cockpit_release = None; o_.hook_camera = None; o_.view_transition.duration = None; o_.view_transition.duration_long = None; o_.shift = None; o_.chase = None; o_.debug.record = None; o_.debug.record_minutes = None; o_.debug.record_radius = None; o_.track.predict = None; o_.shake.onboard_gain = None; o_.shake.onboard_frequency = None; o_.shake.onboard_damping = None; o_.debug.record_keep = None; o_.views.buttons = None; a = old.ser(old.lua.eval(LUA_V010)(old.lua.eval(LUA_ZOOM_OLD)(o_))); n = new.load(text); n.cockpit_release = None; n.hook_camera = None; n.view_transition.duration = None; n.view_transition.duration_long = None; n.shift = None; n.chase = None; n.debug.record = None; n.debug.record_minutes = None; n.debug.record_radius = None; n.track.predict = None; n.shake.onboard_gain = None; n.shake.onboard_frequency = None; n.shake.onboard_damping = None; n.debug.record_keep = None; n.views.buttons = None; b = new.ser(n)
     if a != b: bad.append((name, text[:400], a[:300], b[:300]))
 chk('S1. saneado igual que la v0.4.2 (paquete, vacio y %d al azar con valores fuera de limites)' % (len(cases) - 2), not bad, bad[:1])
 c = new.load("return { level = { pitch = 1, roll = false }, zoom = { dump = 'si' }, boost = { move = { toggle = 1 } } }")
@@ -152,9 +154,9 @@ chk('S3. duration_long por defecto = duration; puerto remoto repetido lo desacti
 
 # ---------------------------------------------------------------- 2. configurador: v0.4.2 = esquema; configurador = mod
 from playwright.sync_api import sync_playwright
-def merge(dst, src):
+def merge(dst, src):          # como mergeConfig del configurador: un boton ({ src = ... }) se toma entero (v0.13.2)
     for k, v in src.items():
-        if isinstance(v, dict) and isinstance(dst.get(k), dict): merge(dst[k], v)
+        if isinstance(v, dict) and isinstance(dst.get(k), dict) and not isinstance(v.get('src'), str): merge(dst[k], v)
         elif v is not None: dst[k] = json.loads(json.dumps(v))
     return dst
 

@@ -12,5 +12,5 @@ with sync_playwright() as p:
 a,e1,_=load(new,gen); b2,e2,_=load(new,shipped)
 print('PASS' if a==b2 and not e1 and not e2 else 'FAIL','configurador (por defecto) = Camera6DOF.lua del paquete', '' if a==b2 else (a,b2))
 print('PASS' if ld==dj else 'FAIL','el configurador abre el Camera6DOF.lua del paquete igual que sus valores por defecto', '' if ld==dj else (ld,'\n',dj))
-print('PASS' if st==dj else 'FAIL','estado inicial = valores por defecto')
+print('PASS' if st==dj else 'FAIL','estado inicial = valores por defecto', '' if st==dj else (st,'\n',dj))
 print('PASS' if not errs else 'FAIL','sin errores JS', errs)

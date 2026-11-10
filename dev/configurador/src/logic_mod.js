@@ -120,7 +120,8 @@ function parseLua(src){
 function deepMerge(dst, src){
   for(const k of Object.keys(src)){
     const v = src[k];
-    if(isObj(v) && isObj(dst[k])) deepMerge(dst[k], v);
+    /* un boton ({ src = ... }) se toma entero: no hereda el device ni el shift del de por defecto */
+    if(isObj(v) && isObj(dst[k]) && typeof v.src !== 'string') deepMerge(dst[k], v);
     else if(v!==null) dst[k] = clone(v);
   }
   return dst;

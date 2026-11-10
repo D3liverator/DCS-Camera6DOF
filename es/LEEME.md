@@ -1,4 +1,4 @@
-# Camera6DOF v0.13.2
+# Camera6DOF v0.13.3
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -117,7 +117,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.13.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.13.3 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -233,16 +233,16 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `device_patterns` | ver texto | `{ 'Controller' }` | — | Fragmentos del nombre de los dispositivos que usan los ejes sin `device` (lista vacía = cualquier mando) |
 | `cockpit_release` | `true` / `false` | `true` | `false` | Fuera de la cámara libre (cabina, F2 y demás vistas de DCS, mapa) el mod suelta sus ejes y botones para que los use DCS (sus botones no actúan allí; Touch Portal sí) |
 | `hook_camera` | `true` / `false` | `true` | `false` | Cámara colocada por el hook: en onboard, persecución, órbita y seguimiento, la cámara se corrige con la posición real de los aviones de ese fotograma (sin saltitos en multijugador) |
-| `shift` | botón | — | sin botón | Botón shift: mientras se mantiene, los botones y ejes con `shift = true` sustituyen a los normales del mismo control |
+| `shift` | botón | `JOY_BTN9` | sin botón | Botón shift: mientras se mantiene, los botones y ejes con `shift = true` sustituyen a los normales del mismo control |
 | `apply_mode` | `'export_frame'` / `'direct'` | `'export_frame'` | `'export_frame'` | `direct` aplica el movimiento en cuanto llega cada orden; `export_frame`, una vez por fotograma |
 | `udp_port` | entero de 1024 a 65535 | 47613 | 47613 | Puerto UDP local de Export (el hook usa +200 y el control remoto +100); cada instancia de DCS necesita el suyo |
-| `send_hz` | número de 1 a 120 | 120 | 30 | Órdenes por segundo del hook a Export |
+| `send_hz` | número de 1 a 120 | 100 | 30 | Órdenes por segundo del hook a Export |
 | `watchdog` | número de 0.1 a 5 | 1 | 0.35 | Segundos sin órdenes tras los que la cámara se detiene sola (nunca menos de 2,5 / `send_hz`) |
 | `smoothing` | número de 0 a 5 | 0.15 | 0.15 | Suavizado del movimiento en segundos (0 = sin suavizado) |
 | `deadzone` | número de 0 a 0.95 | 0.01 | 0.01 | Zona muerta de los ejes |
 | `expo` | número de -1 a 1 | 0.1 | 0.2 | Curva de los ejes: 0 lineal; positivo = más fino cerca del centro (1 = cúbica); negativo = más sensible |
 | `speed.move` | número de 0 a 100000 | 160 | 20 | Velocidad de traslación con el eje a fondo (m/s) |
-| `speed.turn` | número de 0 a 3600 | 50 | 40 | Velocidad de giro con el eje a fondo (°/s) |
+| `speed.turn` | número de 0 a 3600 | 55 | 40 | Velocidad de giro con el eje a fondo (°/s) |
 | `axes` | ver texto | ver arriba | — | Ejes por movimiento (`forward`, `right`, `up`, `tilt`, `roll`, `pan`, `zoom`): `src`, `device`, `invert`, `mode`, `scale` (−100 a 100), `deadzone`, `expo`, `minus` |
 | `zoom.mode` | `'fov'` / `'off'` | `'fov'` | `'fov'` | `fov` = el eje cambia el campo de visión real; `off` = sin zoom (los modos antiguos `auto`, `keys` y `axis` se quitaron en la v0.6.3 y pasan a `fov`) |
 | `zoom.fov_min` | número de 3 a 139 | 3 | 5 | FOV mínimo en grados (DCS no baja de 3) |
@@ -276,7 +276,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `level.pitch` | `true` / `false` | `false` | `false` | Lleva también el cabeceo a 0 |
 | `level.rate` | número de 5 a 720 | 90 | 90 | Giro máximo al nivelar (°/s) |
 | `level.smoothing` | número de 0 a 5 | 0.2 | 0.3 | Segundos de suavizado al empezar y al terminar |
-| `track.button` | botón | — | sin botón | Botón del seguimiento de objetivo |
+| `track.button` | botón | `JOY_BTN3` | sin botón | Botón del seguimiento de objetivo |
 | `track.toggle` | `true` / `false` | `true` | `true` | Un pulso activa y otro desactiva |
 | `track.radius` | número de 20 a 5000 | 150 | 100 | Metros entre aviones para contar como el mismo grupo |
 | `track.smoothing` | número de 0 a 3 | 1 | 0.25 | Segundos de amortiguación del giro hacia el objetivo (0 = de golpe) |
@@ -328,16 +328,16 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `bookmarks.next` | botón | — | sin botón | Botón de marcador siguiente |
 | `bookmarks.prev` | botón | — | sin botón | Botón de marcador anterior |
 | `bookmarks.delete` | botón | — | sin botón | Botón de borrar el marcador actual |
-| `bookmarks.duration` | número de 0 a 30 | 5 | 1 | Segundos de la transición entre marcadores (0 = instantánea) |
-| `views.buttons` | `'select'` / `'direct'` | `'select'` | `'direct'` | Qué hacen los botones de vista y de marcadores: `select` = elegir y tomar, como Touch Portal (avión siguiente / anterior y marcador siguiente / anterior solo eligen; F2 = Órbita, Ctrl der.+F2 = Onboard y F11 = Libre llevan la cámara a lo elegido); `direct` = como antes de la v0.12.0 (cada botón mueve la cámara) |
+| `bookmarks.duration` | número de 0 a 30 | 10 | 1 | Segundos de la transición entre marcadores (0 = instantánea) |
+| `views.buttons` | `'select'` / `'direct'` | — | `'direct'` | Qué hacen los botones de vista y de marcadores: `select` = elegir y tomar, como Touch Portal (avión siguiente / anterior y marcador siguiente / anterior solo eligen; F2 = Órbita, Ctrl der.+F2 = Onboard y F11 = Libre llevan la cámara a lo elegido); `direct` = como antes de la v0.12.0 (cada botón mueve la cámara) |
 | `views.f2` | botón | — | sin botón | Botón de la vista de avión en persecución (el de la F2) |
 | `views.object` | botón | — | sin botón | Botón de la vista de avión onboard (el de Ctrl der.+F2) |
 | `views.free` | botón | — | sin botón | Botón de la cámara libre (F11; en F11 apaga la vista de avión) |
 | `views.next_aircraft` | botón | `JOY_BTN2` | sin botón | Botón de avión siguiente |
 | `views.prev_aircraft` | botón | `JOY_BTN1` | sin botón | Botón de avión anterior |
 | `views.codes` | ver texto | — | — | Código de comando de DCS forzado para entrar en F11: `{ free = n }` (si no se encuentra solo) |
-| `view_transition.duration` | número de 0 a 5 | 5 | 0.8 | Segundos del viaje al encender la vista de avión o cambiar de avión (0 = salto instantáneo) |
-| `view_transition.duration_long` | número de 0 a 10 | 10 | = `view_transition.duration` | Segundos en `max_distance` (los viajes de más de 1 km tardan más, hasta este valor) |
+| `view_transition.duration` | número de 0 a 30 | 10 | 0.8 | Segundos del viaje al encender la vista de avión o cambiar de avión (0 = salto instantáneo) |
+| `view_transition.duration_long` | número de 0 a 60 | 15 | = `view_transition.duration` | Segundos en `max_distance` (los viajes de más de 1 km tardan más, hasta este valor) |
 | `view_transition.max_distance` | número de 10 a 100000 | 20000 | 3000 | Metros a partir de los cuales no hay viaje (salto directo) |
 | `instance.switch` | botón | `JOY_BTN10` | sin botón | Botón que pasa el foco a la siguiente instancia de DCS (con Camera6DOF-SwitchHelper.cmd en marcha) |
 | `instance.autostart` | ver texto | — | — | `true` = DCS lanza Camera6DOF-SwitchHelper.cmd al empezar |
@@ -345,11 +345,11 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `remote.port` | ver texto | — | — | Puerto del control remoto (por defecto `udp_port` + 100) |
 | `remote.notify_port` | entero de 1024 a 65535 | — | 47700 | Puerto al que se manda el estado (plugin de Touch Portal) |
 | `remote.state_hz` | número de 0.2 a 20 | — | 2 | Envíos de estado por segundo |
-| `debug.overlay` | `true` / `false` | `true` | `false` | Indicador de depuración en pantalla |
+| `debug.overlay` | `true` / `false` | `false` | `false` | Indicador de depuración en pantalla |
 | `debug.journal` | `true` / `false` | — | `true` | Diario de arranque en %TEMP%\Camera6DOF_boot_journal.log |
 | `debug.max_log_lines` | número de 100 a 100000 | — | 3000 | Líneas máximas de cada log del mod |
 | `debug.overlay_period` | número de 0.1 a 10 | — | 0.5 | Segundos entre actualizaciones del indicador |
-| `debug.record` | `true` / `false` | `true` | `false` | Grabador: graba cada misión desde que empieza en `Logs\Camera6DOF_Rec_*.c6r` (también se enciende y apaga con Touch Portal o el control remoto `record`) |
+| `debug.record` | `true` / `false` | `false` | `false` | Grabador: graba cada misión desde que empieza en `Logs\Camera6DOF_Rec_*.c6r` (también se enciende y apaga con Touch Portal o el control remoto `record`) |
 | `debug.record_minutes` | número de 1 a 120 | 10 | 10 | Minutos máximos de cada grabación (después se para sola) |
 | `debug.record_radius` | número de 1000 a 100000 | 20000 | 20000 | Metros alrededor de la cámara dentro de los que se graban las aeronaves (los demás objetos, a 3 km) |
 | `debug.record_keep` | entero de 1 a 500 | 10 | 10 | Grabaciones que se guardan en Logs: al empezar una nueva se borran las más antiguas |

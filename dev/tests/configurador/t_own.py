@@ -37,11 +37,11 @@ with sync_playwright() as p:
     pg.locator('#sec-dispositivos .f').nth(0).locator('.chip button').first.click()
     chk('quitar chip actualiza estado', 'a b' not in pg.evaluate("()=>__c6.state.device_patterns"))
     # zoom toggle estructural + minus
-    pg.evaluate("()=>{__c6.loadText('return {}','y.lua',null)}")
+    pg.evaluate("()=>{__c6.loadText('return { axes = { zoom = { src = \\'JOY_X\\' } } }','y.lua',null)}")   # el zoom del paquete trae opciones del eje (las abriria ya)
     pg.locator('#axis_zoom_on').check(); chk('activar zoom crea eje', pg.evaluate("()=>!!__c6.state.axes.zoom"))
     pg.locator('#axis_forward-t').click() if False else None
     pg.locator('#axis_zoom-t').click()
-    pg.locator('#axis_zoom_adv-t').click()
+    if pg.evaluate("()=>document.querySelector('#axis_zoom_adv-t').getAttribute('aria-expanded')") != 'true': pg.locator('#axis_zoom_adv-t').click()   # abierta si el zoom del paquete trae opciones del eje
     pg.locator('#axis_zoom_minus').check(); chk('minus creado', bool(pg.evaluate("()=>__c6.state.axes.zoom.minus && __c6.state.axes.zoom.minus.src")))
     chk('sin errores consola', not errs, errs)
     # perfiles con mock FS

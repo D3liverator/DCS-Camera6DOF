@@ -7,7 +7,7 @@ U=HTMLURL
 ok_all=[]
 def chk(n,ok,i=''):
     ok_all.append(ok); print(('PASS ' if ok else 'FAIL ')+n+(' | '+str(i) if i!='' else ''))
-CONF_TXT='return { device_patterns={"gamepad"}, level={button={src="JOY_BTN4",device="gamepad"}}, bookmarks={save={src="JOY_BTN4",device="gamepad"}, next={src="JOY_BTN9",device="pedals"}}, views={f2={src="JOY_BTN9",device="gamepad"}}, boost={move={button={src="JOY_BTN5"}}}, track={button={src="joy_btn5",device="gamepad"}} }'
+CONF_TXT='return { device_patterns={"gamepad"}, level={button={src="JOY_BTN4",device="gamepad"}}, bookmarks={save={src="JOY_BTN4",device="gamepad"}, next={src="JOY_BTN9",device="pedals"}}, views={f2={src="JOY_BTN9",device="gamepad"}}, boost={move={button={src="JOY_BTN5"}}}, track={button={src="joy_btn5",device="gamepad"}}, shift={src="JOY_BTN20"} }'   # shift: el del paquete (JOY_BTN9) chocaria con f2
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1300,'height':1000}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m: errs.append(m.text) if m.type=='error' else None)

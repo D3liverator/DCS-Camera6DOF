@@ -3,6 +3,13 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.13.3
+- **Cambiado: la configuración del paquete es la tuya** (la que mandaste el 10-11), con `hook_camera = true`. Las próximas versiones salen con ella.
+- **Arreglado: viajes de la vista de avión más largos.** `view_transition.duration` admitía como mucho 5 s y `duration_long` 10 s: tus 10 y 15 s se recortaban a 5 y 10 sin avisar. Ahora admiten hasta 30 y 60 s (también en el configurador).
+- **Arreglado (configurador):** al abrir una configuración, un botón se toma entero. Antes heredaba el `shift` o el `device` del botón por defecto del paquete (por ejemplo, un `sticky` sin shift salía con shift).
+- **Para instalar:** copia `Scripts\Camera6DOF\shared.lua` (o la carpeta `Scripts`) y el configurador. Tu `Config\Camera6DOF.lua` es el del paquete: si ya pusiste `hook_camera = true`, no hace falta tocarlo. No cambia el plugin.
+- **Para probar:** que el viaje al encender la vista de avión dure 10 s (15 s a 20 km).
+
 ## v0.13.2
 La cámara colocada por el hook funciona: en tu grabación del 10-11 (20:26), la onboard del mod queda pegada al avión que se dibuja igual que Ctrl der.+F2 (la cámara respecto al avión no se mueve ni 1 mm entre fotogramas). DCS llama al hook después de mover los aviones y antes de dibujar. Ahora se usa en todas las vistas que siguen aviones.
 - **Cambiado: cámara colocada por el hook en todas las vistas que siguen aviones** (opción `hook_camera`, nueva; sustituye a `chase.hook_onboard` de la v0.13.1, que se sigue leyendo). Export calcula la cámara como siempre y le dice al hook cómo la ha calculado; el hook la corrige con los aviones de ese fotograma:

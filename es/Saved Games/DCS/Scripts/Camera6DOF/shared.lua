@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.13.2'
+M.VERSION = '0.13.3'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -146,8 +146,8 @@ local RULES = {
     { 'views.prev_aircraft', 'button' },
     { 'views.aircraft_gap', 'removed' },
     { 'views.aircraft_max', 'removed' },
-    { 'view_transition.duration', 'num', 0.8, 0, 5 },
-    { 'view_transition.duration_long', 'num', nil, 0, 10, 'view_transition.duration' },
+    { 'view_transition.duration', 'num', 0.8, 0, 30 },
+    { 'view_transition.duration_long', 'num', nil, 0, 60, 'view_transition.duration' },
     { 'view_transition.max_distance', 'num', 3000, 10, 100000 },
     { 'view_transition.look_origin', 'removed' },
     { 'view_transition.track_origin', 'removed' },
