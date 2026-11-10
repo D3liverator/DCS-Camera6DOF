@@ -4,6 +4,7 @@ const DEFAULTS = {
   enabled: true,
   device_patterns: ['Controller'],
   cockpit_release: true,
+  hook_camera: true,
   speed: { move: 160, turn: 50 },
   smoothing: 0.15,
   deadzone: 0.01,
@@ -32,7 +33,7 @@ const DEFAULTS = {
   autozoom: { toggle: true, auto: false, strength: 75, smoothing: 1, fit: 75 },
   group_fit: { toggle: true, auto: false },
   shake: { toggle: true, amplitude: 0.1, position: 0, frequency: 0.15, ramp: 2, onboard_gain: 0.6, onboard_frequency: 2.5, onboard_damping: 0.3 },
-  chase: { toggle: true, distance: 60, elevation: 8, azimuth: 180, frame: 'heading', lag: 0.6, orbit_rate: 60, zoom_rate: 1, min_distance: 10, max_distance: 3000, onboard_speed: 5, onboard_turn: 45, hook_onboard: true },
+  chase: { toggle: true, distance: 60, elevation: 8, azimuth: 180, frame: 'heading', lag: 0.6, orbit_rate: 60, zoom_rate: 1, min_distance: 10, max_distance: 3000, onboard_speed: 5, onboard_turn: 45 },
   bookmarks: { duration: 5 },
   views: { buttons: 'select', next_aircraft: { src: 'JOY_BTN2' }, prev_aircraft: { src: 'JOY_BTN1' } },
   view_transition: { duration: 5, duration_long: 10, max_distance: 20000 },
@@ -50,6 +51,7 @@ const RULES = [
   ['external_views', 'removed'],
   ['external_min_distance', 'removed'],
   ['cockpit_release', 'bool', false],
+  ['hook_camera', 'bool', false],
   ['shift', 'button'],
   ['apply_mode', 'enum', 'export_frame', ['export_frame', 'direct']],
   ['bridge', 'removed'],
@@ -156,7 +158,6 @@ const RULES = [
   ['chase.max_distance', 'num', 3000, 10, 50000],
   ['chase.onboard_speed', 'num', 5, 0.1, 200],
   ['chase.onboard_turn', 'num', 45, 1, 360],
-  ['chase.hook_onboard', 'bool', false],
   ['chase.from_f2', 'removed'],
   ['bookmarks.save', 'button'],
   ['bookmarks.next', 'button'],
@@ -207,7 +208,7 @@ const ORDER = {
   "autozoom": ['button', 'toggle', 'auto', 'strength', 'smoothing', 'fit'],
   "group_fit": ['button', 'toggle', 'auto'],
   "shake": ['button', 'toggle', 'amplitude', 'position', 'frequency', 'ramp', 'onboard_gain', 'onboard_frequency', 'onboard_damping'],
-  "chase": ['button', 'toggle', 'distance', 'elevation', 'azimuth', 'frame', 'lag', 'orbit_rate', 'zoom_rate', 'min_distance', 'max_distance', 'onboard_speed', 'onboard_turn', 'hook_onboard'],
+  "chase": ['button', 'toggle', 'distance', 'elevation', 'azimuth', 'frame', 'lag', 'orbit_rate', 'zoom_rate', 'min_distance', 'max_distance', 'onboard_speed', 'onboard_turn'],
   "bookmarks": ['save', 'next', 'prev', 'delete', 'duration'],
   "views": ['buttons', 'f2', 'object', 'free', 'next_aircraft', 'prev_aircraft', 'codes'],
   "view_transition": ['duration', 'duration_long', 'max_distance'],
@@ -216,4 +217,4 @@ const ORDER = {
   "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
-const KNOWN_KEYS = ['enabled', 'device_patterns', 'cockpit_release', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
+const KNOWN_KEYS = ['enabled', 'device_patterns', 'cockpit_release', 'hook_camera', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];

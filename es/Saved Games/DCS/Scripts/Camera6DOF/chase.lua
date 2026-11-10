@@ -260,7 +260,6 @@ function CH.stop(why)
     CH.on, CH.blend, CH.off, CH.lastT, CH.prevOP, CH.bm, CH.mode, CH.grp = false, nil, nil, nil, nil, nil, 'chase', nil
     CH.distSave, CH.refit, CH.hist, CH.tvLast = nil, nil, nil, nil
     CH.otr, CH.dTr, CH.otrK = nil, nil, nil
-    if CH.obSent then CH.obSent = nil; C.hookSend('ob', '0') end
     log('apagada (' .. tostring(why) .. ')')
     C.lastApplied = nil
     notify()
@@ -453,6 +452,7 @@ local function followPoint(o, now, dt)
         Pm = q or Pm
         if cold then CH.cold = true end                  -- primera vez: la velocidad del punto de este y del siguiente no vale
     end
+    CH.hookPm = Pm                                       -- para la camara colocada por el hook (persecucion)
     local OP = Pm
     local T = CH.otr
     if T and CH.mode ~= 'chase' then CH.otr, CH.dTr, CH.otrK, T = nil, nil, nil, nil end
@@ -722,22 +722,6 @@ local function applyLevel(dt, F, U)
     return F, U
 end
 
--- Onboard colocada desde el hook (v0.13.1, experimental; chase.hook_onboard; hook_onboard.lua): se le manda la camara de este
--- fotograma en los ejes del avion con que se ha calculado (CH.curFr) y el hook la pone con el avion que lee el, ya en el fotograma
--- siguiente. Con el nivelado, la orientacion va en los ejes del mundo (si no, el horizonte temblaria con el avion).
-local function obSend(p, F, U)
-    if not (C.cfg.chase.hook_onboard and CH.mode == 'onboard' and CH.curFr and CH.bm and C.BM and C.BM.worldToLocal) then
-        if CH.obSent then CH.obSent = nil; C.hookSend('ob', '0') end
-        return
-    end
-    local wo = (CH.lvlW or 0) > 0
-    local lp, lF, lU = C.BM.worldToLocal(CH.curFr, p, F, U)
-    if wo then lF, lU = F, U end
-    CH.obSent = true
-    C.hookSend('ob', string.format('%s %s %.4f %.4f %.4f %.6f %.6f %.6f %.6f %.6f %.6f %d', tostring(CH.id), wo and 'w' or 'l',
-        lp.x, lp.y, lp.z, lF.x, lF.y, lF.z, lU.x, lU.y, lU.z, (CH.hand or 1) < 0 and -1 or 1))
-end
-
 -- un paso (cada fotograma, si esta activa). ax = ejes del hook (fwd, pan, tilt de -1 a 1)
 function CH.step(now, ax)
     if not CH.on then return false end
@@ -769,7 +753,9 @@ function CH.step(now, ax)
     F, U = applyLevel(dt, F, U)
     F, U = mountShake(now, dt, o, F, U)
     setCam(p, F, U)
-    obSend(p, F, U)
+    -- camara colocada por el hook (export.lua C.hookRef): onboard en los ejes previstos del avion; persecucion con su posicion prevista
+    if CH.mode == 'onboard' and CH.curFr then C.hookRef({ mode = (CH.lvlW or 0) > 0 and 'w' or 'l', ids = { CH.id }, fr = CH.curFr })
+    elseif CH.hookPm then C.hookRef({ mode = 't', ids = { CH.id }, R = CH.hookPm }) end
     CH.refP = { x = OP.x, y = OP.y, z = OP.z }       -- posicion del avion con la que se ha puesto esta camara (marcadores)
     C.lastApplied = nil
     return true

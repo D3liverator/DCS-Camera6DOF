@@ -169,6 +169,9 @@ function mergeConfig(user){
     } else if(v!==null) cfg[k] = v;
   }
   if(!Array.isArray(cfg.device_patterns)) cfg.device_patterns = clone(DEFAULTS.device_patterns);
+  /* v0.13.2: chase.hook_onboard (v0.13.1) pasa a ser hook_camera */
+  if(isObj(user.chase) && user.chase.hook_onboard !== undefined && user.hook_camera === undefined) cfg.hook_camera = user.chase.hook_onboard;
+  if(isObj(cfg.chase)) delete cfg.chase.hook_onboard;
   for(const k of ['zoom','views','instance']) if(!isObj(cfg[k])) cfg[k] = {};
   applyRules(cfg);
   /* lo que no cabe en una regla (igual que en sanitize()) */
@@ -226,6 +229,7 @@ function toLua(cfg){
   L.push('    enabled = ' + val(cfg.enabled) + ',');
   L.push('    device_patterns = ' + val(cfg.device_patterns) + ',   -- dispositivos usados por los ejes sin "device"');
   if(cfg.cockpit_release !== undefined) L.push('    cockpit_release = ' + val(cfg.cockpit_release) + ',   -- fuera de F11 (cabina, vistas de DCS, mapa) el mod suelta sus ejes y botones para que los use DCS');
+  if(cfg.hook_camera !== undefined) L.push('    hook_camera = ' + val(cfg.hook_camera) + ',   -- onboard, persecucion, orbita y seguimiento: el hook corrige la camara con los aviones de ese fotograma');
   L.push('');
   L.push('    speed = ' + inl(cfg.speed, ORDER.speed) + ',   -- metros/s y grados/s a fondo de eje');
   L.push('    smoothing = ' + val(cfg.smoothing) + ',   -- suavizado en segundos (0 = sin suavizado)');
@@ -263,7 +267,6 @@ function toLua(cfg){
   L.push('    group_fit = ' + inl(cfg.group_fit, ORDER.group_fit) + ',');
   L.push('    shake = ' + inl(cfg.shake, ORDER.shake) + ',');
   L.push('    -- vista de avion: la camara libre (F11) sigue a un avion sin usar F2 (giro / cabeceo = orbitar, adelante = acercarse)');
-  L.push('    -- hook_onboard (experimental): la camara onboard la pone el hook tras el paso de la simulacion, pegada al avion');
   L.push('    chase = ' + inl(cfg.chase, ORDER.chase) + ',');
   L.push('    -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo)');
   L.push('    bookmarks = ' + inl(cfg.bookmarks, ORDER.bookmarks) + ',');

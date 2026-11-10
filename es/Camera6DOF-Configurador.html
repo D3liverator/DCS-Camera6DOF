@@ -400,6 +400,7 @@ const DEFAULTS = {
   enabled: true,
   device_patterns: ['Controller'],
   cockpit_release: true,
+  hook_camera: true,
   speed: { move: 160, turn: 50 },
   smoothing: 0.15,
   deadzone: 0.01,
@@ -428,7 +429,7 @@ const DEFAULTS = {
   autozoom: { toggle: true, auto: false, strength: 75, smoothing: 1, fit: 75 },
   group_fit: { toggle: true, auto: false },
   shake: { toggle: true, amplitude: 0.1, position: 0, frequency: 0.15, ramp: 2, onboard_gain: 0.6, onboard_frequency: 2.5, onboard_damping: 0.3 },
-  chase: { toggle: true, distance: 60, elevation: 8, azimuth: 180, frame: 'heading', lag: 0.6, orbit_rate: 60, zoom_rate: 1, min_distance: 10, max_distance: 3000, onboard_speed: 5, onboard_turn: 45, hook_onboard: true },
+  chase: { toggle: true, distance: 60, elevation: 8, azimuth: 180, frame: 'heading', lag: 0.6, orbit_rate: 60, zoom_rate: 1, min_distance: 10, max_distance: 3000, onboard_speed: 5, onboard_turn: 45 },
   bookmarks: { duration: 5 },
   views: { buttons: 'select', next_aircraft: { src: 'JOY_BTN2' }, prev_aircraft: { src: 'JOY_BTN1' } },
   view_transition: { duration: 5, duration_long: 10, max_distance: 20000 },
@@ -446,6 +447,7 @@ const RULES = [
   ['external_views', 'removed'],
   ['external_min_distance', 'removed'],
   ['cockpit_release', 'bool', false],
+  ['hook_camera', 'bool', false],
   ['shift', 'button'],
   ['apply_mode', 'enum', 'export_frame', ['export_frame', 'direct']],
   ['bridge', 'removed'],
@@ -552,7 +554,6 @@ const RULES = [
   ['chase.max_distance', 'num', 3000, 10, 50000],
   ['chase.onboard_speed', 'num', 5, 0.1, 200],
   ['chase.onboard_turn', 'num', 45, 1, 360],
-  ['chase.hook_onboard', 'bool', false],
   ['chase.from_f2', 'removed'],
   ['bookmarks.save', 'button'],
   ['bookmarks.next', 'button'],
@@ -603,7 +604,7 @@ const ORDER = {
   "autozoom": ['button', 'toggle', 'auto', 'strength', 'smoothing', 'fit'],
   "group_fit": ['button', 'toggle', 'auto'],
   "shake": ['button', 'toggle', 'amplitude', 'position', 'frequency', 'ramp', 'onboard_gain', 'onboard_frequency', 'onboard_damping'],
-  "chase": ['button', 'toggle', 'distance', 'elevation', 'azimuth', 'frame', 'lag', 'orbit_rate', 'zoom_rate', 'min_distance', 'max_distance', 'onboard_speed', 'onboard_turn', 'hook_onboard'],
+  "chase": ['button', 'toggle', 'distance', 'elevation', 'azimuth', 'frame', 'lag', 'orbit_rate', 'zoom_rate', 'min_distance', 'max_distance', 'onboard_speed', 'onboard_turn'],
   "bookmarks": ['save', 'next', 'prev', 'delete', 'duration'],
   "views": ['buttons', 'f2', 'object', 'free', 'next_aircraft', 'prev_aircraft', 'codes'],
   "view_transition": ['duration', 'duration_long', 'max_distance'],
@@ -612,7 +613,7 @@ const ORDER = {
   "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
-const KNOWN_KEYS = ['enabled', 'device_patterns', 'cockpit_release', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
+const KNOWN_KEYS = ['enabled', 'device_patterns', 'cockpit_release', 'hook_camera', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
 /* ===== LÓGICA DEL MOD (verbatim del configurador actual) ===== */
 /* DEFAULTS, RULES, ORDER y KNOWN_KEYS vienen de schema_gen.js (generado desde dev/schema/opciones.py) */
 const AXIS_INFO = [
@@ -784,6 +785,9 @@ function mergeConfig(user){
     } else if(v!==null) cfg[k] = v;
   }
   if(!Array.isArray(cfg.device_patterns)) cfg.device_patterns = clone(DEFAULTS.device_patterns);
+  /* v0.13.2: chase.hook_onboard (v0.13.1) pasa a ser hook_camera */
+  if(isObj(user.chase) && user.chase.hook_onboard !== undefined && user.hook_camera === undefined) cfg.hook_camera = user.chase.hook_onboard;
+  if(isObj(cfg.chase)) delete cfg.chase.hook_onboard;
   for(const k of ['zoom','views','instance']) if(!isObj(cfg[k])) cfg[k] = {};
   applyRules(cfg);
   /* lo que no cabe en una regla (igual que en sanitize()) */
@@ -841,6 +845,7 @@ function toLua(cfg){
   L.push('    enabled = ' + val(cfg.enabled) + ',');
   L.push('    device_patterns = ' + val(cfg.device_patterns) + ',   -- dispositivos usados por los ejes sin "device"');
   if(cfg.cockpit_release !== undefined) L.push('    cockpit_release = ' + val(cfg.cockpit_release) + ',   -- fuera de F11 (cabina, vistas de DCS, mapa) el mod suelta sus ejes y botones para que los use DCS');
+  if(cfg.hook_camera !== undefined) L.push('    hook_camera = ' + val(cfg.hook_camera) + ',   -- onboard, persecucion, orbita y seguimiento: el hook corrige la camara con los aviones de ese fotograma');
   L.push('');
   L.push('    speed = ' + inl(cfg.speed, ORDER.speed) + ',   -- metros/s y grados/s a fondo de eje');
   L.push('    smoothing = ' + val(cfg.smoothing) + ',   -- suavizado en segundos (0 = sin suavizado)');
@@ -878,7 +883,6 @@ function toLua(cfg){
   L.push('    group_fit = ' + inl(cfg.group_fit, ORDER.group_fit) + ',');
   L.push('    shake = ' + inl(cfg.shake, ORDER.shake) + ',');
   L.push('    -- vista de avion: la camara libre (F11) sigue a un avion sin usar F2 (giro / cabeceo = orbitar, adelante = acercarse)');
-  L.push('    -- hook_onboard (experimental): la camara onboard la pone el hook tras el paso de la simulacion, pegada al avion');
   L.push('    chase = ' + inl(cfg.chase, ORDER.chase) + ',');
   L.push('    -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo)');
   L.push('    bookmarks = ' + inl(cfg.bookmarks, ORDER.bookmarks) + ',');
@@ -1153,7 +1157,7 @@ const ui = {
 const MOD_SECS = [['perfiles','Perfiles'],['movimiento','Movimiento'],['ejes','Ejes'],['zoom','Zoom'],['botones','Botones'],['marcadores','Marcadores'],['dispositivos','Dispositivos'],['avanzado','Avanzado']];
 const SEC_KEYS = {
   perfiles:[], movimiento:['speed','smoothing','deadzone','expo'], ejes:['axes'], zoom:['zoom'], botones:['shift','boost','speed_step','level','track','sticky','autozoom','group_fit','shake','chase','views','view_transition','instance'], marcadores:['bookmarks'],
-  dispositivos:['device_patterns','cockpit_release'], avanzado:['enabled','debug','apply_mode','udp_port','send_hz','watchdog','*']
+  dispositivos:['device_patterns','cockpit_release','hook_camera'], avanzado:['enabled','debug','apply_mode','udp_port','send_hz','watchdog','*']
 };
 
 /* ---------- utilidades ---------- */
@@ -1668,8 +1672,7 @@ numField('track.radius', 'Radio del grupo', 20, 2000, 10, 'Dos aviones a menos d
       numField('chase.min_distance', 'Distancia mínima', 1, 200, 1, '', { unit:'m', hard:[1, 1000] }),
       numField('chase.max_distance', 'Distancia máxima', 100, 10000, 50, '', { unit:'m', hard:[10, 50000] }),
       numField('chase.onboard_speed', 'Onboard: velocidad al mover la cámara', 0.5, 30, 0.5, 'Con el botón de la vista de objeto (onboard), la cámara va fija en el avión, en sus marcadores (los de la vista de objeto de DCS). Los ejes la mueven respecto al avión: metros por segundo con el eje a fondo.', { unit:'m/s', hard:[0.1, 200] }),
-      numField('chase.onboard_turn', 'Onboard: velocidad de giro', 5, 180, 5, 'Grados por segundo con el eje a fondo al girar la cámara onboard respecto al avión.', { unit:'°/s', hard:[1, 360] }),
-      boolField('chase.hook_onboard', 'Onboard: cámara colocada por el hook (experimental)', 'La cámara onboard la pone el hook de DCS justo después de mover los aviones, con su posición y su giro de ese momento, en lugar de preverlos desde Export. Es una prueba para quitar los saltitos en multijugador; si da problemas, apágalo.')]),
+      numField('chase.onboard_turn', 'Onboard: velocidad de giro', 5, 180, 5, 'Grados por segundo con el eje a fondo al girar la cámara onboard respecto al avión.', { unit:'°/s', hard:[1, 360] })]),
     h('div', { class:'grp' }, subHead('Vistas y cambio de avión'),
       selField('views.buttons', 'Qué hacen los botones', [['select', 'Elegir y tomar (como Touch Portal)'], ['direct', 'Directos (como antes de la v0.12.0)']], '«Elegir y tomar»: avión siguiente / anterior y marcador siguiente / anterior solo ELIGEN (el avión, el marcador de F11; lo elegido se ve en Touch Portal); F2 = Órbita (persecución del avión elegido), Ctrl der.+F2 = Onboard (en la cámara onboard elegida) y F11 = Libre (al marcador elegido; con el seguimiento, el objetivo es el avión elegido). «Directos»: cada botón mueve la cámara al pulsarlo, como se describe abajo.'),
       btnAssign('views', 'Botón «vista F2» (vista de avión: persecución)', 'No usa la F2 de DCS: enciende la vista de avión en persecución en la cámara libre (si no estás en F11, entra antes; empieza en el avión que miras). Los marcadores son los de F11.', '.f2'),
@@ -1698,7 +1701,8 @@ function renderDispositivos(){
   return sec('dispositivos', 'Dispositivos y vistas', 'A qué dispositivos hace caso el mod. Solo mueve la cámara en la cámara libre (F11).',
     chipList('device_patterns', 'Dispositivos por defecto', 'Fragmentos del nombre del dispositivo, sin distinguir mayúsculas. Los ejes sin «Dispositivo» propio usan estos.',
       DEVICE_HINTS.map(v => [v, v]), 'Lista vacía: el mod usa cualquier dispositivo (salvo teclado y ratón).'),
-    boolField('cockpit_release', 'Fuera de F11, dejar los ejes y botones a DCS', 'El mod solo mueve la cámara en la cámara libre (F11). Fuera de ella (cabina, F2 y demás vistas de DCS, mapa) sigue «robando» los ejes de sus mandos y sus botones, salvo con esto activado: medio segundo después de salir de F11 los suelta y DCS los recibe como si el mod no estuviera; al volver a F11 los vuelve a tomar. Mientras tanto, los botones del mod no hacen nada (Touch Portal sí funciona).', { on:'Sí', off:'No' }));
+    boolField('cockpit_release', 'Fuera de F11, dejar los ejes y botones a DCS', 'El mod solo mueve la cámara en la cámara libre (F11). Fuera de ella (cabina, F2 y demás vistas de DCS, mapa) sigue «robando» los ejes de sus mandos y sus botones, salvo con esto activado: medio segundo después de salir de F11 los suelta y DCS los recibe como si el mod no estuviera; al volver a F11 los vuelve a tomar. Mientras tanto, los botones del mod no hacen nada (Touch Portal sí funciona).', { on:'Sí', off:'No' }),
+    boolField('hook_camera', 'Cámara colocada por el hook (sin saltitos)', 'En onboard, persecución, órbita y seguimiento, el hook de DCS corrige la cámara justo antes de dibujar con la posición y el giro reales de los aviones de ese fotograma, como la vista de objeto de DCS. Quita los saltitos de los aviones (sobre todo en multijugador). Apágalo solo si da problemas.', { on:'Sí', off:'No' }));
 }
 function renderAvanzado(){
   const extra = Object.keys(state).filter(k => !KNOWN_KEYS.includes(k));
@@ -2726,8 +2730,8 @@ function renderMain(focusId){
   }
   if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'Al guardar un archivo de marcadores, la primera vez que se reescribe uno que no era de Camera6DOF se guarda una copia como .c6d_backup. Sin carpeta conectada, «Guardar» descarga el archivo: cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11) o \\CameraObject (onboard). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda todo.')));
   else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.13.1 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
-    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.13.1. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
+    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.13.2 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
+    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.13.2. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });

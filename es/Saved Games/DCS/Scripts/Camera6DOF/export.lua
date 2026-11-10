@@ -327,15 +327,81 @@ do
         end
         return r
     end
+    -- Camara colocada por el hook (v0.13.2, hook_camera.lua): el hook corrige la camara que pone Export con los aviones de ese
+    -- fotograma. Al resto de Export se le devuelve la que puso el (hookPrev), no la corregida: si no, la correccion de un fotograma
+    -- entraria en el calculo del siguiente (el seguimiento giraria desde la camara ya corregida y el error se sumaria). Solo si la de
+    -- DCS esta cerca de la que se puso (5 m, 5 grados): si esta lejos, la ha movido otro (DCS, otra vista) y vale la de DCS.
+    local hookPrev = nil
+    local function nearPrev(c)
+        if type(c) ~= 'table' or type(c.p) ~= 'table' or type(c.x) ~= 'table' then return false end
+        local h = hookPrev
+        local dx, dy, dz = (c.p.x or 0) - h.p.x, (c.p.y or 0) - h.p.y, (c.p.z or 0) - h.p.z
+        if not (dx * dx + dy * dy + dz * dz < 25) then return false end
+        local d = (c.x.x or 0) * h.x.x + (c.x.y or 0) * h.x.y + (c.x.z or 0) * h.x.z
+        return d > 0.9962
+    end
     local realGet, realSet = ENV.LoGetCameraPosition, ENV.LoSetCameraPosition
+    function C.frameCamGet() return camSet end
+    function C.setHookPrev(c) hookPrev = c and copyCam(c) or nil end
     if type(realGet) == 'function' and type(realSet) == 'function' then
-        local function get(...) if camSet then return copyCam(camSet) end return realGet(...) end
+        local function get(...)
+            if camSet then return copyCam(camSet) end
+            local c = realGet(...)
+            if hookPrev and nearPrev(c) then return copyCam(hookPrev) end
+            return c
+        end
         local function set(c, ...) local r = realSet(c, ...); if type(c) == 'table' then camSet = copyCam(c) end; return r end
         ENV.LoGetCameraPosition, ENV.LoSetCameraPosition = get, set
         if _G ~= ENV and rawget(_G, 'LoGetCameraPosition') == realGet then _G.LoGetCameraPosition = get end
         if _G ~= ENV and rawget(_G, 'LoSetCameraPosition') == realSet then _G.LoSetCameraPosition = set end
     end
     function C.frameCamReset() camSet = nil end
+end
+
+-- Camara colocada por el hook (v0.13.2; v0.13.1 solo onboard): quien lleva la camara dice en cada fotograma como la ha calculado
+-- (C.hookRef) y al final del fotograma (director) se manda al hook con la pose puesta (mensaje 'ob', ver hook_camera.lua):
+--   { mode = 'l' | 'w', ids = { id }, fr = ejes previstos del avion }   onboard (w: con el nivelado, orientacion en ejes del mundo)
+--   { mode = 't', ids = { id }, R = posicion prevista }                persecucion / orbita: la camara va con el avion
+--   { mode = 'a', ids = { ... }, R = centro previsto }                 seguimiento: la camara apunta al avion (o al grupo)
+-- Sin referencia en un fotograma (camara libre sin seguimiento, viajes a marcadores, otra vista) se manda '0' una vez.
+local HK = { ref = nil, sent = false }
+function C.hookRef(r) HK.ref = r end
+local function hookMsg(r, cam)
+    local V = C.vec
+    local F = V.unit(cam.x)
+    local U = F and V.unit(V.sub(cam.y, V.scale(F, V.dot(F, cam.y))))
+    if not (F and U and V.finiteVec(cam.p)) then return nil end
+    local hand = V.dot(cam.z, V.cross(F, U)) < 0 and -1 or 1
+    local ids = {}
+    for i, id in ipairs(r.ids or {}) do ids[i] = tostring(id) end
+    if #ids == 0 then return nil end
+    local R, p = r.R, cam.p
+    if r.mode == 'l' or r.mode == 'w' then
+        if not (r.fr and BM and BM.worldToLocal) or #ids ~= 1 then return nil end
+        local lF, lU
+        p, lF, lU = BM.worldToLocal(r.fr, cam.p, F, U)
+        if r.mode == 'l' then F, U = lF, lU end
+        R = { x = 0, y = 0, z = 0 }
+    elseif r.mode ~= 't' and r.mode ~= 'a' then return nil end
+    if not (V.finiteVec(R) and V.finiteVec(p) and V.finiteVec(F) and V.finiteVec(U)) then return nil end
+    return string.format('%s %s %.4f %.4f %.4f %.4f %.4f %.4f %.6f %.6f %.6f %.6f %.6f %.6f %d', r.mode, table.concat(ids, ','),
+        R.x, R.y, R.z, p.x, p.y, p.z, F.x, F.y, F.z, U.x, U.y, U.z, hand)
+end
+function C.hookFlush()
+    local r = HK.ref
+    HK.ref = nil
+    local trk = BM and BM.takeTrackRef and BM.takeTrackRef() or nil
+    r = r or trk
+    local cam = C.frameCamGet and C.frameCamGet()
+    local msg = C.cfg.hook_camera and r and cam and hookMsg(r, cam) or nil
+    if msg then
+        C.hookSend('ob', msg)
+        HK.sent = true
+        C.setHookPrev(cam)
+    else
+        if HK.sent then HK.sent = false; C.hookSend('ob', '0') end
+        C.setHookPrev(nil)
+    end
 end
 
 -- Botones (control.lua, v0.11.0): el hook dice que boton se ha pulsado; Export decide que hace segun la vista

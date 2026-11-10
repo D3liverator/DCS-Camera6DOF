@@ -165,4 +165,7 @@ hook (bit 16 de `Camera6DOF_Set`, que se sincronizaba con los avisos de Export):
   híbridos (nada de pasar a Ctrl der.+F2). Prueba: `hook_onboard.lua` pone la onboard desde `onSimulationFrame` con la API `Export.*`
   del hook; falta saber con una grabación si el hook corre tras el paso de simulación y antes de dibujar (en la grabación, la cámara R
   de cada fotograma debe quedar rígida respecto a la O del mismo fotograma, como la nativa). Paso previsto: marcador ritmo / último paso.
+  **Resuelto (v0.13.1 / v0.13.2):** el hook corre tras el paso de simulación y antes de dibujar (grabación del 10-11, 20:26: la
+  cámara puesta desde el hook queda rígida a la O del fotograma, como la nativa). v0.13.2: `hook_camera` para onboard, persecución,
+  órbita y seguimiento.
 

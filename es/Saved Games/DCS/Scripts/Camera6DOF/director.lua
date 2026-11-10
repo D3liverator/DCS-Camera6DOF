@@ -112,6 +112,10 @@ function D.frame()
     end
     local okN, owner, kind = pcall(note, now, chaseOwn)
     if C.rec then pcall(C.rec.frameEnd, okN and kind or '?', V.layer, okN and owner or '?') end
+    if C.hookFlush then                                   -- camara colocada por el hook (export.lua, hook_camera.lua)
+        local okH, errH = pcall(C.hookFlush)
+        if not okH then C.noteError('camara del hook: ' .. tostring(errH)) end
+    end
     C.setFrameTime(nil)
     if C.frameCamReset then C.frameCamReset() end
 end

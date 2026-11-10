@@ -281,7 +281,7 @@ end
 if not hookModule('hook_zoom.lua') then return end   -- Zoom: campo de vision (DCS.setCurrentFOV), modos de teclas, limites de View.lua, cambio de vista y zoom automatico.
 if not hookModule('hook_viewcmd.lua') then return end   -- Vistas (F2, Ctrl der.+F2, F11) y cambio de avion: busqueda de los comandos de DCS y orden a Export.
 if not hookModule('hook_remote.lua') then return end   -- Control remoto (plugin de Touch Portal u otro programa): ordenes y estado por UDP local.
-if not hookModule('hook_onboard.lua') then return end   -- Onboard colocada desde el hook (v0.13.1, experimental: chase.hook_onboard).
+if not hookModule('hook_camera.lua') then return end   -- Camara colocada por el hook (v0.13.1 onboard; v0.13.2 todas las vistas que siguen aviones: hook_camera).
 local function overlayText()
     local zoomTxt = ''
     if H.zoomWanted() then
@@ -422,7 +422,7 @@ end
 
 local function tick()
     linkTick(DCS.getRealTime())
-    pcall(H.obPlace, DCS.getRealTime())           -- onboard desde el hook (hook_onboard.lua): lo antes posible en el fotograma
+    pcall(H.obPlace, DCS.getRealTime())           -- camara colocada por el hook (hook_camera.lua): lo antes posible en el fotograma
     if not H.Input or not H.cfg.enabled then return end
     local now = DCS.getRealTime()
 

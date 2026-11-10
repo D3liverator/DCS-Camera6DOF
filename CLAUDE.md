@@ -25,9 +25,13 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
       `DCS.setCurrentFOV` solo existe aquí), el zoom automático, el control remoto y el cambio de instancia.
     - `hook_remote.lua` — control remoto UDP (Touch Portal).
     - `hook_instance.lua` — cambio de instancia (`switchInstance`).
-    - `hook_onboard.lua` — onboard colocada desde el hook (v0.13.1, experimental, `chase.hook_onboard`): Export manda la cámara onboard
-      en los ejes del avión (mensaje `ob`, chase.lua `obSend`) y el hook la pone en `onSimulationFrame` con `Export.LoGetObjectById` /
-      `Export.LoSetCameraPosition` (la API de Export en el entorno del hook); sonda en `Logs\Camera6DOF_HookOnboard.log`.
+    - `hook_camera.lua` — cámara colocada por el hook (v0.13.1 onboard; desde v0.13.2 todas las vistas que siguen aviones; opción
+      `hook_camera`): Export dice cómo ha calculado la cámara (`C.hookRef` en chase.lua y bm_track.lua `takeTrackRef`; `C.hookFlush` al
+      final del fotograma manda el mensaje `ob`) y el hook la corrige en `onSimulationFrame` con `Export.LoGetObjectById` /
+      `Export.LoSetCameraPosition` (la API de Export en el entorno del hook). DCS llama al hook después de mover los aviones y antes de
+      dibujar (grabación del 10-11, 20:26: la cámara queda pegada al avión como Ctrl der.+F2). Modos: `l` / `w` onboard, `t`
+      persecución y órbita, `a` seguimiento. Export lee la cámara que puso él, no la corregida (`hookPrev` en export.lua). Sonda en
+      `Logs\Camera6DOF_HookCamera.log`.
   - `Scripts/Camera6DOF/export.lua` — entorno Export (desde v0.6.0 solo la entrada): carga los módulos con el entorno de
     Export (`module()`), canal con el hook, API `Camera6DOF_*` y encadenado con otros scripts. Los módulos reciben el contexto
     común `C` (`C.cfg`, `C.log`, `C.S`, `C.BM`, `C.hookSend`, `C.noteError`, `C.lastApplied`, `C.vec`, `C.views`, `C.free`, `C.chase`, `C.motion`, `C.camObs`):
@@ -96,7 +100,7 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
   `net.dostring_in('export')` ni archivos en `Logs\`): Export escucha en `udp_port`, el hook en `udp_port + 200`. Hook → Export:
   mensajes `call` con la llamada `return Camera6DOF_X(...)` (`Set`, `BM` —solo 'enter', el aviso de la capa—, `Btn`, `Rec`, `Reload`; `Cmd` se quitó en v0.6.3 y `Chase` en v0.11.1), que Export analiza con un tokenizador estricto (`parseCall`): si se
   añade una función o un argumento, revisar `BRIDGE_FN` y el límite de argumentos. Export → hook: `hello`, `alive`, `res`,
-  `bm`, `tgt`, `view`, `az`, `rec` (grabador: `1|0 <archivo>`), `ob` (onboard para el hook: `<id> <l|w> px py pz Fx Fy Fz Ux Uy Uz <mano>` u `0`), `ch` (vista de avión: `1 <grupo>\t<unidad>\t<modo chase|onboard>\t<grupo si hay órbita de grupo>` o `0`), `vk` (vista común: `<vista> <capa>`, la manda `director.lua`; en el hook,
+  `bm`, `tgt`, `view`, `az`, `rec` (grabador: `1|0 <archivo>`), `ob` (cámara para el hook: `<l|w|t|a> <id[,id…]> Rx Ry Rz px py pz Fx Fy Fz Ux Uy Uz <mano>` u `0`), `ch` (vista de avión: `1 <grupo>\t<unidad>\t<modo chase|onboard>\t<grupo si hay órbita de grupo>` o `0`), `vk` (vista común: `<vista> <capa>`, la manda `director.lua`; en el hook,
   `H.exportView()` y `H.viewKind()`, que es la vista que hay que usar) (en Export, `hookSend(tipo, datos)` o `S.hookFile(tipo)`; en el hook, `linkTick` y
   `LK.last`). Lua 5.1 admite como mucho 60 upvalues por función: `step()` de freecam.lua tiene 39 (v0.11.1: lo del objetivo para Touch
   Portal, el zoom automático y la cámara en mano van en funciones aparte; el estado va en tablas como `TK` y `SH`; no añadir variables sueltas).

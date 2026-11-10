@@ -9,7 +9,7 @@ def chk(n, ok, i=''):
     R.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (' | ' + str(i)[:600] if i != '' and not ok else ''))
 
 OPS = runpy.run_path(REPO + 'dev/schema/opciones.py')['OPCIONES']
-NEWOPT = ('cockpit_release', 'shift', 'chase')          # opciones nuevas desde la v0.4.2 (se prueban en t_shift.py y t_chase.py)
+NEWOPT = ('cockpit_release', 'shift', 'chase', 'hook_camera')          # opciones nuevas desde la v0.4.2 (se prueban en t_shift.py y t_chase.py)
 OPS = [o for o in OPS if o['p'].split('.')[0] not in NEWOPT and not (o['p'].startswith('zoom.') and o['t'] == 'removed') and not o['p'].startswith('shake.onboard_') and o['p'] not in ('debug.record_keep', 'views.buttons')]
 ZOOM_OLD = ('set', 'threshold', 'proportional', 'period', 'axis_mode', 'rate', 'axis_symbol', 'axis_action', 'dump', 'in_cmd', 'out_cmd')   # quitadas en v0.6.3
 import re as _re
@@ -141,7 +141,7 @@ for i in range(400):
     cases.append(('fuzz%d' % i, 'return ' + lua_src(fuzz_cfg(valid=False))))
 bad = []
 for name, text in cases:
-    o_ = old.load(text); o_.cockpit_release = None; o_.shift = None; o_.chase = None; o_.debug.record = None; o_.debug.record_minutes = None; o_.debug.record_radius = None; o_.track.predict = None; o_.shake.onboard_gain = None; o_.shake.onboard_frequency = None; o_.shake.onboard_damping = None; o_.debug.record_keep = None; o_.views.buttons = None; a = old.ser(old.lua.eval(LUA_V010)(old.lua.eval(LUA_ZOOM_OLD)(o_))); n = new.load(text); n.cockpit_release = None; n.shift = None; n.chase = None; n.debug.record = None; n.debug.record_minutes = None; n.debug.record_radius = None; n.track.predict = None; n.shake.onboard_gain = None; n.shake.onboard_frequency = None; n.shake.onboard_damping = None; n.debug.record_keep = None; n.views.buttons = None; b = new.ser(n)
+    o_ = old.load(text); o_.cockpit_release = None; o_.hook_camera = None; o_.shift = None; o_.chase = None; o_.debug.record = None; o_.debug.record_minutes = None; o_.debug.record_radius = None; o_.track.predict = None; o_.shake.onboard_gain = None; o_.shake.onboard_frequency = None; o_.shake.onboard_damping = None; o_.debug.record_keep = None; o_.views.buttons = None; a = old.ser(old.lua.eval(LUA_V010)(old.lua.eval(LUA_ZOOM_OLD)(o_))); n = new.load(text); n.cockpit_release = None; n.hook_camera = None; n.shift = None; n.chase = None; n.debug.record = None; n.debug.record_minutes = None; n.debug.record_radius = None; n.track.predict = None; n.shake.onboard_gain = None; n.shake.onboard_frequency = None; n.shake.onboard_damping = None; n.debug.record_keep = None; n.views.buttons = None; b = new.ser(n)
     if a != b: bad.append((name, text[:400], a[:300], b[:300]))
 chk('S1. saneado igual que la v0.4.2 (paquete, vacio y %d al azar con valores fuera de limites)' % (len(cases) - 2), not bad, bad[:1])
 c = new.load("return { level = { pitch = 1, roll = false }, zoom = { dump = 'si' }, boost = { move = { toggle = 1 } } }")
@@ -166,7 +166,7 @@ with sync_playwright() as pw:
     pn, en = page(HTMLURL)
     # la v0.4.2 llevaba los valores del paquete de entonces: se le ponen los de ahora (cambiar la configuracion del paquete no es un
     # cambio del configurador)
-    po.evaluate("""(d)=>{ for(const k of Object.keys(DEFAULTS)) delete DEFAULTS[k]; Object.assign(DEFAULTS, JSON.parse(JSON.stringify(d))); delete DEFAULTS.cockpit_release; delete DEFAULTS.shift; delete DEFAULTS.chase;
+    po.evaluate("""(d)=>{ for(const k of Object.keys(DEFAULTS)) delete DEFAULTS[k]; Object.assign(DEFAULTS, JSON.parse(JSON.stringify(d))); delete DEFAULTS.cockpit_release; delete DEFAULTS.hook_camera; delete DEFAULTS.shift; delete DEFAULTS.chase;
         Object.assign(DEFAULTS, { active_layers:['CameraFree','CameraObject'], external_views:true, external_min_distance:12 });
         DEFAULTS.level.in_object = false; DEFAULTS.track.in_object = false; DEFAULTS.bookmarks.native_gap = 0.1;
         DEFAULTS.views.aircraft_gap = 0.4; DEFAULTS.views.aircraft_max = 60; DEFAULTS.view_transition.look_origin = false; DEFAULTS.view_transition.track_origin = false; }""", pn.evaluate("()=>__c6.DEFAULTS"))   # v0.10.0: las opciones quitadas, con sus valores de entonces

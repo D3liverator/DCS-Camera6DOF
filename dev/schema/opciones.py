@@ -32,6 +32,7 @@ OPCIONES = [
     dict(p='external_views', t='removed', txt='Opción de las vistas de DCS (F2, vista de objeto), que el mod ya no usa desde la v0.10.0'),
     dict(p='external_min_distance', t='removed', txt='Opción de las vistas de DCS (F2, vista de objeto), que el mod ya no usa desde la v0.10.0'),
     dict(p='cockpit_release', t='bool', d=False, txt='Fuera de la cámara libre (cabina, F2 y demás vistas de DCS, mapa) el mod suelta sus ejes y botones para que los use DCS (sus botones no actúan allí; Touch Portal sí)'),
+    dict(p='hook_camera', t='bool', d=False, txt='Cámara colocada por el hook: en onboard, persecución, órbita y seguimiento, la cámara se corrige con la posición real de los aviones de ese fotograma (sin saltitos en multijugador)'),
     dict(p='shift', t='button', txt='Botón shift: mientras se mantiene, los botones y ejes con `shift = true` sustituyen a los normales del mismo control'),
     dict(p='apply_mode', t='enum', d='export_frame', v=['export_frame', 'direct'], txt='`direct` aplica el movimiento en cuanto llega cada orden; `export_frame`, una vez por fotograma'),
     dict(p='bridge', t='removed', txt='Opción antigua (v0.3.x): desde v0.4.0 el canal entre hook y Export es siempre UDP local'),
@@ -145,7 +146,6 @@ OPCIONES = [
     dict(p='chase.max_distance', t='num', d=3000, lo=10, hi=50000, txt='Distancia máxima al avión (m)'),
     dict(p='chase.onboard_speed', t='num', d=5, lo=0.1, hi=200, txt='Onboard (cámaras fijas en el avión, botón de la vista de objeto): metros por segundo con el eje a fondo al mover la cámara respecto al avión'),
     dict(p='chase.onboard_turn', t='num', d=45, lo=1, hi=360, txt='Onboard: grados por segundo con el eje a fondo al girar la cámara respecto al avión'),
-    dict(p='chase.hook_onboard', t='bool', d=False, txt='Onboard: la cámara la pone el hook después del paso de la simulación, pegada al avión (experimental, v0.13.1)'),
     dict(p='chase.from_f2', t='removed', txt='Opción de la v0.8.1: desde la v0.9.0 «avión siguiente / anterior» fuera de F11 siempre pasan a F11 con la vista de avión'),
     # --- marcadores y vistas ---
     dict(p='bookmarks.save', t='button', txt='Botón de guardar marcador'),

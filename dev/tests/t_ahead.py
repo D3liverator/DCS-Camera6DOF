@@ -8,7 +8,7 @@ SRC = sys.argv[1] if len(sys.argv) > 1 else MOD
 FILES = ('Scripts/Hooks/Camera6DOF-hook.lua', 'Scripts/Camera6DOF/shared.lua', 'Scripts/Camera6DOF/export.lua', 'Scripts/Camera6DOF/link.lua', 'Scripts/Camera6DOF/vec.lua',
          'Scripts/Camera6DOF/views.lua', 'Scripts/Camera6DOF/freecam.lua', 'Scripts/Camera6DOF/director.lua', 'Scripts/Camera6DOF/recorder.lua',
          'Scripts/Camera6DOF/chase.lua', 'Scripts/Camera6DOF/control.lua', 'Scripts/Camera6DOF/motion.lua', 'Scripts/Camera6DOF/hook_input.lua', 'Scripts/Camera6DOF/hook_instance.lua', 'Scripts/Camera6DOF/hook_zoom.lua', 'Scripts/Camera6DOF/hook_viewcmd.lua',
-         'Scripts/Camera6DOF/hook_remote.lua', 'Scripts/Camera6DOF/hook_onboard.lua', 'Scripts/Camera6DOF/bm_files.lua', 'Scripts/Camera6DOF/bm_world.lua', 'Scripts/Camera6DOF/bm_track.lua',
+         'Scripts/Camera6DOF/hook_remote.lua', 'Scripts/Camera6DOF/hook_camera.lua', 'Scripts/Camera6DOF/bm_files.lua', 'Scripts/Camera6DOF/bm_world.lua', 'Scripts/Camera6DOF/bm_track.lua',
          'Scripts/Camera6DOF/bm_groups.lua', 'Scripts/Camera6DOF/bookmarks.lua', 'Scripts/Camera6DOF/switch_instance.ps1')
 T = os.path.dirname(os.path.abspath(__file__))
 

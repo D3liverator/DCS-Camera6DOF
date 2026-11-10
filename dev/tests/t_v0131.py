@@ -119,7 +119,7 @@ send('take_free'); for k=1,30 do W.MT=W.MT+0.02; W.frame(1) end
 N2=#HSETS
 for k=1,30 do W.MT=W.MT+0.02; W.frame(1) end
 N3=#HSETS
-HL=slurp(DIR..'Logs/Camera6DOF_Hook.log'); EL=slurp(DIR..'Logs/Camera6DOF_Export.log'); PR=slurp(DIR..'Logs/Camera6DOF_HookOnboard.log')
+HL=slurp(DIR..'Logs/Camera6DOF_Hook.log'); EL=slurp(DIR..'Logs/Camera6DOF_Export.log'); PR=slurp(DIR..'Logs/Camera6DOF_HookCamera.log')
 """)
     G = lua.globals()
     if on == 'true':

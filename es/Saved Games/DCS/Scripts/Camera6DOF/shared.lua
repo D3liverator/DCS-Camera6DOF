@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.13.1'
+M.VERSION = '0.13.2'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -23,6 +23,7 @@ local RULES = {
     { 'external_views', 'removed' },
     { 'external_min_distance', 'removed' },
     { 'cockpit_release', 'bool', false },
+    { 'hook_camera', 'bool', false },
     { 'shift', 'button' },
     { 'apply_mode', 'enum', 'export_frame', { 'export_frame', 'direct' } },
     { 'bridge', 'removed' },
@@ -129,7 +130,6 @@ local RULES = {
     { 'chase.max_distance', 'num', 3000, 10, 50000 },
     { 'chase.onboard_speed', 'num', 5, 0.1, 200 },
     { 'chase.onboard_turn', 'num', 45, 1, 360 },
-    { 'chase.hook_onboard', 'bool', false },
     { 'chase.from_f2', 'removed' },
     { 'bookmarks.save', 'button' },
     { 'bookmarks.next', 'button' },
@@ -264,6 +264,11 @@ local function sanitize(cfg)
             if type(p) == 'string' and p ~= '' then clean[#clean + 1] = p end
         end
         cfg.device_patterns = clean
+    end
+    -- v0.13.2: chase.hook_onboard (v0.13.1) pasa a ser hook_camera
+    if type(cfg.chase) == 'table' then
+        if cfg.hook_camera == nil and cfg.chase.hook_onboard ~= nil then cfg.hook_camera = cfg.chase.hook_onboard end
+        cfg.chase.hook_onboard = nil
     end
     applyRules(cfg)          -- todas las opciones sencillas (numeros, si/no, listas de valores, botones): ver el esquema
 

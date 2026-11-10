@@ -3,6 +3,18 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.13.2
+La cámara colocada por el hook funciona: en tu grabación del 10-11 (20:26), la onboard del mod queda pegada al avión que se dibuja igual que Ctrl der.+F2 (la cámara respecto al avión no se mueve ni 1 mm entre fotogramas). DCS llama al hook después de mover los aviones y antes de dibujar. Ahora se usa en todas las vistas que siguen aviones.
+- **Cambiado: cámara colocada por el hook en todas las vistas que siguen aviones** (opción `hook_camera`, nueva; sustituye a `chase.hook_onboard` de la v0.13.1, que se sigue leyendo). Export calcula la cámara como siempre y le dice al hook cómo la ha calculado; el hook la corrige con los aviones de ese fotograma:
+- onboard: pegada al avión (como en la v0.13.1);
+- persecución y órbita (también la de grupo): la cámara se mueve con lo que el avión se aparta de su posición prevista, así que desaparece el saltito de los pasos de 19 / 21 ms;
+- seguimiento en F11: la cámara gira lo que el avión se aparta de su posición prevista. Como el seguimiento apunta con suavidad, aquí casi no cambia nada.
+- En la cámara libre sin seguimiento no hay nada que corregir: el saltito que se ve ahí es el propio avión, que DCS dibuja más adelantado en un paso de 21 ms (igual que en la F11 de DCS).
+- Export no ve las correcciones del hook: sigue calculando desde la cámara que puso él (si no, la corrección de un fotograma se sumaría al siguiente).
+- El log de la sonda se llama ahora `Logs\Camera6DOF_HookCamera.log` (con la corrección en metros) y el archivo del hook `Scripts\Camera6DOF\hook_camera.lua` (el `hook_onboard.lua` de la v0.13.1 se puede borrar).
+- **Para instalar:** copia la carpeta `Scripts` y borra `Scripts\Camera6DOF\hook_onboard.lua`. En tu `Config\Camera6DOF.lua` (de las dos instancias) pon `hook_camera = true,` debajo de `cockpit_release` y quita `hook_onboard = true` de la línea `chase`; o márcalo en el configurador («Cámara colocada por el hook», en Dispositivos), que también pasa la opción antigua a la nueva. No cambia el plugin.
+- **Para probar:** en multijugador, órbita y persecución sobre un avión de otro jugador cerca (donde antes se veía el saltito) y la onboard otra vez. En `Logs\Camera6DOF_Hook.log` deben salir «camara (hook): empieza: persecucion» y «empieza: onboard». Si algo va peor, pon `hook_camera = false` y mándame la grabación.
+
 ## v0.13.1
 Saltitos de la cámara onboard en multijugador. Con tu grabación del 10-11 (17:01), en la que alternas Ctrl der.+F2 y la onboard del mod siguiendo a un NF-5A de otro jugador:
 - **Lo que pasa.** La vista de objeto de DCS se coloca después de mover los aviones, pegada a la posición del avión de ese fotograma. El mod pone la cámara desde Export, antes, y tiene que adivinar dónde estará el avión. En multijugador no se puede: (1) aun a 50 fps, unos 240 fotogramas de 7.700 avanzan 19 o 21 ms en vez de 20, sin ritmo (a 185 m/s, cada ms son 18 cm); (2) la actitud de un avión de otro jugador llega a saltos con la red (cada 60-80 ms), y en los alabeos rápidos el giro de un fotograma cambia de golpe unos 0,25°. Ningún predictor bajaba de ese temblor.
