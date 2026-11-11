@@ -3,6 +3,18 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.16.5
+Tercera sonda de la vista de cabina (F1). La segunda (v0.16.4) ha encontrado el camino: **los comandos del head tracker** (`iHeadTrackerPosX / Y / Z`, los que usan TrackIR y similares) **mueven la cámara de la cabina casi 1 m por unidad**: con 0,7 la cámara salió de la cabina (lo que viste en el vaivén lateral, frontal y vertical). En cambio, poner la cámara directamente solo la gira (no la cambia de sitio), el modo transpose no cambia nada y los comandos `iCommandViewCamera…` no hacen nada en la cabina. Los giros del head tracker (`iHeadTrackerYaw / Pitch / RollNormed`) giran la cabeza hasta unos 110°, 80° y 60°.
+- **Qué prueba ahora** (una vez por misión tras 3 s en la cabina, algo menos de un minuto; en `Logs\Camera6DOF_Cabina.log`):
+- si DCS guarda un valor del head tracker mandado una sola vez;
+- **hasta dónde llega**: `iHeadTrackerPosX / Y / Z` con 0,5, 1, 2, 5 y 20, y hacia dónde mueve cada uno en los ejes del avión;
+- cuántos grados gira cada `iHeadTrackerYaw / Pitch / RollNormed` por unidad;
+- con lo medido, **la cámara fuera del avión**: 15 m detrás y 3 m arriba mirando al frente (fase O1, 4 s) y un **arco por detrás del avión mirándolo** (fase O2, 8 s). Es un primer ensayo de la órbita libre en cabina.
+- Corregido: la segunda sonda leía los ejes del avión al revés (por eso «adelante / arriba / derecha» salían mezclados); ahora como el resto del mod.
+- Al terminar deja todos los comandos del head tracker en 0 (la cabeza vuelve a su sitio).
+- **Para instalar:** doble clic en `Actualizar.cmd` o copia la carpeta `Scripts`. No cambia la configuración ni el plugin.
+- **Para probar:** entra en la cabina (F1), suelta los mandos y espera a «sonda terminada». **Mira (o graba) las fases P** (¿hasta dónde se aleja la cámara con 5 y con 20?) y **O1 y O2** (¿ves el avión desde fuera, detrás de él, y luego un arco a su alrededor?). Si puedes, prueba también como espectador en la cabina de otro avión en multijugador. Mándame el `Camera6DOF_Cabina.log` y lo que viste.
+
 ## v0.16.4
 Segunda sonda de la vista de cabina (F1). La primera (v0.16.3) ha dado buenas noticias: **en la cabina el mod sí puede poner la cámara** (`LoSetCameraPosition`) y DCS la deja donde se puso, aunque la posición se quedó a unos 0,25 m (los límites de la cabeza) y el giro no salió como se pedía. También vio que los ejes absolutos de vista de DCS mueven la cabeza dentro de esos límites, y que tu DCS tiene comandos de head tracker (`iHeadTracker*`), de la cámara (`iCommandViewCamera*`) y el **modo transpose** de la cámara de cabina, que pueden quitar esos límites.
 - **Qué prueba ahora** (en `Logs\Camera6DOF_Cabina.log`, una vez por misión tras 3 s en la cabina, algo más de un minuto):

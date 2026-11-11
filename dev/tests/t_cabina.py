@@ -1,4 +1,4 @@
-# v0.16.3 / v0.16.4: sonda de la vista de cabina (F1), hook_cabina.lua. En el arnes la cabina es la camara pegada al avion con W.att y
+# v0.16.3 a v0.16.5: sonda de la vista de cabina (F1), hook_cabina.lua. En el arnes la cabina es la camara pegada al avion con W.att y
 # W.reject (DCS vuelve a poner la cabeza en cada fotograma). Un eje absoluto de vista simulado gira la cabeza para ver que la sonda
 # lo mide. Se comprueba: arranca sola tras 3 s en la cabina (no en F11), pasa por todas las fases, LoSetCameraPosition en las B,
 # los ejes van y vuelven a 0, el FOV vuelve a como estaba, una sola vez por mision y otra vez en la siguiente, y sin errores.
@@ -23,7 +23,7 @@ W=newWorld(); W.FPS=60
 W.obj.dh=0.2
 package.loaded['Input'].getEnvTable=function() return {Actions=W.ACT} end
 -- acciones de DCS: dos ejes absolutos de vista (el 3001 gira la cabeza en el arnes) y uno que no es de vista
-W.ACT={iHeadTrackerYawNormed=3001,iHeadTrackerPitchNormed=3002,iCommandViewTransposeModeOn=1593,iCommandViewTransposeModeOff=1594,iCommandViewCenter=36,iCommandPlaneRoll=2002,iCommandViewFreeJump=1999}
+W.ACT={iHeadTrackerPosX=2147,iHeadTrackerPosY=2148,iHeadTrackerPosZ=2149,iHeadTrackerYawNormed=3001,iHeadTrackerPitchNormed=3002,iHeadTrackerRollNormed=2146,iCommandPlaneRoll=2002,iCommandViewFreeJump=1999}
 W.headYaw=0
 FOV=60; DCS.getCurrentFOV=function() return FOV end; DCS.setCurrentFOV=function(f) FOV=f end
 function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
@@ -33,16 +33,20 @@ local function cockpit() local fr=W.objFrame()
   W.cam={p={x=fr.p.x+fr.x.x*4+fr.y.x,y=fr.p.y+fr.x.y*4+fr.y.y,z=fr.p.z+fr.x.z*4+fr.y.z},x=fr.x,y=fr.y,z=fr.z}; W.attach(); W.reject=true end
 W.obj.pos={x=W.cam.p.x+300,y=W.cam.p.y,z=W.cam.p.z}
 cockpit()
--- eje 3001 simulado: gira la cabeza (60 grados por unidad) respecto a la pose base
+-- head tracker simulado (DCS guarda el ultimo valor de cada comando): PosX = lado (-0,9 m por unidad), PosY = arriba, PosZ = atras
+-- (1 m por unidad, tope 25 m), YawNormed (3001) 160 grados por unidad; PitchNormed (3002) no hace nada
 local base=W.att
-W.onFrame=function() local v=0; for i=#W.cmds,1,-1 do if W.cmds[i].c==3001 then v=W.cmds[i].v; break end end
-  local a=math.rad(60*v); local function ry(q) return {x=q.x*math.cos(a)-q.z*math.sin(a), y=q.y, z=q.x*math.sin(a)+q.z*math.cos(a)} end
-  W.att={p=base.p,x=ry(base.x),y=ry(base.y)} end
+HT={}
+W.onFrame=function()
+  for i=W.seen or 1,#W.cmds do local c=W.cmds[i]; HT[c.c]=c.v end; W.seen=#W.cmds+1
+  local px,py,pz=(HT[2147] or 0),(HT[2148] or 0),math.max(-25,math.min(25,HT[2149] or 0))
+  local a=math.rad(160*(HT[3001] or 0)); local function ry(q) return {x=q.x*math.cos(a)-q.z*math.sin(a), y=q.y, z=q.x*math.sin(a)+q.z*math.cos(a)} end
+  W.att={p={x=base.p.x-pz, y=base.p.y+py, z=base.p.z-0.9*px},x=ry(base.x),y=ry(base.y)} end
 R={}
 W.frame(60); R.early = slurp(DIR..'Logs/Camera6DOF_Cabina.log')
 W.frame(60*70); R.sets0=W.sets
 R.log1 = slurp(DIR..'Logs/Camera6DOF_Cabina.log')
-R.last3001 = nil; R.last3002=nil; R.tOn=0; R.tOff=0; for _,c in ipairs(W.cmds) do if c.c==1593 then R.tOn=R.tOn+1 elseif c.c==1594 then R.tOff=R.tOff+1 end end; for _,c in ipairs(W.cmds) do if c.c==3001 then R.last3001=c.v elseif c.c==3002 then R.last3002=c.v end end
+R.last3001 = nil; R.last3002=nil; for _,c in ipairs(W.cmds) do if c.c==3001 then R.last3001=c.v elseif c.c==3002 then R.last3002=c.v end end
 R.n2002=0; for _,c in ipairs(W.cmds) do if c.c==2002 then R.n2002=R.n2002+1 end end
 R.fov=FOV
 R.texts=table.concat(W.texts, '\n')
@@ -59,15 +63,18 @@ L1 = R.log1
 starts = L1.count('== sonda de cabina')
 chk('K1. no arranca antes de 3 s en la cabina', '== sonda de cabina' not in R.early)
 chk('K2. arranca sola en la cabina, una vez por mision, y termina', starts == 1 and '== sonda terminada' in L1, starts)
-chk('K3. inventario: los comandos de cabeza con su numero (y no los del avion) y los datos en bruto', 'iHeadTrackerYawNormed=3001' in L1 and 'iCommandPlaneRoll' not in L1 and 'F PositionAsMatrix' in L1)
-chk('K4. fases B: LoSetCameraPosition en cada fotograma (B1 a B9)', all(('== fase B%d' % i) in L1 for i in range(1, 10)) and R.sets0 > 0, R.sets0)
-m = re.search(r'RESUMEN B4 Set: guinada 20 grados.*?giro max ([\d.]+) grados \(morro\)', L1)
-chk('K4b. B4: mide la guinada pedida (20 grados)', m and abs(float(m.group(1)) - 20) < 0.5, m and m.group(1))
-m = re.search(r'RESUMEN H eje iHeadTrackerYawNormed.*?giro max ([\d.]+) grados \(morro\)', L1)
-chk('K5. fase H: mide el giro de la cabeza con el eje (60 grados x 0,7 = 42)', m and abs(float(m.group(1)) - 42) < 1.5, m and m.group(1))
-m2 = re.search(r'RESUMEN H eje iHeadTrackerPitchNormed.*?max ([\d.]+) m.*?giro max ([\d.]+) grados', L1)
-chk('K6. un eje que no mueve nada da 0', m2 and float(m2.group(1)) < 0.001 and float(m2.group(2)) < 0.01, m2 and m2.groups())
-chk('K7. los ejes se dejan en 0, transpose se apaga cada vez que se enciende y no se tocan los comandos del avion', R.last3001 == 0 and R.last3002 == 0 and R.n2002 == 0 and R.tOn >= 3 and R.tOff >= R.tOn, (R.last3001, R.last3002, R.n2002, R.tOn, R.tOff))
+chk('K3. inventario y datos en bruto', 'iHeadTrackerYawNormed=3001' in L1 and 'iCommandPlaneRoll' not in L1 and 'F PositionAsMatrix' in L1)
+m = re.search(r'MAPA iHeadTrackerPosZ = 1 -> adelante ([-\d.]+) arriba ([-\d.]+) lado ([-\d.]+)', L1)
+chk('K4. mide hacia donde mueve la cabeza cada iHeadTrackerPos (PosZ = 1 m atras)', m and abs(float(m.group(1)) + 1) < 0.01 and abs(float(m.group(2))) < 0.01, m and m.groups())
+chk('K4b. apunta lo que mueve el valor 20 (PosZ = 20 m atras)', re.search(r'iHeadTrackerPosZ = 20: cabeza movida adelante -20\.000', L1) is not None)
+m = re.search(r'MAPA iHeadTrackerYawNormed: ([-\d.]+) grados', L1)
+chk('K5. grados por unidad de la guinada (160)', m and abs(abs(float(m.group(1))) - 160) < 1, m and m.group(1))
+chk('K6. G: un valor mandado una vez se queda (en el arnes, como DCS)', 'G guarda' in L1)
+o1 = re.findall(r'== fase O1.*?\n(.*?)== fase O2', L1, re.S)
+last = re.findall(r'cabeza en el avion: adelante ([-\d.]+) arriba ([-\d.]+) lado ([-\d.]+)', o1[0]) if o1 else []
+ok = last and abs(float(last[-1][0]) + 15) < 0.1 and abs(float(last[-1][1]) - 3) < 0.1 and abs(float(last[-1][2])) < 0.1
+chk('K7. O1: con lo medido pone la camara 15 m detras y 3 m arriba del avion', ok, last[-1] if last else None)
+chk('K8. los comandos del head tracker acaban en 0 y no se tocan los del avion', R.last3001 == 0 and R.n2002 == 0, (R.last3001, R.n2002))
 chk('K9. avisos en pantalla de cada fase', 'fase 1/' in R.texts and 'terminada' in R.texts)
 chk('K10. en F11 no arranca; en la mision siguiente, otra vez en la cabina', R.f11 == 1 and R.log2.count('== sonda terminada') == 2, (R.f11, R.log2.count('== sonda terminada')))
 chk('K11. sin errores', 'ERROR sonda' not in G.HL and 'ERROR' not in L1)

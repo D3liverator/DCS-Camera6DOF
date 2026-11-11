@@ -32,11 +32,14 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
       `DCS.setCurrentFOV` solo existe aquí), el zoom automático, el control remoto y el cambio de instancia.
     - `hook_remote.lua` — control remoto UDP (Touch Portal).
     - `hook_instance.lua` — cambio de instancia (`switchInstance`).
-    - `hook_cabina.lua` — sonda de la vista de cabina (v0.16.3; segunda sonda en la v0.16.4, temporal): una vez por misión tras 3 s en
+    - `hook_cabina.lua` — sonda de la vista de cabina (v0.16.3; segunda en la v0.16.4, tercera en la v0.16.5; temporal): una vez por misión tras 3 s en
       la cabina prueba `LoSetCameraPosition`, el modo transpose, los comandos de head tracker / cámara de DCS (`LoSetCommand`), y lo apunta en `Logs\Camera6DOF_Cabina.log`
       (para decidir el modo «órbita libre en cabina»). La llama `onSimulationFrame` después del motor. Primera sonda (A-10C, un jugador):
       en la cabina `LoSetCameraPosition` SÍ mueve la cabeza y DCS la deja allí (posición limitada a ~0,25 m), y la lectura justo después
-      de ponerla ya da lo que DCS ha hecho; ejes `iCommandView*Abs`: 2010/2011/2012 giros y zoom, 2047 alabeo, 2049/2051/2053 traslación.
+      de ponerla ya da lo que DCS ha hecho. Segunda sonda: en realidad Set solo GIRA la cabeza (no la cambia de sitio); transpose y
+      `iCommandViewCamera*` no hacen nada; **los del head tracker sí**: `iHeadTrackerPosX/Y/Z` (2147-2149) ~0,9-1 m por unidad (salen
+      de la cabina), `iHeadTrackerYaw/Pitch/RollNormed` (2144-2146) giran; las Pos*Normed y `iCommandView*Abs` se quedan en los límites
+      de la cabeza. Tercera sonda (v0.16.5): alcance, grados por unidad y un primer ensayo de cámara fuera del avión con el head tracker.
     - `hook_engine.lua` — **arranca el motor en el hook** (v0.14.0; desde la v0.15.0 el motor solo corre ahí): carga `engine.lua` en un
       entorno propio cuyas funciones `Lo*` se buscan en la tabla `Export` del hook (o en `_G` si hay una suelta: solo en las pruebas),
       y con las colas `__Camera6DOF_bus`; lo arranca en `onSimulationStart` (`H.engineStart`), lo para en `onSimulationStop`
