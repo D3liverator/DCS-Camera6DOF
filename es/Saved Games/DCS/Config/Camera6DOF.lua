@@ -1,4 +1,4 @@
--- Camera6DOF v0.15.0 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua; la del usuario, generada por el configurador)
+-- Camera6DOF v0.16.0 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua; la del usuario, generada por el configurador)
 -- Se vuelve a leer al iniciar cada mision (no hace falta reiniciar DCS).
 return {
     enabled = true,
@@ -58,8 +58,5 @@ return {
 
     debug = { overlay = false, record = false, record_minutes = 10, record_radius = 20000, record_keep = 10 },
 
-    apply_mode = 'export_frame',
     udp_port = 47613,
-    send_hz = 100,
-    watchdog = 1,
 }

@@ -34,7 +34,7 @@ noFree(W); W.frame(30); lookPlane(); W.frame(5); W.cmds={}
 W.env.Camera6DOF_Btn('view_f2','',78,'Caucasus',158); W.frame(5)
 local n1=f11(W); local on0=W.env.__Camera6DOF_C.chase.active()
 W.freecam(); W.frame(60)
-local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+local el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 C1 = { n1, on0, W.env.__Camera6DOF_C.chase.active(), W.env.__Camera6DOF_C.chase.mode_() }
 -- 2) en F11 con la vista de avion: marcador siguiente es el de F11 (la apaga y viaja al marcador)
 W.env.Camera6DOF_Btn('bm_next','',78,'Caucasus',158); W.frame(90)
@@ -55,7 +55,7 @@ C4 = { n4, dist(W.cam.p,P1) }
 noFree(W); W.frame(30); W.cmds={}
 W.env.Camera6DOF_Btn('view_f2','',78,'Caucasus',158); W.frame(240)
 W.freecam(); W.frame(60)
-el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 C5 = { el:find('no se entro en F11 en 3 s',1,true)~=nil, W.env.__Camera6DOF_C.chase.active() }
 -- 6) vista de avion por su boton propio fuera de F11: no se enciende y lo avisa
 noFree(W); W.frame(30)
@@ -71,7 +71,7 @@ C7 = { on7, W.env.__Camera6DOF_C.chase.active() }
 -- 8) avion siguiente en F11 sin vista de avion: salto de grupo; boton desconocido: error sin romper nada
 local r8=W.env.Camera6DOF_Btn('nada','',0,'',0)
 W.env.Camera6DOF_Btn('next_aircraft','',78,'Caucasus',158); W.frame(5)
-el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 C8 = { tostring(r8), el:find('saltar de grupo',1,true)~=nil or el:find('No hay otro grupo',1,true)~=nil or bmMsgs():find('otro grupo',1,true)~=nil }
 -- 10) orbita de grupo (v0.11.5): en F11 sin vista de avion la enciende en persecucion; apagarla deja la persecucion
 local CHm=W.env.__Camera6DOF_C.chase

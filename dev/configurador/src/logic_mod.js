@@ -175,7 +175,6 @@ function mergeConfig(user){
   applyRules(cfg);
   /* lo que no cabe en una regla (igual que en sanitize()) */
   { const n = (x) => typeof x === 'number';
-    if(n(cfg.watchdog) && n(cfg.send_hz)) cfg.watchdog = Math.max(cfg.watchdog, 2.5 / cfg.send_hz);
     const z = cfg.zoom; if(n(z.fov_min) && n(z.fov_max) && z.fov_max <= z.fov_min){ z.fov_min = 5; z.fov_max = 120; }
     for(const k of ['move','turn']){ const c = cfg.speed_step && cfg.speed_step[k]; if(isObj(c) && n(c.min) && n(c.max) && c.min > c.max){ const m = c.min; c.min = c.max; c.max = m; } }
     const l = cfg.level; if(isObj(l) && l.pitch === false && l.roll === false) l.roll = true; }
@@ -279,10 +278,7 @@ function toLua(cfg){
   L.push('');
   L.push('    debug = ' + inl(cfg.debug, ORDER.debug) + ',');
   L.push('');
-  L.push('    apply_mode = ' + val(cfg.apply_mode) + ',');
   L.push('    udp_port = ' + val(cfg.udp_port) + ',');
-  L.push('    send_hz = ' + val(cfg.send_hz) + ',');
-  L.push('    watchdog = ' + val(cfg.watchdog) + ',');
   const extra = Object.keys(cfg).filter(k => !known.includes(k));
   if(extra.length){ L.push(''); L.push('    -- opciones que el configurador no conoce (se conservan)'); for(const k of extra) L.push('    ' + keyName(k) + ' = ' + val(cfg[k]) + ','); }
   L.push('}');

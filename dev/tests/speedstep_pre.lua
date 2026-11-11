@@ -48,7 +48,6 @@ function newWorld()
   env.LoSetCameraPosition=function(c) W.cam=c end
   env.LoSetCommand=function() end
   W.env=env
-  local f=assert(loadfile(DIR..'Scripts/Camera6DOF/export.lua')); setfenv(f,env); f()
   net={}
   function net.dostring_in(state,code)
     if state=='mission' then W.msgs=W.msgs or {}; W.msgs[#W.msgs+1]=code; return '' end
@@ -62,10 +61,10 @@ function newWorld()
   function W.axis(name,v) for e,n in pairs(ev) do if n==name then table.insert(W.queue,{hasValue=true,action=e+99999,value=v,deviceId=3}) end end end
   function W.button(down,e) e=e or 5004; table.insert(W.queue,{hasValue=false,action=down and (e+99999) or -(e+99999),deviceId=3}) end
   function W.freecam(on) table.insert(W.stack,1,'CameraFree') end
-  local seen=#BUS.log
+  local seen=#__Camera6DOF_tap
   local function spy()   -- multiplicadores de velocidad de la ultima orden Camera6DOF_Set que el hook mando por el canal
-    for i=seen+1,#BUS.log do local m,t=BUS.log[i].data:match('Camera6DOF_Set%(.-,"[%w_]+",([%d%.%-]+),([%d%.%-]+),'); if m then W.mm,W.tm=tonumber(m),tonumber(t) end end
-    seen=#BUS.log
+    for i=seen+1,#__Camera6DOF_tap do local m,t=__Camera6DOF_tap[i]:match('Camera6DOF_Set%(.-,"[%w_]+",([%d%.%-]+),([%d%.%-]+),'); if m then W.mm,W.tm=tonumber(m),tonumber(t) end end
+    seen=#__Camera6DOF_tap
   end
   function W.frame(n) for i=1,n do W.T=W.T+1/60; W.cb.onSimulationFrame(); spy() end end
   Export=env       -- la API de Export en el hook (tabla Export de DCS): el motor corre en el hook con ella
@@ -75,7 +74,7 @@ function newWorld()
   W.eng=_G.__Camera6DOF_engine
   if W.eng then
     env.__Camera6DOF_C=W.eng.__Camera6DOF_C
-    for _,k in ipairs({'LuaExportAfterNextFrame','LuaExportBeforeNextFrame','LuaExportStop','Camera6DOF_Set','Camera6DOF_BM','Camera6DOF_Btn','Camera6DOF_Rec','Camera6DOF_Reload'}) do env[k]=rawget(W.eng,k) end
+    for _,k in ipairs({'Camera6DOF_Frame','Camera6DOF_Stop','Camera6DOF_Set','Camera6DOF_BM','Camera6DOF_Btn','Camera6DOF_Rec','Camera6DOF_Reload'}) do env[k]=rawget(W.eng,k) end
   end
   return W
 end

@@ -35,7 +35,7 @@ do local b=math.rad(30); W.cam={p={x=W.obj.pos.x+500,y=W.obj.pos.y+200,z=W.obj.p
 W.frame(5); send('bm_save'); W.frame(10)
 SHAKE=""" + shake + """
 """ + script + """
-HL=slurp(DIR..'Logs/Camera6DOF_Hook.log'); EL=slurp(DIR..'Logs/Camera6DOF_Export.log')
+HL=slurp(DIR..'Logs/Camera6DOF_Hook.log'); EL=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 """)
     G = lua.globals()
     out = {'R': G.R, 'HL': G.HL, 'EL': G.EL}

@@ -38,7 +38,7 @@ press(5006); press(5008); W.frame(30)
 local ang1=W.cam.x
 W.axis('JOY_RX',1); W.frame(30); W.axis('JOY_RX',0)
 check('T6. sin seguimiento los ejes vuelven a girar', math.abs(W.cam.x.x-ang1.x)+math.abs(W.cam.x.z-ang1.z)>0.001)
-local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+local el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 check('T7. sin errores', not el:find('ERROR'), el:match('ERROR[^\n]*'))
 """)
 shutil.rmtree(DIR,ignore_errors=True)

@@ -39,10 +39,7 @@ const DEFAULTS = {
   view_transition: { duration: 10, duration_long: 15, max_distance: 20000 },
   instance: { switch: { src: 'JOY_BTN10' } },
   debug: { overlay: false, record: false, record_minutes: 10, record_radius: 20000, record_keep: 10 },
-  apply_mode: 'export_frame',
-  udp_port: 47613,
-  send_hz: 100,
-  watchdog: 1
+  udp_port: 47613
 };
 /* Reglas de normalización (los mismos límites que sanitize() de shared.lua): [ruta, tipo, valor de seguridad, lo | valores, hi, ruta del valor de seguridad] */
 const RULES = [
@@ -54,11 +51,11 @@ const RULES = [
   ['hook_camera', 'removed'],
   ['engine', 'removed'],
   ['shift', 'button'],
-  ['apply_mode', 'enum', 'export_frame', ['export_frame', 'direct']],
+  ['apply_mode', 'removed'],
   ['bridge', 'removed'],
   ['udp_port', 'int', 47613, 1024, 65535],
-  ['send_hz', 'num', 30, 1, 120],
-  ['watchdog', 'num', 0.35, 0.1, 5],
+  ['send_hz', 'removed'],
+  ['watchdog', 'removed'],
   ['smoothing', 'num', 0.15, 0, 5],
   ['deadzone', 'num', 0.01, 0, 0.95],
   ['expo', 'num', 0.2, -1, 1],
@@ -220,4 +217,4 @@ const ORDER = {
   "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
-const KNOWN_KEYS = ['enabled', 'device_patterns', 'cockpit_release', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
+const KNOWN_KEYS = ['enabled', 'device_patterns', 'cockpit_release', 'shift', 'udp_port', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];

@@ -81,7 +81,7 @@ local P1={x=W.cam.p.x,y=W.cam.p.y,z=W.cam.p.z}
 W.frame(2); press(5008); W.frame(200)
 local dd={x=W.cam.p.x-P1.x,y=W.cam.p.y-P1.y,z=W.cam.p.z-P1.z}
 check('E2. tras un salto externo de la camara, al apagar la camara en mano no queda desplazada (<0.25 m)', math.sqrt(dot(dd,dd))<0.25, string.format('%.3f m',math.sqrt(dot(dd,dd))))
-local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+local el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 check('C7. sin errores', not el:find('ERROR') and not slurp(DIR..'Logs/Camera6DOF_Hook.log'):find('ERROR'), el:match('ERROR[^\n]*'))
 """)
 shutil.rmtree(DIR,ignore_errors=True)

@@ -26,7 +26,7 @@ end
 local o=W.obj.pos
 W.freecam(); W.cam={p={x=o.x-800,y=o.y+200,z=o.z},x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1}}
 W.frame(25)
-for i=1,5 do W.env.LuaExportBeforeNextFrame(); W.frame(1) end   -- v0.8.3: lineas U (antes del fotograma)
+W.frame(5)   -- v0.8.3: lineas U (tiempo de simulacion de cada fotograma)
 W.axis('JOY_Y',0.6); W.axis('JOY_RX',0.3); W.frame(60); W.axis('JOY_Y',0); W.axis('JOY_RX',0); W.frame(30)
 BUS.send(47713, string.format('C6R1 %d bm_save tap', os.time()*1000)); W.frame(10)
 W.axis('JOY_Y',-0.8); W.frame(40); W.axis('JOY_Y',0); W.frame(20)
@@ -35,8 +35,8 @@ BUS.send(47713, string.format('C6R1 %d bm_next tap', os.time()*1000)); W.frame(9
 do local q=W.obj.pos; W.cam={p={x=q.x-300,y=q.y+20,z=q.z},x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1}} end
 BUS.send(47713, string.format('C6R1 %d view_f2 tap', os.time()*1000)); W.frame(150)
 BUS.send(47713, string.format('C6R1 %d view_free tap', os.time()*1000)); W.frame(150)
-W.cb.onSimulationStop(); W.env.LuaExportStop()
-local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+W.cb.onSimulationStop(); W.env.Camera6DOF_Stop()
+local el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log')
 REC=el:match('GRABANDO en Logs\\([^ ]+%.c6r)')
 check('R1. debug.record: graba desde el inicio de la mision', REC~=nil, el:match('[^\n]*grabador[^\n]*'))
@@ -79,7 +79,7 @@ BUS.send(47713, string.format('C6R1 %d record tap', os.time()*1000)); W.frame(20
 local on=st()
 BUS.send(47713, string.format('C6R1 %d record tap', os.time()*1000)); W.frame(20)
 local off=st()
-local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+local el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log')
 check('R10. record tap (control remoto): empieza a grabar y lo para con otro tap', el:find('GRABANDO en Logs',1,true)~=nil and el:find('grabador: parado (orden toggle)',1,true)~=nil, el:match('[^\n]*parado[^\n]*'))
 check('R11. el estado para Touch Portal lleva rec=1 mientras graba y rec=0 al parar', on:find(' rec=1 ',1,true)~=nil and off:find(' rec=0 ',1,true)~=nil, on:sub(1,160))

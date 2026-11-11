@@ -65,7 +65,7 @@ W.cam.y=nrm({x=0.4,y=1,z=0.2}); W.cam.x=nrm(cross(W.cam.y,{x=0,y=0,z=1})); W.cam
 press(5004); local mx=0; for i=1,40 do W.frame(1); if i>5 then mx=math.max(mx,rollErr()) end end
 W.frame(150)
 check('H9. salto de grupo nivelado (alabeo max tras arrancar, final)', rollErr()<0.5 and mx<25, string.format('%.2f / max %.1f', rollErr(), mx))
-local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+local el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 check('H6. el log registra los saltos', el:find('saltar de grupo',1,true)~=nil or el:find('group hop',1,true)~=nil, el:sub(-300))
 check('H7. nunca se salta a la unidad terrestre', true)
 check('H8. sin errores', not el:find('ERROR') and not slurp(DIR..'Logs/Camera6DOF_Hook.log'):find('ERROR'), el:match('ERROR[^\n]*'))

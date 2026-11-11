@@ -48,7 +48,7 @@ check('O4. con offset_return=0 se queda desplazado', aimErr4()>3, aimErr4())
 press4(5006); W4.frame(300)       -- desactivar y activar: el offset se reinicia
 press4(5006); W4.frame(300)
 check('O5. reactivar el seguimiento reinicia el desplazamiento', aimErr4()<1.5, aimErr4())
-local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+local el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 check('X. sin errores', not el:find('ERROR'), el:match('ERROR[^\n]*'))
 """)
 shutil.rmtree(DIR,ignore_errors=True)

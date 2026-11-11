@@ -53,7 +53,7 @@ W.cmds={}
 send('view_object tap'); W.frame(3)
 local pressed=false; for _,k in ipairs(W.cmds) do if k.c==158 then pressed=true end end
 W.freecam(); W.frame(120)
-local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+local el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 V5 = { pressed, el:find('ACTIVADA',1,true)~=nil, lastState():match('view=%S*') or '' }
 -- 5) boton F2 en F11: persecucion (estado view=external, para el boton F2 de Touch Portal); F11 la apaga (view=free)
 send('view_f2 tap'); W.frame(60)
@@ -63,7 +63,7 @@ V6 = { s1, lastState():match('view=%S*') or '' }
 -- 6) los comandos de DCS que pulsa el mod son solo el de F11 (nunca F2 = 8 ni Ctrl der.+F2 = 1708)
 local other=false; for _,k in ipairs(W.cmds) do if k.c~=158 then other=true end end
 V7 = not other
-local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log'); el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log'); el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 V8 = not el:find('ERROR') and not hl:find('ERROR')
 """)
 G = lua.globals()

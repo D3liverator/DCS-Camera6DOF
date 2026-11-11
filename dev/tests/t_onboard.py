@@ -68,19 +68,19 @@ F11P = {x=W.cam.p.x, y=W.cam.p.y, z=W.cam.p.z}
 -- 1) persecucion (boton F2) y un marcador de F11: va al marcador de F11 y apaga la vista de avion
 send('bm_save'); W.frame(10)
 send('view_f2'); W.frame(150)
-local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+local el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 local okOn = el:find('ACTIVADA: #1 - Uno',1,true)~=nil
 send('bm_next'); W.frame(120)
-el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 R1 = okOn and el:find('apagada (marcador o salto de grupo)',1,true)~=nil
 -- 2) onboard sin camaras guardadas: detras y encima, fija en el avion mientras gira y alabea. La camara no mira a ningun avion (esta
 -- en el marcador de F11): el boton onboard va al ultimo avion elegido
 do W.cam={p={x=o0.x,y=o0.y+3000,z=o0.z-9000},x={x=0,y=0,z=-1},y={x=0,y=1,z=0},z={x=1,y=0,z=0}} end
 W.frame(60)
 send('view_object'); W.frame(400)
-el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 R7 = select(2, el:gsub('ACTIVADA: #1 %- Uno', '')) >= 2
-el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 R2a = el:find('modo onboard',1,true)~=nil or el:find('ACTIVADA',1,true)~=nil
 local L0=loc(201); local mp, ma = 0, 0
 for i=1,240 do local L=loc(201); mp=math.max(mp, dd(L.p, L0.p)); ma=math.max(ma, ang(L.F, L0.F), ang(L.U, L0.U)) end
@@ -100,7 +100,7 @@ local C1=loc(201)
 R4 = {dd(C1.p, B.p), ang(C1.F, B.F), dd(C2.p, B.p)}
 -- 5) avion siguiente (#2, en onboard) y anterior: al volver a #1, la ultima camara usada en el (la 1)
 send('aircraft_next'); W.frame(200)
-el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 local on2 = el:find('grupo siguiente: #2 - Dos',1,true)~=nil
 send('bm_next'); W.frame(120)                        -- en #2: camara 2
 send('aircraft_prev'); W.frame(200)
@@ -121,7 +121,7 @@ send('aircraft_prev'); W.frame(500)
 -- 9) v0.9.6: «Centro Airshow» (boton de Touch Portal con F11 + ir a marcador 1, seguidos) desde onboard: apaga la vista de avion y
 -- viaja al marcador 1 de F11 (el guardado en el paso 1)
 send('view_free'); BUS.send(47713, string.format('C6R1 %d bm_goto 1', os.time()*1000)); W.frame(200)
-el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 local hl9=slurp(DIR..'Logs/Camera6DOF_Hook.log')
 R9 = { el:find('Marcador 1/1',1,true)~=nil, el:find('vista de avion: apagada',1,true)~=nil, hl9:find('ignorada',1,true)==nil, dd(W.cam.p, F11P) }
 -- 10) lo mismo desde persecucion (boton F2), solo con ir a marcador 1
@@ -146,5 +146,5 @@ chk('O8. onboard: los textos de marcador siguiente / anterior (Touch Portal) son
 chk('O9. desde onboard, F11 + ir a marcador 1 seguidos («Centro Airshow»): apaga la vista de avion y viaja al marcador 1 de F11', G.R9[1] and G.R9[2] and G.R9[3] and G.R9[4] < 0.5, tuple(G.R9.values()))
 chk('O10. desde persecucion, ir a marcador 1: apaga la vista de avion y viaja al marcador', G.R10[1] > 50 and G.R10[2] < 0.5, tuple(round(x, 3) for x in G.R10.values()))
 chk('O7. boton onboard sin mirar a ningun avion: va al ultimo avion elegido', G.R7)
-print(open(DIR+"Logs/Camera6DOF_Export.log").read()[-2500:]) if os.environ.get("DBGO") else None
+print(open(DIR+"Logs/Camera6DOF_Engine.log").read()[-2500:]) if os.environ.get("DBGO") else None
 shutil.rmtree(DIR, ignore_errors=True)

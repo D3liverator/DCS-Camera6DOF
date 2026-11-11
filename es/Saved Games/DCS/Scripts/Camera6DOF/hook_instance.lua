@@ -96,8 +96,11 @@ end
 -- se sueltan los ejes (H.inputFocusLost). Sin vigilante en marcha no hace nada.
 local FOC = { t = -1e9, line = nil, mine = nil }
 local function myPorts()
-    local p = H.cfg.udp_port
-    return { [p] = true, [p + 200] = true, [p - 200] = true, [H.cfg.remote and H.cfg.remote.port or -1] = true }
+    -- el unico puerto UDP que abre el mod desde la v0.16.0 es el del control remoto (udp_port + 100); con remote.enabled = false
+    -- no hay ninguno y no se sabe que ventana es esta: no se sueltan los ejes al perder el foco
+    local t = {}
+    if H.cfg.remote and H.cfg.remote.enabled ~= false and H.cfg.remote.port then t[H.cfg.remote.port] = true end
+    return t
 end
 function H.focusTick(now)
     if now - FOC.t < 0.5 then return end

@@ -2,7 +2,7 @@
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Lee los ejes y botones de los dispositivos configurados (mando, pedales, SpaceMouse...) creando una capa de entrada
 -- propia, como hace el visualizador de dispositivos de DCS, y mueve la camara libre (F11; dentro de ella, la vista de avion)
--- enviando las ordenes al script de Export por el canal UDP local (link.lua), igual en un jugador y en multijugador. Las demas
+-- pasando las ordenes al motor del mod (engine.lua, que corre aqui mismo: hook_engine.lua), igual en un jugador y en multijugador. Las demas
 -- vistas de DCS (cabina, F2, Ctrl der.+F2, mapa) son de DCS: el mod no las toca (desde la v0.10.0).
 -- Cada eje puede venir de un dispositivo distinto.
 -- El zoom cambia el campo de vision con DCS.setCurrentFOV (modo 'fov'); los modos 'keys' / 'axis' usan comandos de DCS.
@@ -55,7 +55,7 @@ H.rawUsed  = {}            -- movimiento -> lectura cruda que lo gobierna (para 
 local ORDER    = { 'forward', 'right', 'up', 'tilt', 'roll', 'pan', 'zoom' }
 H.layerOk, H.rebuilds, H.lastEnsure = false, 0, -1e9
 H.freecam, H.lastStackCheck = false, -1e9
-local lastSend, lastSentZero = -1e9, true
+local lastSentZero = true
 local sentCount, sendFail = 0, 0
 local seenResults, nResults = {}, 0
 local overlayFail, lastOverlay, readyAt = 0, -1e9, nil
@@ -118,50 +118,24 @@ function H.overlay(text, seconds, force)
 end
 
 if not hookModule('hook_input.lua') then return end   -- Botones, capa de entrada de DCS, lectura de ejes (con shift) y velocidad (aumentada / subir-bajar).
--- Canal con Export (link.lua): el hook escucha en udp_port + 200 y manda a Export en udp_port. Es el unico camino, igual en un
--- jugador y en multijugador. Ordenes: 'call <sesion> <n>\t<llamada>' (Export solo ejecuta las de numero nuevo y de una lista
--- cerrada de funciones Camera6DOF_*); Export solo contesta si algo falla ('res'). Lo que Export publica (avisos, objetivo,
--- aeronave en vista, zoom automatico, vista) llega por el mismo canal y se guarda en LK.last.
-local LINKMOD = dofile(H.lfs.writedir() .. 'Scripts/Camera6DOF/link.lua')
-local LINK, linkSeq = nil, 0
-local linkSess = string.format('%x%x', os.time() % 16777216, math.floor((os.clock() * 1000) % 4096))
-H.LK = { heard = -1e9, exportSess = nil, failAt = -1e9, warned = false, last = {}, lastT = {}, since = -1e9 }
-local RELOAD_SRC = 'return Camera6DOF_Reload and Camera6DOF_Reload()'
-local function linkOpen(now)
-    local port = LINKMOD.hookPort(H.cfg.udp_port)
-    if LINK and LINK:isOpen() and LINK.port == port then LINK.peer = H.cfg.udp_port; return true end
-    if now - H.LK.failAt < 5 then return false end
-    local ok, socket = pcall(require, 'socket')
-    if not ok or type(socket) ~= 'table' then
-        H.LK.failAt = now
-        H.log('ERROR canal: no se pudo cargar socket: ' .. tostring(socket))
-        return false
-    end
-    if not LINK and _G.__Camera6DOF_hooklink then pcall(function() _G.__Camera6DOF_hooklink:close() end) end   -- hook recargado
-    LINK = LINK or LINKMOD.new(socket, H.S.instanceKey(), H.log)
-    _G.__Camera6DOF_hooklink = LINK
-    local okO, why = LINK:open(port, H.cfg.udp_port)
-    if not okO then
-        H.LK.failAt = now
-        H.log(string.format('ERROR canal: no se pudo abrir 127.0.0.1:%d (%s). ?Otra instancia de DCS usa el mismo udp_port? Pon uno ' ..
-            'distinto en el Config\\Camera6DOF.lua de cada instancia. Se reintenta cada 5 s', port, tostring(why)))
-        return false
-    end
-    H.LK.since = now
-    H.log(string.format('canal: escuchando a Export en 127.0.0.1:%d; ordenes a Export en 127.0.0.1:%d', port, H.cfg.udp_port))
-    LINK:send('hi')
-    return true
-end
--- Devuelve ok, respuesta. La respuesta de Export no se espera: si algo falla, llega luego como 'res'.
+-- Ordenes al motor (engine.lua, hook_engine.lua): desde la v0.16.0 por una cola en memoria (H.EN.bus.inbox; antes, un canal UDP
+-- local). Cada orden es el texto de una llamada a una funcion Camera6DOF_* (lo mismo que guarda el grabador); el motor las recoge
+-- al empezar su fotograma, que va despues del tick del hook, y solo contesta si algo falla ('res'). Lo que el motor publica
+-- (avisos, objetivo, aeronave en vista, zoom automatico, vista) llega por la cola de vuelta (outbox) y se guarda en LK.last.
+H.LK = { last = {}, lastT = {} }
+local linkSeq, linkRecv, engineFresh = 0, 0, false
+-- Devuelve ok, respuesta. La respuesta del motor no se espera: si algo falla, llega luego como 'res'.
 function H.toExport(src)
-    if not linkOpen(DCS.getRealTime()) then return false, 'canal cerrado' end
+    local bus = H.EN and H.EN.bus
+    if not bus then return false, 'motor parado' end
     linkSeq = linkSeq + 1
-    if LINK:send('call', linkSess .. ' ' .. linkSeq .. '\t' .. src) then return true, 'ok' end
-    return false, 'no se pudo enviar por el canal'
+    bus.inbox[#bus.inbox + 1] = { 'call', src }
+    local tap = rawget(_G, '__Camera6DOF_tap')         -- solo pruebas (dev/tests): copia de las ordenes
+    if type(tap) == 'table' then tap[#tap + 1] = src end
+    return true, 'ok'
 end
-local function linkLabel(now)
-    if not LINK or not LINK:isOpen() then return 'canal cerrado' end
-    return (now - H.LK.heard < 3) and 'canal OK' or 'canal sin respuesta de Export'
+local function linkLabel()
+    return (H.EN and H.EN.env) and 'motor OK' or 'motor parado'
 end
 ---------------------------------------------------------------------------
 -- Marcadores de camara. El trabajo (leer/escribir archivos, viaje de la camara, que marcadores segun la vista) lo hace Export;
@@ -239,18 +213,18 @@ local function bmApply(t, now)
 end
 
 local lastCode, lastCodeT = nil, -1e9
--- Las ordenes identicas a la anterior no se reenvian mientras el watchdog de Export no
--- este a punto de saltar (p. ej. con el nivelado activado y sin tocar ningun eje).
+-- Las ordenes identicas a la anterior solo se repiten cada 0,3 s (p. ej. con el nivelado activado y sin tocar ningun eje): el
+-- motor para la camara si pasa 1 s sin ordenes (freecam.lua).
 local function send(force)
     local okF, fov = pcall(DCS.getCurrentFOV)          -- el FOV actual: el encuadre del seguimiento se mide en fraccion de la imagen
     fov = okF and tonumber(fov) or 0
     if not (fov > 0 and fov < 180) then fov = 0 end
     local code = string.format('return Camera6DOF_Set(%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%q,%.4f,%.4f,%d,%d,%.3f)',
         H.targets.forward or 0, H.targets.up or 0, H.targets.right or 0,
-        H.targets.pan or 0, H.targets.tilt or 0, H.targets.roll or 0, H.cfg.apply_mode,
+        H.targets.pan or 0, H.targets.tilt or 0, H.targets.roll or 0, 'export_frame',     -- (el modo ya no se usa: se conserva el formato)
         H.BOOST.move * H.ADJ.move, H.BOOST.turn * H.ADJ.turn, H.levelCode, H.trackFlag + 2 * H.azFlag + 4 * H.shakeFlag + 8 * H.stickyFlag, fov)
     local now = DCS.getRealTime()
-    if not force and H.cfg.apply_mode ~= 'direct' and code == lastCode and now - lastCodeT < H.cfg.watchdog * 0.3 then return true end
+    if not force and code == lastCode and now - lastCodeT < 0.3 then return true end
     lastCode, lastCodeT = code, now
     sentCount = sentCount + 1
     local ok, res = H.toExport(code)
@@ -299,26 +273,12 @@ local function overlayText()
     return string.format(
         'Camera6DOF [camara libre ACTIVA]\nfwd %+.2f  right %+.2f  up %+.2f | tilt %+.2f  roll %+.2f  pan %+.2f%s\nentrada %s | env %d err %d | %s%s',
         H.targets.forward, H.targets.right, H.targets.up, H.targets.tilt, H.targets.roll, H.targets.pan, zoomTxt,
-        table.concat(ins, '  '), sentCount, sendFail, linkLabel(DCS.getRealTime()), feats)
+        table.concat(ins, '  '), sentCount, sendFail, linkLabel(), feats)
 end
 
--- Mensajes de Export por el canal
-local function linkTick(now)
-    if not linkOpen(now) then return end
-    LINK:poll(function(kind, data)
-        H.LK.heard = now
-        if kind == 'hello' then
-            local sess, ver = data:match('^(%S+)%s*(%S*)')
-            if sess ~= H.LK.exportSess then
-                H.LK.exportSess = sess
-                H.log(string.format('canal: Export conectado (v%s)%s', tostring(ver ~= '' and ver or '?'),
-                    (ver ~= '' and ver ~= H.S.VERSION) and ('  AVISO: el hook es v' .. H.S.VERSION .. '; copia la carpeta Scripts entera') or ''))
-                lastCode = nil                                 -- Export nuevo (ya ha leido la configuracion): se le manda el estado completo
-                if simOn then pcall(bmSendRaw, 'enter', H.viewKind()) end      -- y la vista en la que esta
-            end
-        elseif kind == 'alive' then
-            if H.LK.exportSess == nil then H.LK.exportSess = data; H.log('canal: Export conectado') end
-        elseif kind == 'res' then
+-- Mensajes del motor (cola outbox)
+local function onEngineMsg(kind, data, now)
+        if kind == 'res' then        elseif kind == 'res' then
             local _, txt = data:match('^(%d+)\t(.*)$')
             H.noteResult('[' .. tostring(txt or data) .. ']')
         elseif kind == 'ch' then
@@ -342,23 +302,24 @@ local function linkTick(now)
         elseif kind == 'tgt' or kind == 'view' or kind == 'az' or kind == 'vk' or kind == 'sel' then
             H.LK.last[kind], H.LK.lastT[kind] = data, now
         end
-    end)
-    -- Aviso solo si en esta mision Export no ha dicho nada en 10 s: si ya ha hablado, un silencio es DCS en pausa (briefing,
-    -- menu de opciones), no un fallo.
-    local simT = H.LK.simT or -1e9
-    if H.LK.heard >= simT - 60 then          -- Export avisa al cargarse, unos segundos antes de onSimulationStart
-        if H.LK.warned then H.LK.warned = false; H.log('canal: Export responde') end
-    elseif simOn and not H.LK.warned and now - math.max(H.LK.since, simT) > 10 then
-        H.LK.warned = true
-        if not (H.EN and H.EN.env) then
-            -- el motor no arranco (hook_engine.lua lo anota): no es el canal
-            H.log('AVISO: el motor del mod no ha arrancado (mira las lineas "motor (hook)" de este log y Camera6DOF_Export.log)')
-            H.overlay('Camera6DOF: el motor del mod no ha arrancado (mira Logs\\Camera6DOF_Hook.log)', 8)
-            return
-        end
-        H.log(string.format('AVISO canal: el motor no responde en 127.0.0.1:%d (sin mensajes en 10 s desde el inicio de la mision). ' ..
-            '?Otra instancia de DCS usa el mismo udp_port?', H.cfg.udp_port))
-        H.overlay('Camera6DOF: sin conexion con el motor del mod (mira Logs\\Camera6DOF_Hook.log)', 6)
+end
+local function linkTick(now)
+    local bus = H.EN and H.EN.bus
+    if not bus then return end
+    if engineFresh then                              -- motor recien arrancado: se le manda el estado completo y la vista en la que esta
+        engineFresh = false
+        lastCode = nil
+        if simOn then pcall(bmSendRaw, 'enter', H.viewKind()) end
+    end
+    local q = bus.outbox
+    if #q == 0 then return end
+    bus.outbox = {}
+    local tapIn = rawget(_G, '__Camera6DOF_tapIn')        -- solo pruebas (dev/tests): copia de los mensajes del motor
+    for i = 1, #q do
+        linkRecv = linkRecv + 1
+        if type(tapIn) == 'table' then tapIn[#tapIn + 1] = q[i] end
+        local ok, e = pcall(onEngineMsg, q[i][1], q[i][2], now)
+        if not ok then H.log('ERROR mensaje del motor (' .. tostring(q[i][1]) .. '): ' .. tostring(e)) end
     end
 end
 
@@ -491,15 +452,11 @@ local function tick()
     local nonZero = H.computeTargets()
     H.zoomApply(now, true)
     H.azTick(now)
-    if nonZero then
-        if now - lastSend >= 1 / H.cfg.send_hz then
-            lastSend = now
-            lastSentZero = false
-            send()
-        end
+    if nonZero then                      -- cada fotograma (la orden va al motor por la cola: sin coste)
+        lastSentZero = false
+        send()
     elseif not lastSentZero then
         lastSentZero = true
-        lastSend = now
         send()
     end
 
@@ -564,12 +521,17 @@ local ok, err = pcall(function()
         pcall(H.swEnsureWatcher, 'inicio de simulacion')
         H.ADJ.move, H.ADJ.turn = 1, 1
         H.defOkCache = {}
-        do                                     -- motor en el hook (hook_engine.lua): antes de mandarle la recarga
-            local okE, errE = pcall(H.engineStart, 'inicio de simulacion')
-            if not okE then H.log('ERROR motor (hook): ' .. tostring(errE)) end
+        do                                     -- motor del mod (hook_engine.lua): arranca de cero en cada mision, con la configuracion nueva
+            local okE, resE = pcall(H.engineStart, 'inicio de simulacion')
+            if not okE then H.log('ERROR motor (hook): ' .. tostring(resE)) end
+            engineFresh = okE and resE == true
+            if not engineFresh then
+                H.log('AVISO: el motor del mod no ha arrancado (mira las lineas "motor (hook)" de este log y Camera6DOF_Engine.log)')
+                H.overlay('Camera6DOF: el motor del mod no ha arrancado (mira Logs\\Camera6DOF_Hook.log)', 8)
+            end
         end
-        H.LK.simT, H.LK.warned = DCS.getRealTime(), false
-        pcall(H.toExport, RELOAD_SRC)            -- si Export aun no escucha, se repite cuando avise ('hello')
+        -- puesta en marcha del motor para la mision (parametros del seguimiento, grabador con debug.record...)
+        pcall(H.toExport, 'return Camera6DOF_Reload and Camera6DOF_Reload()')
         H.log('onSimulationStart: configuracion recargada' ..
             (H.S.lastError and ('  AVISO: ' .. H.S.lastError) or ''))
         simOn = true
@@ -591,7 +553,7 @@ local ok, err = pcall(function()
     cb.onSimulationStop = safe('onSimulationStop', function()
         H.S.journal('hook', 'onSimulationStop')
         H.log(string.format('onSimulationStop: ordenes=%d fallos=%d', sentCount, sendFail))
-        H.log(string.format('canal: %s (ordenes enviadas=%d; mensajes de Export=%d)', linkLabel(DCS.getRealTime()), linkSeq, LINK and LINK.recv or 0))
+        H.log(string.format('motor: %s (ordenes=%d; mensajes del motor=%d)', linkLabel(), linkSeq, linkRecv))
         pcall(sendStop)
         simOn = false                           -- fuera de mision no se manda nada (antes seguia mandando ordenes que fallaban en el menu)
         H.REC = nil                             -- Export para el grabador al terminar la mision

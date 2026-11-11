@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.15.0'
+M.VERSION = '0.16.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -26,11 +26,11 @@ local RULES = {
     { 'hook_camera', 'removed' },
     { 'engine', 'removed' },
     { 'shift', 'button' },
-    { 'apply_mode', 'enum', 'export_frame', { 'export_frame', 'direct' } },
+    { 'apply_mode', 'removed' },
     { 'bridge', 'removed' },
     { 'udp_port', 'int', 47613, 1024, 65535 },
-    { 'send_hz', 'num', 30, 1, 120 },
-    { 'watchdog', 'num', 0.35, 0.1, 5 },
+    { 'send_hz', 'removed' },
+    { 'watchdog', 'removed' },
     { 'smoothing', 'num', 0.15, 0, 5 },
     { 'deadzone', 'num', 0.01, 0, 0.95 },
     { 'expo', 'num', 0.2, -1, 1 },
@@ -271,7 +271,6 @@ local function sanitize(cfg)
     applyRules(cfg)          -- todas las opciones sencillas (numeros, si/no, listas de valores, botones): ver el esquema
 
     -- lo que no cabe en una regla: relaciones entre opciones y estructuras propias
-    cfg.watchdog = math.max(cfg.watchdog, 2.5 / cfg.send_hz)    -- con send_hz bajo, el watchdog no debe saltar entre ordenes
     local z = cfg.zoom
     if z.fov_max <= z.fov_min then z.fov_min, z.fov_max = 5, 120 end
     for _, k in ipairs({ 'move', 'turn' }) do

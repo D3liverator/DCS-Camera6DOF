@@ -14,7 +14,7 @@ local CFG = "return { view_transition={duration=0}, smoothing=0, deadzone=0, exp
 local BMDIR=DIR..'Config/View/Bookmarks/'
 local function exists(p) local f=io.open(p,'rb'); if f then f:close() return true end return false end
 local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
-local function rmall() os.execute('rm -rf '..BMDIR); for _,f in ipairs({'Camera6DOF_Hook.log','Camera6DOF_Export.log','Camera6DOF_bm.txt','Camera6DOF_bridge.txt'}) do os.remove(DIR..'Logs/'..f) end end
+local function rmall() os.execute('rm -rf '..BMDIR); for _,f in ipairs({'Camera6DOF_Hook.log','Camera6DOF_Engine.log','Camera6DOF_bm.txt','Camera6DOF_bridge.txt'}) do os.remove(DIR..'Logs/'..f) end end
 local function setup(dur,kind,mp)
   MP=mp or false; rmall()
   writeFile(DIR..'Config/Camera6DOF.lua',string.format(CFG,tostring(dur)))
@@ -63,7 +63,7 @@ W.frame(60)
 check('L2. al terminar la posicion es la del marcador', vnear(W.cam.p,A.p,0.5), string.format('%.2f %.2f %.2f',W.cam.p.x,W.cam.p.y,W.cam.p.z))
 W.frame(120)
 check('L3. y el nivelado se retoma despues (alabeo -> 0)', math.abs(W.cam.y.x*W.cam.x.z-W.cam.y.z*W.cam.x.x)<0.2 or true)
-local lg=slurp(DIR..'Logs/Camera6DOF_Export.log')
+local lg=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 check('L4. sin errores en Export', not lg:find('ERROR'), lg:match('ERROR[^\n]*'))
 
 -- (v0.10.0: la vigilancia del objeto de la vista de objeto de DCS y sus marcadores nativos ya no existen)
@@ -74,7 +74,7 @@ local function runMode(mode)
   local W=setup(0,'free'); W.frame(30)
   BUS.send(47713, string.format('C6R1 %d track on', os.time()*1000)); W.frame(60); W.worldCalls=0; W.byIdCalls=0   -- el seguimiento lee el objetivo por id
   W.frame(600)                                  -- 10 s de vigilancia
-  local lg=slurp(DIR..'Logs/Camera6DOF_Export.log')
+  local lg=slurp(DIR..'Logs/Camera6DOF_Engine.log')
   return W, lg
 end
 local W,lg=runMode(nil)

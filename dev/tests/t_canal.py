@@ -53,7 +53,7 @@ check(TAG..' 7. vista de avion (persecucion) por el control remoto: estado view=
 W.att=nil; for i = #W.stack, 1, -1 do if W.stack[i] == 'CameraFree' then table.remove(W.stack, i) end end
 W.frame(120)
 check(TAG..' 8. fuera de F11: estado view=none', lastState():find('view=none',1,true)~=nil, lastState():match('view=%S*'))
-local el, hl = slurp(DIR..'Logs/Camera6DOF_Export.log'), slurp(DIR..'Logs/Camera6DOF_Hook.log')
+local el, hl = slurp(DIR..'Logs/Camera6DOF_Engine.log'), slurp(DIR..'Logs/Camera6DOF_Hook.log')
 check(TAG..' 9. sin errores', not el:find('ERROR') and not hl:find('ERROR'), (el..hl):match('ERROR[^\n]*'))
 """)
     shutil.rmtree(DIR,ignore_errors=True)

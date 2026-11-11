@@ -1,4 +1,4 @@
-# Camera6DOF v0.15.0
+# Camera6DOF v0.16.0
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -51,15 +51,15 @@ Saved Games/DCS/Scripts/
     Camera6DOF/hook_viewcmd.lua   manda los botones de vista y de marcadores al motor (hook)
     Camera6DOF/hook_remote.lua    control remoto: Touch Portal (hook)
     Camera6DOF/hook_instance.lua  cambio de instancia de DCS (hook)
-    Camera6DOF/hook_engine.lua    arranca el motor del mod dentro del hook (export.lua y sus módulos)
+    Camera6DOF/hook_engine.lua    arranca el motor del mod dentro del hook (engine.lua y sus módulos)
     Camera6DOF/shared.lua         carga de la configuración y utilidades comunes
-    Camera6DOF/export.lua         motor: carga los módulos de abajo y atiende las órdenes del hook
+    Camera6DOF/engine.lua         motor: carga los módulos de abajo y atiende las órdenes del hook (hasta la v0.15.0, export.lua)
+    Camera6DOF/export.lua         vacío: solo para que la línea antigua de Export.lua, si sigue ahí, no dé error
     Camera6DOF/director.lua       decide en cada fotograma quién mueve la cámara (marcador, vista de avión o ejes)
     Camera6DOF/views.lua          en qué vista está la cámara (F11 u otra)
     Camera6DOF/motion.lua         modelo de movimiento de los viajes (marcadores, vista de avión, seguimiento)
     Camera6DOF/freecam.lua        movimiento con los ejes, seguimiento, nivelado y cámara en mano
     Camera6DOF/vec.lua            cálculo de vectores y giros
-    Camera6DOF/link.lua           canal UDP local entre el hook y el motor
     Camera6DOF/chase.lua          vista de avión: la cámara libre sigue a un avión
     Camera6DOF/control.lua        botones: qué hace cada uno según la vista
     Camera6DOF/recorder.lua       grabador de sesiones para diagnosticar fallos (solo graba si lo enciendes)
@@ -119,7 +119,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.15.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.16.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -213,8 +213,6 @@ Puedes volver al original por parámetro o restaurarlo todo. Los cambios se apli
 | `chase`, `view_transition` | | Vista de avión y su viaje (ver «Vista de avión») |
 | `track`, `autozoom`, `group_fit`, `shake` | sin botón | Se manejan desde Touch Portal (o asígnales un botón) |
 | `debug.overlay` | false | Indicador de depuración en pantalla |
-| `apply_mode` | `'export_frame'` | `'direct'` aplica el movimiento en cuanto llega cada orden |
-| `send_hz` / `watchdog` | 120 / 1 | Órdenes por segundo y tiempo sin órdenes tras el que la cámara se detiene sola |
 | `enabled` | true | Desactiva el mod sin desinstalarlo |
 
 La columna «Por defecto» es el valor del `Camera6DOF.lua` del paquete (y del botón *Valores por defecto* del configurador).
@@ -235,10 +233,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `device_patterns` | ver texto | `{ 'Controller' }` | — | Fragmentos del nombre de los dispositivos que usan los ejes sin `device` (lista vacía = cualquier mando) |
 | `cockpit_release` | `true` / `false` | `true` | `false` | Fuera de la cámara libre (cabina, F2 y demás vistas de DCS, mapa) el mod suelta sus ejes y botones para que los use DCS (sus botones no actúan allí; Touch Portal sí) |
 | `shift` | botón | `JOY_BTN9` | sin botón | Botón shift: mientras se mantiene, los botones y ejes con `shift = true` sustituyen a los normales del mismo control |
-| `apply_mode` | `'export_frame'` / `'direct'` | `'export_frame'` | `'export_frame'` | `direct` aplica el movimiento en cuanto llega cada orden; `export_frame`, una vez por fotograma |
-| `udp_port` | entero de 1024 a 65535 | 47613 | 47613 | Puerto UDP local del motor del mod (el hook usa +200 y el control remoto +100); cada instancia de DCS necesita el suyo |
-| `send_hz` | número de 1 a 120 | 100 | 30 | Órdenes por segundo del hook al motor del mod |
-| `watchdog` | número de 0.1 a 5 | 1 | 0.35 | Segundos sin órdenes tras los que la cámara se detiene sola (nunca menos de 2,5 / `send_hz`) |
+| `udp_port` | entero de 1024 a 65535 | 47613 | 47613 | Número base de los puertos de la instancia: el control remoto (Touch Portal) escucha en `udp_port` + 100; cada instancia de DCS necesita el suyo (desde la v0.16.0 el mod ya no abre `udp_port` ni `udp_port` + 200) |
 | `smoothing` | número de 0 a 5 | 0.15 | 0.15 | Suavizado del movimiento en segundos (0 = sin suavizado) |
 | `deadzone` | número de 0 a 0.95 | 0.01 | 0.01 | Zona muerta de los ejes |
 | `expo` | número de -1 a 1 | 0.1 | 0.2 | Curva de los ejes: 0 lineal; positivo = más fino cerca del centro (1 = cúbica); negativo = más sensible |
@@ -507,7 +502,7 @@ onboard (las cámaras del avión).
   el alabeo que meten se quita en el mismo fotograma (lo que hubiera que enderezar al encender el nivelado, se endereza suave).
 - Para leer los aviones usa `LoGetObjectById` (mucho más barato que pedir todos los objetos del mundo) cuando comprueba que devuelve
   los mismos datos; si no, vuelve a la lista completa. El log dice cuál usa: `LoGetObjectById VALIDO …` o `NO valido …`.
-- El texto en pantalla («Marcador 2/5: …») solo sale en un jugador; en multijugador queda en `Camera6DOF_Export.log`
+- El texto en pantalla («Marcador 2/5: …») solo sale en un jugador; en multijugador queda en `Camera6DOF_Engine.log`
   (líneas `marcadores:`). Si la orientación del avión no cuadra, el log muestra `AVISO marcadores`.
 
 ## Seguimiento de objetivo
@@ -550,7 +545,7 @@ onboard (las cámaras del avión).
 - **Con marcadores en la cámara libre (F11):** si el seguimiento está activo, el viaje suave hacia el marcador mueve la cámara a la posición
   guardada pero **ignora la orientación guardada**: durante todo el trayecto sigue apuntando al objetivo (con una mezcla inicial de 0,5 s si
   el seguimiento acababa de activarse). Sin seguimiento, el viaje es el de siempre (posición y orientación guardadas).
-- Solo cuenta aviones y helicópteros. El grupo se recalcula cada 0,5 s. Traza: líneas `seguimiento:` en `Logs\Camera6DOF_Export.log`
+- Solo cuenta aviones y helicópteros. El grupo se recalcula cada 0,5 s. Traza: líneas `seguimiento:` en `Logs\Camera6DOF_Engine.log`
   (`[elegido]` = grupo elegido con «avión siguiente», `[fijo]` = seguimiento fijo).
 
 ### Seguimiento fijo
@@ -705,7 +700,7 @@ los aviones de otros jugadores lleguen a saltos por la red.
   `track.predict` ya no existen (si siguen en tu archivo, el mod las ignora y el configurador las quita al guardar) y la línea de
   `Export.lua` no hace falta.
 - En `Logs\Camera6DOF_Hook.log` sale «motor (hook): arrancado» al empezar cada misión. El log del motor sigue llamándose
-  `Camera6DOF_Export.log` (dice «cargado en el hook»).
+  `Camera6DOF_Engine.log` (hasta la v0.15.0, `Camera6DOF_Export.log`; el antiguo puedes borrarlo).
 
 ## Elegir y tomar (producción, v0.12.0)
 
@@ -768,36 +763,31 @@ Lo que sigue es lo que hacen con `views.buttons = 'direct'`; con `'select'`, ver
   Si usabas esos ejes (o los botones asignados) para otra cosa en el avión, pueden dejar de responder mientras el mod esté instalado.
 - **Cabina (F1):** no se puede mover; DCS recoloca la cámara en cada fotograma.
 - **Pausa:** el mod está pensado para la simulación en marcha; con el juego en pausa no se garantiza el movimiento
-  (si lo necesitas, prueba `apply_mode = 'direct'`).
+  (desde la v0.14.0 el mod corre en el hook, que DCS sigue llamando en pausa: puede que la cámara se mueva también en pausa).
 - **Multijugador:** ver la sección siguiente (en pruebas: depende de lo que permita el servidor).
 
 ## Multijugador
 
-Las dos partes del mod corren en el hook de DCS: la que lee los mandos (el hook) y el motor (que mueve la cámara). Se hablan siempre por **UDP local** (`127.0.0.1`,
-sin salir de tu PC), en un jugador y en multijugador por igual. Desde la v0.4.0 es el único camino: ya no se usa
-`net.dostring_in` (que en multijugador no llega) ni los archivos de `Logs\` que hacían de puente.
+El mod funciona igual en un jugador y en multijugador. Sus dos partes corren en el hook de DCS: la que lee los mandos y el motor
+(que mueve la cámara). **Desde la v0.16.0 se hablan directamente, en memoria**: ya no hay canal UDP interno (antes el motor
+escuchaba en `udp_port` y el hook en `udp_port` + 200), ni el aviso «el motor no responde», ni las opciones `send_hz`, `watchdog` y
+`apply_mode` (si siguen en tu archivo, el mod las ignora y el configurador las quita al guardar).
 
-- El motor escucha en `udp_port` (47613 por defecto) y el hook en `udp_port` + 200 (47813). El control remoto de Touch Portal
-  usa `udp_port` + 100 (47713).
-- El motor solo ejecuta una lista cerrada de órdenes propias del mod, y solo si llevan la clave de **esta** instancia de DCS.
-  No ejecuta las órdenes como código Lua: las analiza (solo números y textos simples), llama directamente a la función y acota
-  los valores. Un proceso ajeno que escriba en el puerto no puede ejecutar nada más.
-- Lo que el motor publica para el hook (vista externa, avisos de marcadores, objetivo del seguimiento, aeronave en vista, zoom
-  automático) va por el mismo canal.
-- Cómo comprobarlo en `Logs\`: `Camera6DOF_Export.log` dice `canal: escuchando al hook en 127.0.0.1:47613 …` y
-  `Camera6DOF_Hook.log`, `canal: Export conectado (v…)`. Si el motor no dice nada en los 10 primeros segundos de una misión, el
-  hook lo anota (`AVISO canal: el motor no responde …`) y lo muestra en pantalla (un silencio después, con DCS en pausa o en el
-  briefing, es normal y no se avisa): suele ser que otra instancia de DCS usa el mismo `udp_port`.
+- El único puerto UDP que abre el mod es el del **control remoto** (Touch Portal): `udp_port` + 100 (47713 por defecto), solo en
+  `127.0.0.1`. El estado para el plugin sale hacia el 47700.
+- Cómo comprobarlo en `Logs\`: `Camera6DOF_Hook.log` dice «motor (hook): arrancado» al empezar la misión y
+  `Camera6DOF_Engine.log`, «engine.lua v… cargado en el hook». Si el motor no arranca, el hook lo avisa en pantalla y en su log
+  («el motor del mod no ha arrancado»).
 - Si la cámara aun así no se mueve en un servidor, el servidor bloquearía `LoSetCameraPosition`; envía los logs.
 
 ### Varias instancias de DCS a la vez
 
 Cada instancia usa su propia carpeta de Saved Games (`DCS`, `DCS.openbeta`, `DCS.instance2`…) y por tanto su propio
 `Config\Camera6DOF.lua`. **Pon un `udp_port` distinto en cada uno** (por defecto `47613`; rango 1024–65535), por ejemplo
-`udp_port = 47613` en una y `udp_port = 47614` en otra (el configurador lo tiene en *Avanzado y depuración*). Cada instancia
-usa tres puertos: `udp_port`, `udp_port` + 100 y `udp_port` + 200 (47613/47713/47813 y 47614/47714/47814). Si dos instancias
-comparten puerto, la segunda no puede abrirlo, lo anota en `Camera6DOF_Export.log` y el hook avisa; los mensajes de una
-instancia nunca los ejecuta la otra.
+`udp_port = 47613` en una y `udp_port = 47614` en otra (el configurador lo tiene en *Avanzado y depuración*). `udp_port` es el
+número base: el control remoto de cada instancia escucha en `udp_port` + 100 (47713 y 47714), que es por donde Touch Portal y el
+vigilante de ventanas distinguen una instancia de otra. Si dos instancias tienen el mismo número, la segunda no puede abrir su
+puerto de control remoto y lo anota en `Camera6DOF_Hook.log` (el resto del mod funciona igual en las dos).
 
 **Pasar de una instancia a otra con un botón.** Solo la ventana de DCS con el foco recibe el mando (DCS ignora los
 dispositivos cuando no tiene el foco), así que el mod solo actúa en esa instancia. Para cambiar sin tocar el ratón:
@@ -1003,7 +993,7 @@ Cada cambio de ventana queda en `%TEMP%\Camera6DOF_SwitchHelper.log` («ventana 
 
 ## Si algo no funciona
 
-Los logs están en `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Export.log`** y
+Los logs están en `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Engine.log`** y
 **`Camera6DOF_Commands.log`**. Ahí se ve qué dispositivos y capas ha detectado, qué botones existen, si DCS recoloca la
 cámara por su cuenta (`AVISO: DCS movio la camara por su cuenta…`) y qué comandos de zoom se han resuelto.
 Activar `debug.overlay = true` muestra además la lectura cruda de cada eje en pantalla.

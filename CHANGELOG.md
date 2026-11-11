@@ -3,6 +3,20 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.16.0
+Las dos partes del mod (la que lee los mandos y el motor que mueve la cámara) se hablan ya directamente, sin el canal UDP interno. No cambia lo que ves; hay menos piezas que puedan fallar y menos opciones.
+- **Quitado: el canal UDP interno.** Antes el motor escuchaba en `udp_port` (47613) y el hook en `udp_port` + 200 (47813). Ahora se pasan las órdenes en memoria. Desaparecen el aviso «el motor no responde» y el problema de dos instancias con el mismo puerto interno.
+- **Touch Portal y el cambio de instancia no cambian.** El control remoto sigue en `udp_port` + 100 (47713 / 47714) y el estado en el 47700; el vigilante de ventanas reconoce cada instancia por ese puerto, como hasta ahora. **No hay que reimportar el plugin** (sigue en la v20) ni tocar `udp_port`: sigue siendo el número que distingue una instancia de otra.
+- **Quitadas tres opciones:** `send_hz`, `watchdog` y `apply_mode`. Las órdenes de los ejes van ahora en cada fotograma (antes, `send_hz` veces por segundo) y la cámara se para sola tras 1 s sin órdenes (el valor que tenías). `apply_mode = 'direct'` era para el modo Export. Si siguen en tu `Camera6DOF.lua` el mod las ignora y el configurador las quita al guardar.
+- **Nombres:** el motor pasa de `export.lua` a `engine.lua` y su log de `Camera6DOF_Export.log` a **`Camera6DOF_Engine.log`** (el antiguo se queda en `Logs` sin usar: puedes borrarlo). Queda un `export.lua` vacío a propósito: si la línea antigua del mod sigue en tu `Scripts\Export.lua`, no da error ni estorba a otros scripts (SRS, Tacview…).
+- **Pruebas:** nueva `t_v016.py` (el mod solo abre el puerto del control remoto, órdenes y avisos por las colas, el `export.lua` vacío, aviso si el motor no arranca). `t_schema.py` ya no compara con la v0.4.2 (cada opción nueva o quitada había que exceptuarla a mano) y a cambio comprueba que el mod y el configurador recortan igual **todas** las opciones. Quitada `t_link.py` (probaba el canal UDP).
+- **Para instalar:** doble clic en `Actualizar.cmd`. A mano: copia la carpeta `Scripts` y borra `Scripts\Camera6DOF\link.lua`.
+- **Para probar:**
+- lo de siempre en las dos instancias: ejes, botones, Libre / Órbita / Órbita libre / Onboard, marcadores;
+- Touch Portal: órdenes y estados de las dos instancias, y los colores de los botones;
+- el cambio de instancia (botón del mando y botones de instancia de Touch Portal) y que el destino siga a la ventana activa;
+- en `Logs\Camera6DOF_Hook.log`, «motor (hook): arrancado»; los mensajes del motor están ahora en `Camera6DOF_Engine.log`.
+
 ## v0.15.0
 El mod corre ya solo en el hook de DCS: se quita el modo Export y todo lo que hacía falta para él. No cambia nada de lo que ves (si usabas `engine = 'hook'`, que era el valor del paquete), pero el mod queda más pequeño y más fácil de mantener.
 - **Quitado: el modo Export.** Fuera la previsión del fotograma siguiente (paso previsto, posición y giro previstos), la corrección de la cámara desde el hook (`hook_camera.lua`) y la sonda (`hook_probe.lua`): unas 740 líneas menos de código. Las opciones `engine`, `hook_camera` y `track.predict` ya no existen: si siguen en tu `Camera6DOF.lua` el mod las ignora y el configurador las quita al guardar.

@@ -19,6 +19,8 @@ if not package.loaded['socket'] then
   package.preload['socket']=function() if NOSOCK then error("module 'socket' not found") end return {udp=mksock} end
 end
 
--- mensajes del canal hook <-> Export de un tipo ('tgt', 'bm', 'view'...): todos (BUS.msgs) o el ultimo (BUS.msg)
-function BUS.msgs(kind) local r={} for _,m in ipairs(BUS.log) do local k,d=m.data:match('^C6L1 %x+ (%a+) ?(.*)$'); if k==kind then r[#r+1]=d end end return r end
+-- mensajes del motor al hook de un tipo ('tgt', 'bm', 'view'...): todos (BUS.msgs) o el ultimo (BUS.msg). Desde la v0.16.0 van por
+-- una cola en memoria: el hook deja copia en __Camera6DOF_tapIn (y de sus ordenes al motor en __Camera6DOF_tap) si existen
+__Camera6DOF_tapIn = {}; __Camera6DOF_tap = {}
+function BUS.msgs(kind) local r={} for _,m in ipairs(__Camera6DOF_tapIn) do if m[1]==kind then r[#r+1]=m[2] end end return r end
 function BUS.msg(kind) local r=BUS.msgs(kind); return r[#r] end

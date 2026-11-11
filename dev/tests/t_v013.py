@@ -87,7 +87,7 @@ local p0=math.deg(math.asin(W.cam.x.y))
 W.axis('JOY_RX', 1); W.frame(40); W.axis('JOY_RX', 0); W.frame(30)
 R.pitchOn = math.abs(math.deg(math.asin(W.cam.x.y)) - p0)
 R.rollOn = math.abs(rollOf(W.cam))
-EL = slurp(DIR..'Logs/Camera6DOF_Export.log'); HL = slurp(DIR..'Logs/Camera6DOF_Hook.log')
+EL = slurp(DIR..'Logs/Camera6DOF_Engine.log'); HL = slurp(DIR..'Logs/Camera6DOF_Hook.log')
 """)
 G = lua.globals(); R = G.R
 def chk(n, c, i=None): print(('PASS ' if c else 'FAIL ') + n + ('   [%s]' % (i,) if i is not None else ''))

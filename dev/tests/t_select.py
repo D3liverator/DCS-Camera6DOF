@@ -99,7 +99,7 @@ S[15] = ST()
 W.cam={p={x=o0.x,y=o0.y+3000,z=o0.z},x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1}}; W.frame(5)
 send('view_free'); W.frame(150)
 D16 = dd(campos(), BM1)
-EL = slurp(DIR..'Logs/Camera6DOF_Export.log'); HL = slurp(DIR..'Logs/Camera6DOF_Hook.log')
+EL = slurp(DIR..'Logs/Camera6DOF_Engine.log'); HL = slurp(DIR..'Logs/Camera6DOF_Hook.log')
 """)
 G = lua.globals()
 def st(i):

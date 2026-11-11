@@ -26,7 +26,7 @@ local tgtT, tgtLive = -1e9, false        -- datos del objetivo para el control r
 local trackOn = false                    -- seguimiento de objetivo pedido por el hook
 local levelW, levelLast = 0, 0              -- fuerza del nivelado (0..1, suavizada) y ultimo codigo pedido
 local lastSet, lastStep = -1e9, nil
-local curMode = nil                     -- modo de aplicacion que manda el hook (si no, el de la config)
+local WATCHDOG = 1                     -- s sin ordenes del hook -> la camara se para sola (el hook repite la orden cada 0,3 s como mucho)
 local lastMoveLog, firstCam = -1e9, true
 local nSteps, nOver, nOverLogged = 0, 0, 0
 
@@ -116,7 +116,7 @@ local function step()
     if dt <= 0 then return 'ok' end
     if dt > MAXDT then dt = MAXDT end
 
-    local active = (now - lastSet) <= cfg.watchdog
+    local active = (now - lastSet) <= WATCHDOG
     local a = 1
     if cfg.smoothing > 0 then a = 1 - math.exp(-dt / cfg.smoothing) end
 
@@ -463,7 +463,6 @@ function FC.set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track,
     target.roll  = n(roll, 0, -2, 2)
     moveMul  = n(mmul, 1, 0, 100)
     turnMul  = n(tmul, 1, 0, 100)
-    if mode == 'direct' or mode == 'export_frame' then curMode = mode end
     levelCode = n(level, 0, -1, 3)
     do local fv = tonumber(fov); if fv and finite(fv) and fv > 0 and fv < 180 then curFov = fv end end
     do
@@ -496,28 +495,11 @@ function FC.set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track,
             if math.abs(target[k]) > 0.001 and math.abs(target[k] - (prev[k] or 0)) > 0.02 then BM.cancel(); break end
         end
     end
-    if mode == 'direct' then
-        local ok, res = pcall(step)
-        if not ok then
-            C.noteError('step: ' .. tostring(res))
-            return 'err:' .. tostring(res)
-        end
-        if type(res) == 'string' and res:sub(1, 3) == 'err' then
-            C.noteError(res)
-            return res
-        end
-        -- en modo direct solo hay pasos cuando llegan ordenes: sin ordenes de movimiento no
-        -- debe quedar velocidad residual para el siguiente movimiento
-        local idle = true
-        for _, k in ipairs(KEYS) do if target[k] ~= 0 then idle = false end end
-        if idle then for _, k in ipairs(KEYS) do cur[k] = 0 end end
-    end
     return 'ok'
 end
 
 FC.step = step
 function FC.axes() return { fwd = target.fwd, pan = target.pan, tilt = target.tilt, right = target.right, up = target.up, roll = target.roll } end
-function FC.mode() return curMode end
 function FC.shakeOn() return SH.on end      -- camara en mano pedida (en onboard la hace chase.lua, v0.11.7)
 function FC.level() return levelCode end      -- nivelado pedido (0 nada, 1 cabeceo, 2 alabeo, 3 ambos): tambien en onboard (chase.lua)
 function FC.stats() return nSteps, nOver end

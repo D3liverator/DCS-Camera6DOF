@@ -33,7 +33,7 @@ check('L1. siguiente: Charlie (30 der) -> Bravo (60 der) -> vuelta al de mas a l
 seq={}
 for i=1,3 do press(5005); seq[#seq+1]=aimed() end
 check('L2. anterior desde Delta: vuelta al de mas a la derecha (Bravo) -> Charlie -> Alfa', table.concat(seq,',')=='Bravo,Charlie,Alfa', table.concat(seq,','))
-local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+local el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 print((el:match('saltar de grupo[^\n]*')))
 check('L3. sin errores', not el:find('ERROR'), el:match('ERROR[^\n]*'))
 """)

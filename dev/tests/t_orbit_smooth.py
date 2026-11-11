@@ -82,7 +82,7 @@ local dv2, dw2 = sample(500)
 W.frame(100)
 local e2, d2 = lookErr(W.obj.pos)
 R = { dv0, dw0, dv1, dw1, e1, d1, dv2, dw2, e2, d2, CH.active() }
-local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+local el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 R.err = el:find('ERROR') ~= nil
 R.w = RW
 """)

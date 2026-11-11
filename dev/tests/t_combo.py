@@ -58,7 +58,7 @@ press(5008); W.frame(200)
 local d={x=W.cam.p.x-P0.x,y=W.cam.p.y-P0.y,z=W.cam.p.z-P0.z}
 check('C5. sin camara en mano vuelve a la posicion inicial', math.sqrt(dot(d,d))<0.02, string.format('%.4f m',math.sqrt(dot(d,d))))
 check('C6. nivelado al final', rollErr()<0.2, rollErr())
-local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+local el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 check('C7. sin errores', not el:find('ERROR') and not slurp(DIR..'Logs/Camera6DOF_Hook.log'):find('ERROR'), el:match('ERROR[^\n]*'))
 """)
 shutil.rmtree(DIR,ignore_errors=True)

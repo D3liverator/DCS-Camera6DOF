@@ -1,4 +1,4 @@
--- Reproduce una grabacion del grabador (recorder.lua) con el export.lua de DIR (ver reproducir.py).
+-- Reproduce una grabacion del grabador (recorder.lua) con el engine.lua de DIR (ver reproducir.py).
 -- Globales de entrada: DIR (carpeta Saved Games de prueba, ya con Scripts y Config), FRAMES (archivo con las lineas desde el
 -- primer fotograma), MAXF (fotogramas como mucho, 0 = todos), TOL_P (metros), TOL_A (coseno minimo entre ejes).
 -- Salida: tabla RESULT.
@@ -47,7 +47,6 @@ for _, n in ipairs({ 'LoGetCameraPosition', 'LoSetCameraPosition', 'LoGetWorldOb
 os.clock = env.os.clock
 local S = dofile(DIR .. 'Scripts/Camera6DOF/shared.lua')
 local cfg = S.load()
-local KEY = S.instanceKey()
 
 -- Ordenes del hook de grabaciones anteriores a la v0.10.0 (otro formato): Camera6DOF_Set llevaba la vista externa (argumento 12 de
 -- 13) y Camera6DOF_BM el comando nativo y la pausa (accion, tipo, mapa, fov, duracion, codigo, pausa, n...). Se pasan al formato
@@ -200,9 +199,9 @@ while true do
     end
     if not loaded then
         loaded = true
-        local f = assert(loadfile(DIR .. 'Scripts/Camera6DOF/export.lua')); setfenv(f, env)
+        local f = assert(loadfile(DIR .. 'Scripts/Camera6DOF/engine.lua')); setfenv(f, env)
         local okL, errL = pcall(f)
-        if not okL then RESULT.errors[#RESULT.errors + 1] = 'carga de export.lua: ' .. tostring(errL); break end
+        if not okL then RESULT.errors[#RESULT.errors + 1] = 'carga de engine.lua: ' .. tostring(errL); break end
         local Cx = rawget(env, '__Camera6DOF_C')
         if pre.Z and Cx and Cx.views then
             local V = Cx.views
@@ -217,13 +216,15 @@ while true do
         end
         for i = #pre.msgs, 1, -1 do table.insert(msgs, 1, pre.msgs[i]) end
     end
-    for _, m in ipairs(msgs) do BUS.send(cfg.udp_port, 'C6L1 ' .. KEY .. ' ' .. m[1] .. ((m[2] ~= '' and (' ' .. m[2])) or '')) end
+    do local bus = rawget(env, '__Camera6DOF_bus')       -- las ordenes del hook grabadas (lineas M), a la cola del motor
+        if bus then for _, m in ipairs(msgs) do bus.inbox[#bus.inbox + 1] = { m[1], m[2] } end end
+    end
     local nRrec = #Rq
     if firstR then frameCam = firstR end
     -- MODCAM (reproducir.py camara_mod=True): la camara de DCS al empezar el fotograma es la que puso el mod en el anterior, como
     -- hace DCS en F11, en vez de la grabada (sirve cuando el codigo nuevo mueve la camara de otra forma: si no, el mod veria saltos)
     if rawget(_G, 'MODCAM') and prevSet then frameCam = copyCam(prevSet) end
-    local okF, errF = pcall(env.LuaExportAfterNextFrame)
+    local okF, errF = pcall(env.Camera6DOF_Frame)
     if not okF and #RESULT.errors < 10 then RESULT.errors[#RESULT.errors + 1] = string.format('fotograma %d: %s', idx, tostring(errF)) end
     RESULT.frames = idx
     local DUMP = rawget(_G, 'DUMPF')

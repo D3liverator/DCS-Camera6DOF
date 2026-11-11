@@ -47,7 +47,7 @@ for _,strength in ipairs({100,50,0}) do
     for i=1,300 do W.frame(1); if i>120 then local q=W.obj.pos; local dd=nrm({x=q.x-W.cam.p.x,y=q.y-W.cam.p.y,z=q.z-W.cam.p.z}); sum=sum+math.deg(math.acos(math.max(-1,math.min(1,dot(dd,W.cam.x))))); n=n+1 end end
     check(string.format('S3. en mano + seguimiento: error medio %.2f grados (<2.5)', sum/n), sum/n<2.5)
   end
-  local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+  local el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
   check('X'..strength..'. sin errores', not el:find('ERROR') and not slurp(DIR..'Logs/Camera6DOF_Hook.log'):find('ERROR'), el:match('ERROR[^\n]*'))
 end
 """)

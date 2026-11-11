@@ -14,7 +14,7 @@ local CFG = "return { view_transition={duration=0}, smoothing=0, deadzone=0, exp
 local BMDIR=DIR..'Config/View/Bookmarks/'
 local function exists(p) local f=io.open(p,'rb'); if f then f:close() return true end return false end
 local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
-local function rmall() os.execute('rm -rf '..BMDIR); for _,f in ipairs({'Camera6DOF_Hook.log','Camera6DOF_Export.log','Camera6DOF_bm.txt','Camera6DOF_bridge.txt'}) do os.remove(DIR..'Logs/'..f) end end
+local function rmall() os.execute('rm -rf '..BMDIR); for _,f in ipairs({'Camera6DOF_Hook.log','Camera6DOF_Engine.log','Camera6DOF_bm.txt','Camera6DOF_bridge.txt'}) do os.remove(DIR..'Logs/'..f) end end
 local function setup(dur,kind,mp)
   MP=mp or false; rmall()
   writeFile(DIR..'Config/Camera6DOF.lua',string.format(CFG,tostring(dur)))
@@ -90,10 +90,10 @@ check('39. fuera de la camara libre los botones no hacen nada', not exists(FREEF
 
 print('== Multijugador')
 W=setup(0,'free',true); W.map='Caucasus'; press(W,SAVE)
-check('40. MP: guardar llega a Export', exists(FREEF), slurp(DIR..'Logs/Camera6DOF_Export.log'):sub(-200))
+check('40. MP: guardar llega a Export', exists(FREEF), slurp(DIR..'Logs/Camera6DOF_Engine.log'):sub(-200))
 W.cam=tilted(0,0); W.cam.p={x=40,y=0,z=0}; W.frame(3); press(W,NEXT)
 check('42. Export mando el aviso al hook por el canal', table.concat(BUS.msgs('bm'),'\n'):find('Marcador 1/1',1,true))
-local lg=slurp(DIR..'Logs/Camera6DOF_Export.log')
+local lg=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 check('43. sin errores en el log de Export', not lg:find('ERROR'), lg:match('ERROR[^\n]*'))
 ''')
 shutil.rmtree(DIR,ignore_errors=True)

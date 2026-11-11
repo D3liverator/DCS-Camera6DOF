@@ -68,7 +68,7 @@ send('take_onboard'); W.frame(200)
 local mp2, L1 = 0, nil
 for k=1,50 do W.frame(1); local L=W.toLocal(W.cam); if L1 then mp2=math.max(mp2, dd(L.p, L1.p)) end; L1=L end
 R.ob2 = mp2
-HL=slurp(DIR..'Logs/Camera6DOF_Hook.log'); EL=slurp(DIR..'Logs/Camera6DOF_Export.log')
+HL=slurp(DIR..'Logs/Camera6DOF_Hook.log'); EL=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 """)
 G = lua.globals(); R = G.R
 chk('E1. el motor arranca en el hook y el export.lua cargado desde Export.lua no hace nada', R.eng and 'motor (hook): arrancado' in G.HL and 'ya no hace falta' not in G.EL and 'cargado en el hook' in G.EL)

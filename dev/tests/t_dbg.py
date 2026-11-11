@@ -39,7 +39,7 @@ press(5006); press(5008); W.frame(30)   -- sin seguimiento y sin nivelado (con e
 local ang1=W.cam.x
 W.axis('JOY_RX',1); W.axis('JOY_RY',1); W.axis('JOY_RZ',1); W.frame(30); W.axis('JOY_RX',0); W.axis('JOY_RY',0); W.axis('JOY_RZ',0)
 check('T6. sin seguimiento los ejes vuelven a girar', math.abs(W.cam.x.x-ang1.x)+math.abs(W.cam.x.y-ang1.y)+math.abs(W.cam.x.z-ang1.z)>0.001, slurp(DIR..'Logs/Camera6DOF_Hook.log'):sub(-400))
-local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
+local el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 check('T7. sin errores', not el:find('ERROR'), el:match('ERROR[^\n]*'))
 """)
 shutil.rmtree(DIR,ignore_errors=True)

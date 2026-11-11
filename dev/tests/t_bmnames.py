@@ -14,7 +14,7 @@ local CFG = "return { view_transition={duration=0}, smoothing=0, deadzone=0, exp
 local BMDIR=DIR..'Config/View/Bookmarks/'
 local function exists(p) local f=io.open(p,'rb'); if f then f:close() return true end return false end
 local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
-local function rmall() os.execute('rm -rf '..BMDIR); for _,f in ipairs({'Camera6DOF_Hook.log','Camera6DOF_Export.log','Camera6DOF_bm.txt','Camera6DOF_bridge.txt'}) do os.remove(DIR..'Logs/'..f) end end
+local function rmall() os.execute('rm -rf '..BMDIR); for _,f in ipairs({'Camera6DOF_Hook.log','Camera6DOF_Engine.log','Camera6DOF_bm.txt','Camera6DOF_bridge.txt'}) do os.remove(DIR..'Logs/'..f) end end
 local function setup(dur,kind,mp)
   MP=mp or false; rmall()
   writeFile(DIR..'Config/Camera6DOF.lua',string.format(CFG,tostring(dur)))

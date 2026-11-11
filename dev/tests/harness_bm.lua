@@ -86,8 +86,6 @@ function newWorld()
   env.LoSetCommand=function(c,v) W.cmds[#W.cmds+1]={c=c,v=v,t=W.T} end
   W.env=env
   LoGetCameraPosition=env.LoGetCameraPosition; LoSetCameraPosition=env.LoSetCameraPosition; LoGetWorldObjects=env.LoGetWorldObjects; LoGetObjectById=env.LoGetObjectById
-  if PREV_AFTER then env.LuaExportAfterNextFrame=PREV_AFTER end
-  local f=assert(loadfile(DIR..'Scripts/Camera6DOF/export.lua')); setfenv(f,env); f()
   net={}
   function net.dostring_in(state,code)
     if MP then return nil end
@@ -111,7 +109,7 @@ function newWorld()
         if n>1e-6 then local F={x=d.x/n,y=d.y/n,z=d.z/n}; local R=cross(F,{x=0,y=1,z=0}); local rn=math.sqrt(dot(R,R)); R={x=R.x/rn,y=R.y/rn,z=R.z/rn}; local U=cross(R,F)
           W.cam={p=W.cam.p,x=F,y=U,z=cross(F,U)} end
       end
-      W.cb.onSimulationFrame(); W.snap={p=W.cam.p,x=W.cam.x,y=W.cam.y,z=W.cam.z}; if not W.eng and env.LuaExportAfterNextFrame then env.LuaExportAfterNextFrame() end end end
+      W.cb.onSimulationFrame(); W.snap={p=W.cam.p,x=W.cam.x,y=W.cam.y,z=W.cam.z}; if not W.eng and env.Camera6DOF_Frame then env.Camera6DOF_Frame() end end end
   function W.objcam() table.insert(W.stack,1,'CameraObject') end
   Export=env       -- la API de Export en el hook (tabla Export de DCS); con engine='hook' el motor corre en el hook con ella
   _G.__Camera6DOF_hook_loaded=nil
@@ -120,7 +118,7 @@ function newWorld()
   W.eng=_G.__Camera6DOF_engine   -- motor en el hook (engine='hook'): su entorno (W.eng.__Camera6DOF_C = contexto)
   if W.eng then      -- motor en el hook: las pruebas buscan el contexto y las funciones del motor en W.env
     env.__Camera6DOF_C=W.eng.__Camera6DOF_C
-    for _,k in ipairs({'LuaExportAfterNextFrame','LuaExportBeforeNextFrame','LuaExportStop','Camera6DOF_Set','Camera6DOF_BM','Camera6DOF_Btn','Camera6DOF_Rec','Camera6DOF_Reload'}) do
+    for _,k in ipairs({'Camera6DOF_Frame','Camera6DOF_Stop','Camera6DOF_Set','Camera6DOF_BM','Camera6DOF_Btn','Camera6DOF_Rec','Camera6DOF_Reload'}) do
       env[k]=rawget(W.eng,k) end
   end
   return W

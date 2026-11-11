@@ -49,8 +49,6 @@ function newWorld()
   env.LoSetCameraPosition=function(c) W.cam=c; W.sets=W.sets+1 end
   env.LoSetCommand=function(c,v) W.cmds[#W.cmds+1]={c=c,v=v,t=W.T} end
   W.env=env
-  if PREV_AFTER then env.LuaExportAfterNextFrame=PREV_AFTER end
-  local f=assert(loadfile(DIR..'Scripts/Camera6DOF/export.lua')); setfenv(f,env); f()
   net={}
   function net.dostring_in(state,code)
     if state=='export' then W.sends=W.sends+1
@@ -70,7 +68,7 @@ function newWorld()
   W.eng=_G.__Camera6DOF_engine
   if W.eng then
     env.__Camera6DOF_C=W.eng.__Camera6DOF_C
-    for _,k in ipairs({'LuaExportAfterNextFrame','LuaExportBeforeNextFrame','LuaExportStop','Camera6DOF_Set','Camera6DOF_BM','Camera6DOF_Btn','Camera6DOF_Rec','Camera6DOF_Reload'}) do env[k]=rawget(W.eng,k) end
+    for _,k in ipairs({'Camera6DOF_Frame','Camera6DOF_Stop','Camera6DOF_Set','Camera6DOF_BM','Camera6DOF_Btn','Camera6DOF_Rec','Camera6DOF_Reload'}) do env[k]=rawget(W.eng,k) end
   end
   return W
 end

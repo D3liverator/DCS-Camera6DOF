@@ -4,16 +4,16 @@
 -- H = estado comun del hook y sus modulos (ver Camera6DOF-hook.lua).
 return function(H)
 
--- Hasta la v0.13 el motor (export.lua y sus modulos: director, camara libre, vista de avion, marcadores, botones, grabador) corria
+-- Hasta la v0.13 el motor (engine.lua, entonces export.lua, y sus modulos: director, camara libre, vista de avion, marcadores, botones, grabador) corria
 -- en el entorno Export de DCS, que pone la camara antes de mover los aviones: habia que prever el fotograma siguiente y, en
 -- multijugador, eso no se puede hacer bien. El hook corre despues de mover los aviones y antes de dibujar, y tiene la misma API
 -- (tabla Export: sonda del 11-11, en un jugador y en multijugador):
---   - export.lua se carga con un entorno propio (ENV) en el que las funciones Lo* son las de la tabla Export del hook
---     (ENV.__Camera6DOF_host = 'hook').
---   - se arranca en cada mision (onSimulationStart) y se para al acabar (LuaExportStop); en cada fotograma corre despues de lo del
+--   - engine.lua se carga con un entorno propio (ENV) en el que las funciones Lo* son las de la tabla Export del hook.
+--   - se arranca en cada mision (onSimulationStart) y se para al acabar (Camera6DOF_Stop); en cada fotograma corre despues de lo del
 --     hook (onSimulationFrame: tick y luego el motor), asi que las ordenes que el hook manda en ese fotograma le llegan en el mismo.
---   - el hook y el motor se hablan por el canal UDP local (link.lua).
-local EN = { env = nil, t0 = nil, errs = 0, frames = 0 }
+--   - el hook y el motor se hablan por dos colas (EN.bus, v0.16.0; antes, un canal UDP local): inbox = ordenes del hook, que el
+--     motor recoge al empezar su fotograma; outbox = lo que el motor cuenta, que el hook recoge en su tick siguiente.
+local EN = { env = nil, bus = nil, errs = 0, frames = 0 }
 H.EN = EN
 
 local function note(msg) H.log('motor (hook): ' .. msg) end
@@ -31,10 +31,10 @@ end
 function H.engineStop(why)
     local env = EN.env
     if not env then return end
-    EN.env = nil
+    EN.env, EN.bus = nil, nil
     _G.__Camera6DOF_engine = nil
-    if type(env.LuaExportStop) == 'function' then
-        local ok, e = pcall(env.LuaExportStop)
+    if type(env.Camera6DOF_Stop) == 'function' then
+        local ok, e = pcall(env.Camera6DOF_Stop)
         if not ok then err('al parar: ' .. tostring(e)) end
     end
     note(string.format('parado (%s; %d fotogramas)', tostring(why), EN.frames))
@@ -63,16 +63,17 @@ function H.engineStart(why)
         return _G[k]
     end })
     if type(rawget(E, 'os')) == 'table' then env.os = rawget(E, 'os') end    -- pruebas (dev/tests): reloj del arnes
-    env.__Camera6DOF_host = 'hook'
-    local f, e = loadfile(H.lfs.writedir() .. 'Scripts/Camera6DOF/export.lua')
-    if not f then err('no se pudo cargar export.lua: ' .. tostring(e)); return false end
+    local bus = { inbox = {}, outbox = {} }
+    env.__Camera6DOF_bus = bus
+    local f, e = loadfile(H.lfs.writedir() .. 'Scripts/Camera6DOF/engine.lua')
+    if not f then err('no se pudo cargar engine.lua: ' .. tostring(e)); return false end
     setfenv(f, env)
     local ok, e2 = pcall(f)
-    if not ok then err('export.lua: ' .. tostring(e2)); return false end
-    if type(env.LuaExportAfterNextFrame) ~= 'function' then
-        err('export.lua no ha arrancado (mira Camera6DOF_Export.log)'); return false
+    if not ok then err('engine.lua: ' .. tostring(e2)); return false end
+    if type(env.Camera6DOF_Frame) ~= 'function' then
+        err('engine.lua no ha arrancado (mira Camera6DOF_Engine.log)'); return false
     end
-    EN.env = env
+    EN.env, EN.bus = env, bus
     _G.__Camera6DOF_engine = env                 -- para las pruebas (dev/tests) y para depurar
     note(string.format('arrancado (%s): %d funciones Lo* de la tabla Export', tostring(why), n))
     return true
@@ -83,11 +84,7 @@ function H.engineFrame()
     local env = EN.env
     if not env then return end
     EN.frames = EN.frames + 1
-    if type(env.LuaExportBeforeNextFrame) == 'function' then
-        local ok, e = pcall(env.LuaExportBeforeNextFrame)
-        if not ok then err('antes del fotograma: ' .. tostring(e)) end
-    end
-    local ok, e = pcall(env.LuaExportAfterNextFrame)
+    local ok, e = pcall(env.Camera6DOF_Frame)
     if not ok then err('fotograma: ' .. tostring(e)) end
 end
 

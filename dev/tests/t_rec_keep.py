@@ -21,7 +21,7 @@ W.env.LoGetModelTime=function() return math.floor(W.T*1000+1e-6)/1000 end
 local o=W.obj.pos
 W.freecam(); W.cam={p={x=o.x-800,y=o.y+200,z=o.z},x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1}}
 W.frame(200)
-W.cb.onSimulationStop(); W.env.LuaExportStop()
+W.cb.onSimulationStop(); W.env.Camera6DOF_Stop()
 """)
 import glob
 recs = sorted(os.path.basename(p) for p in glob.glob(DIR + 'Logs/Camera6DOF_Rec_*.c6r'))
@@ -37,6 +37,6 @@ for l in L:
     if l.startswith('F ') and seen: fr += 1; cur = False
     elif l.startswith('O 16777472 ') and not cur: oc += 1; cur = True
 chk('K3. las aeronaves grabadas se graban en cada fotograma aunque el mod no las lea (desde que aparece, > 98 % de los fotogramas)', fr > 100 and oc > 0.98 * fr, (oc, fr))
-el = open(DIR + 'Logs/Camera6DOF_Export.log', encoding='utf-8', errors='replace').read()
+el = open(DIR + 'Logs/Camera6DOF_Engine.log', encoding='utf-8', errors='replace').read()
 chk('K4. lo anota en el log y sin errores', 'borradas 8 grabaciones antiguas' in el and 'ERROR' not in el)
 shutil.rmtree(DIR, ignore_errors=True)

@@ -5,7 +5,7 @@
 --   2. vista de avion (chase.lua); en la orbita libre (v0.14.0) la lleva con el avion y la mueve despues freecam.lua
 --   3. movimiento con los ejes, seguimiento, nivelado y camara en mano (freecam.lua)
 --   (si nadie la mueve, o fuera de F11, la camara es la de DCS)
--- Cada cambio de "quien lleva la camara" y de vista queda en Camera6DOF_Export.log (lineas "director:").
+-- Cada cambio de "quien lleva la camara" y de vista queda en Camera6DOF_Engine.log (lineas "director:").
 -- La vista (V.kind() y la capa que avisa el hook) se manda al hook ('vk <vista> <capa>') al cambiar y cada segundo: el hook la
 -- usa para comprobar que Export tiene la misma capa que el.
 return function(C)
@@ -101,7 +101,7 @@ function D.frame()
             elseif cs then chaseOwn = true end
         end
     end
-    if V.layer == 'free' and not chaseOwn and (FC.mode() or C.cfg.apply_mode) ~= 'direct' then
+    if V.layer == 'free' and not chaseOwn then
         local ok, res = pcall(FC.step)
         if not ok then
             C.noteError('step: ' .. tostring(res))

@@ -49,7 +49,7 @@ for it in range(60):
     open(DIR+'Config/Camera6DOF.lua','w').write(txt)
     try: os.remove(DIR+'Logs/Camera6DOF_Hook.log')
     except: pass
-    try: os.remove(DIR+'Logs/Camera6DOF_Export.log')
+    try: os.remove(DIR+'Logs/Camera6DOF_Engine.log')
     except: pass
     lua.execute(r"""
     local W=newWorld(); W.freecam(); W.frame(20)
@@ -58,7 +58,7 @@ for it in range(60):
     W.objcam(); W.frame(20); W.leave(); W.leave(); W.frame(30)
     """)
     runs+=1
-    for lg in ('Camera6DOF_Hook.log','Camera6DOF_Export.log'):
+    for lg in ('Camera6DOF_Hook.log','Camera6DOF_Engine.log'):
         try: t=open(DIR+'Logs/'+lg).read()
         except: t=''
         bad=[l for l in t.split('\n') if 'ERROR' in l and 'ERROR cargando' not in l]

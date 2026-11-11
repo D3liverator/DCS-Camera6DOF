@@ -13,7 +13,7 @@ lua.execute(r'''
 local function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
 local function setup(zoomcfg)
   MP=false
-  for _,f in ipairs({'Camera6DOF_Hook.log','Camera6DOF_Export.log'}) do os.remove(DIR..'Logs/'..f) end
+  for _,f in ipairs({'Camera6DOF_Hook.log','Camera6DOF_Engine.log'}) do os.remove(DIR..'Logs/'..f) end
   writeFile(DIR..'Config/Camera6DOF.lua',"return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, axes={ zoom={src='JOY_RZ', device='spacemouse'} }, zoom="..zoomcfg.." }")
   local W=newWorld(); W.freecam(); W.fov=78; W.frame(30); return W
 end

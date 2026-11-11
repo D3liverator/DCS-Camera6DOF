@@ -435,10 +435,7 @@ const DEFAULTS = {
   view_transition: { duration: 10, duration_long: 15, max_distance: 20000 },
   instance: { switch: { src: 'JOY_BTN10' } },
   debug: { overlay: false, record: false, record_minutes: 10, record_radius: 20000, record_keep: 10 },
-  apply_mode: 'export_frame',
-  udp_port: 47613,
-  send_hz: 100,
-  watchdog: 1
+  udp_port: 47613
 };
 /* Reglas de normalización (los mismos límites que sanitize() de shared.lua): [ruta, tipo, valor de seguridad, lo | valores, hi, ruta del valor de seguridad] */
 const RULES = [
@@ -450,11 +447,11 @@ const RULES = [
   ['hook_camera', 'removed'],
   ['engine', 'removed'],
   ['shift', 'button'],
-  ['apply_mode', 'enum', 'export_frame', ['export_frame', 'direct']],
+  ['apply_mode', 'removed'],
   ['bridge', 'removed'],
   ['udp_port', 'int', 47613, 1024, 65535],
-  ['send_hz', 'num', 30, 1, 120],
-  ['watchdog', 'num', 0.35, 0.1, 5],
+  ['send_hz', 'removed'],
+  ['watchdog', 'removed'],
   ['smoothing', 'num', 0.15, 0, 5],
   ['deadzone', 'num', 0.01, 0, 0.95],
   ['expo', 'num', 0.2, -1, 1],
@@ -616,7 +613,7 @@ const ORDER = {
   "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
-const KNOWN_KEYS = ['enabled', 'device_patterns', 'cockpit_release', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
+const KNOWN_KEYS = ['enabled', 'device_patterns', 'cockpit_release', 'shift', 'udp_port', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
 /* ===== LÓGICA DEL MOD (verbatim del configurador actual) ===== */
 /* DEFAULTS, RULES, ORDER y KNOWN_KEYS vienen de schema_gen.js (generado desde dev/schema/opciones.py) */
 const AXIS_INFO = [
@@ -794,7 +791,6 @@ function mergeConfig(user){
   applyRules(cfg);
   /* lo que no cabe en una regla (igual que en sanitize()) */
   { const n = (x) => typeof x === 'number';
-    if(n(cfg.watchdog) && n(cfg.send_hz)) cfg.watchdog = Math.max(cfg.watchdog, 2.5 / cfg.send_hz);
     const z = cfg.zoom; if(n(z.fov_min) && n(z.fov_max) && z.fov_max <= z.fov_min){ z.fov_min = 5; z.fov_max = 120; }
     for(const k of ['move','turn']){ const c = cfg.speed_step && cfg.speed_step[k]; if(isObj(c) && n(c.min) && n(c.max) && c.min > c.max){ const m = c.min; c.min = c.max; c.max = m; } }
     const l = cfg.level; if(isObj(l) && l.pitch === false && l.roll === false) l.roll = true; }
@@ -898,10 +894,7 @@ function toLua(cfg){
   L.push('');
   L.push('    debug = ' + inl(cfg.debug, ORDER.debug) + ',');
   L.push('');
-  L.push('    apply_mode = ' + val(cfg.apply_mode) + ',');
   L.push('    udp_port = ' + val(cfg.udp_port) + ',');
-  L.push('    send_hz = ' + val(cfg.send_hz) + ',');
-  L.push('    watchdog = ' + val(cfg.watchdog) + ',');
   const extra = Object.keys(cfg).filter(k => !known.includes(k));
   if(extra.length){ L.push(''); L.push('    -- options the configurator does not know (kept)'); for(const k of extra) L.push('    ' + keyName(k) + ' = ' + val(cfg[k]) + ','); }
   L.push('}');
@@ -1158,7 +1151,7 @@ const ui = {
 const MOD_SECS = [['perfiles','Profiles'],['movimiento','Movement'],['ejes','Axes'],['zoom','Zoom'],['botones','Buttons'],['marcadores','Bookmarks'],['dispositivos','Devices'],['avanzado','Advanced']];
 const SEC_KEYS = {
   perfiles:[], movimiento:['speed','smoothing','deadzone','expo'], ejes:['axes'], zoom:['zoom'], botones:['shift','boost','speed_step','level','track','sticky','autozoom','group_fit','shake','chase','views','view_transition','instance'], marcadores:['bookmarks'],
-  dispositivos:['device_patterns','cockpit_release'], avanzado:['enabled','debug','apply_mode','udp_port','send_hz','watchdog','*']
+  dispositivos:['device_patterns','cockpit_release'], avanzado:['enabled','debug','udp_port','*']
 };
 
 /* ---------- utilidades ---------- */
@@ -1713,10 +1706,7 @@ function renderAvanzado(){
     numField('debug.record_minutes', 'Recorder: maximum minutes', 1, 60, 1, 'Each recording stops by itself when it reaches this time.', { unit:'min', hard:[1, 120] }),
     numField('debug.record_radius', 'Recorder: aircraft radius', 1000, 50000, 500, 'Aircraft closer than this distance to the camera are recorded (other objects, within 3 km).', { unit:'m', hard:[1000, 100000] }),
     numField('debug.record_keep', 'Recorder: recordings kept', 1, 100, 1, 'When a new recording starts, the oldest ones in Logs are deleted and at most this many remain (counting the new one).', { hard:[1, 500] }),
-    selField('apply_mode', 'Apply mode', [['export_frame', 'Every frame (recommended)'], ['direct', 'Direct']], 'Direct only if you wanted to move with the game paused (you do not need it).'),
-    numField('udp_port', 'Mod UDP port', 1024, 65535, 1, 'The two parts of the mod (the hook and the engine) talk over local UDP: the engine listens on this port and the hook on this + 200; remote control (Touch Portal) uses this + 100. If you run several DCS instances at once, each one (each Saved Games folder) needs a different port. This value is the one of the configuration you are editing.', { hard:[1024, 65535] }),
-    numField('send_hz', 'Commands per second', 1, 120, 1, 'How often the hook sends data to the camera.', { unit:'Hz', hard:[1, 120] }),
-    numField('watchdog', 'Automatic stop', 0.1, 5, 0.05, 'Seconds without data after which the camera stops by itself.', { unit:'s', hard:[0.1, 5] }),
+    numField('udp_port', 'Instance base port', 1024, 65535, 1, 'Remote control (Touch Portal) listens on this number + 100 (47713 with 47613). If you run several DCS instances at once, each one (each Saved Games folder) needs a different number. This value is the one of the configuration you are editing. Since v0.16.0 the mod no longer opens this port or this + 200 (its two parts talk without UDP).', { hard:[1024, 65535] }),
     extra.length ? note('', 'info', 'Options this configurator does not know, kept when saving: ', h('code', { class:'k' }, extra.join(', '))) : null);
 }
 
@@ -2730,8 +2720,8 @@ function renderMain(focusId){
   }
   if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'When saving a bookmark file, the first time one that was not from Camera6DOF is rewritten, a copy is kept as .c6d_backup. Without a connected folder, «Save» downloads the file: copy it to Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11) or \\CameraObject (onboard). ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves everything.')));
   else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'When saving, the file is rewritten in full with every value explicit; '), h('b', {}, 'comments are lost'), ' that you had written by hand. Options this configurator does not know are kept. Made for Camera6DOF v0.15.0 (negative curves and buttons need recent versions of the mod). ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]
-    : ['Here the text of your copy is kept as is (comments, functions and unknown parameters): only the values you change are replaced. The installation file is only modified if you choose «Save to: DCS installation» (the original is saved first as .c6d_original). Changes to View.lua and Server.lua belong to the game, not the mod, and apply when DCS restarts. Made for Camera6DOF v0.15.0. ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]));
+    ? [h('span', {}, 'When saving, the file is rewritten in full with every value explicit; '), h('b', {}, 'comments are lost'), ' that you had written by hand. Options this configurator does not know are kept. Made for Camera6DOF v0.16.0 (negative curves and buttons need recent versions of the mod). ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]
+    : ['Here the text of your copy is kept as is (comments, functions and unknown parameters): only the values you change are replaced. The installation file is only modified if you choose «Save to: DCS installation» (the original is saved first as .c6d_original). Changes to View.lua and Server.lua belong to the game, not the mod, and apply when DCS restarts. Made for Camera6DOF v0.16.0. ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF by Deliverator. May be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });

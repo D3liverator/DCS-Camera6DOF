@@ -55,28 +55,6 @@ SC2b=r'''
 sets,D=session(SC2b,None); chk('camara de DCS con NaN: no se reescribe', sets==0, sets)
 
 # 3 direct: sin dedupe
-SC3=r'''
-  local W=newWorld(); W.freecam(); W.axis('JOY_Y',-1); W.frame(60); local x0=W.cam.p.x; W.frame(60)
-  return W.cam.p.x-x0
-'''
-dx,_=session(SC3,"return { apply_mode='direct', smoothing=0 }"); ex,_=session(SC3,"return { apply_mode='export_frame', smoothing=0 }")
-chk('modo direct: recorrido similar al modo normal', dx>0.9*ex, 'direct %.2f vs frame %.2f'%(dx,ex))
-# 4 direct: sin velocidad residual
-SC4=r'''
-  local W=newWorld(); W.freecam(); W.axis('JOY_Y',-1); W.frame(60); W.axis('JOY_Y',0); W.frame(10)
-  W.T=W.T+5; W.cam.p.z=0; local z0=W.cam.p.z
-  W.axis('JOY_X',0.0001); W.axis('JOY_X',1); W.frame(2)
-  -- el eje JOY_X mueve en el eje 'right' (z); lo que se mueva en x es residual del eje forward
-  return math.abs(W.cam.p.x-W.cam.p.x)
-'''
-SC4=r'''
-  local W=newWorld(); W.freecam(); W.axis('JOY_Y',-1); W.frame(60); W.axis('JOY_Y',0); W.frame(10)
-  local x0=W.cam.p.x; W.T=W.T+5
-  W.axis('JOY_X',1); W.frame(1)
-  return math.abs(W.cam.p.x-x0)
-'''
-r,_=session(SC4,"return { apply_mode='direct' }")
-chk('modo direct: sin deriva residual del eje soltado', r<0.05, '%.3f m'%r)
 # 5 recarga de configuracion de Export al iniciar la mision
 SC5=r'''
   local W=newWorld(); W.freecam(); W.axis('JOY_Y',-1); W.frame(60); local x0=W.cam.p.x; W.frame(60); local d1=W.cam.p.x-x0

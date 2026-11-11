@@ -92,7 +92,7 @@ RV0, RV1, RV2, RD = v0, math.min(sp[1], sp[2]), sp[5], d
 G2 = lua2.globals()
 chk('M8. en F11 avanzando a ~100 m/s, el viaje al marcador sale con esa velocidad (no se para de golpe)', G2.RV0 > 50 and G2.RV1 > 0.6 * G2.RV0, (round(G2.RV0, 1), round(G2.RV1, 1), round(G2.RV2, 1)))
 chk('M9. y llega al marcador', G2.RD < 0.01, G2.RD)
-print(open(DIR+"Logs/Camera6DOF_Export.log").read()[-1500:]) if os.environ.get("DBGM") else None
+print(open(DIR+"Logs/Camera6DOF_Engine.log").read()[-1500:]) if os.environ.get("DBGM") else None
 shutil.rmtree(DIR, ignore_errors=True)
 
 # 7) vista de avion (v0.9.1): la camara avanza con el mando y se enciende la vista de avion sobre un avion que vuela a 100 m/s: el
@@ -131,7 +131,7 @@ RJ, RV0, RVE, RD = jmp, V[3].x, V[#V].x, math.sqrt(rel.x^2+rel.y^2+rel.z^2)
 G3 = lua3.globals()
 chk('M10. vista de avion desde la camara en movimiento (80 m/s): sin tirones de velocidad entre fotogramas (< 6 m/s de un fotograma al siguiente)', G3.RJ < 6, round(G3.RJ, 2))
 chk('M11. y al terminar va con el avion (100 m/s) a 60 m', abs(G3.RVE - 100) < 0.5 and abs(G3.RD - 60) < 0.5, (round(G3.RV0, 1), round(G3.RVE, 2), round(G3.RD, 2)))
-print(open(DIR+"Logs/Camera6DOF_Export.log").read()[-1500:]) if os.environ.get("DBGM") else None
+print(open(DIR+"Logs/Camera6DOF_Engine.log").read()[-1500:]) if os.environ.get("DBGM") else None
 shutil.rmtree(DIR, ignore_errors=True)
 
 # 8) seguimiento (v0.9.2): al encenderlo con el avion a 60 grados de donde mira la camara, el giro empieza sin tiron (desde parada)

@@ -6,9 +6,12 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
 
 ## Estructura
 
-**Desde la v0.15.0 todo el mod corre en el hook de DCS** (entorno GUI). «Export» en los nombres que quedan (`export.lua`,
-`Camera6DOF_Export.log`, «hook → Export» en el canal) es **el motor del mod**, que ya no corre en el entorno Export de DCS ni
-necesita la línea de `Scripts\Export.lua` (`Actualizar.ps1` la quita).
+**Todo el mod corre en el hook de DCS** (entorno GUI; desde la v0.15.0 no hay modo Export). Tiene dos partes en el mismo proceso:
+**el hook** (`Camera6DOF-hook.lua` y `hook_*.lua`: mandos, botones, zoom, control remoto) y **el motor** (`engine.lua` y sus módulos:
+mueve la cámara; hasta la v0.15.0 se llamaba `export.lua` y su log `Camera6DOF_Export.log`, ahora `Camera6DOF_Engine.log`). Desde la
+v0.16.0 se hablan por **dos colas en memoria** (`H.EN.bus`: `inbox` = órdenes del hook, `outbox` = mensajes del motor), sin UDP. En
+este documento y en el código, «Export» en nombres antiguos (`H.toExport`, «hook → Export») es el motor. `Scripts/Camera6DOF/export.lua`
+es un archivo vacío para que la línea antigua de `Scripts\Export.lua`, si sigue ahí, no dé error (`Actualizar.ps1` la quita).
 
 - `es/` — **lo que se publica** (el zip de cada Release es esta carpeta). `es/Saved Games/DCS/` se copia en la carpeta
   Saved Games del usuario.
@@ -29,15 +32,13 @@ necesita la línea de `Scripts\Export.lua` (`Actualizar.ps1` la quita).
       `DCS.setCurrentFOV` solo existe aquí), el zoom automático, el control remoto y el cambio de instancia.
     - `hook_remote.lua` — control remoto UDP (Touch Portal).
     - `hook_instance.lua` — cambio de instancia (`switchInstance`).
-    - `hook_engine.lua` — **arranca el motor en el hook** (v0.14.0; desde la v0.15.0 el motor solo corre ahí): carga `export.lua` en un
+    - `hook_engine.lua` — **arranca el motor en el hook** (v0.14.0; desde la v0.15.0 el motor solo corre ahí): carga `engine.lua` en un
       entorno propio cuyas funciones `Lo*` se buscan en la tabla `Export` del hook (o en `_G` si hay una suelta: solo en las pruebas),
-      con `__Camera6DOF_host = 'hook'`; lo arranca en `onSimulationStart` (`H.engineStart`), lo para en `onSimulationStop`
-      (`LuaExportStop`) y en cada `onSimulationFrame` lo llama después de `tick()` (`H.engineFrame`: `LuaExportBeforeNextFrame` +
-      `LuaExportAfterNextFrame`; los nombres se conservan). Hook y motor se hablan por UDP (mismo proceso). DCS llama al hook después
+      y con las colas `__Camera6DOF_bus`; lo arranca en `onSimulationStart` (`H.engineStart`), lo para en `onSimulationStop`
+      (`Camera6DOF_Stop`) y en cada `onSimulationFrame` lo llama después de `tick()` (`H.engineFrame` → `Camera6DOF_Frame`). DCS llama al hook después
       de mover los aviones y antes de dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada** (la previsión
       `C.ahead`, `hook_camera`, `hook_probe` y las opciones `engine`, `hook_camera` y `track.predict` se quitaron en la v0.15.0).
-  - `Scripts/Camera6DOF/export.lua` — motor (lo carga `hook_engine.lua`; si lo carga `Scripts\Export.lua` de una instalación antigua, vuelve sin
-    hacer nada, salvo en una reproducción, `__Camera6DOF_replay`) (desde v0.6.0 solo la entrada): carga los módulos con su entorno (`module()`), canal con el hook y API `Camera6DOF_*`. Los módulos reciben el contexto
+  - `Scripts/Camera6DOF/engine.lua` — motor (lo carga `hook_engine.lua`, o `dev/grabador/reproducir.lua` en una reproducción) (solo la entrada): carga los módulos con su entorno (`module()`), colas con el hook (`linkTick` vacía `inbox` al empezar el fotograma; `hookSend` deja en `outbox`) y API `Camera6DOF_*`. Los módulos reciben el contexto
     común `C` (`C.cfg`, `C.log`, `C.S`, `C.BM`, `C.hookSend`, `C.noteError`, `C.lastApplied`, `C.vec`, `C.views`, `C.free`, `C.chase`, `C.motion`, `C.camObs`):
     - `director.lua` — cada fotograma (`D.frame`): orden fijo canal → marcadores → vista de avión → movimiento (solo en F11); anota en el log
       «director: vista …, camara: …» cuando cambia la vista o quién lleva la cámara.
@@ -67,7 +68,7 @@ necesita la línea de `Scripts\Export.lua` (`Actualizar.ps1` la quita).
       `dev/grabador/reproducir.lua`, o la reproducción dejará de coincidir (`t_grabador.py` R7). La hora en Export es
       `C.now()` (la del comienzo del fotograma, desde v0.7.1; desde v0.8.1 suavizada con `C.frameClock`, porque `os.clock` en DCS va a
       saltos de 1 ms y hacía vibrar lo que se mueve con la velocidad): no usar `os.clock()` en código nuevo del motor. El tiempo de
-      simulación es `C.modelTimeMs()` (`LoGetModelTime`, líneas `T` del grabador; `U` en `LuaExportBeforeNextFrame`).
+      simulación es `C.modelTimeMs()` (`LoGetModelTime`, líneas `T` del grabador; `U` al empezar `Camera6DOF_Frame`).
     Las pruebas copian toda la carpeta `Scripts/Camera6DOF/` (`copy_mod` en `dev/tests/c6dpaths.py`): un archivo nuevo no hay que apuntarlo en ningún sitio.
   - `Scripts/Camera6DOF/bookmarks.lua` — marcadores (estado, `M.step`, `M.command`, `M.onboardPick`); desde v0.6.3 carga sus partes
     con `loadModule()` y comparten la tabla `B` (`B.M`, `B.log`, `B.ctx`, `B.trk`…; mismas reglas que `H` en el hook). Usa
@@ -103,13 +104,17 @@ necesita la línea de `Scripts\Export.lua` (`Actualizar.ps1` la quita).
   (relaciones entre opciones, ejes, listas) va a mano después de `applyRules()` en `sanitize()` y de `applyRules()` en
   `mergeConfig()`, y en el esquema como `t='custom'`. `t_schema.py` comprueba que lo generado está al día y que el mod y el
   configurador recortan igual.
-- El hook y Export se comunican SOLO por el canal UDP local de `Scripts/Camera6DOF/link.lua` (desde v0.4.0; nada de
-  `net.dostring_in('export')` ni archivos en `Logs\`): Export escucha en `udp_port`, el hook en `udp_port + 200`. Hook → Export:
-  mensajes `call` con la llamada `return Camera6DOF_X(...)` (`Set`, `BM` —solo 'enter', el aviso de la capa—, `Btn`, `Rec`, `Reload`; `Cmd` se quitó en v0.6.3 y `Chase` en v0.11.1), que Export analiza con un tokenizador estricto (`parseCall`): si se
-  añade una función o un argumento, revisar `BRIDGE_FN` y el límite de argumentos. Export → hook: `hello`, `alive`, `res`,
+- El hook y el motor se comunican SOLO por las colas de `H.EN.bus` (v0.16.0; de la v0.4.0 a la v0.15.0, un canal UDP local,
+  `link.lua`, que ya no existe: el único puerto UDP del mod es el del control remoto, `udp_port + 100`). Hook → motor (`H.toExport`):
+  mensajes `call` con la llamada `return Camera6DOF_X(...)` (`Set`, `BM` —solo 'enter', el aviso de la capa—, `Btn`, `Rec`, `Reload`; `Cmd` se quitó en v0.6.3 y `Chase` en v0.11.1), que el motor analiza con un tokenizador estricto (`parseCall`; el texto de la llamada es también
+  lo que guarda el grabador): si se añade una función o un argumento, revisar `BRIDGE_FN` y el límite de argumentos. El motor recoge las órdenes
+  al empezar su fotograma y el hook los mensajes en su `tick` siguiente (mismos tiempos que con UDP). `Camera6DOF_Set` va cada fotograma
+  mientras hay ejes movidos (si no cambia, cada 0,3 s; el motor para la cámara tras 1 s sin órdenes, `WATCHDOG` en freecam.lua; las
+  opciones `send_hz`, `watchdog` y `apply_mode` se quitaron en la v0.16.0; el argumento `modo` de `Set` se conserva pero no se usa).
+  Motor → hook: `res`,
   `bm`, `tgt`, `view`, `az`, `rec` (grabador: `1|0 <archivo>`), `ch` (vista de avión: `1 <grupo>\t<unidad>\t<modo chase|onboard>\t<grupo si hay órbita de grupo>` o `0`), `vk` (vista común: `<vista> <capa>`, la manda `director.lua`; en el hook,
-  `H.exportView()` y `H.viewKind()`, que es la vista que hay que usar) (en Export, `hookSend(tipo, datos)` o `S.hookFile(tipo)`; en el hook, `linkTick` y
-  `LK.last`). Lua 5.1 admite como mucho 60 upvalues por función: `step()` de freecam.lua tiene 39 (v0.11.1: lo del objetivo para Touch
+  `H.exportView()` y `H.viewKind()`, que es la vista que hay que usar) (en el motor, `hookSend(tipo, datos)` o `S.hookFile(tipo)`; en el hook, `onEngineMsg` / `linkTick` y
+  `LK.last`). Las pruebas ven las órdenes y los mensajes en `__Camera6DOF_tap` / `__Camera6DOF_tapIn` (`BUS.msgs(tipo)` del arnés). Lua 5.1 admite como mucho 60 upvalues por función: `step()` de freecam.lua tiene 39 (v0.11.1: lo del objetivo para Touch
   Portal, el zoom automático y la cámara en mano van en funciones aparte; el estado va en tablas como `TK` y `SH`; no añadir variables sueltas).
 - Codificaciones que hay que conservar: `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2;
   `switch_instance.ps1` ASCII; `*.cmd` CRLF (ver `.gitattributes`); `LEEME.md` UTF-8.
@@ -121,7 +126,7 @@ necesita la línea de `Scripts\Export.lua` (`Actualizar.ps1` la quita).
   `Camera6DOF_Btn(nombre, arg, fov, mapa, codigoF11)` (v0.11.0). `dev/grabador/reproducir.lua`
   pasa al formato actual las órdenes de las grabaciones anteriores (`oldCall`): si cambia el formato, añadir allí la conversión.
 - Datos conocidos de DCS: `LoGetCameraPosition` devuelve la cámara del comienzo del fotograma aunque ya se haya llamado a
-  `LoSetCameraPosition` en ese fotograma (export.lua guarda la pose puesta y la devuelve al resto del mod; el arnés lo imita con
+  `LoSetCameraPosition` en ese fotograma (engine.lua guarda la pose puesta y la devuelve al resto del mod; el arnés lo imita con
   `STALE_READ`); FOV mínimo real 3° (no se puede bajar); en F2 no hay capa de entrada (el mod no la usa desde v0.10.0);
   `Type.level1 == 1` = aeronaves; marcadores F11 en `Config\View\Bookmarks\terrains\CameraBookmarks<Mapa>.lua` (km).
   La `PositionAsMatrix` de los objetos trae mal la tercera componente (= la segunda), pero sus dos primeras filas valen: desde v0.11.3
@@ -146,7 +151,7 @@ necesita la línea de `Scripts\Export.lua` (`Actualizar.ps1` la quita).
 - Mandos: 8BitDo (`Controller`), pedales Saitek Pro (alabeo y zoom), VKB (desde v0.6.4 sin botones asignados: los marcadores van por
   Touch Portal). Transiciones de vista: 10 s hasta 1 km, 15 s a 20 km; marcadores 10 s (su configuración desde el 10-11 = la del paquete; botones de vista `direct`, sin `views.buttons`). Touch Portal 4.x en tablet
   (Windows, PowerShell 5.1). Juega en multijugador como espectador.
-- Logs útiles: `Logs\Camera6DOF_Hook.log` (o `.alt1.log` si estaba bloqueado), `Camera6DOF_Export.log`,
+- Logs útiles: `Logs\Camera6DOF_Hook.log` (o `.alt1.log` si estaba bloqueado), `Camera6DOF_Engine.log` (hasta la v0.15.0, `Camera6DOF_Export.log`),
   `Camera6DOF_Commands.log`, `dcs.log` (en UTC), `%TEMP%\Camera6DOF_TouchPortal.log`, `%TEMP%\Camera6DOF_SwitchHelper.log`,
   `%TEMP%\Camera6DOF_boot_journal.log`.
 

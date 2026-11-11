@@ -290,10 +290,7 @@ function renderAvanzado(){
     numField('debug.record_minutes', 'Grabador: minutos máximos', 1, 60, 1, 'Cada grabación se para sola al llegar a este tiempo.', { unit:'min', hard:[1, 120] }),
     numField('debug.record_radius', 'Grabador: radio de las aeronaves', 1000, 50000, 500, 'Se graban las aeronaves a menos de esta distancia de la cámara (los demás objetos, a 3 km).', { unit:'m', hard:[1000, 100000] }),
     numField('debug.record_keep', 'Grabador: grabaciones que se guardan', 1, 100, 1, 'Al empezar una grabación nueva se borran las más antiguas de Logs y quedan como mucho estas (contando la nueva).', { hard:[1, 500] }),
-    selField('apply_mode', 'Modo de aplicación', [['export_frame', 'En cada fotograma (recomendado)'], ['direct', 'Directo']], 'Directo solo si quisieras mover con el juego en pausa (no lo necesitas).'),
-    numField('udp_port', 'Puerto UDP del mod', 1024, 65535, 1, 'Las dos partes del mod (el hook y el motor) se hablan por UDP local: el motor escucha en este puerto y el hook en este + 200; el control remoto (Touch Portal) usa este + 100. Si ejecutas varias instancias de DCS a la vez, cada una (cada carpeta de Saved Games) necesita un puerto distinto. Este valor es el de la configuración que estás editando.', { hard:[1024, 65535] }),
-    numField('send_hz', 'Órdenes por segundo', 1, 120, 1, 'Frecuencia con la que el hook envía datos a la cámara.', { unit:'Hz', hard:[1, 120] }),
-    numField('watchdog', 'Parada automática', 0.1, 5, 0.05, 'Segundos sin datos tras los que la cámara se detiene sola.', { unit:'s', hard:[0.1, 5] }),
+    numField('udp_port', 'Puerto base de la instancia', 1024, 65535, 1, 'El control remoto (Touch Portal) escucha en este número + 100 (47713 con 47613). Si ejecutas varias instancias de DCS a la vez, cada una (cada carpeta de Saved Games) necesita un número distinto. Este valor es el de la configuración que estás editando. Desde la v0.16.0 el mod ya no abre este puerto ni este + 200 (sus dos partes se hablan sin UDP).', { hard:[1024, 65535] }),
     extra.length ? note('', 'info', 'Opciones que este configurador no conoce y se conservan al guardar: ', h('code', { class:'k' }, extra.join(', '))) : null);
 }
 

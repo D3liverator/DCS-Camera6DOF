@@ -37,7 +37,7 @@ p = tempfile.mktemp(suffix='.c6r'); c6r.escribir(g, p)
 dump = tempfile.mktemp(suffix='.txt'); os.environ['C6R_DUMP'] = dump
 r = reproducir.reproducir(p, SRC, camara_mod=True, conservar=True)
 import shutil
-LOG = open(r['carpeta'] + 'Logs/Camera6DOF_Export.log', encoding='utf-8', errors='replace').read()
+LOG = open(r['carpeta'] + 'Logs/Camera6DOF_Engine.log', encoding='utf-8', errors='replace').read()
 shutil.rmtree(r['carpeta'], ignore_errors=True)
 del os.environ['C6R_DUMP']
 W = {}

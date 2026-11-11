@@ -173,5 +173,8 @@ hook (bit 16 de `Camera6DOF_Set`, que se sincronizaba con los avisos de Export):
   pruebas). **Hecho (v0.15.0, 11-11):** quitado el modo Export (la previsión `C.ahead` / paso previsto, `hook_camera`, `hook_probe`, las
   opciones `engine`, `hook_camera` y `track.predict`, y la línea de `Export.lua`, que `Actualizar` quita); las pruebas comparan con el
   avión del mismo fotograma y hay una sola línea base.
+- **Hecho (v0.16.0, 11-11):** quitado el canal UDP interno (`link.lua`): el hook y el motor se hablan por colas en memoria (`H.EN.bus`);
+  fuera `apply_mode`, `send_hz` y `watchdog`; `export.lua` pasa a llamarse `engine.lua` (queda un `export.lua` vacío para la línea antigua
+  de `Export.lua`) y el log, `Camera6DOF_Engine.log`.
 - Órbita libre (v0.14.0): modo `'ofree'` de chase.lua (ver CLAUDE.md).
 
