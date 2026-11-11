@@ -1,11 +1,11 @@
-# Traducción al inglés (v0.14.1, provisional)
+# Traducción al inglés (provisional)
 
 `en/` tiene la traducción al inglés del LEEME (`README.md`), de `Actualizar.cmd` (`Update.cmd`, llama al mismo `Actualizar.ps1`)
 y del configurador (`Camera6DOF-Configurator.html`). No va en el zip de la Release. La versión completa en inglés queda para más adelante.
 
 - `README.md` está traducido a mano: si cambia el LEEME, hay que cambiarlo a mano también.
-- El configurador se genera desde el español: `ext.js` saca los textos de `es/Camera6DOF-Configurador.html` (`uniq.txt`, índice y
-  texto) y `apply.js` los sustituye con las traducciones de `t1.tsv` / `t2.tsv` (`índice<TAB>texto`; `X:<texto español><TAB>texto`
-  para los que no tienen índice). Los espacios del principio y del final se copian del original.
-  `npm i acorn@8.12.1` y `node dev/en/apply.js es/Camera6DOF-Configurador.html en/Camera6DOF-Configurator.html`.
-  Si el configurador cambia, los índices de `uniq.txt` dejan de valer: volver a sacar `uniq.txt` con `ext.js` y revisar los textos nuevos.
+- El configurador se genera desde el español: `apply.js` sustituye los textos de `es/Camera6DOF-Configurador.html` con las traducciones
+  de `es_en.json` (texto en español → texto en inglés; los espacios del principio y del final se copian del original y el número de
+  versión no cuenta) y avisa de los textos con acentos que no tienen traducción («FALTA»). Los textos sin acentos que no estén
+  en el archivo se quedan en español: tras cambiar el configurador, abrir el resultado y repasarlo.
+  `npm i acorn@8.12.1` (en una carpeta cualquiera, con `NODE_PATH`) y `node dev/en/apply.js`.

@@ -1,11 +1,9 @@
--- Camera6DOF v0.14.1 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua; la del usuario, generada por el configurador)
+-- Camera6DOF v0.15.0 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua; la del usuario, generada por el configurador)
 -- Se vuelve a leer al iniciar cada mision (no hace falta reiniciar DCS).
 return {
     enabled = true,
     device_patterns = { 'Controller' },   -- dispositivos usados por los ejes sin "device"
     cockpit_release = true,   -- fuera de F11 (cabina, vistas de DCS, mapa) el mod suelta sus ejes y botones para que los use DCS
-    hook_camera = true,   -- onboard, persecucion, orbita y seguimiento: el hook corrige la camara con los aviones de ese fotograma
-    engine = 'hook',   -- donde corre el mod: 'hook' (pone la camara despues de mover los aviones) o 'export' (como hasta la v0.13)
 
     speed = { move = 160, turn = 55 },   -- metros/s y grados/s a fondo de eje
     smoothing = 0.15,   -- suavizado en segundos (0 = sin suavizado)
@@ -39,7 +37,7 @@ return {
     level = { button = { src = 'JOY_BTN4' }, toggle = true, roll = true, pitch = false, rate = 90, smoothing = 0.2 },
     -- seguimiento de objetivo: la camara apunta al avion mas cercano o al centro del grupo (radius = metros entre aviones del grupo)
     -- approach = segundos de prevision (se prefieren los que se acercan), switch_margin = % para cambiar de grupo, hop_hold = segundos del grupo elegido con avion siguiente
-    track = { button = { src = 'JOY_BTN3' }, toggle = true, radius = 150, smoothing = 1, rate = 180, lead = 0.15, offset_max = 10, offset_return = 1.5, stabilize = 0, predict = true, approach = 4, switch_margin = 25, hop_hold = 10, compensate = 100, offset_frame = 80 },
+    track = { button = { src = 'JOY_BTN3' }, toggle = true, radius = 150, smoothing = 1, rate = 180, lead = 0.15, offset_max = 10, offset_return = 1.5, stabilize = 0, approach = 4, switch_margin = 25, hop_hold = 10, compensate = 100, offset_frame = 80 },
     -- seguimiento fijo: se queda con el objetivo actual (o el elegido con avion siguiente / anterior)
     sticky = { button = { src = 'JOY_BTN3', shift = true }, toggle = true },
     autozoom = { toggle = true, auto = false, strength = 75, smoothing = 1, fit = 75 },

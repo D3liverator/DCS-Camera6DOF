@@ -170,8 +170,6 @@ function mergeConfig(user){
     } else if(v!==null) cfg[k] = v;
   }
   if(!Array.isArray(cfg.device_patterns)) cfg.device_patterns = clone(DEFAULTS.device_patterns);
-  /* v0.13.2: chase.hook_onboard (v0.13.1) pasa a ser hook_camera */
-  if(isObj(user.chase) && user.chase.hook_onboard !== undefined && user.hook_camera === undefined) cfg.hook_camera = user.chase.hook_onboard;
   if(isObj(cfg.chase)) delete cfg.chase.hook_onboard;
   for(const k of ['zoom','views','instance']) if(!isObj(cfg[k])) cfg[k] = {};
   applyRules(cfg);
@@ -230,8 +228,6 @@ function toLua(cfg){
   L.push('    enabled = ' + val(cfg.enabled) + ',');
   L.push('    device_patterns = ' + val(cfg.device_patterns) + ',   -- dispositivos usados por los ejes sin "device"');
   if(cfg.cockpit_release !== undefined) L.push('    cockpit_release = ' + val(cfg.cockpit_release) + ',   -- fuera de F11 (cabina, vistas de DCS, mapa) el mod suelta sus ejes y botones para que los use DCS');
-  if(cfg.hook_camera !== undefined) L.push('    hook_camera = ' + val(cfg.hook_camera) + ',   -- onboard, persecucion, orbita y seguimiento: el hook corrige la camara con los aviones de ese fotograma');
-  if(cfg.engine !== undefined) L.push('    engine = ' + val(cfg.engine) + ',   -- donde corre el mod: \'hook\' (pone la camara despues de mover los aviones) o \'export\' (como hasta la v0.13)');
   L.push('');
   L.push('    speed = ' + inl(cfg.speed, ORDER.speed) + ',   -- metros/s y grados/s a fondo de eje');
   L.push('    smoothing = ' + val(cfg.smoothing) + ',   -- suavizado en segundos (0 = sin suavizado)');

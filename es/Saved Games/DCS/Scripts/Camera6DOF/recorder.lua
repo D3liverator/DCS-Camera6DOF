@@ -79,9 +79,6 @@ local function objLine(id, o)
     if s ~= k.s then k.s = s; put('O ' .. tostring(id) .. ' ' .. s) end
 end
 
--- bookmarks.lua se carga con dofile: usa las funciones de _G. En DCS es el mismo entorno que ENV; si no (pruebas), se envuelven
--- las dos.
-local GL = _G
 local function wrapAll()
     local function wrap(name, fn)
         if type(ENV[name]) ~= 'function' then return end
@@ -90,7 +87,6 @@ local function wrapAll()
         local w = function(...) return fn(real, ...) end
         orig[name .. '#w'] = w
         ENV[name] = w
-        if GL ~= ENV and rawget(GL, name) == real then GL[name] = w end
     end
     wrap('LoGetCameraPosition', function(real)
         local c = real()
@@ -167,7 +163,6 @@ local function unwrapAll()
     for name, fn in pairs(orig) do
         if not name:find('#', 1, true) then
             if ENV[name] == orig[name .. '#w'] then ENV[name] = fn end
-            if GL ~= ENV and rawget(GL, name) == orig[name .. '#w'] then GL[name] = fn end
         end
     end
     orig = {}

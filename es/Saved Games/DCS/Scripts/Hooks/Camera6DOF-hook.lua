@@ -13,9 +13,7 @@
 --   hook_zoom.lua      zoom (FOV, limites de View.lua, cambio de vista) y zoom automatico
 --   hook_viewcmd.lua   botones de vista y de marcadores: se mandan a Export (Camera6DOF_Btn), que decide (v0.11.0)
 --   hook_remote.lua    control remoto (Touch Portal)
---   hook_camera.lua    camara corregida por el hook (solo con engine = 'export')
---   hook_probe.lua     sonda del hook (Logs\Camera6DOF_HookProbe.log)
---   hook_engine.lua    motor del mod en el hook (engine = 'hook', v0.14.0): export.lua y sus modulos corren dentro del hook
+--   hook_engine.lua    motor del mod (v0.14.0): export.lua y sus modulos corren dentro del hook
 -- Este archivo: configuracion, canal con Export, marcadores, envio de ordenes, bucle de cada fotograma y callbacks de DCS.
 -- Lo que comparten se guarda en la tabla H (H.cfg, H.log, H.FEATS, H.curLayer...); lo propio de cada parte es local.
 
@@ -284,9 +282,7 @@ end
 if not hookModule('hook_zoom.lua') then return end   -- Zoom: campo de vision (DCS.setCurrentFOV), modos de teclas, limites de View.lua, cambio de vista y zoom automatico.
 if not hookModule('hook_viewcmd.lua') then return end   -- Vistas (F2, Ctrl der.+F2, F11) y cambio de avion: busqueda de los comandos de DCS y orden a Export.
 if not hookModule('hook_remote.lua') then return end   -- Control remoto (plugin de Touch Portal u otro programa): ordenes y estado por UDP local.
-if not hookModule('hook_camera.lua') then return end   -- Camara colocada por el hook (v0.13.1 onboard; v0.13.2 todas las vistas que siguen aviones: hook_camera).
-if not hookModule('hook_probe.lua') then return end    -- Sonda del hook (v0.13.4): que se puede hacer desde el hook (Logs\Camera6DOF_HookProbe.log).
-if not hookModule('hook_engine.lua') then return end   -- Motor del mod en el hook (v0.14.0, engine = 'hook'): export.lua y sus modulos corren aqui.
+if not hookModule('hook_engine.lua') then return end   -- Motor del mod (v0.14.0; desde la v0.15.0 solo en el hook): export.lua y sus modulos corren aqui.
 local function overlayText()
     local zoomTxt = ''
     if H.zoomWanted() then
@@ -343,7 +339,6 @@ local function linkTick(now)
             H.overlay(on == '1' and ('Camera6DOF: grabando (Logs\\' .. tostring(name) .. ')') or 'Camera6DOF: grabacion parada', 3, true)
             if H.RM then H.RM.lastState = nil end
         elseif kind == 'bm' then bmApply(data, now)
-        elseif kind == 'ob' then H.obMessage(data, now)
         elseif kind == 'tgt' or kind == 'view' or kind == 'az' or kind == 'vk' or kind == 'sel' then
             H.LK.last[kind], H.LK.lastT[kind] = data, now
         end
@@ -355,15 +350,15 @@ local function linkTick(now)
         if H.LK.warned then H.LK.warned = false; H.log('canal: Export responde') end
     elseif simOn and not H.LK.warned and now - math.max(H.LK.since, simT) > 10 then
         H.LK.warned = true
-        if H.engineWanted and H.engineWanted() and not (H.EN and H.EN.env) then
-            -- engine = 'hook' pero el motor no arranco en el hook (hook_engine.lua lo anota): Export no hace nada, no es el canal
-            H.log('AVISO: el motor del mod no ha arrancado en el hook (mira las lineas "motor (hook)"); prueba engine = \'export\'')
-            H.overlay('Camera6DOF: el motor no arranco en el hook (engine = \'hook\'). Prueba engine = \'export\'', 8)
+        if not (H.EN and H.EN.env) then
+            -- el motor no arranco (hook_engine.lua lo anota): no es el canal
+            H.log('AVISO: el motor del mod no ha arrancado (mira las lineas "motor (hook)" de este log y Camera6DOF_Export.log)')
+            H.overlay('Camera6DOF: el motor del mod no ha arrancado (mira Logs\\Camera6DOF_Hook.log)', 8)
             return
         end
-        H.log(string.format('AVISO canal: Export no responde en 127.0.0.1:%d (sin mensajes en 10 s desde el inicio de la mision). ?Falta ' ..
-            'la linea de Camera6DOF en Scripts\\Export.lua, u otra instancia usa el mismo udp_port?', H.cfg.udp_port))
-        H.overlay('Camera6DOF: sin conexion con Export (mira Logs\\Camera6DOF_Hook.log)', 6)
+        H.log(string.format('AVISO canal: el motor no responde en 127.0.0.1:%d (sin mensajes en 10 s desde el inicio de la mision). ' ..
+            '?Otra instancia de DCS usa el mismo udp_port?', H.cfg.udp_port))
+        H.overlay('Camera6DOF: sin conexion con el motor del mod (mira Logs\\Camera6DOF_Hook.log)', 6)
     end
 end
 
@@ -433,9 +428,6 @@ end
 
 local function tick()
     linkTick(DCS.getRealTime())
-    pcall(H.probeTick, DCS.getRealTime(), 'pre')  -- sonda (hook_probe.lua): solo lee y escribe su log
-    pcall(H.obPlace, DCS.getRealTime())           -- camara colocada por el hook (hook_camera.lua): lo antes posible en el fotograma
-    pcall(H.probeTick, DCS.getRealTime(), 'post')
     if not H.Input or not H.cfg.enabled then return end
     local now = DCS.getRealTime()
 
@@ -572,8 +564,6 @@ local ok, err = pcall(function()
         pcall(H.swEnsureWatcher, 'inicio de simulacion')
         H.ADJ.move, H.ADJ.turn = 1, 1
         H.defOkCache = {}
-        pcall(H.obReset)
-        pcall(H.probeReset)
         do                                     -- motor en el hook (hook_engine.lua): antes de mandarle la recarga
             local okE, errE = pcall(H.engineStart, 'inicio de simulacion')
             if not okE then H.log('ERROR motor (hook): ' .. tostring(errE)) end
@@ -614,7 +604,7 @@ local ok, err = pcall(function()
         pcall(H.remoteState, DCS.getRealTime(), true)     -- el plugin ve en seguida que ya no hay mision
         pcall(H.engineStop, 'fin de la mision')
     end)
-    -- cada fotograma: lo del hook (mandos, botones, zoom, ordenes) y despues el motor, si va en el hook (hook_engine.lua)
+    -- cada fotograma: lo del hook (mandos, botones, zoom, ordenes) y despues el motor (hook_engine.lua)
     cb.onSimulationFrame = safe('onSimulationFrame', function()
         local okT, errT = pcall(tick)
         if H.EN and H.EN.env then H.engineFrame() end

@@ -54,11 +54,11 @@ W.env.LoGetObjectById=function(id) return world()[id] end; LoGetObjectById=W.env
 W.freecam(); W.frame(400)
 do local p=state(201, model()); W.cam={p={x=p.x-200,y=p.y+20,z=p.z},x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1}} end
 local function send(f, op) BUS.send(47713, string.format('C6R1 %d %s %s', os.time()*1000, f, op or 'tap')) end
--- camara del fotograma N en los ejes del avion del N+1 (con el que se dibuja)
+-- camara de un fotograma en los ejes del avion de ese mismo fotograma (con el que se dibuja: el motor corre en el hook)
 local function loc(id)
-  local c0=W.cam; local c={p={x=c0.p.x,y=c0.p.y,z=c0.p.z},x={x=c0.x.x,y=c0.x.y,z=c0.x.z},y={x=c0.y.x,y=c0.y.y,z=c0.y.z}}
   W.frame(1)
-  local p,F,Uu=state(id, model()); local Rr=cross(F,Uu); local d={x=c.p.x-p.x,y=c.p.y-p.y,z=c.p.z-p.z}
+  local c=W.cam
+  local p=state(id, model()); local _,F,Uu=state(id, attT()); local Rr=cross(F,Uu); local d={x=c.p.x-p.x,y=c.p.y-p.y,z=c.p.z-p.z}
   return {p={x=dot(d,F),y=dot(d,Uu),z=dot(d,Rr)}, F={x=dot(c.x,F),y=dot(c.x,Uu),z=dot(c.x,Rr)}, U={x=dot(c.y,F),y=dot(c.y,Uu),z=dot(c.y,Rr)}}
 end
 local function dd(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2+(a.z-b.z)^2) end
@@ -136,7 +136,7 @@ R6 = not el:find('ERROR') and not hl:find('ERROR')
 G = lua.globals()
 def chk(n, c, i=None): print(('PASS ' if c else 'FAIL ') + n + ('   [%s]' % (i,) if i is not None else ''))
 chk('O1. persecucion (boton F2): marcador siguiente va a los de F11 y apaga la vista de avion', G.R1)
-chk('O2. onboard: fija en el avion mientras gira y alabea (camara del fotograma N en los ejes del avion del N+1: < 3 cm, < 0.2 grados; DCS da el giro uno de cada dos fotogramas)', G.R2p < 0.03 and G.R2a2 < 0.2, (round(G.R2p, 4), round(G.R2a2, 4), dict(G.R2loc.items())))
+chk('O2. onboard: fija en el avion mientras gira y alabea (camara de cada fotograma en los ejes del avion de ese fotograma: < 1 mm, < 0.01 grados)', G.R2p < 0.001 and G.R2a2 < 0.01, (round(G.R2p, 4), round(G.R2a2, 4), dict(G.R2loc.items())))
 chk('O3. onboard: el eje adelante la mueve 5 m en 1 s en el eje del avion (sin desviarse aunque el avion gire y alabee)', abs(G.R3[1] - 5) < 0.3 and G.R3[2] < 0.05, (round(G.R3[1], 3), round(G.R3[2], 4)))
 chk('O4. onboard: guardar dos camaras y volver a la primera con marcador anterior', G.R4[1] < 0.05 and G.R4[2] < 0.2 and G.R4[3] > 1, tuple(round(x, 3) for x in G.R4.values()))
 chk('O5. avion siguiente sigue en onboard; al volver al avion anterior, la ultima camara usada en el', G.R5[1] and G.R5[2] < 0.05, (G.R5[1], round(G.R5[2], 3)))

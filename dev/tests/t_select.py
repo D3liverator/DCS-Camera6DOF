@@ -45,7 +45,7 @@ local function send(f, op) BUS.send(47713, string.format('C6R1 %d %s %s', os.tim
 function ST() local r=BUS.sent(47700); return r[#r] or '' end
 local function campos() return {x=W.cam.p.x, y=W.cam.p.y, z=W.cam.p.z} end
 local function dd(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2+(a.z-b.z)^2) end
-local function rel(id) local p=world()[id].Position; p={x=p.x+100/60,y=p.y,z=p.z};   -- (la camara va con el avion del fotograma siguiente)
+local function rel(id) local p=world()[id].Position;
   return {x=W.cam.p.x-p.x, y=W.cam.p.y-p.y, z=W.cam.p.z-p.z} end
 S = {}
 S[1] = ST()

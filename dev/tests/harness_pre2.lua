@@ -62,10 +62,16 @@ function newWorld()
   function W.button(down,ev0) ev0=ev0 or 5004; table.insert(W.queue,{hasValue=false,action=down and (ev0+99999) or -(ev0+99999),deviceId=3}) end
   function W.leave() table.remove(W.stack,1) end
   function W.freecam(on) table.insert(W.stack,1,'CameraFree') end
-  function W.frame(n) for i=1,n do W.T=W.T+1/60; W.cb.onSimulationFrame(); env.LuaExportAfterNextFrame() end end
+  function W.frame(n) for i=1,n do W.T=W.T+1/60; W.cb.onSimulationFrame() end end
+  Export=env       -- la API de Export en el hook (tabla Export de DCS): el motor corre en el hook con ella
   _G.__Camera6DOF_hook_loaded=nil
   dofile(DIR..'Scripts/Hooks/Camera6DOF-hook.lua')
   W.cb.onSimulationStart()
+  W.eng=_G.__Camera6DOF_engine
+  if W.eng then
+    env.__Camera6DOF_C=W.eng.__Camera6DOF_C
+    for _,k in ipairs({'LuaExportAfterNextFrame','LuaExportBeforeNextFrame','LuaExportStop','Camera6DOF_Set','Camera6DOF_BM','Camera6DOF_Btn','Camera6DOF_Rec','Camera6DOF_Reload'}) do env[k]=rawget(W.eng,k) end
+  end
   return W
 end
 function cfgfile(t) writeFile(DIR..'Config/Camera6DOF.lua',t) end

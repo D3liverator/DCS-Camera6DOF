@@ -170,7 +170,8 @@ hook (bit 16 de `Camera6DOF_Set`, que se sincronizaba con los avisos de Export):
   órbita y seguimiento.
 - **v0.14.0 (11-11): el motor pasa al hook** (`engine = 'hook'`, `hook_engine.lua`): sondas del 11-11 (un jugador y multijugador) con
   la API de Export completa en el hook. Se mantiene `engine = 'export'` como vuelta atrás (y con él la previsión, `hook_camera` y sus
-  pruebas). Pendiente cuando el usuario confirme que va bien: quitar el modo Export (previsión `C.ahead` / paso previsto, `hook_camera`,
-  la línea de `Export.lua`) y pasar las pruebas antiguas a comparar con el fotograma de ahora.
+  pruebas). **Hecho (v0.15.0, 11-11):** quitado el modo Export (la previsión `C.ahead` / paso previsto, `hook_camera`, `hook_probe`, las
+  opciones `engine`, `hook_camera` y `track.predict`, y la línea de `Export.lua`, que `Actualizar` quita); las pruebas comparan con el
+  avión del mismo fotograma y hay una sola línea base.
 - Órbita libre (v0.14.0): modo `'ofree'` de chase.lua (ver CLAUDE.md).
 

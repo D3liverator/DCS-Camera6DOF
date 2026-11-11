@@ -20,7 +20,7 @@ empaquetar conservando el formato (los `…` van escapados como `…`).
 
 ```sh
 pip install lupa playwright && python3 -m playwright install chromium   # una vez
-python3 dev/tests/run_tests.py -j 4                 # todas; compara con dev/tests/baseline.txt
+python3 dev/tests/run_tests.py                      # todas; compara con dev/tests/baseline.txt (--cambios: solo lo afectado)
 python3 dev/tests/run_tests.py t_groupfit test_bm   # solo las que contengan esos textos
 python3 dev/tests/run_tests.py --update-baseline    # tras un cambio de comportamiento aceptado
 ```

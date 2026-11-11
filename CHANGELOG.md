@@ -3,6 +3,22 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.15.0
+El mod corre ya solo en el hook de DCS: se quita el modo Export y todo lo que hacía falta para él. No cambia nada de lo que ves (si usabas `engine = 'hook'`, que era el valor del paquete), pero el mod queda más pequeño y más fácil de mantener.
+- **Quitado: el modo Export.** Fuera la previsión del fotograma siguiente (paso previsto, posición y giro previstos), la corrección de la cámara desde el hook (`hook_camera.lua`) y la sonda (`hook_probe.lua`): unas 740 líneas menos de código. Las opciones `engine`, `hook_camera` y `track.predict` ya no existen: si siguen en tu `Camera6DOF.lua` el mod las ignora y el configurador las quita al guardar.
+- **`Scripts\Export.lua` ya no hace falta.** `Actualizar.cmd` quita la línea del mod si la encuentra (guarda una copia de `Export.lua` en `Saved Games\Camera6DOF_copias\<fecha>`; lo demás del archivo no lo toca). Si instalas a mano y la dejas, no pasa nada: no hace nada. El mod tampoco encadena ya con las funciones de otros scripts de Export (SRS, Tacview…): no las toca.
+- **Mejorado: viaje entre cámaras onboard con el avión girando.** Al salir hacia otra cámara del avión, el viaje cuenta con el giro que lleva el avión (con el motor en el hook eso se había perdido en la v0.14.0).
+- **Mantenimiento.** Sin funciones globales nuevas ni restos del modo Export; los avisos del hook hablan del «motor del mod» en vez de Export («el motor no responde», «el motor del mod no ha arrancado»); el `export.lua` que cargue una instalación antigua desde `Export.lua` ya no abre el log del motor.
+- **Pruebas (para montar versiones más deprisa).** Una sola pasada en vez de dos (ya no hay línea base aparte para el hook) y `dev/release.sh` no las repite si ya se pasaron con esos mismos archivos; `--cambios` pasa solo las pruebas a las que afecta lo que se ha tocado. Quitadas 6 pruebas que ya no probaban nada (la previsión, la sonda, la corrección desde el hook, una comparación con la v0.5.1 y una duplicada); las que comparaban la cámara con el avión del fotograma siguiente ahora la comparan con el del mismo fotograma, y toda la línea base está en verde.
+- **LEEME:** fuera el consejo de limitar DCS a 50 fps (ya no hace falta) y todo lo del modo Export; al día el nivelado y la cámara en mano en los viajes (v0.14.1).
+- **Inglés (provisional, fuera del zip):** en la carpeta `en/` del repositorio, `README.md`, `Update.cmd` y `Camera6DOF-Configurator.html`.
+- **Para instalar:** doble clic en `Actualizar.cmd` (copia `Scripts` y quita la línea de `Export.lua`). A mano: copia la carpeta `Scripts`, borra `Scripts\Camera6DOF\hook_camera.lua` y `hook_probe.lua` y, si quieres, quita la línea del mod de `Scripts\Export.lua`. El plugin de Touch Portal no cambia (v20).
+- **Para probar:**
+- que todo sigue igual que en la v0.14.1: Libre, Órbita, Órbita libre y Onboard, en un jugador y en multijugador, sin saltitos;
+- en `Logs\Camera6DOF_Hook.log`, «motor (hook): arrancado» al empezar la misión;
+- en onboard, pasar de una cámara del avión a otra mientras el avión vira o alabea: el viaje debe llegar sin tirón;
+- con el juego en pausa: como el motor corre en el hook, puede que ahora la cámara se mueva también en pausa (dime qué ves).
+
 ## v0.14.1
 Arreglos de lo que encontraste probando la v0.14.0 en modo hook.
 - **Arreglado: nivelado en los viajes a un marcador de F11.** Desde órbita, órbita libre u onboard (y entre marcadores), con el nivelado encendido, el horizonte iba algo torcido por el camino y al llegar se enderezaba de golpe. Ahora va recto todo el viaje; si la cámara salía torcida, se endereza suave en el primer 30 % del viaje.

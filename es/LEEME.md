@@ -1,4 +1,4 @@
-# Camera6DOF v0.14.1
+# Camera6DOF v0.15.0
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -9,9 +9,9 @@ curva ajustables, para conseguir tomas de cámara fluidas.
 Funciona **dentro de DCS**: no necesita ningún programa externo ni instalador. Se instala copiando unos archivos
 y se configura con una página HTML incluida (o editando un archivo de texto).
 
-**Desde la v0.14.0 el mod funciona entero en el hook** (`engine = 'hook'`): pone la cámara justo antes de que DCS dibuje, con los
-aviones de ese mismo fotograma, igual que la vista de objeto de DCS. Sin saltitos en ninguna vista, también en multijugador (ver
-«Dónde corre el mod»).
+**El mod funciona entero en el hook de DCS** (desde la v0.14.0; desde la v0.15.0 es la única forma): pone la cámara justo antes de
+que DCS dibuje, con los aviones de ese mismo fotograma, igual que la vista de objeto de DCS. Sin saltitos en ninguna vista, también
+en multijugador, y sin tocar `Scripts\Export.lua` (ver «Dónde corre el mod»).
 
 Hecho por **Deliverator**.
 
@@ -48,26 +48,24 @@ Saved Games/DCS/Scripts/
     Hooks/Camera6DOF-hook.lua     lee el dispositivo y envía las órdenes (entorno GUI); carga los hook_*.lua
     Camera6DOF/hook_input.lua     botones, capa de entrada y lectura de ejes (hook)
     Camera6DOF/hook_zoom.lua      zoom y zoom automático (hook)
-    Camera6DOF/hook_viewcmd.lua   manda los botones de vista y de marcadores a Export (hook)
+    Camera6DOF/hook_viewcmd.lua   manda los botones de vista y de marcadores al motor (hook)
     Camera6DOF/hook_remote.lua    control remoto: Touch Portal (hook)
     Camera6DOF/hook_instance.lua  cambio de instancia de DCS (hook)
-    Camera6DOF/hook_engine.lua    motor del mod en el hook (v0.14.0, engine = 'hook'): carga export.lua y sus módulos ahí
-    Camera6DOF/hook_camera.lua    corrección de la cámara desde el hook (solo con engine = 'export')
-    Camera6DOF/hook_probe.lua     sonda del hook (Logs\Camera6DOF_HookProbe.log)
+    Camera6DOF/hook_engine.lua    arranca el motor del mod dentro del hook (export.lua y sus módulos)
     Camera6DOF/shared.lua         carga de la configuración y utilidades comunes
-    Camera6DOF/export.lua         motor: carga los módulos de abajo y atiende las órdenes del hook (en el hook o en Export)
+    Camera6DOF/export.lua         motor: carga los módulos de abajo y atiende las órdenes del hook
     Camera6DOF/director.lua       decide en cada fotograma quién mueve la cámara (marcador, vista de avión o ejes)
     Camera6DOF/views.lua          en qué vista está la cámara (F11 u otra)
     Camera6DOF/motion.lua         modelo de movimiento de los viajes (marcadores, vista de avión, seguimiento)
     Camera6DOF/freecam.lua        movimiento con los ejes, seguimiento, nivelado y cámara en mano
     Camera6DOF/vec.lua            cálculo de vectores y giros
-    Camera6DOF/link.lua           canal UDP local entre el hook y Export
+    Camera6DOF/link.lua           canal UDP local entre el hook y el motor
     Camera6DOF/chase.lua          vista de avión: la cámara libre sigue a un avión
-    Camera6DOF/control.lua        botones: qué hace cada uno según la vista (Export)
+    Camera6DOF/control.lua        botones: qué hace cada uno según la vista
     Camera6DOF/recorder.lua       grabador de sesiones para diagnosticar fallos (solo graba si lo enciendes)
     Camera6DOF/switch_instance.ps1  vigilante que pasa el foco a otra instancia de DCS (solo si configuras el botón)
     Camera6DOF/Camera6DOF-SwitchHelper.cmd  lanzador del vigilante (lo ejecutas tú, una vez)
-    Camera6DOF/bookmarks.lua      marcadores de cámara (entorno Export); carga los bm_*.lua
+    Camera6DOF/bookmarks.lua      marcadores de cámara; carga los bm_*.lua
     Camera6DOF/bm_files.lua       archivos de marcadores (formato de DCS)
     Camera6DOF/bm_world.lua       aviones y objetos del mundo
     Camera6DOF/bm_track.lua       seguimiento de objetivo
@@ -88,7 +86,8 @@ instalar la primera vez y para cada versión nueva:
 - Si varias comparten `Scripts` por *junction*, la copia una sola vez.
 - Antes de copiar guarda lo que había en `Saved Games\Camera6DOF_copias\<fecha>\`, y quita los archivos del mod que la versión
   nueva ya no usa (también los hooks viejos del mod; los de otros mods no los toca).
-- Añade la línea del mod a `Scripts\Export.lua` si falta (sin quitar lo que ya hubiera).
+- Quita de `Scripts\Export.lua` la línea del mod de versiones anteriores, si está (ya no hace falta; lo demás de ese archivo no lo
+  toca, y guarda una copia).
 - **No toca tu `Config\Camera6DOF.lua`**; si no tienes, copia el del paquete.
 - Te avisa si el plugin de Touch Portal instalado es de otra versión (entonces hay que reimportarlo).
 - Deja un registro en `%TEMP%\Camera6DOF_Actualizar.log`.
@@ -99,15 +98,9 @@ instalar la primera vez y para cada versión nueva:
    `Saved Games\DCS\` (se fusiona con la que ya tengas). Si usas DCS Open Beta, la carpeta es `Saved Games\DCS.openbeta`.
    **Si es la primera vez que instalas el mod**, copia también `Config\Camera6DOF.lua` a tu `Saved Games\DCS\Config\`.
    **Si ya tienes tu propio `Camera6DOF.lua`, no lo sobrescribas**: es tu configuración y sigue valiendo.
-2. **Enlaza el script de Export.** Abre (o crea, si no existe) `Saved Games\DCS\Scripts\Export.lua` y añade
-   **al final** esta línea, sin quitar lo que ya hubiera:
-
-   ```lua
-   local lfs = require('lfs'); dofile(lfs.writedir() .. 'Scripts/Camera6DOF/export.lua')
-   ```
-
-   Con `engine = 'hook'` (el valor del paquete desde la v0.14.0) esta línea no es necesaria: el mod corre en el hook y el entorno
-   Export no hace nada. Déjala igualmente: es lo que permite volver a `engine = 'export'` si algún día hiciera falta.
+2. **Si vienes de una versión anterior a la v0.15.0**, puedes quitar de `Saved Games\DCS\Scripts\Export.lua` la línea del mod
+   (`…dofile(lfs.writedir() .. 'Scripts/Camera6DOF/export.lua')`): ya no hace falta. Si la dejas no pasa nada (no hace nada).
+   En una instalación nueva no hay que tocar `Export.lua`.
 3. **Arranca DCS.** La configuración se relee al iniciar cada misión: no hace falta reiniciar DCS para cambiarla.
 
 Desde la v0.3.45 el mod **no lleva valores por defecto en su código**: toda la configuración está en `Config\Camera6DOF.lua`.
@@ -126,7 +119,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.14.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.15.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -241,12 +234,10 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `enabled` | `true` / `false` | `true` | `true` | Activa el mod (`false` lo desactiva sin desinstalarlo) |
 | `device_patterns` | ver texto | `{ 'Controller' }` | — | Fragmentos del nombre de los dispositivos que usan los ejes sin `device` (lista vacía = cualquier mando) |
 | `cockpit_release` | `true` / `false` | `true` | `false` | Fuera de la cámara libre (cabina, F2 y demás vistas de DCS, mapa) el mod suelta sus ejes y botones para que los use DCS (sus botones no actúan allí; Touch Portal sí) |
-| `hook_camera` | `true` / `false` | `true` | `false` | Cámara colocada por el hook: en onboard, persecución, órbita y seguimiento, la cámara se corrige con la posición real de los aviones de ese fotograma (sin saltitos en multijugador) |
-| `engine` | `'export'` / `'hook'` | `'hook'` | `'export'` | Dónde corre el mod: `hook` (desde la v0.14.0: pone la cámara después de mover los aviones, sin prever nada) o `export` (el entorno Export de DCS, como hasta la v0.13) |
 | `shift` | botón | `JOY_BTN9` | sin botón | Botón shift: mientras se mantiene, los botones y ejes con `shift = true` sustituyen a los normales del mismo control |
 | `apply_mode` | `'export_frame'` / `'direct'` | `'export_frame'` | `'export_frame'` | `direct` aplica el movimiento en cuanto llega cada orden; `export_frame`, una vez por fotograma |
-| `udp_port` | entero de 1024 a 65535 | 47613 | 47613 | Puerto UDP local de Export (el hook usa +200 y el control remoto +100); cada instancia de DCS necesita el suyo |
-| `send_hz` | número de 1 a 120 | 100 | 30 | Órdenes por segundo del hook a Export |
+| `udp_port` | entero de 1024 a 65535 | 47613 | 47613 | Puerto UDP local del motor del mod (el hook usa +200 y el control remoto +100); cada instancia de DCS necesita el suyo |
+| `send_hz` | número de 1 a 120 | 100 | 30 | Órdenes por segundo del hook al motor del mod |
 | `watchdog` | número de 0.1 a 5 | 1 | 0.35 | Segundos sin órdenes tras los que la cámara se detiene sola (nunca menos de 2,5 / `send_hz`) |
 | `smoothing` | número de 0 a 5 | 0.15 | 0.15 | Suavizado del movimiento en segundos (0 = sin suavizado) |
 | `deadzone` | número de 0 a 0.95 | 0.01 | 0.01 | Zona muerta de los ejes |
@@ -294,8 +285,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `track.lead` | número de 0 a 2 | 0.15 | 0 | Anticipación (s): apunta a donde estará el objetivo |
 | `track.offset_max` | número de 0 a 90 | 10 | 30 | Desplazamiento manual máximo del encuadre en grados (con `offset_frame = 0`) |
 | `track.offset_return` | número de 0 a 10 | 1.5 | 1.5 | Segundos en que vuelve el desplazamiento manual al soltar (0 = se queda) |
-| `track.stabilize` | número de 0 a 2 | 0 | 0.2 | Estabilización de la posición del objetivo (s); con `predict` va mejor en 0 (súbelo si en multijugador el avión llega a saltos) |
-| `track.predict` | `true` / `false` | `true` | `true` | Apunta a la posición que tendrá el avión en el fotograma siguiente, que es con el que se dibuja la cámara (quita la vibración adelante / atrás) |
+| `track.stabilize` | número de 0 a 2 | 0 | 0.2 | Estabilización de la posición del objetivo (s); 0 = sin filtro (súbelo si en multijugador el avión llega a saltos) |
 | `track.approach` | número de 0 a 15 | 4 | 4 | Segundos de previsión al elegir objetivo (se prefieren los que se acercan) |
 | `track.switch_margin` | número de 0 a 90 | 25 | 25 | % más cerca que tiene que estar otro grupo para cambiar |
 | `track.hop_hold` | número de 0 a 600 | 10 | 10 | Segundos que dura el grupo elegido con «avión siguiente» (0 = hasta apagar) |
@@ -508,7 +498,7 @@ onboard (las cámaras del avión).
   - Los marcadores son **por mapa**, no por misión: un marcador guardado en otra misión del mismo mapa puede estar muy lejos.
   - Vista de avión onboard: un archivo **por tipo de unidad**, `CameraObject\<unidad>.lua`, los mismos archivos y el mismo formato que
     la vista de objeto de DCS (`edge_pos`, `name`, `fov`, en los ejes del avión): **sin alabeo**. Ver «Vista de avión».
-- Las órdenes de marcador se ejecutan dentro del fotograma de Export, para que la posición guardada y la de vuelta coincidan aunque
+- Las órdenes de marcador se ejecutan dentro del fotograma del motor, para que la posición guardada y la de vuelta coincidan aunque
   el avión se mueva deprisa.
 - El configurador tiene una pestaña **Marcadores** para editarlos (ver «Editor de marcadores», arriba). Los archivos se escriben
   con una copia `.c6d_backup` la primera vez.
@@ -540,11 +530,7 @@ onboard (las cámaras del avión).
 - **Al encender el seguimiento o al cambiar de objetivo (v0.9.2)**, si la cámara tiene que girar más de 3°, el giro hasta el objetivo
   es un viaje con el modelo de movimiento: sale con el giro que llevaba la cámara (sin arranque brusco) y llega en unas 3 veces
   `smoothing` (más si `rate` no da para girar tanto). Después sigue como siempre.
-- `predict` (**true**, v0.8.2): **apunta al fotograma siguiente**. La cámara que pone el mod en un fotograma se dibuja en el
-  siguiente, con los aviones ya un paso más allá, y ese paso no es igual en todos los fotogramas (el tiempo de simulación va en
-  milisegundos enteros: a 90 fps, 11 ms en ocho fotogramas y 12 en el noveno). Apuntando a la posición de su fotograma, el avión
-  vibraba adelante y atrás en la imagen; con `predict` se apunta a la que tendrá en el siguiente.
-- `stabilize` (**0** en el archivo del paquete desde v0.8.2): estabilización de la posición del objetivo (segundos). Con `predict`,
+- `stabilize` (**0** en el archivo del paquete desde v0.8.2): estabilización de la posición del objetivo (segundos).
   0 (sin filtro) es lo más estable; súbelo solo si en multijugador los aviones llegan a saltos (por red). Más alto = más estable ante
   saltos, pero reacciona algo más tarde a giros bruscos. Al cambiar de objetivo parte de la velocidad ya conocida de esos aviones.
 - `compensate` (0–100 %, por defecto **100**): **compensación del retraso**. La cámara gira por sí sola con la velocidad a la que se mueve
@@ -645,8 +631,7 @@ los demás).
   avión mientras vuela, en el tiempo de `view_transition` (según la distancia); gira para mirarlo en la primera cuarta parte del viaje.
 - `chase.frame`: `heading` (la cámara gira con el rumbo del avión, sin inclinarse con él), `world` (fija respecto al mapa) o
   `attitude` (con el avión entero, también su alabeo). `chase.lag`: segundos con que sigue los giros del avión (0 = rígida).
-  La cámara va siempre con la posición que tendrá el avión en el fotograma siguiente, que es con el que se dibuja (así va rígida con
-  él y no vibra adelante y atrás); las opciones `chase.predict` y `chase.stabilize` se quitaron en la v0.11.9.
+  La cámara va siempre con el avión del fotograma que se dibuja (así va rígida con él y no vibra adelante y atrás).
 - **Botones de vista (v0.9.0):** los botones «vista F2» y «Ctrl der.+F2» del mod (y los de Touch Portal → *Vista* → F2 / Objeto)
   encienden esta vista; si no estás en F11, entran antes en F11 y la vista empieza en el avión que se mira. El botón F11 la apaga
   (la cámara se queda donde está).
@@ -662,8 +647,8 @@ los demás).
     `Config\View\Bookmarks\CameraObject\<tipo>.lua`: los que guardaste con Ctrl der.+F2 valen tal cual). Entra siempre en **la última
     cámara que usaste en ese avión**. «Marcador siguiente / anterior» cambian de cámara (con viaje; los textos de esos botones en
     Touch Portal son los nombres de las cámaras del avión, v0.9.6), «guardar» guarda la cámara actual
-    y «borrar» la que tienes delante. La cámara va en los ejes del avión, con su alabeo y su cabeceo, con la posición y el giro previstos
-    para el fotograma siguiente (no se queda atrás aunque el avión alabee deprisa). **Los ejes la mueven respecto al avión**: adelante /
+    y «borrar» la que tienes delante. La cámara va en los ejes del avión, con su alabeo y su cabeceo, pegada al avión
+    del fotograma que se dibuja (no se queda atrás aunque el avión alabee deprisa). **Los ejes la mueven respecto al avión**: adelante /
     derecha / arriba en los ejes de la propia cámara (`chase.onboard_speed` m/s a fondo) y giro, cabeceo y alabeo
     (`chase.onboard_turn` grados/s); guarda la cámara para quedártela. Si el tipo no tiene cámaras, empieza detrás y encima.
     Al pasar a otro avión sigue en onboard, en la última cámara usada en ese avión. El formato de DCS no guarda el alabeo de la cámara.
@@ -671,26 +656,9 @@ los demás).
     (y con `level.pitch`, también sin cabeceo); entra y sale suavizado (`level.smoothing`). Si guardas una cámara así, se guarda tal como se ve.
     **Con el nivelado, el giro y el cabeceo con los ejes (v0.13.0) van con el arriba del mundo** (el giro, alrededor de la vertical;
     el cabeceo, sin torcer el horizonte) y no con el del avión; la traslación sigue en los ejes de la cámara en el avión.
-  - **Ya no hace falta limitar DCS a 50 fps** (desde la v0.14.0). Ese consejo (v0.11.8) era para el motor en Export, que tenía que adivinar
-    cuánto avanzaría la simulación en el fotograma siguiente. Con el motor en el hook (`engine = 'hook'`, el del paquete) la cámara va
-    con los aviones del mismo fotograma: puedes usar los fps que quieras (comprobado a 70 fps con la cámara muy rápida). Solo con
-    `engine = 'export'` siguen valiendo los 50 fps (o 100), mejor sin VSync.
-  - **Cámara colocada por el hook (`hook_camera`; v0.13.1 en onboard, desde la v0.13.2 en todas las vistas que siguen aviones).**
-    En multijugador, aun a 50 fps, DCS da a veces pasos de 19 o 21 ms sin ningún ritmo, y la actitud de los aviones de otros
-    jugadores llega a saltos (cada 60-80 ms, con la red). Export pone la cámara antes de que DCS mueva los aviones y tiene que
-    adivinar las dos cosas: de ahí los saltitos que la vista de objeto de DCS no tiene. Con `hook_camera = true`, Export calcula la
-    cámara como siempre (marcadores, ejes, nivelado, cámara en mano, órbita, seguimiento) y le dice al hook cómo la ha calculado; el
-    hook, que DCS llama después de mover los aviones y antes de dibujar, la corrige con los aviones de ese fotograma:
-    - **onboard**: pegada al avión, con su posición y su giro reales (con el nivelado, el horizonte sigue recto);
-    - **persecución y órbita** (también la de grupo): la cámara va con el avión, sin el saltito de los pasos raros;
-    - **seguimiento en F11**: la cámara gira lo que el avión se aparta de su posición prevista. Como el seguimiento apunta con
-      suavidad (no va pegado al avión), aquí la diferencia apenas se nota.
-    En la cámara libre sin seguimiento no hay nada que corregir: lo que se vea es el avión moviéndose como lo dibuja DCS (igual que en
-    la F11 de DCS). En `Logs\Camera6DOF_Hook.log` sale «camara (hook): API de Export disponible…» y «empieza: onboard / persecucion /
-    seguimiento»; `Logs\Camera6DOF_HookCamera.log` guarda los primeros fotogramas de cada misión (la corrección en metros). La opción
-    `chase.hook_onboard` de la v0.13.1 vale todavía (se lee como `hook_camera`).
-    Además, desde la v0.13.1 el paso previsto usa lo que más acierte en los últimos 200 fotogramas: el ritmo (90 fps) o lo que suele
-    venir tras el último paso (multijugador: tras uno de 19 ms suele venir uno de 21).
+  - **No hace falta limitar los fps de DCS.** El consejo de la v0.11.8 (50 fps) y la corrección `hook_camera` de la v0.13 eran para
+    cuando el mod corría en el entorno Export y tenía que adivinar dónde estaría el avión en el fotograma siguiente. Desde la v0.15.0
+    el mod corre solo en el hook y la cámara va con los aviones del mismo fotograma: usa los fps que quieras.
   - El botón F2 estando en onboard vuelve a la persecución, y el de Ctrl der.+F2 estando en persecución pasa a onboard; el de F11 apaga
     la vista de avión.
   - **Órbita de grupo (v0.11.5, Touch Portal: *Cámara* → *Órbita de grupo*):** la persecución orbita alrededor del **centro de la
@@ -727,16 +695,17 @@ nada, la cámara se queda en el mismo sitio respecto a él (no gira con él ni l
 
 ## Dónde corre el mod (v0.14.0)
 
-`engine` (configurador → *Dispositivos* → «Dónde corre el mod»):
+Todo el mod (ejes, vista de avión, marcadores, seguimiento, botones, grabador) corre en el **hook** de DCS
+(`Scripts\Hooks\Camera6DOF-hook.lua`), que DCS llama después de mover los aviones y antes de dibujar. La cámara se pone con los
+aviones de ese mismo fotograma: no hay que prever nada y no hay saltitos, aunque el tiempo de simulación avance a pasos desiguales o
+los aviones de otros jugadores lleguen a saltos por la red.
 
-- `'hook'` (**el del paquete**): todo el mod (ejes, vista de avión, marcadores, seguimiento, botones, grabador) corre en el **hook** de
-  DCS, que DCS llama después de mover los aviones y antes de dibujar. La cámara se pone con los aviones de ese mismo fotograma: no
-  hay que prever nada y no hay saltitos, aunque el tiempo de simulación avance a pasos desiguales o los aviones de otros jugadores
-  lleguen a saltos por la red. El hook tiene las mismas funciones que Export (sonda de la v0.13.4, en un jugador y en multijugador).
-  En `Logs\Camera6DOF_Hook.log` sale «motor (hook): arrancado» al empezar cada misión, y `Camera6DOF_Export.log` dice «cargado en el
-  hook». El log sigue llamándose `Camera6DOF_Export.log`.
-- `'export'`: como hasta la v0.13 (el entorno Export de DCS, con la línea de `Scripts\Export.lua`), con la previsión del fotograma
-  siguiente y, si quieres, `hook_camera` para corregirla desde el hook. Solo para volver atrás si algo fallara.
+- Hasta la v0.13 el mod corría en el entorno Export de DCS (la línea de `Scripts\Export.lua`), que pone la cámara *antes* de mover los
+  aviones. En las v0.14 se podía elegir (`engine`). **Desde la v0.15.0 solo queda el hook**: las opciones `engine`, `hook_camera` y
+  `track.predict` ya no existen (si siguen en tu archivo, el mod las ignora y el configurador las quita al guardar) y la línea de
+  `Export.lua` no hace falta.
+- En `Logs\Camera6DOF_Hook.log` sale «motor (hook): arrancado» al empezar cada misión. El log del motor sigue llamándose
+  `Camera6DOF_Export.log` (dice «cargado en el hook»).
 
 ## Elegir y tomar (producción, v0.12.0)
 
@@ -804,22 +773,21 @@ Lo que sigue es lo que hacen con `views.buttons = 'direct'`; con `'select'`, ver
 
 ## Multijugador
 
-Con `engine = 'hook'` (v0.14.0) las dos partes del mod corren en el hook, pero se siguen hablando igual. El hook (que lee los mandos) y el motor (que mueve la cámara; hasta la v0.13, el script de Export) se hablan siempre por **UDP local** (`127.0.0.1`,
+Las dos partes del mod corren en el hook de DCS: la que lee los mandos (el hook) y el motor (que mueve la cámara). Se hablan siempre por **UDP local** (`127.0.0.1`,
 sin salir de tu PC), en un jugador y en multijugador por igual. Desde la v0.4.0 es el único camino: ya no se usa
 `net.dostring_in` (que en multijugador no llega) ni los archivos de `Logs\` que hacían de puente.
 
-- Export escucha en `udp_port` (47613 por defecto) y el hook en `udp_port` + 200 (47813). El control remoto de Touch Portal
+- El motor escucha en `udp_port` (47613 por defecto) y el hook en `udp_port` + 200 (47813). El control remoto de Touch Portal
   usa `udp_port` + 100 (47713).
-- Export solo ejecuta una lista cerrada de órdenes propias del mod, y solo si llevan la clave de **esta** instancia de DCS.
+- El motor solo ejecuta una lista cerrada de órdenes propias del mod, y solo si llevan la clave de **esta** instancia de DCS.
   No ejecuta las órdenes como código Lua: las analiza (solo números y textos simples), llama directamente a la función y acota
   los valores. Un proceso ajeno que escriba en el puerto no puede ejecutar nada más.
-- Lo que Export publica para el hook (vista externa, avisos de marcadores, objetivo del seguimiento, aeronave en vista, zoom
+- Lo que el motor publica para el hook (vista externa, avisos de marcadores, objetivo del seguimiento, aeronave en vista, zoom
   automático) va por el mismo canal.
 - Cómo comprobarlo en `Logs\`: `Camera6DOF_Export.log` dice `canal: escuchando al hook en 127.0.0.1:47613 …` y
-  `Camera6DOF_Hook.log`, `canal: Export conectado (v…)`. Si Export no dice nada en los 10 primeros segundos de una misión, el
-  hook lo anota (`AVISO canal: Export no responde …`) y lo muestra en pantalla (un silencio después, con DCS en pausa o en el
-  briefing, es normal y no se avisa): suele ser que falta la línea de Camera6DOF en
-  `Scripts\Export.lua` o que otra instancia de DCS usa el mismo `udp_port`.
+  `Camera6DOF_Hook.log`, `canal: Export conectado (v…)`. Si el motor no dice nada en los 10 primeros segundos de una misión, el
+  hook lo anota (`AVISO canal: el motor no responde …`) y lo muestra en pantalla (un silencio después, con DCS en pausa o en el
+  briefing, es normal y no se avisa): suele ser que otra instancia de DCS usa el mismo `udp_port`.
 - Si la cámara aun así no se mueve en un servidor, el servidor bloquearía `LoSetCameraPosition`; envía los logs.
 
 ### Varias instancias de DCS a la vez
@@ -1061,17 +1029,17 @@ volver a pasar la escena por el código del mod fuera de DCS para ver exactament
   grabación quedan como mucho `debug.record_keep` (10 en el paquete, contando la nueva).
 - **Qué hacer con él:** cuando algo falle, para la grabación (o termina la misión) y mándame el `.c6r` con los logs, diciendo más o
   menos en qué momento pasó.
-- No graba el zoom (FOV) ni los botones físicos tal cual: solo lo que llega a Export.
+- No graba el zoom (FOV) ni los botones físicos tal cual: solo lo que llega al motor.
 
 **Diario de arranque** (para fallos al lanzar varias instancias seguidas): todas las instancias escriben en un mismo archivo,
-`%TEMP%\Camera6DOF_boot_journal.log`. Una línea por suceso (carga del hook y de Export, inicio y fin de misión, fallos al abrir un log con
+`%TEMP%\Camera6DOF_boot_journal.log`. Una línea por suceso (carga del hook y del motor, inicio y fin de misión, fallos al abrir un log con
 el motivo y el tamaño y la antigüedad del archivo), con hora, instancia y reloj del proceso. Si algo falla al arrancar, envía ese archivo junto con
 los logs de las dos instancias. Se desactiva con `debug = { journal = false }`.
 
 ## Desinstalar
 
 Borra `Scripts\Hooks\Camera6DOF-hook.lua`, la carpeta `Scripts\Camera6DOF\`, `Config\Camera6DOF.lua` (y, si quieres,
-`Config\Camera6DOF profiles`), y quita la línea que añadiste a `Export.lua`. Para dejar de usar tus ajustes de
+`Config\Camera6DOF profiles`), y, si la añadiste con una versión anterior a la v0.15.0, quita la línea del mod de `Export.lua`. Para dejar de usar tus ajustes de
 `View.lua` / `Server.lua`, borra las copias de `Config\View` (el configurador tiene un botón para ello).
 
 ## Licencia y autoría

@@ -33,8 +33,8 @@ def path(a, b):
     out = []
     for i in sorted(W):
         ts = fr[i][0] - t0
-        if a <= ts <= b and raw.get(i + 1):
-            P, X, Y, Z = body(raw[i + 1]); d = W[i][:3] - P
+        if a <= ts <= b and raw.get(i):
+            P, X, Y, Z = body(raw[i]); d = W[i][:3] - P
             out.append((ts, np.array([np.dot(d, X), np.dot(d, Y), np.dot(d, Z)])))
     return out
 # viaje de Ala izquierda a Cola (orden a los 29,05 s, justo despues de mover el mando)

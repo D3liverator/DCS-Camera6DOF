@@ -67,10 +67,16 @@ function newWorld()
     for i=seen+1,#BUS.log do local m,t=BUS.log[i].data:match('Camera6DOF_Set%(.-,"[%w_]+",([%d%.%-]+),([%d%.%-]+),'); if m then W.mm,W.tm=tonumber(m),tonumber(t) end end
     seen=#BUS.log
   end
-  function W.frame(n) for i=1,n do W.T=W.T+1/60; W.cb.onSimulationFrame(); spy(); env.LuaExportAfterNextFrame() end end
+  function W.frame(n) for i=1,n do W.T=W.T+1/60; W.cb.onSimulationFrame(); spy() end end
+  Export=env       -- la API de Export en el hook (tabla Export de DCS): el motor corre en el hook con ella
   _G.__Camera6DOF_hook_loaded=nil
   dofile(DIR..'Scripts/Hooks/Camera6DOF-hook.lua')
   W.cb.onSimulationStart()
+  W.eng=_G.__Camera6DOF_engine
+  if W.eng then
+    env.__Camera6DOF_C=W.eng.__Camera6DOF_C
+    for _,k in ipairs({'LuaExportAfterNextFrame','LuaExportBeforeNextFrame','LuaExportStop','Camera6DOF_Set','Camera6DOF_BM','Camera6DOF_Btn','Camera6DOF_Rec','Camera6DOF_Reload'}) do env[k]=rawget(W.eng,k) end
+  end
   return W
 end
 function cfgfile(t) writeFile(DIR..'Config/Camera6DOF.lua',t) end

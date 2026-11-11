@@ -16,7 +16,7 @@ chk "CHANGELOG.md" "## v$V"
 [ $fail -eq 0 ] || exit 1
 sh dev/configurador/build.sh
 sh dev/touchportal/build.sh
-if [ "$2" != "--sin-pruebas" ]; then python3 dev/tests/run_tests.py -j 4; fi
+if [ "$2" != "--sin-pruebas" ]; then python3 dev/tests/run_tests.py --si-cambia; fi   # no las repite si ya se pasaron con estos mismos archivos
 mkdir -p dist; rm -rf "dist/Camera6DOF_v${V}_ES" "dist/Camera6DOF_v${V}_ES.zip"
 cp -r es "dist/Camera6DOF_v${V}_ES"
 (cd dist && zip -q -r -X "Camera6DOF_v${V}_ES.zip" "Camera6DOF_v${V}_ES")

@@ -56,13 +56,13 @@ check('S2. los mensajes con otra clave de instancia se descartan', el:find('otra
 world(r"""
 local W=newWorld(); W.freecam(); W.frame(60)
 W.cb.onSimulationStop()
-_G.__Camera6DOF_link:close()
+if _G.__Camera6DOF_link then _G.__Camera6DOF_link:close() end
 local s=require('socket').udp(); s:setsockname('127.0.0.1',47613)        -- otro proceso ocupa el puerto de Export
 W.T=W.T+120                                                              -- otra mision, dos minutos despues
 W.cb.onSimulationStart(); W.freecam()
 for i=1,60*12 do W.T=W.T+1/60; W.cb.onSimulationFrame() end              -- Export no corre
 local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log')
-check('F1. el hook avisa de que Export no responde', hl:find('Export no responde',1,true)~=nil, hl:match('[^\n]*no responde[^\n]*'))
+check('F1. el hook avisa de que el motor no responde', hl:find('el motor no responde',1,true)~=nil, hl:match('[^\n]*no responde[^\n]*'))
 check('F2. sin errores de Lua', not hl:find('ERROR al') and not slurp(DIR..'Logs/Camera6DOF_Export.log'):find('ERROR step'))
 """)
 # 3b. DCS en pausa (briefing, menu de opciones): Export ya ha hablado y luego calla; no es un fallo, no se avisa
@@ -79,14 +79,3 @@ local W=newWorld(); W.freecam(); W.frame(120)
 local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log'); local el=slurp(DIR..'Logs/Camera6DOF_Export.log')
 check('N1. sin socket: los dos lo anotan y siguen', hl:find('no se pudo cargar socket',1,true)~=nil and el:find('no se pudo cargar socket',1,true)~=nil)
 """, nosock=True)
-# 5. El hook arranca antes que Export (Export se carga despues): al llegar 'hello' el hook manda el estado y todo funciona
-world(r"""
-local W=newWorld(); W.freecam(); W.frame(30)
-local L=_G.__Camera6DOF_link; L:close(); _G.__Camera6DOF_link=nil      -- Export "aun no existe"
-W.frame(60)
-local f=assert(loadfile(DIR..'Scripts/Camera6DOF/export.lua')); setfenv(f,W.env); f()   -- Export se carga ahora
-W.frame(30)
-local p0={x=W.cam.p.x,y=W.cam.p.y,z=W.cam.p.z}
-W.axis('JOY_Y',-1); W.frame(60); W.axis('JOY_Y',0); W.frame(10)
-check('E1. Export cargado mas tarde: el mando funciona', dist(W.cam.p,p0)>10, dist(W.cam.p,p0))
-""")

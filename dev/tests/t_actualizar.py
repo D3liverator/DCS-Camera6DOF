@@ -37,7 +37,7 @@ open(S + 'Camera6DOF/transition.lua', 'w').write('viejo\n')
 open(S + 'Hooks/Camera6DOF-hook.lua', 'w').write('viejo\n')
 open(S + 'Hooks/Camera6DOF-antiguo.lua', 'w').write('viejo\n')
 open(S + 'Hooks/SRS-hook.lua', 'w').write('otro mod\n')
-open(S + 'Export.lua', 'w').write('dofile("tacview")')
+open(S + 'Export.lua', 'w').write('dofile("tacview")\r\nlocal lfs = require(\'lfs\'); dofile(lfs.writedir() .. \'Scripts/Camera6DOF/export.lua\')\r\n')
 open(SG + 'DCS/Config/Camera6DOF.lua', 'w').write('-- mi configuracion\n')
 os.symlink(S.rstrip('/'), SG + 'DCS.instancia1/Scripts')     # como el junction de Windows
 def run(*args, inp=None):
@@ -56,7 +56,7 @@ chk('A5. quita el hook viejo del mod y deja el de otro mod', not os.path.exists(
 bak = glob.glob(SG + 'Camera6DOF_copias/*/DCS/Camera6DOF/transition.lua')
 chk('A6. guarda una copia de lo que habia', len(bak) == 1 and glob.glob(SG + 'Camera6DOF_copias/*/DCS/Hooks/Camera6DOF-antiguo.lua'))
 exp = open(S + 'Export.lua', 'rb').read().decode()
-chk('A7. Export.lua: conserva lo que habia y anade la linea del mod una sola vez (Scripts compartida)', exp.startswith('dofile("tacview")\r\n') and exp.count('Scripts/Camera6DOF/export.lua') == 1, exp)
+chk('A7. Export.lua: conserva lo que habia y quita la linea del mod (v0.15.0: ya no hace falta), con copia', exp == 'dofile("tacview")\r\n' and len(glob.glob(SG + 'Camera6DOF_copias/*/DCS/Export.lua')) == 1, exp)
 chk('A8. la configuracion propia no se toca; donde no habia, la del paquete', open(SG + 'DCS/Config/Camera6DOF.lua').read() == '-- mi configuracion\n'
     and open(SG + 'DCS.instancia1/Config/Camera6DOF.lua', 'rb').read() == open(MOD + 'Config/Camera6DOF.lua', 'rb').read())
 chk('A9. las dos instancias comparten Scripts: se copia una vez', out.count('Scripts copiada') == 1 and 'misma carpeta' in out, out[-400:])

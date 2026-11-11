@@ -1,4 +1,4 @@
--- Camera6DOF - director.lua   (entorno Export)
+-- Camera6DOF - director.lua   (motor del mod, en el hook)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Director de camara: decide en cada fotograma quien mueve la camara, por orden de prioridad (solo en la camara libre, F11):
 --   1. marcador o salto de grupo (bookmarks.lua)
@@ -65,7 +65,6 @@ function D.frame()
     C.setFrameTime(now)
     if C.frameCamReset then C.frameCamReset() end     -- camara puesta por el mod en este fotograma (export.lua)
     if C.rec then pcall(C.rec.frameBegin, raw) end      -- se graba la hora de os.clock: la reproduccion la suaviza igual
-    if C.aheadBegin then pcall(C.aheadBegin) end         -- tiempo de simulacion (prediccion del fotograma siguiente, export.lua)
     if C.camObs then                                     -- camara al empezar el fotograma: velocidad para el modelo de movimiento
         pcall(function()
             local c = type(LoGetCameraPosition) == 'function' and LoGetCameraPosition()
@@ -84,10 +83,6 @@ function D.frame()
     if BM then
         local okM, errM = pcall(BM.step, now)
         if not okM then C.noteError('marcadores (paso): ' .. tostring(errM)) end
-    end
-    if C.prevAfter then
-        local okP, errP = pcall(C.prevAfter)
-        if not okP then C.noteError('LuaExportAfterNextFrame encadenado: ' .. tostring(errP)) end
     end
     if C.control then                                    -- botones pendientes de entrar en F11 (control.lua)
         local okK, errK = pcall(C.control.tick, now)
@@ -116,10 +111,6 @@ function D.frame()
     end
     local okN, owner, kind = pcall(note, now, chaseOwn)
     if C.rec then pcall(C.rec.frameEnd, okN and kind or '?', V.layer, okN and owner or '?') end
-    if C.hookFlush then                                   -- camara colocada por el hook (export.lua, hook_camera.lua)
-        local okH, errH = pcall(C.hookFlush)
-        if not okH then C.noteError('camara del hook: ' .. tostring(errH)) end
-    end
     C.setFrameTime(nil)
     if C.frameCamReset then C.frameCamReset() end
 end

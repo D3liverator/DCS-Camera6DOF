@@ -53,7 +53,7 @@ W.frame(150)
 -- 2) doble pulsacion: Orbita en otro avion (304), dos veces seguidas: al momento en su esfera de 60 m
 send('sel_ac_next'); send('sel_ac_next'); send('sel_ac_next'); W.frame(3)
 send('take_orbit'); W.frame(5); send('take_orbit'); W.frame(4)
-R.cutD = dd(cp(), POS(304, W.T+1/50))
+R.cutD = dd(cp(), POS(304, W.T))
 -- y Libre dos veces seguidas: al momento en el marcador (llega nivelado: nivelado encendido)
 send('level','on'); W.frame(30)
 send('take_free'); W.frame(5); send('take_free'); W.frame(4)

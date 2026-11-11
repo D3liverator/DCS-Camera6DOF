@@ -4,8 +4,6 @@ const DEFAULTS = {
   enabled: true,
   device_patterns: ['Controller'],
   cockpit_release: true,
-  hook_camera: true,
-  engine: 'hook',
   speed: { move: 160, turn: 55 },
   smoothing: 0.15,
   deadzone: 0.01,
@@ -30,7 +28,7 @@ const DEFAULTS = {
     turn: { up: { src: 'JOY_BTN_POV1_R' }, down: { src: 'JOY_BTN_POV1_L' }, step: 1.25, min: 1, max: 120, repeat_delay: 0.4, repeat_rate: 8 }
   },
   level: { button: { src: 'JOY_BTN4' }, toggle: true, roll: true, pitch: false, rate: 90, smoothing: 0.2 },
-  track: { button: { src: 'JOY_BTN3' }, toggle: true, radius: 150, smoothing: 1, rate: 180, lead: 0.15, offset_max: 10, offset_return: 1.5, stabilize: 0, predict: true, approach: 4, switch_margin: 25, hop_hold: 10, compensate: 100, offset_frame: 80 },
+  track: { button: { src: 'JOY_BTN3' }, toggle: true, radius: 150, smoothing: 1, rate: 180, lead: 0.15, offset_max: 10, offset_return: 1.5, stabilize: 0, approach: 4, switch_margin: 25, hop_hold: 10, compensate: 100, offset_frame: 80 },
   sticky: { button: { src: 'JOY_BTN3', shift: true }, toggle: true },
   autozoom: { toggle: true, auto: false, strength: 75, smoothing: 1, fit: 75 },
   group_fit: { toggle: true, auto: false },
@@ -53,8 +51,8 @@ const RULES = [
   ['external_views', 'removed'],
   ['external_min_distance', 'removed'],
   ['cockpit_release', 'bool', false],
-  ['hook_camera', 'bool', false],
-  ['engine', 'enum', 'export', ['export', 'hook']],
+  ['hook_camera', 'removed'],
+  ['engine', 'removed'],
   ['shift', 'button'],
   ['apply_mode', 'enum', 'export_frame', ['export_frame', 'direct']],
   ['bridge', 'removed'],
@@ -120,7 +118,7 @@ const RULES = [
   ['track.offset_return', 'num', 1.5, 0, 10],
   ['track.in_object', 'removed'],
   ['track.stabilize', 'num', 0.2, 0, 2],
-  ['track.predict', 'bool', true],
+  ['track.predict', 'removed'],
   ['track.approach', 'num', 4, 0, 15],
   ['track.switch_margin', 'num', 25, 0, 90],
   ['track.hop_hold', 'num', 10, 0, 600],
@@ -155,6 +153,7 @@ const RULES = [
   ['chase.lag', 'num', 0.6, 0, 10],
   ['chase.stabilize', 'removed'],
   ['chase.predict', 'removed'],
+  ['chase.hook_onboard', 'removed'],
   ['chase.orbit_rate', 'num', 60, 1, 360],
   ['chase.zoom_rate', 'num', 1, 0.05, 10],
   ['chase.min_distance', 'num', 10, 1, 1000],
@@ -207,7 +206,7 @@ const ORDER = {
   "speed_step.move": ['up', 'down', 'step', 'min', 'max', 'repeat_delay', 'repeat_rate'],
   "speed_step.turn": ['up', 'down', 'step', 'min', 'max', 'repeat_delay', 'repeat_rate'],
   "level": ['button', 'toggle', 'roll', 'pitch', 'rate', 'smoothing'],
-  "track": ['button', 'toggle', 'radius', 'smoothing', 'rate', 'lead', 'offset_max', 'offset_return', 'stabilize', 'predict', 'approach', 'switch_margin', 'hop_hold', 'compensate', 'offset_frame'],
+  "track": ['button', 'toggle', 'radius', 'smoothing', 'rate', 'lead', 'offset_max', 'offset_return', 'stabilize', 'approach', 'switch_margin', 'hop_hold', 'compensate', 'offset_frame'],
   "sticky": ['button', 'toggle'],
   "autozoom": ['button', 'toggle', 'auto', 'strength', 'smoothing', 'fit'],
   "group_fit": ['button', 'toggle', 'auto'],
@@ -221,4 +220,4 @@ const ORDER = {
   "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
-const KNOWN_KEYS = ['enabled', 'device_patterns', 'cockpit_release', 'hook_camera', 'engine', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
+const KNOWN_KEYS = ['enabled', 'device_patterns', 'cockpit_release', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];

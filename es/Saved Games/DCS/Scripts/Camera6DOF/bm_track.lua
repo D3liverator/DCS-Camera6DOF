@@ -136,25 +136,19 @@ return function(B)
         if B.trk.seed ~= seed.id then B.trk.seedT = now end
         B.trk.ids, B.trk.members, B.trk.seed, B.trk.sig = ids, members, seed.id, sig
     end
-    function B.M.takeTrackRef() local r = B.trk.hookRef; B.trk.hookRef = nil; return r end
     function B.M.trackPoint(camP, now, radius, lead, stab)
         if now >= B.trk.nextT then B.trk.nextT = now + 0.5; trackRefresh(camP, radius, now) end
         if not B.trk.ids then return nil end
         local sx, sy, sz, n = 0, 0, 0, 0
-        local used = {}
         for _, id in ipairs(B.trk.ids) do
             local o = B.getObject(id)
             if o and B.finiteVec(o.Position) then
-                -- la camara de este fotograma se dibuja con los aviones del siguiente: posicion prevista (track.predict, export.lua)
-                local q = B.ctx.ahead and B.ctx.ahead(id, o.Position) or o.Position
-                if not B.finiteVec(q) then q = o.Position end
+                local q = o.Position
                 sx, sy, sz, n = sx + q.x, sy + q.y, sz + q.z, n + 1
-                used[#used + 1] = id
             end
         end
         if n == 0 then B.trk.nextT = math.min(B.trk.nextT, now + 0.25); return nil end
         local P = { x = sx / n, y = sy / n, z = sz / n }
-        B.trk.hookRef = { mode = 'a', ids = used, R = P }   -- camara colocada por el hook: centro previsto (export.lua C.hookFlush)
         -- Filtro del punto objetivo. DCS no da la posicion de los objetos en cada fotograma (en multijugador llega por red, a
         -- saltos; en un jugador puede repetirse un fotograma): apuntar a la medida tal cual hace que el avion "tiemble" en
         -- pantalla. Se estima posicion y velocidad: entre medidas se predice con la velocidad y cada medida nueva corrige

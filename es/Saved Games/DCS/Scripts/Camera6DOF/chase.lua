@@ -32,7 +32,6 @@ local UP = { x = 0, y = 1, z = 0 }
 local LOCAL_MAX = 300
 -- filtro de la actitud del avion en onboard (v0.11.6, alfa-beta-gamma): correccion de la actitud, del giro y de su cambio con cada
 -- medida, y salto (rad) a partir del cual se empieza de cero
-local ATT_ALPHA, ATT_BETA, ATT_GAMMA, ATT_RESET = 0.5, 0.15, 0.01, 0.2
 
 local function log(msg) if CH.logs < 200 then CH.logs = CH.logs + 1; C.log('vista de avion: ' .. msg) end end
 local function getObj(id)
@@ -156,7 +155,7 @@ local function notify()
 end
 -- referencia de la orbita libre: el avion o el centro de su grupo (cambiar de una a otra no arrastra la camara ese fotograma)
 local function refKey() return tostring(CH.id) .. ((CH.orbit and CH.mode ~= 'onboard') and ':grupo' or ':avion') end
--- centro del grupo del avion seguido (posiciones previstas para el fotograma siguiente, C.ahead) y su radio. Los miembros se buscan
+-- centro del grupo del avion seguido y su radio. Los miembros se buscan
 -- cada segundo; cuando entra o sale uno el centro no salta: la diferencia se va a cero en un segundo largo
 local function groupCenter(lead, LP, now, dt)
     local G = CH.grp
@@ -178,16 +177,11 @@ local function groupCenter(lead, LP, now, dt)
         G = { lead = CH.id, t = now, ids = ids, c = same and G.c or nil, off = same and G.off or nil, key = same and G.key or nil, n = same and G.n or nil, present = same and G.present or nil }
         CH.grp = G
     end
-    -- posiciones previstas de los que estan ahora (el avion seguido y los de la formacion)
+    -- posiciones de los que estan ahora (el avion seguido y los de la formacion)
     local function posOf(id)
         local o = getObj(id)
-        if not o then return nil end
-        if not C.ahead then return o.Position end
-        local q, cold = C.ahead('ch:' .. tostring(id), o.Position)
-        if cold and id ~= CH.id then G.cold = (G.cold or 0) + 1; return nil end   -- recien llegado: entra cuando ya va prevista (si no, el centro salta)
-        return q or o.Position
+        return o and o.Position or nil
     end
-    G.cold = 0
     local sum, n, pts, present = { x = LP.x, y = LP.y, z = LP.z }, 1, { LP }, {}
     for _, id in ipairs(G.ids) do
         local P = posOf(id)
@@ -213,7 +207,7 @@ local function groupCenter(lead, LP, now, dt)
         G.off = scale(G.off, math.exp(-dt / 0.6))
         if dot(G.off, G.off) < 1e-4 then G.off = nil end
     end
-    return G.off and add3(c, G.off) or c, r, n, G.cold
+    return G.off and add3(c, G.off) or c, r, n
 end
 -- distancia para que quepa un grupo de radio r
 local function fitDist(r)
@@ -231,7 +225,6 @@ local function onboardPick(o, dur)
         log('onboard: ' .. tostring(o and o.Name) .. ' no tiene marcadores; camara detras y encima (coloca una con los ejes y guardala)')
     end
     CH.bm = { p = pose.p, F = pose.F, U = pose.U }
-    CH.att = nil
 end
 -- empieza a seguir a e (o cambia a e): viaje suave desde la pose actual
 local function follow(e, why, now)
@@ -417,9 +410,7 @@ local function mountShake(now, dt, o, F, U)
     if want == 0 and S.w < 0.002 then S.w = 0 end
     -- aceleracion del avion con su tiempo de simulacion (la posicion avanza a pasos de 11 o 12 ms: con la hora del fotograma saldria
     -- ruido), suavizada un poco
-    -- v0.14.1: con el motor en el hook no hay C.aheadTime (sin prevision): el tiempo de simulacion de ahora (antes, en el hook, la
-    -- camara en mano onboard no se movia nada)
-    local M = (C.modelTimeMs and C.modelTimeMs()) or (C.aheadTime and C.aheadTime()) or nil
+    local M = C.modelTimeMs and C.modelTimeMs() or nil
     local P = o.Position
     local fr = CH.curFr
     if not (M and P and fr) then S.P, S.M, S.vel = nil, nil, nil; return F, U end
@@ -469,25 +460,19 @@ end
 -- soporte (camara en mano onboard) -> camara.
 -- ---------------------------------------------------------------------------------------------------------------------------------
 
--- Punto que se sigue: el avion en el fotograma siguiente (con el que se dibuja esta camara: C.ahead, export.lua) o, con la orbita de
--- grupo, el centro de la formacion. Devuelve la posicion prevista del avion y el punto.
+-- Punto que se sigue: el avion (el de este fotograma, que es con el que se dibuja la camara) o, con la orbita de grupo, el centro
+-- de la formacion. Devuelve la posicion del avion y el punto.
 local function followPoint(o, now, dt)
     local Pm = o.Position
-    if C.ahead then
-        local q, cold = C.ahead('ch:' .. tostring(CH.id), Pm)
-        Pm = q or Pm
-        if cold then CH.cold = true end                  -- primera vez: la velocidad del punto de este y del siguiente no vale
-    end
-    CH.hookPm = Pm                                       -- para la camara colocada por el hook (persecucion)
     local OP = Pm
     local T = CH.otr
     if T and CH.mode ~= 'chase' then CH.otr, CH.dTr, CH.otrK, T = nil, nil, nil, nil end
-    local gc, gr, gn, gcold
-    if (CH.orbit and CH.mode ~= 'onboard') or T then gc, gr, gn, gcold = groupCenter(o, Pm, now, dt) end
+    local gc, gr, gn
+    if (CH.orbit and CH.mode ~= 'onboard') or T then gc, gr, gn = groupCenter(o, Pm, now, dt) end
     if CH.orbit and CH.mode ~= 'onboard' then
         OP = gc
         local fit = fitDist(gr)
-        if CH.refit and (gcold or 0) == 0 then        -- (con todos los de la formacion: los recien llegados entran un fotograma despues)
+        if CH.refit then
             CH.refit = nil
             if not CH.distSave then CH.distSave = CH.dist end
             CH.dist, CH.fitMax, CH.widen = fit, fit, 0
@@ -577,53 +562,27 @@ local function chasePose(o, OP, dt, cfg)
     return p, F, unit(sub(upRef, scale(F, dot(F, upRef)))) or UP, upRef
 end
 
--- Giro del avion hasta el fotograma siguiente (con el que se dibuja esta camara), con un filtro alfa-beta-gamma sobre la actitud
--- (v0.11.6: actitud, giro y su cambio, corregidos con cada cambio de la matriz y su tiempo de simulacion). La actitud de DCS avanza a
--- saltos desiguales (y algun fotograma no cambia): llevar el ultimo giro al fotograma siguiente multiplicaba por tres esos saltos y la
--- camara temblaba (grabacion del 4-11, 11:34). El filtro sigue un giro constante sin retraso. Cambia fr (ejes) en su sitio.
-local function attitudeAhead(fr)
-    local MO = C.motion
-    local qf = MO and MO.qnorm(quat(fr.x, fr.y))
-    local M, nxt = nil, nil
-    if C.aheadTime then M, nxt = C.aheadTime() end
-    if not (qf and M) then return end
-    local A = CH.att
-    local Z0 = { x = 0, y = 0, z = 0 }
-    if not A or A.id ~= CH.id or M < A.M or M - A.M > 250 then
-        CH.att = { id = CH.id, q = qf, M = M, w = Z0, a = Z0, last = qf }
-        return
-    end
-    local h = M - A.M
-    local wp = add3(A.w, scale(A.a, h))
-    local qp = MO.qnorm(MO.qmul(MO.qexp(scale(add3(A.w, scale(A.a, 0.5 * h)), h)), A.q))
-    local dl = MO.qlog(MO.qmul(qf, MO.qconj(A.last)))
-    if dot(dl, dl) > 1e-14 and h > 0 then
-        local r = MO.qlog(MO.qmul(qf, MO.qconj(qp)))
-        if dot(r, r) > ATT_RESET * ATT_RESET then                       -- salto (o el filtro se ha ido): de cero
-            A.q, A.w, A.a = qf, Z0, Z0
-        else
-            A.q = MO.qnorm(MO.qmul(MO.qexp(scale(r, ATT_ALPHA)), qp))
-            A.w = add3(wp, scale(r, ATT_BETA / h))                          -- giro por ms
-            A.a = add3(A.a, scale(r, ATT_GAMMA / (h * h)))                  -- y su cambio por ms
-        end
-    else
-        A.q, A.w = qp, wp
-    end
-    A.M, A.last = M, qf
-    if dot(A.w, A.w) < 1e-4 then                                               -- < ~0.6 grados por ms
-        local X, Y = axes(MO.qnorm(MO.qmul(MO.qexp(scale(add3(A.w, scale(A.a, 0.5 * nxt)), nxt)), A.q)))
-        fr.x, fr.y, fr.z = X, Y, cross(X, Y)
-    end
+-- Giro del avion (rad/s) entre los dos ultimos fotogramas en que se puso la camara en sus ejes (CH.hist), o nil
+local function attitudeRate()
+    local MO, h = C.motion, CH.hist
+    local a, b = h and h.prev, h and h.cur
+    if not (MO and a and b and a.fr and b.fr and a.id == CH.id and b.id == CH.id) then return nil end
+    local dt = b.t - a.t
+    if not (dt > 0.001 and dt < 0.25) then return nil end
+    local qa, qb = MO.qnorm(quat(a.fr.x, a.fr.y)), MO.qnorm(quat(b.fr.x, b.fr.y))
+    if not (qa and qb) then return nil end
+    local w = scale(MO.qlog(MO.qmul(qb, MO.qconj(qa))), 1 / dt)
+    if dot(w, w) > 36 then return nil end                   -- > ~6 rad/s: salto, no un giro
+    return w
 end
 
--- Pose onboard: la camara del avion (CH.bm, en sus ejes) con la posicion y el giro del avion en el fotograma siguiente. Deja los ejes
+-- Pose onboard: la camara del avion (CH.bm, en sus ejes) con la posicion y el giro del avion en este fotograma. Deja los ejes
 -- usados en CH.curFr. Devuelve p, F, U o nil.
 local function onboardPose(o, OP)
     if not (CH.bm and C.BM and C.BM.objFrame) then return nil end
     local fr = C.BM.objFrame(o)
     if not fr then return nil end
     fr.p = OP
-    attitudeAhead(fr)
     CH.curFr = fr
     local bp, bF, bU = C.BM.localToWorld(fr, CH.bm.p, CH.bm.F, CH.bm.U)
     bF = unit(bF); bU = bF and unit(sub(bU, scale(bF, dot(bF, bU))))
@@ -638,9 +597,8 @@ local function pointVel(OP, dt)
     local tv = nil
     local ref = (CH.orbit and CH.mode ~= 'onboard') and 'grupo' or 'avion'
     if CH.otr and CH.prevRef then ref = CH.prevRef end    -- paso a / desde la orbita de grupo: el punto no salta
-    if CH.prevOP and CH.prevId == CH.id and CH.prevRef == ref and dt > 0 and not CH.cold and not CH.prevCold then tv = scale(sub(OP, CH.prevOP), 1 / dt) end
-    CH.prevOP, CH.prevId, CH.prevRef, CH.prevCold = { x = OP.x, y = OP.y, z = OP.z }, CH.id, ref, CH.cold
-    CH.cold = nil
+    if CH.prevOP and CH.prevId == CH.id and CH.prevRef == ref and dt > 0 then tv = scale(sub(OP, CH.prevOP), 1 / dt) end
+    CH.prevOP, CH.prevId, CH.prevRef = { x = OP.x, y = OP.y, z = OP.z }, CH.id, ref
     local tvPrev = CH.tvLast
     CH.tvLast = tv
     return tv, tvPrev
@@ -704,7 +662,7 @@ local function stepWorld(B, now, dt, p, F, U, OP, upRef, tv, tvPrev)
         if CH.bm then Fl0, Ul0 = F, U end                    -- a una camara del avion: gira a su orientacion en todo el viaje
         B.fixedRot = CH.bm ~= nil
         local tw = nil                                       -- giro del destino al salir: el del avion en sus camaras (v0.11.6)
-        if B.fixedRot and CH.att and CH.att.id == CH.id and CH.att.w then tw = scale(CH.att.w, 1000) end
+        if B.fixedRot then tw = attitudeRate() end
         B.mr = MO.travel({ p = B.p, q = quat(B.F, B.U), w = B.w }, { p = B.p, q = quat(Fl0, Ul0), w = tw }, B.fixedRot and B.dur or B.dur * 0.25, t0)
     end
     local pc, _, done = MO.step(B.mo, { p = p, q = quat(F, U) }, now)
@@ -771,8 +729,6 @@ local function freeOrbit(Pm, OP, dt, now)
     CH.fprev = { ref = ref, id = CH.id, t = now, p = { x = OP.x, y = OP.y, z = OP.z }, pm = { x = Pm.x, y = Pm.y, z = Pm.z } }
     CH.refP = { x = OP.x, y = OP.y, z = OP.z }
     CH.hist = nil
-    -- con el motor en Export y hook_camera: el hook corrige lo que el avion se aparte de su posicion prevista
-    C.hookRef({ mode = 't', ids = { CH.id }, R = Pm })
     return 'carry'
 end
 
@@ -811,9 +767,6 @@ function CH.step(now, ax)
     F, U = applyLevel(dt, F, U)
     F, U = mountShake(now, dt, o, F, U)
     setCam(p, F, U)
-    -- camara colocada por el hook (export.lua C.hookRef): onboard en los ejes previstos del avion; persecucion con su posicion prevista
-    if CH.mode == 'onboard' and CH.curFr then C.hookRef({ mode = (CH.lvlW or 0) > 0 and 'w' or 'l', ids = { CH.id }, fr = CH.curFr })
-    elseif CH.hookPm then C.hookRef({ mode = 't', ids = { CH.id }, R = CH.hookPm }) end
     CH.refP = { x = OP.x, y = OP.y, z = OP.z }       -- posicion del avion con la que se ha puesto esta camara (marcadores)
     CH.fprev = { ref = refKey(), id = CH.id, t = now, p = CH.refP, pm = Pm and { x = Pm.x, y = Pm.y, z = Pm.z } }   -- para seguir sin tiron si se pasa a la orbita libre (o termina su viaje)
     C.lastApplied = nil

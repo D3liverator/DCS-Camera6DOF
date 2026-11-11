@@ -6,7 +6,6 @@ configurador/t_own.py pass=33 fail=0 err=0
 configurador/t_shift_ui.py pass=8 fail=0 err=0
 configurador/t_vwinst.py pass=17 fail=0 err=0
 t_actualizar.py pass=12 fail=0 err=0
-t_ahead.py pass=9 fail=0 err=0
 t_az.py pass=10 fail=0 err=0
 t_bm_cfg.py pass=31 fail=0 err=0
 t_bmgoto.py pass=7 fail=0 err=0
@@ -17,7 +16,7 @@ t_cfgdef.py pass=2 fail=0 err=0
 t_cfgdef2.py pass=4 fail=0 err=0
 t_chase.py pass=13 fail=0 err=0
 t_chase_orbit.py pass=4 fail=0 err=0
-t_chase_real.py pass=7 fail=0 err=0
+t_chase_real.py pass=4 fail=0 err=0
 t_combo.py pass=20 fail=0 err=0
 t_combo2.py pass=21 fail=0 err=0
 t_combo_q.py pass=20 fail=0 err=0
@@ -25,7 +24,6 @@ t_combo_real.py pass=21 fail=0 err=0
 t_conflict.py pass=10 fail=0 err=0
 t_control.py pass=11 fail=0 err=0
 t_dbg.py pass=8 fail=0 err=0
-t_director.py pass=11 fail=0 err=0
 t_engine.py pass=8 fail=0 err=0
 t_ff.py pass=2 fail=0 err=0
 t_focus.py pass=6 fail=0 err=0
@@ -37,21 +35,20 @@ t_groupfit2.py pass=2 fail=0 err=0
 t_hop.py pass=10 fail=0 err=0
 t_hoplr.py pass=4 fail=0 err=0
 t_inst_cfg.py pass=9 fail=0 err=0
-t_link.py pass=12 fail=0 err=0
+t_link.py pass=11 fail=0 err=0
 t_logalt.py pass=5 fail=0 err=0
 t_motion.py pass=13 fail=0 err=0
 t_nocfg.py pass=2 fail=0 err=0
 t_nodefaults.py pass=6 fail=0 err=0
 t_off.py pass=4 fail=0 err=0
-t_ofree.py pass=22 fail=0 err=0
+t_ofree.py pass=11 fail=0 err=0
 t_onboard.py pass=11 fail=0 err=0
 t_onboard_level.py pass=4 fail=0 err=0
-t_onboard_real.py pass=4 fail=0 err=0
+t_onboard_real.py pass=3 fail=0 err=0
 t_onboard_shake.py pass=5 fail=0 err=0
 t_onboard_travel.py pass=4 fail=0 err=0
 t_orbit_smooth.py pass=6 fail=0 err=0
 t_overlay.py pass=5 fail=0 err=0
-t_probe.py pass=7 fail=0 err=0
 t_rec_keep.py pass=4 fail=0 err=0
 t_rec_real.py pass=3 fail=0 err=0
 t_schema.py pass=11 fail=0 err=0
@@ -64,8 +61,6 @@ t_track8.py pass=6 fail=0 err=0
 t_trk38.py pass=14 fail=0 err=0
 t_v010.py pass=8 fail=0 err=0
 t_v013.py pass=8 fail=0 err=0
-t_v0131.py pass=9 fail=0 err=0
-t_v0132.py pass=7 fail=0 err=0
 t_v0141.py pass=7 fail=0 err=0
 t_vburst.py pass=4 fail=0 err=0
 t_views_cfg.py pass=10 fail=0 err=0
@@ -77,6 +72,5 @@ test_bm.py pass=18 fail=0 err=0
 test_bm2.py pass=24 fail=0 err=0
 test_fovzoom.py pass=12 fail=0 err=0
 test_level2.py pass=31 fail=0 err=0
-test_robust.py pass=18 fail=0 err=0
-test_robust_big.py pass=18 fail=0 err=0
+test_robust.py pass=17 fail=0 err=0
 test_speedstep.py pass=16 fail=0 err=0

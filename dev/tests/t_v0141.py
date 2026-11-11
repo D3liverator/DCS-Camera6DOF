@@ -17,7 +17,7 @@ def run(script, shake='true'):
     lua.globals().PYMK = lambda p: (os.makedirs(p, exist_ok=True), True)[1]
     lua.execute(open(T + '/harness_net.lua').read()); lua.execute(open(T + '/harness_bm.lua').read())
     lua.execute(r"""
-cfgfile("return { engine='hook', smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, "..
+cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, "..
   "axes={ forward={src='JOY_Y', invert=false}, pan={src='JOY_RX', invert=false}, tilt={src='JOY_RZ', invert=false}, roll={src='JOY_RY', invert=false}, up={src='JOY_Z', invert=false}, right={src='JOY_X', invert=false} }, "..
   "level={ toggle=true, roll=true, pitch=false, rate=90, smoothing=0.2 }, bookmarks={duration=3}, "..
   "shake={ toggle=true, amplitude=0.5, position=0.3, frequency=0.3, ramp=1, onboard_gain=2, onboard_frequency=2, onboard_damping=0.2 }, "..

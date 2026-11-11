@@ -16,7 +16,7 @@ lua = LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR = DIR
 lua.globals().PYMK = lambda p: (os.makedirs(p, exist_ok=True), True)[1]
 lua.execute(open(T + '/harness_net.lua').read()); lua.execute(open(T + '/harness_bm.lua').read())
 lua.execute(r"""
-cfgfile("return { engine='hook', smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, "..
+cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, "..
   "axes={ forward={src='JOY_Y', invert=false}, pan={src='JOY_RX', invert=false}, tilt={src='JOY_RZ', invert=false}, roll={src='JOY_RY', invert=false}, up={src='JOY_Z', invert=false}, right={src='JOY_X', invert=false} }, "..
   "speed={move=20, turn=40}, bookmarks={duration=1}, view_transition={duration=1, duration_long=1, max_distance=20000}, views={ buttons='select' }, "..
   "track={radius=150, smoothing=0.2, rate=180, compensate=100, stabilize=0}, "..
@@ -30,7 +30,7 @@ local function dd(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2+(a.z-b.z)^2) end
 local function ang(a,b) local d=dot(a,b); if d>1 then d=1 elseif d<-1 then d=-1 end; return math.deg(math.acos(d)) end
 local function unitv(v) local n=math.sqrt(dot(v,v)); return {x=v.x/n,y=v.y/n,z=v.z/n} end
 R={}
-R.eng = W.eng ~= nil and W.eng.__Camera6DOF_C ~= nil and W.eng.__Camera6DOF_C.host == 'hook'
+R.eng = W.eng ~= nil and W.eng.__Camera6DOF_C ~= nil
 W.frame(30)
 -- 1) onboard: la camara de cada fotograma en los ejes del avion de ese fotograma (el que se dibuja) no se mueve
 send('take_onboard'); W.frame(200)
@@ -71,7 +71,7 @@ R.ob2 = mp2
 HL=slurp(DIR..'Logs/Camera6DOF_Hook.log'); EL=slurp(DIR..'Logs/Camera6DOF_Export.log')
 """)
 G = lua.globals(); R = G.R
-chk('E1. con engine = hook, el motor arranca en el hook y el entorno Export no hace nada', R.eng and 'motor (hook): arrancado' in G.HL and 'el entorno Export no hace nada' in G.EL and 'cargado en el hook' in G.EL)
+chk('E1. el motor arranca en el hook y el export.lua cargado desde Export.lua no hace nada', R.eng and 'motor (hook): arrancado' in G.HL and 'ya no hace falta' not in G.EL and 'cargado en el hook' in G.EL)
 chk('E2. onboard: pegada al avion de cada fotograma mientras gira (< 1 mm, < 0,001 grados)', R.obP < 0.001 and R.obA < 0.001, (R.obP, R.obA))
 chk('E3. Orbita: a 60 m del avion de cada fotograma y mirandolo (< 1 mm, < 0,01 grados)', R.chD < 0.001 and R.chA < 0.01, (R.chD, R.chA))
 chk('E4. Libre: el eje adelante mueve la camara (1 s a 20 m/s)', abs(R.fwd - 20) < 1.5, round(R.fwd, 2))

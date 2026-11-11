@@ -8,7 +8,6 @@ $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $src = Join-Path (Join-Path $here 'Saved Games') 'DCS'
 $logPath = Join-Path ([IO.Path]::GetTempPath()) 'Camera6DOF_Actualizar.log'
-$EXPORT_LINE = "local lfs = require('lfs'); dofile(lfs.writedir() .. 'Scripts/Camera6DOF/export.lua')"
 
 function Say([string]$t) { Write-Host $t; try { Add-Content -LiteralPath $logPath -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $t) -Encoding UTF8 } catch {} }
 function Ask([string]$q) {
@@ -111,17 +110,22 @@ try {
             Copy-Item -LiteralPath $srcHook -Destination (Join-Path $hooks 'Camera6DOF-hook.lua') -Force
             Say ('[' + $d.Name + '] Scripts copiada: ' + ($modFiles.Count + 1) + ' archivos (v' + (Version $scripts) + ')')
         }
-        # la linea de Export.lua (esta carpeta la puede compartir; se comprueba igual)
+        # la linea del mod en Export.lua: desde la v0.15.0 no hace falta (el mod corre en el hook). Si esta, se quita (con copia);
+        # lo demas de Export.lua (otros mods) no se toca
         $exp = Join-Path $scripts 'Export.lua'
-        $txt = ''
-        if (Test-Path -LiteralPath $exp) { $txt = [IO.File]::ReadAllText($exp) }
-        if ($txt -match 'Scripts/Camera6DOF/export\.lua') {
-            Say ('[' + $d.Name + '] Export.lua: la línea del mod está.')
-        } else {
-            $nl = "`r`n"
-            if ($txt -ne '' -and -not $txt.EndsWith("`n")) { $txt += $nl }
-            [IO.File]::WriteAllText($exp, $txt + $EXPORT_LINE + $nl, (New-Object Text.UTF8Encoding($false)))
-            Say ('[' + $d.Name + '] Export.lua: añadida la línea del mod al final.')
+        if (Test-Path -LiteralPath $exp) {
+            $txt = [IO.File]::ReadAllText($exp)
+            if ($txt -match 'Scripts/Camera6DOF/export\.lua') {
+                $bakE = Join-Path (Join-Path (Join-Path $SavedGames 'Camera6DOF_copias') $stamp) $d.Name
+                New-Item -ItemType Directory -Path $bakE -Force | Out-Null
+                Copy-Item -LiteralPath $exp -Destination (Join-Path $bakE 'Export.lua') -Force
+                $keep = @($txt -split "`r?`n" | Where-Object { $_ -notmatch 'Scripts/Camera6DOF/export\.lua' })
+                while ($keep.Count -gt 0 -and $keep[$keep.Count - 1] -eq '') { if ($keep.Count -eq 1) { $keep = @() } else { $keep = @($keep[0..($keep.Count - 2)]) } }
+                $out = ''
+                if ($keep.Count -gt 0) { $out = ($keep -join "`r`n") + "`r`n" }
+                [IO.File]::WriteAllText($exp, $out, (New-Object Text.UTF8Encoding($false)))
+                Say ('[' + $d.Name + '] Export.lua: quitada la línea del mod (ya no hace falta: el mod corre en el hook). Copia en ' + $bakE)
+            }
         }
         # configuracion: la tuya no se toca; si no hay, la del paquete
         $cfgDir = Join-Path $d.FullName 'Config'

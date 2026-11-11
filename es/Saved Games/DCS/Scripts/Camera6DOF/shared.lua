@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.14.1'
+M.VERSION = '0.15.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -23,8 +23,8 @@ local RULES = {
     { 'external_views', 'removed' },
     { 'external_min_distance', 'removed' },
     { 'cockpit_release', 'bool', false },
-    { 'hook_camera', 'bool', false },
-    { 'engine', 'enum', 'export', { 'export', 'hook' } },
+    { 'hook_camera', 'removed' },
+    { 'engine', 'removed' },
     { 'shift', 'button' },
     { 'apply_mode', 'enum', 'export_frame', { 'export_frame', 'direct' } },
     { 'bridge', 'removed' },
@@ -90,7 +90,7 @@ local RULES = {
     { 'track.offset_return', 'num', 1.5, 0, 10 },
     { 'track.in_object', 'removed' },
     { 'track.stabilize', 'num', 0.2, 0, 2 },
-    { 'track.predict', 'bool', true },
+    { 'track.predict', 'removed' },
     { 'track.approach', 'num', 4, 0, 15 },
     { 'track.switch_margin', 'num', 25, 0, 90 },
     { 'track.hop_hold', 'num', 10, 0, 600 },
@@ -125,6 +125,7 @@ local RULES = {
     { 'chase.lag', 'num', 0.6, 0, 10 },
     { 'chase.stabilize', 'removed' },
     { 'chase.predict', 'removed' },
+    { 'chase.hook_onboard', 'removed' },
     { 'chase.orbit_rate', 'num', 60, 1, 360 },
     { 'chase.zoom_rate', 'num', 1, 0.05, 10 },
     { 'chase.min_distance', 'num', 10, 1, 1000 },
@@ -266,11 +267,6 @@ local function sanitize(cfg)
             if type(p) == 'string' and p ~= '' then clean[#clean + 1] = p end
         end
         cfg.device_patterns = clean
-    end
-    -- v0.13.2: chase.hook_onboard (v0.13.1) pasa a ser hook_camera
-    if type(cfg.chase) == 'table' then
-        if cfg.hook_camera == nil and cfg.chase.hook_onboard ~= nil then cfg.hook_camera = cfg.chase.hook_onboard end
-        cfg.chase.hook_onboard = nil
     end
     applyRules(cfg)          -- todas las opciones sencillas (numeros, si/no, listas de valores, botones): ver el esquema
 

@@ -200,9 +200,6 @@ while true do
     end
     if not loaded then
         loaded = true
-        -- grabacion con el motor en el hook (engine = 'hook', v0.14.0): se reproduce igual que alli (sin prevision)
-        do local cf = io.open(DIR .. 'Config/Camera6DOF.lua', 'rb'); local ct = cf and cf:read('*a') or ''; if cf then cf:close() end
-            if ct:find("engine%s*=%s*'hook'") or ct:find('engine%s*=%s*"hook"') then env.__Camera6DOF_host = 'hook' end end
         local f = assert(loadfile(DIR .. 'Scripts/Camera6DOF/export.lua')); setfenv(f, env)
         local okL, errL = pcall(f)
         if not okL then RESULT.errors[#RESULT.errors + 1] = 'carga de export.lua: ' .. tostring(errL); break end

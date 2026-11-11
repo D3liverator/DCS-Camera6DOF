@@ -1,5 +1,5 @@
 # v0.14.0: Orbita libre (take_orbit_free / view_orbit_free). La camara va con el avion (o con el centro del grupo, con la orbita de
-# grupo) y los ejes la mueven en los seis ejes como en la camara libre. Con el motor en el hook y en Export.
+# grupo) y los ejes la mueven en los seis ejes como en la camara libre. 
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from c6dpaths import *
 import shutil, tempfile
 from lupa.lua51 import LuaRuntime
@@ -17,7 +17,7 @@ def run(engine):
     lua.globals().ENGINE = engine
     lua.execute(open(T + '/harness_net.lua').read()); lua.execute(open(T + '/harness_bm.lua').read())
     lua.execute(r"""
-cfgfile("return { engine='"..ENGINE.."', smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, "..
+cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, "..
   "axes={ forward={src='JOY_Y', invert=false}, pan={src='JOY_RX', invert=false}, tilt={src='JOY_RZ', invert=false}, roll={src='JOY_RY', invert=false}, up={src='JOY_Z', invert=false}, right={src='JOY_X', invert=false} }, "..
   "speed={move=20, turn=40}, level={ toggle=true, roll=true, pitch=false, rate=90, smoothing=0.2 }, bookmarks={duration=1}, "..
   "view_transition={duration=2, duration_long=2, max_distance=20000}, views={ buttons='select' }, track={radius=150}, "..
@@ -93,9 +93,9 @@ HL=slurp(DIR..'Logs/Camera6DOF_Hook.log'); EL=slurp(DIR..'Logs/Camera6DOF_Export
     shutil.rmtree(DIR, ignore_errors=True)
     return out
 
-for eng in ('hook', 'export'):
+for eng in ('hook',):
     o = run(eng); R = o['R']; t = ' (motor en %s)' % eng
-    tol = 0.001 if eng == 'hook' else 2.5          # en Export la camara va con la posicion prevista del avion (un fotograma)
+    tol = 0.001
     chk('F1. desde lejos viaja como la orbita y queda a 60 m' + t, abs(R['d60'] - 60) < tol + 0.01, round(R['d60'], 3))
     chk('F2. sin mando va con el avion (no se aparta, no gira)' + t, R['drift'] < 0.001 and R['rot0'] < 0.001, (R['drift'], R['rot0']))
     chk('F3. el eje adelante la mueve 20 m en su direccion respecto al avion' + t, abs(R['fwd'] - 20) < 1 and R['fwdDir'] < 0.5, (round(R['fwd'], 3), round(R['fwdDir'], 3)))

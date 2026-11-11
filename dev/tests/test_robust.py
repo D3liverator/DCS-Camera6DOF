@@ -7,7 +7,7 @@ PRE=open(SP+'harness_pre2.lua').read()
 def session(scenario, cfg_text=None, src=NEW, pre_globals=''):
     DIR=tempfile.mkdtemp(prefix='dcs_rb_')+'/'
     for sub in ('Scripts/Hooks','Scripts/Camera6DOF','Logs','Config'): os.makedirs(DIR+sub,exist_ok=True)
-    for rel in ('Scripts/Hooks/Camera6DOF-hook.lua','Scripts/Camera6DOF/shared.lua','Scripts/Camera6DOF/export.lua','Scripts/Camera6DOF/link.lua','Scripts/Camera6DOF/vec.lua','Scripts/Camera6DOF/views.lua','Scripts/Camera6DOF/freecam.lua','Scripts/Camera6DOF/director.lua','Scripts/Camera6DOF/recorder.lua','Scripts/Camera6DOF/chase.lua', 'Scripts/Camera6DOF/control.lua', 'Scripts/Camera6DOF/motion.lua','Scripts/Camera6DOF/hook_input.lua','Scripts/Camera6DOF/hook_instance.lua','Scripts/Camera6DOF/hook_zoom.lua','Scripts/Camera6DOF/hook_viewcmd.lua','Scripts/Camera6DOF/hook_remote.lua', 'Scripts/Camera6DOF/hook_camera.lua', 'Scripts/Camera6DOF/hook_probe.lua', 'Scripts/Camera6DOF/hook_engine.lua','Scripts/Camera6DOF/bm_files.lua','Scripts/Camera6DOF/bm_world.lua','Scripts/Camera6DOF/bm_track.lua','Scripts/Camera6DOF/bm_groups.lua'): shutil.copy(src+rel,DIR+rel)
+    copy_mod(src, DIR)
     if cfg_text is not None: open(DIR+'Config/Camera6DOF.lua','w').write(cfg_text)
     lua=LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR=DIR
     lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'harness_net.lua')).read())
@@ -87,14 +87,6 @@ SC5=r'''
 '''
 ratio,_=session(SC5,"return { speed = { move = 20 }, smoothing = 0 }")
 chk('config nueva al iniciar mision: tambien en Export (x4)', abs(ratio-4)<0.3, 'ratio %.2f'%ratio)
-# 8 error en LuaExportAfterNextFrame encadenado
-SC8=r'''
-  local W=newWorld(); W.freecam(); W.axis('JOY_Y',-1)
-  local ok=pcall(function() W.frame(60) end)
-  return ok and 1 or 0, W.cam.p.x
-'''
-(ok,x),_=session(SC8,"return { smoothing = 0 }",pre_globals="PREV_AFTER=function() error('otro mod roto') end")
-chk('error de otro script de Export no detiene ni propaga', ok==1 and x>5, (ok,round(x,2)))
 
 # 9 fuzz de configuraciones
 random.seed(7)

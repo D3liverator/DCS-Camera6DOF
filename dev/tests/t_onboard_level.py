@@ -41,8 +41,8 @@ os.remove(dump); os.remove(p)
 before, after = [], []
 for i in sorted(W):
     ts = fr[i][0] - t0
-    if (i + 1) not in raw: continue
-    P, X, Y, Z = body(raw[i + 1]); w = W[i]; d = w[0:3] - P
+    if i not in raw: continue
+    P, X, Y, Z = body(raw[i]); w = W[i]; d = w[0:3] - P
     Fc, Uc = w[3:6], w[6:9]; Rc = np.cross(Fc, Uc)
     row = (np.dot(d, X), np.dot(d, Y), np.dot(d, Z), math.degrees(math.asin(max(-1, min(1, Rc[1])))),       # alabeo de la camara
            math.degrees(math.asin(max(-1, min(1, np.dot(Uc, Z))))), math.degrees(math.asin(max(-1, min(1, np.dot(Fc, Z))))))
