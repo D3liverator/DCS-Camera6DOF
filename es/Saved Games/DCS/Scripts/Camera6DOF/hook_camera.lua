@@ -173,6 +173,7 @@ function H.obPlace(now)
         return
     end
     OB.placed = OB.placed + 1
+    OB.lastSet = { p = p, x = F, y = U, z = Z }; OB.setN = (OB.setN or 0) + 1   -- para la sonda (hook_probe.lua)
     if OB.probe < PROBE_MAX then
         local mt = (DCS and DCS.getModelTime) and select(2, pcall(DCS.getModelTime)) or nil
         local emt = type(E.LoGetModelTime) == 'function' and select(2, pcall(E.LoGetModelTime)) or nil

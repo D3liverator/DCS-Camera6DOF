@@ -3,6 +3,17 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.13.4
+Sonda del hook, para decidir si todo el mod puede pasar al hook (sin Export, sin prever el fotograma siguiente, sin canal entre los dos). No cambia nada de lo que hace el mod: la sonda solo lee y escribe su log.
+- **Nuevo: `Logs\Camera6DOF_HookProbe.log`** (se escribe en cada misión):
+- A, a los 3 s: todas las funciones de la API de Export que DCS da al hook, lo que devuelven las que usa el mod (cámara, lista de objetos, un avión, tiempo de simulación…) y los permisos de exportación del servidor (`LoIs…ExportAllowed`), además de si es multijugador.
+- B, 10 s: fotogramas del hook por segundo, pasos del tiempo de simulación y lo que tarda `LoGetWorldObjects` desde el hook.
+- C, en cuanto el hook ponga la cámara (vista de avión con `hook_camera`): qué devuelve `LoGetCameraPosition` en el hook justo después de ponerla y al empezar el fotograma siguiente (400 fotogramas).
+- D, al minuto y luego cada 5 min: repetición corta de A, por si el servidor cambia los permisos.
+- `Camera6DOF_Export.log` anota al cargar las funciones `Lo*` que tiene Export, para compararlas con las del hook.
+- **Para instalar:** copia la carpeta `Scripts` (archivo nuevo: `Scripts\Camera6DOF\hook_probe.lua`). No cambia la configuración ni el plugin.
+- **Para probar:** una misión en un solo jugador y otra en el servidor multijugador de siempre. En cada una, deja pasar unos 15 s, pon un rato la onboard o la órbita de un avión (un minuto basta) y sal. Mándame `Logs\Camera6DOF_HookProbe.log` y `Logs\Camera6DOF_Export.log` de cada misión (el log de la sonda se sobrescribe al empezar otra misión: cópialo antes).
+
 ## v0.13.3
 - **Cambiado: la configuración del paquete es la tuya** (la que mandaste el 10-11), con `hook_camera = true`. Las próximas versiones salen con ella.
 - **Arreglado: viajes de la vista de avión más largos.** `view_transition.duration` admitía como mucho 5 s y `duration_long` 10 s: tus 10 y 15 s se recortaban a 5 y 10 sin avisar. Ahora admiten hasta 30 y 60 s (también en el configurador).

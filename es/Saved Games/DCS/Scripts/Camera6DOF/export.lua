@@ -565,6 +565,14 @@ function LuaExportStop()
     log(string.format('LuaExportStop (pasos con movimiento=%d, camara recolocada por DCS=%d)', FC.stats()))
 end
 
+-- sonda (v0.13.4): funciones Lo* que tiene Export, para compararlas con las de la tabla Export del hook (Logs\Camera6DOF_HookProbe.log)
+do
+    local names = {}
+    for k, v in pairs(ENV) do if type(v) == 'function' and type(k) == 'string' and k:sub(1, 2) == 'Lo' then names[#names + 1] = k end end
+    if ENV ~= _G then for k, v in pairs(_G) do if type(v) == 'function' and type(k) == 'string' and k:sub(1, 2) == 'Lo' and rawget(ENV, k) == nil then names[#names + 1] = k end end end
+    table.sort(names)
+    log(string.format('sonda: %d funciones Lo* en Export: %s', #names, table.concat(names, ' ')))
+end
 log(string.format('export.lua v%s cargado (modo=%s, velocidad=%g m/s y %g grad/s)%s',
     S.VERSION, cfg.apply_mode, cfg.speed.move, cfg.speed.turn,
     S.lastError and ('  AVISO: ' .. S.lastError) or ''))

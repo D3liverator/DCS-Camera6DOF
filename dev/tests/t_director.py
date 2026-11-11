@@ -7,7 +7,7 @@ import shutil, tempfile
 from lupa.lua51 import LuaRuntime
 SRC = sys.argv[1] if len(sys.argv) > 1 else MOD
 T = os.path.dirname(os.path.abspath(__file__))
-MODS = ('link.lua', 'bm_files.lua', 'bm_world.lua', 'bm_track.lua', 'bm_groups.lua', 'hook_input.lua', 'hook_instance.lua', 'hook_zoom.lua', 'hook_viewcmd.lua', 'hook_remote.lua', 'hook_camera.lua', 'vec.lua', 'views.lua', 'freecam.lua', 'director.lua', 'recorder.lua', 'chase.lua', 'control.lua', 'motion.lua', 'bookmarks.lua', 'shared.lua', 'switch_instance.ps1')
+MODS = ('link.lua', 'bm_files.lua', 'bm_world.lua', 'bm_track.lua', 'bm_groups.lua', 'hook_input.lua', 'hook_instance.lua', 'hook_zoom.lua', 'hook_viewcmd.lua', 'hook_remote.lua', 'hook_camera.lua', 'hook_probe.lua', 'vec.lua', 'views.lua', 'freecam.lua', 'director.lua', 'recorder.lua', 'chase.lua', 'control.lua', 'motion.lua', 'bookmarks.lua', 'shared.lua', 'switch_instance.ps1')
 R = []
 def chk(n, ok, i=''):
     R.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (' | ' + str(i)[:500] if i != '' and not ok else ''))

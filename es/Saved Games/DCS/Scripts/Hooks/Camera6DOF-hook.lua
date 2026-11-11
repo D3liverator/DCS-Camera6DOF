@@ -282,6 +282,7 @@ if not hookModule('hook_zoom.lua') then return end   -- Zoom: campo de vision (D
 if not hookModule('hook_viewcmd.lua') then return end   -- Vistas (F2, Ctrl der.+F2, F11) y cambio de avion: busqueda de los comandos de DCS y orden a Export.
 if not hookModule('hook_remote.lua') then return end   -- Control remoto (plugin de Touch Portal u otro programa): ordenes y estado por UDP local.
 if not hookModule('hook_camera.lua') then return end   -- Camara colocada por el hook (v0.13.1 onboard; v0.13.2 todas las vistas que siguen aviones: hook_camera).
+if not hookModule('hook_probe.lua') then return end    -- Sonda del hook (v0.13.4): que se puede hacer desde el hook (Logs\Camera6DOF_HookProbe.log).
 local function overlayText()
     local zoomTxt = ''
     if H.zoomWanted() then
@@ -422,7 +423,9 @@ end
 
 local function tick()
     linkTick(DCS.getRealTime())
+    pcall(H.probeTick, DCS.getRealTime(), 'pre')  -- sonda (hook_probe.lua): solo lee y escribe su log
     pcall(H.obPlace, DCS.getRealTime())           -- camara colocada por el hook (hook_camera.lua): lo antes posible en el fotograma
+    pcall(H.probeTick, DCS.getRealTime(), 'post')
     if not H.Input or not H.cfg.enabled then return end
     local now = DCS.getRealTime()
 
@@ -560,6 +563,7 @@ local ok, err = pcall(function()
         H.ADJ.move, H.ADJ.turn = 1, 1
         H.defOkCache = {}
         pcall(H.obReset)
+        pcall(H.probeReset)
         H.LK.simT, H.LK.warned = DCS.getRealTime(), false
         pcall(H.toExport, RELOAD_SRC)            -- si Export aun no escucha, se repite cuando avise ('hello')
         H.log('onSimulationStart: configuracion recargada' ..

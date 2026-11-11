@@ -32,6 +32,9 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
       dibujar (grabación del 10-11, 20:26: la cámara queda pegada al avión como Ctrl der.+F2). Modos: `l` / `w` onboard, `t`
       persecución y órbita, `a` seguimiento. Export lee la cámara que puso él, no la corregida (`hookPrev` en export.lua). Sonda en
       `Logs\Camera6DOF_HookCamera.log`.
+    - `hook_probe.lua` — sonda del hook (v0.13.4): `Logs\Camera6DOF_HookProbe.log` con la API `Export.*` que ve el hook, permisos del
+      servidor, fotogramas, coste de `LoGetWorldObjects` y lectura de la cámara antes y después de ponerla. Solo lee. Es para decidir si
+      todo el mod pasa al hook (propuesta del 10-11).
   - `Scripts/Camera6DOF/export.lua` — entorno Export (desde v0.6.0 solo la entrada): carga los módulos con el entorno de
     Export (`module()`), canal con el hook, API `Camera6DOF_*` y encadenado con otros scripts. Los módulos reciben el contexto
     común `C` (`C.cfg`, `C.log`, `C.S`, `C.BM`, `C.hookSend`, `C.noteError`, `C.lastApplied`, `C.vec`, `C.views`, `C.free`, `C.chase`, `C.motion`, `C.camObs`):
