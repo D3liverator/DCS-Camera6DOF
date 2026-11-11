@@ -3,6 +3,11 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.16.1
+- **Quitado `Scripts\Camera6DOF\export.lua`** (en la v0.16.0 quedaba vacío). **Importante:** si la línea antigua del mod sigue en tu `Saved Games\DCS\Scripts\Export.lua` (`…dofile(lfs.writedir() .. 'Scripts/Camera6DOF/export.lua')`), **quítala**: sin el archivo, `Export.lua` da error en esa línea y no carga los scripts de Export que vengan detrás (SRS, Tacview…). `Actualizar.cmd` la quita solo y borra el archivo.
+- **Para instalar:** doble clic en `Actualizar.cmd`. A mano: copia `Scripts`, borra `Scripts\Camera6DOF\export.lua` y `link.lua`, y quita la línea de `Export.lua`.
+- Lo demás, igual que la v0.16.0 (el plugin de Touch Portal sigue en la v20).
+
 ## v0.16.0
 Las dos partes del mod (la que lee los mandos y el motor que mueve la cámara) se hablan ya directamente, sin el canal UDP interno. No cambia lo que ves; hay menos piezas que puedan fallar y menos opciones.
 - **Quitado: el canal UDP interno.** Antes el motor escuchaba en `udp_port` (47613) y el hook en `udp_port` + 200 (47813). Ahora se pasan las órdenes en memoria. Desaparecen el aviso «el motor no responde» y el problema de dos instancias con el mismo puerto interno.

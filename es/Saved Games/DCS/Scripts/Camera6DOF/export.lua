@@ -1,8 +1,0 @@
--- Camera6DOF - export.lua
--- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
--- Este archivo ya no hace nada. Hasta la v0.14 el mod corria en el entorno Export de DCS y Scripts\Export.lua cargaba este
--- archivo con una linea como esta:
---     local lfs = require('lfs'); dofile(lfs.writedir() .. 'Scripts/Camera6DOF/export.lua')
--- Desde la v0.15.0 el mod corre entero en el hook de DCS (Scripts\Hooks\Camera6DOF-hook.lua; el motor es engine.lua) y esa linea
--- sobra: Actualizar.cmd la quita. Se deja este archivo vacio para que, si la linea sigue en tu Export.lua, no de error ni estorbe
--- a los demas scripts de Export (SRS, Tacview...).

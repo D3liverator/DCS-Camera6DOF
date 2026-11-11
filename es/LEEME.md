@@ -1,4 +1,4 @@
-# Camera6DOF v0.16.0
+# Camera6DOF v0.16.1
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -54,7 +54,6 @@ Saved Games/DCS/Scripts/
     Camera6DOF/hook_engine.lua    arranca el motor del mod dentro del hook (engine.lua y sus módulos)
     Camera6DOF/shared.lua         carga de la configuración y utilidades comunes
     Camera6DOF/engine.lua         motor: carga los módulos de abajo y atiende las órdenes del hook (hasta la v0.15.0, export.lua)
-    Camera6DOF/export.lua         vacío: solo para que la línea antigua de Export.lua, si sigue ahí, no dé error
     Camera6DOF/director.lua       decide en cada fotograma quién mueve la cámara (marcador, vista de avión o ejes)
     Camera6DOF/views.lua          en qué vista está la cámara (F11 u otra)
     Camera6DOF/motion.lua         modelo de movimiento de los viajes (marcadores, vista de avión, seguimiento)
@@ -98,8 +97,9 @@ instalar la primera vez y para cada versión nueva:
    `Saved Games\DCS\` (se fusiona con la que ya tengas). Si usas DCS Open Beta, la carpeta es `Saved Games\DCS.openbeta`.
    **Si es la primera vez que instalas el mod**, copia también `Config\Camera6DOF.lua` a tu `Saved Games\DCS\Config\`.
    **Si ya tienes tu propio `Camera6DOF.lua`, no lo sobrescribas**: es tu configuración y sigue valiendo.
-2. **Si vienes de una versión anterior a la v0.15.0**, puedes quitar de `Saved Games\DCS\Scripts\Export.lua` la línea del mod
-   (`…dofile(lfs.writedir() .. 'Scripts/Camera6DOF/export.lua')`): ya no hace falta. Si la dejas no pasa nada (no hace nada).
+2. **Si vienes de una versión anterior a la v0.15.0**, mira en `Saved Games\DCS\Scripts\Export.lua` si está la línea del mod
+   (`…dofile(lfs.writedir() .. 'Scripts/Camera6DOF/export.lua')`): **quítala**: desde la v0.16.1 ese archivo ya no existe y, si la línea sigue ahí,
+   `Export.lua` da error al cargarlo (y no se cargan los scripts de Export que vengan detrás, como SRS o Tacview). `Actualizar.cmd` la quita solo.
    En una instalación nueva no hay que tocar `Export.lua`.
 3. **Arranca DCS.** La configuración se relee al iniciar cada misión: no hace falta reiniciar DCS para cambiarla.
 
@@ -119,7 +119,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.16.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.16.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 

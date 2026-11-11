@@ -1,6 +1,5 @@
 # v0.16.0: el hook y el motor se hablan por colas en memoria (sin UDP): el mod solo abre el puerto del control remoto (udp_port + 100);
-# dos instancias con el mismo udp_port ya no se estorban en el canal interno; el export.lua que cargue una instalacion antigua desde
-# Scripts\Export.lua no hace nada ni da error; las opciones apply_mode, send_hz y watchdog ya no existen; si el motor no arranca,
+# dos instancias con el mismo udp_port ya no se estorban en el canal interno; el paquete ya no lleva export.lua (v0.16.1); las opciones apply_mode, send_hz y watchdog ya no existen; si el motor no arranca,
 # el hook lo avisa.
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from c6dpaths import *
 import shutil, tempfile
@@ -42,9 +41,8 @@ W.axis('JOY_Y',1); W.frame(50); W.axis('JOY_Y',0); W.frame(5)
 send('bm_goto','1'); W.frame(100); R.back=math.abs(W.cam.p.x-A.x)
 R.msg=#BUS.msgs('bm')
 R.udp=0; for _,m in ipairs(BUS.log) do if m.port==47613 or m.port==47813 then R.udp=R.udp+1 end end
--- el export.lua de una instalacion antigua, cargado como lo cargaba Scripts\Export.lua: ni error ni funciones
-local e=setmetatable({}, {__index=_G}); local f=assert(loadfile(DIR..'Scripts/Camera6DOF/export.lua')); setfenv(f,e)
-R.stubOk=pcall(f); R.stubFn=rawget(e,'LuaExportAfterNextFrame')==nil and rawget(e,'Camera6DOF_Set')==nil
+-- v0.16.1: export.lua ya no existe (la linea antigua de Scripts\Export.lua la quita Actualizar)
+R.noStub=io.open(DIR..'Scripts/Camera6DOF/export.lua','rb')==nil
 R.cfg=W.eng.__Camera6DOF_C.cfg.apply_mode==nil and W.eng.__Camera6DOF_C.cfg.send_hz==nil and W.eng.__Camera6DOF_C.cfg.watchdog==nil
 W.cb.onSimulationStop()
 """)
@@ -53,7 +51,7 @@ chk('U1. el mod solo abre el puerto del control remoto (udp_port + 100): ni udp_
 chk('U2. el eje mueve la camara cada fotograma (1 s a 20 m/s) y al soltarlo para', abs(R['fwd'] - 20) < 1 and R['stop'] < 0.01, (round(R['fwd'], 2), R['stop']))
 chk('U3. ordenes y avisos por las colas: guardar un marcador, moverse y volver; el aviso llega al hook', R['back'] < 0.05 and R['msg'] >= 2, (R['back'], R['msg']))
 chk('U4. nada sale por UDP hacia udp_port ni udp_port + 200', R['udp'] == 0, R['udp'])
-chk('U5. export.lua (instalacion antigua con la linea en Export.lua): no da error ni define nada', R['stubOk'] and R['stubFn'])
+chk('U5. el paquete ya no lleva export.lua', R['noStub'])
 chk('U6. apply_mode, send_hz y watchdog ya no existen (el mod los ignora)', R['cfg'])
 chk('U7. logs: motor arrancado, ordenes contadas al acabar y sin errores',
     'motor (hook): arrancado' in o['HL'] and 'motor: motor OK (ordenes=' in o['HL'] and 'ordenes del hook ejecutadas=' in o['EL'] and 'ERROR' not in o['HL'] and 'ERROR' not in o['EL'],

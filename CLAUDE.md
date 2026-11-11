@@ -11,7 +11,7 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
 mueve la cámara; hasta la v0.15.0 se llamaba `export.lua` y su log `Camera6DOF_Export.log`, ahora `Camera6DOF_Engine.log`). Desde la
 v0.16.0 se hablan por **dos colas en memoria** (`H.EN.bus`: `inbox` = órdenes del hook, `outbox` = mensajes del motor), sin UDP. En
 este documento y en el código, «Export» en nombres antiguos (`H.toExport`, «hook → Export») es el motor. `Scripts/Camera6DOF/export.lua`
-es un archivo vacío para que la línea antigua de `Scripts\Export.lua`, si sigue ahí, no dé error (`Actualizar.ps1` la quita).
+ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitarla (`Actualizar.ps1` la quita; si se queda, `Export.lua` da error).
 
 - `es/` — **lo que se publica** (el zip de cada Release es esta carpeta). `es/Saved Games/DCS/` se copia en la carpeta
   Saved Games del usuario.
