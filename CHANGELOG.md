@@ -3,6 +3,14 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.16.7
+Cuarta sonda de la vista de cabina (F1). La tercera ha medido el head tracker con precisión: `iHeadTrackerPosX` mueve la cabeza **hacia delante**, `PosY` **hacia arriba** y `PosZ` **hacia el lado**, exactamente **1 m por unidad y sin tope hasta 20 m** (hacia delante, arriba y al lado). Los giros: guiñada 178° por unidad, cabeceo 120° y alabeo 90°. Pero en las fases O1 y O2, que querían sacar la cámara 15-20 m **detrás** del avión moviendo a la vez la posición y el giro, la cámara solo giró y no salió de la cabina. Hacia atrás solo se había probado -1 m, que sí funcionó.
+- **Qué prueba ahora** (una vez por misión tras 3 s en la cabina, unos 30 s; en `Logs\Camera6DOF_Cabina.log`):
+- `PosX` hacia atrás: -2, -5, -10 y -20 m (por si hacia atrás hay un tope);
+- combinaciones de 2 s: solo hacia atrás; adelante y al lado; atrás y al lado; posición y giro en los dos órdenes; los tres ejes a la vez, con y sin giros; lo mismo que O1 sin giros y con giros; y hacia atrás mandado una sola vez. Al final de cada una apunta dónde quedó la cámara.
+- **Para instalar:** doble clic en `Actualizar.cmd` o copia la carpeta `Scripts`. No cambia la configuración ni el plugin.
+- **Para probar:** en un jugador, entra en la cabina (F1), suelta los mandos y espera a «sonda terminada». Dime en qué fases (N y C1 a C10) la cámara sale de la cabina y mándame el `Camera6DOF_Cabina.log`.
+
 ## v0.16.6
 - **Arreglado: los textos del mod en pantalla no salían** (el «Camera6DOF vX listo», los avisos y las fases de la sonda de cabina). El mod los mandaba al entorno de la misión de una forma que DCS acepta sin dar error pero que no muestra nada. Ahora van por `a_do_script`, como hacen otros mods; si DCS no los acepta, `Camera6DOF_Hook.log` lo dice una vez («texto en pantalla: …») y, si funcionan, apunta «texto en pantalla: se manda con a_do_script». **En multijugador como cliente** DCS no ejecuta scripts de la misión: ahí seguirá sin haber textos (los logs sí).
 - Sonda de cabina: igual que la v0.16.5 (ahora deberías ver cada fase en pantalla).

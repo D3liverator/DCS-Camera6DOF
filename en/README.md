@@ -1,4 +1,4 @@
-# Camera6DOF v0.16.6
+# Camera6DOF v0.16.7
 
 **Move the DCS World free camera with a SpaceMouse, a gamepad or a joystick.**
 
