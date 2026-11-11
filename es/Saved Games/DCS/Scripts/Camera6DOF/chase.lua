@@ -1,4 +1,4 @@
--- Camera6DOF - chase.lua   (entorno Export)
+-- Camera6DOF - chase.lua   (motor del mod)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Vista de avion propia (paso 2 de dev/PLAN.md): dentro de la camara libre (F11), la camara sigue a una aeronave leyendo su
 -- posicion (LoGetObjectById), sin usar F2 ni Ctrl der.+F2. Se coloca a chase.distance metros, chase.elevation grados por encima y
@@ -11,7 +11,7 @@
 return function(C)
 local vec = C.vec
 local dot, cross, scale, sub, add3, unit, finiteVec, rot = vec.dot, vec.cross, vec.scale, vec.sub, vec.add3, vec.unit, vec.finiteVec, vec.rot
-local quat, axes = vec.quat, vec.axes
+local quat, axes, finite = vec.quat, vec.axes, vec.finite
 local CH = { on = false, id = nil, group = nil, unit = nil, az = 0, el = 0, dist = 0, off = nil, blend = nil,
              lastT = nil, cur = { fwd = 0, pan = 0, tilt = 0, right = 0, up = 0, roll = 0 }, hand = 1, logs = 0,
              mode = 'chase', reqMode = nil, bmIdx = {}, orbit = false, grp = nil }
@@ -52,7 +52,7 @@ local function readCam()
 end
 local function setCam(p, F, U)
     F = unit(F); U = F and unit(sub(U, scale(F, dot(F, U))))
-    if not (F and U and finiteVec(p)) then return false end
+    if not (F and U and finiteVec(p) and finiteVec(F) and finiteVec(U)) then return false end   -- (v0.16.2: nunca NaN a DCS)
     LoSetCameraPosition({ p = p, x = F, y = U, z = scale(cross(F, U), CH.hand or 1) })
     return true
 end
@@ -163,18 +163,22 @@ local function groupCenter(lead, LP, now, dt)
         local list, lp = aircraft(), nil
         for _, e in ipairs(list) do if e.id == CH.id then lp = e.o.Position end end
         local rad = tonumber(C.cfg.track and C.cfg.track.radius) or 150
-        local r2, ids, used, q, qi = rad * rad, {}, {}, { lp or lead.Position }, 1
+        -- v0.16.2: margen como el del seguimiento: entra a rad metros y no sale hasta 1,3 * rad (antes, un avion volando justo en el
+        -- borde entraba y salia cada segundo y la camara iba y venia)
+        local was = {}
+        if G and G.lead == CH.id then for _, id in ipairs(G.ids) do was[id] = true end end
+        local r2, r2out, ids, used, q, qi = rad * rad, (1.3 * rad) ^ 2, {}, {}, { lp or lead.Position }, 1
         while qi <= #q do
             local P = q[qi]; qi = qi + 1
             for i, e in ipairs(list) do
                 if not used[i] and e.id ~= CH.id then
                     local d = sub(e.o.Position, P)
-                    if dot(d, d) <= r2 then used[i] = true; ids[#ids + 1] = e.id; q[#q + 1] = e.o.Position end
+                    if dot(d, d) <= (was[e.id] and r2out or r2) then used[i] = true; ids[#ids + 1] = e.id; q[#q + 1] = e.o.Position end
                 end
             end
         end
         local same = G and G.lead == CH.id
-        G = { lead = CH.id, t = now, ids = ids, c = same and G.c or nil, off = same and G.off or nil, key = same and G.key or nil, n = same and G.n or nil, present = same and G.present or nil }
+        G = { lead = CH.id, t = now, ids = ids, c = same and G.c or nil, off = same and G.off or nil, key = same and G.key or nil, n = same and G.n or nil, present = same and G.present or nil, rel = same and G.rel or nil }
         CH.grp = G
     end
     -- posiciones de los que estan ahora (el avion seguido y los de la formacion)
@@ -183,9 +187,10 @@ local function groupCenter(lead, LP, now, dt)
         return o and o.Position or nil
     end
     local sum, n, pts, present = { x = LP.x, y = LP.y, z = LP.z }, 1, { LP }, {}
+    local rel = {}                          -- donde esta cada uno respecto al lider (por si en el fotograma siguiente ya no esta)
     for _, id in ipairs(G.ids) do
         local P = posOf(id)
-        if P then sum = add3(sum, P); n = n + 1; pts[#pts + 1] = P; present[#present + 1] = tostring(id) end
+        if P then sum = add3(sum, P); n = n + 1; pts[#pts + 1] = P; present[#present + 1] = tostring(id); rel[tostring(id)] = sub(P, LP) end
     end
     table.sort(present)
     local key = tostring(CH.id) .. ',' .. table.concat(present, ',')
@@ -197,11 +202,14 @@ local function groupCenter(lead, LP, now, dt)
     if G.key and G.key ~= key and G.present then
         local s2, n2 = { x = LP.x, y = LP.y, z = LP.z }, 1
         for _, ids in ipairs(G.present) do
-            local P = posOf(tonumber(ids) or ids)
+            -- v0.16.2: el que ya no esta (se estrello, se desconecto) cuenta donde estaba respecto al lider en el fotograma anterior:
+            -- antes no contaba, el centro de antes y el de ahora salian iguales y la camara saltaba (39 m con una pareja a 78 m)
+            local P = posOf(tonumber(ids) or ids) or (G.rel and G.rel[ids] and add3(LP, G.rel[ids]))
             if P then s2 = add3(s2, P); n2 = n2 + 1 end
         end
         G.off = add3(G.off or { x = 0, y = 0, z = 0 }, sub(scale(s2, 1 / n2), c))
     end
+    G.rel = rel
     G.key, G.present, G.c, G.n = key, present, c, n
     if G.off then
         G.off = scale(G.off, math.exp(-dt / 0.6))
@@ -302,6 +310,7 @@ function CH.setMode(mode, now)
     if mode == CH.mode then return end
     CH.mode = mode
     CH.prevOP, CH.tvLast = nil, nil          -- velocidad del punto: de cero (en la orbita libre no se mide; v0.14.0)
+    for k in pairs(CH.cur) do CH.cur[k] = 0 end   -- v0.16.2: los ejes suavizados de antes no pasan al modo nuevo
     if mode == 'ofree' then
         -- orbita libre: la camara se queda donde esta y desde ahora va con el avion (CH.fprev: el punto del fotograma anterior)
         CH.bm, CH.blend = nil, nil
@@ -440,13 +449,23 @@ local function mountShake(now, dt, o, F, U)
         inP = gain * dot(f, fr.z) / G0                       -- aceleracion lateral: gira hacia ese lado
         inT = math.max(-15, math.min(15, inT)); inP = math.max(-15, math.min(15, inP))
     end
-    local h = math.min(dt, 0.05)
     if S.w <= 0 then S.x, S.v = { 0, 0 }, { 0, 0 }; return F, U end
     local tgt = { inP, inT }
+    -- v0.16.2: en subpasos cortos frente al periodo del muelle (con un soporte rigido y pocos fps el paso unico divergia y la imagen
+    -- giraba sin control) y con el giro acotado a 15 grados
+    local tot = math.min(dt, 0.05)
+    local nsub = math.max(1, math.min(50, math.ceil(tot * wn / 0.2)))
+    local h = tot / nsub
+    for _ = 1, nsub do
+        for i = 1, 2 do
+            local a = wn * wn * (tgt[i] - S.x[i]) - 2 * z * wn * S.v[i]
+            S.v[i] = S.v[i] + a * h
+            S.x[i] = S.x[i] + S.v[i] * h
+        end
+    end
     for i = 1, 2 do
-        local a = wn * wn * (tgt[i] - S.x[i]) - 2 * z * wn * S.v[i]
-        S.v[i] = S.v[i] + a * h
-        S.x[i] = S.x[i] + S.v[i] * h
+        if not finite(S.x[i]) or not finite(S.v[i]) then S.x[i], S.v[i] = 0, 0 end
+        if S.x[i] > 15 then S.x[i] = 15 elseif S.x[i] < -15 then S.x[i] = -15 end
     end
     local pan, tilt = math.rad(S.x[1] * S.w), math.rad(S.x[2] * S.w)
     local R = cross(F, U)
@@ -785,6 +804,12 @@ function CH.goLocal(t, dur, now, i)
         CH.blend = { p = cam.p, F = cam.F, U = cam.U, v = v, w = w, dur = tonumber(dur) }
     else CH.blend = nil end
     return true
+end
+-- v0.16.2: la camara onboard en los ejes del avion, exacta (sin la camara en mano ni el giro del soporte), para guardarla como
+-- marcador del avion. Con el nivelado se guarda como se ve (nil: bookmarks.lua la saca de la camara).
+function CH.localPose()
+    if not (CH.on and CH.mode == 'onboard' and CH.bm) or (CH.lvlW or 0) > 0 then return nil end
+    return { x = CH.bm.p.x, y = CH.bm.p.y, z = CH.bm.p.z }, CH.bm.F, CH.bm.U
 end
 -- avion seguido y su posicion con la que se puso la camara que se ve ahora (para guardar un marcador del avion)
 function CH.ref() if not CH.on then return nil end return CH.id, CH.refP end

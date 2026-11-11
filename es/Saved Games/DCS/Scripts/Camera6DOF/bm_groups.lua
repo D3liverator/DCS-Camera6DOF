@@ -1,4 +1,4 @@
--- Camera6DOF - bm_groups.lua   (entorno Export; lo carga bookmarks.lua)
+-- Camera6DOF - bm_groups.lua   (motor del mod; lo carga bookmarks.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Grupos de aviones cercanos: salto de grupo en F11 y datos de la vista y de los marcadores para Touch Portal.
 -- B = estado comun de bookmarks.lua y sus partes.

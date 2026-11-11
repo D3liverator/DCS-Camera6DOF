@@ -10,7 +10,7 @@
 -- usa para comprobar que Export tiene la misma capa que el.
 return function(C)
 local V, FC, BM = C.views, C.free, C.BM
-local D = { owner = nil, kind = nil, logs = 0, vkT = -1e9, vkSent = nil }
+local D = { owner = nil, kind = nil, logs = 0 }
 local viewT = -1e9
 
 -- Para el control remoto: el grupo que se ve y a cual irian "avion siguiente / anterior" (nombres del editor de misiones; grupos
@@ -50,20 +50,15 @@ local function note(now, chaseOwn)
         C.log(string.format('director: vista %s, camara: %s', kind, owner == 'normal' and 'ejes / DCS' or owner))
     end
     D.owner, D.kind = owner, kind
-    local vk = kind .. ' ' .. tostring(V.layer)
-    if vk ~= D.vkSent or now - D.vkT >= 1 then
-        D.vkSent, D.vkT = vk, now
-        C.hookSend('vk', vk)
-    end
     return owner, kind
 end
 
--- un fotograma (LuaExportAfterNextFrame)
+-- un fotograma (Camera6DOF_Frame)
 function D.frame()
     local raw = os.clock()
     local now = C.frameClock and C.frameClock(raw) or raw
     C.setFrameTime(now)
-    if C.frameCamReset then C.frameCamReset() end     -- camara puesta por el mod en este fotograma (export.lua)
+    if C.frameCamReset then C.frameCamReset() end     -- camara puesta por el mod en este fotograma (engine.lua)
     if C.rec then pcall(C.rec.frameBegin, raw) end      -- se graba la hora de os.clock: la reproduccion la suaviza igual
     if C.camObs then                                     -- camara al empezar el fotograma: velocidad para el modelo de movimiento
         pcall(function()
@@ -101,6 +96,8 @@ function D.frame()
             elseif cs then chaseOwn = true end
         end
     end
+    -- (v0.16.2: el vaiven de la camara libre ya no esta puesto: que no cuente al guardar un marcador de F11 desde la vista de avion)
+    if chaseOwn and BM and BM.setShakeOffset then pcall(BM.setShakeOffset, nil) end
     if V.layer == 'free' and not chaseOwn then
         local ok, res = pcall(FC.step)
         if not ok then

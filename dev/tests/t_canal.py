@@ -4,7 +4,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); 
 import shutil, tempfile
 from lupa.lua51 import LuaRuntime
 SRC=sys.argv[1] if len(sys.argv)>1 else MOD
-for MP in (False, True):
+for MP in (False,):   # (v0.16.2: la pasada «multijugador» era igual que esta: el hook ya no usa net.dostring_in para el motor)
     DIR=tempfile.mkdtemp(prefix='dcs_canal_')+'/'
     for sub in ('Scripts/Hooks','Scripts/Camera6DOF','Logs','Config'): os.makedirs(DIR+sub,exist_ok=True)
     copy_mod(SRC, DIR)

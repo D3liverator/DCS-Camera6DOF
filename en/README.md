@@ -1,4 +1,4 @@
-# Camera6DOF v0.16.1
+# Camera6DOF v0.16.2
 
 **Move the DCS World free camera with a SpaceMouse, a gamepad or a joystick.**
 
@@ -768,8 +768,8 @@ What follows is what they do with `views.buttons = 'direct'`; with `'select'`, s
 - **Shared input:** the mod adds its own input layer that takes the axes of the configured devices.
   If you used those axes (or the assigned buttons) for something else in the aircraft, they may stop responding while the mod is installed.
 - **Cockpit (F1):** it cannot be moved; DCS repositions the camera every frame.
-- **Pause:** the mod is meant for the running simulation; with the game paused movement is not guaranteed
-  (since v0.14.0 the mod runs in the hook, which DCS keeps calling while paused: the camera may move in pause too).
+- **Pause:** since v0.16.2 the camera also works with the game paused: the axes move it, the aircraft view (orbit,
+  onboard, free orbit) stays with the stopped aircraft and tracking keeps looking at it without «guessing» that it moves.
 - **Multiplayer:** see the next section (under testing: it depends on what the server allows).
 
 ## Multiplayer

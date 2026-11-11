@@ -1,4 +1,4 @@
--- Camera6DOF - control.lua   (entorno Export)
+-- Camera6DOF - control.lua   (motor del mod)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Botones (paso 4 del plan, desde v0.11.0): el hook solo dice que boton se ha pulsado (Camera6DOF_Btn); aqui se decide que hace
 -- segun la vista: entrar en F11, encender o apagar la vista de avion (persecucion / onboard), marcadores de F11 o del avion, salto

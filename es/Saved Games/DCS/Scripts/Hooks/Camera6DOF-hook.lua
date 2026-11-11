@@ -11,9 +11,9 @@
 --   hook_input.lua     botones, capa de entrada, lectura de ejes (con shift), velocidad
 --   hook_instance.lua  varias instancias de DCS
 --   hook_zoom.lua      zoom (FOV, limites de View.lua, cambio de vista) y zoom automatico
---   hook_viewcmd.lua   botones de vista y de marcadores: se mandan a Export (Camera6DOF_Btn), que decide (v0.11.0)
+--   hook_viewcmd.lua   botones de vista y de marcadores: se mandan al motor (Camera6DOF_Btn), que decide (v0.11.0)
 --   hook_remote.lua    control remoto (Touch Portal)
---   hook_engine.lua    motor del mod (v0.14.0): export.lua y sus modulos corren dentro del hook
+--   hook_engine.lua    motor del mod (v0.14.0): engine.lua y sus modulos corren dentro del hook
 -- Este archivo: configuracion, canal con Export, marcadores, envio de ordenes, bucle de cada fotograma y callbacks de DCS.
 -- Lo que comparten se guarda en la tabla H (H.cfg, H.log, H.FEATS, H.curLayer...); lo propio de cada parte es local.
 
@@ -82,11 +82,10 @@ function H.ekey(deviceId, event)
 end
 
 function H.noteResult(msg)
-    if msg:find('Invalid state name', 1, true) then return end    -- al terminar la mision el estado Export ya no existe: no es un fallo
     if seenResults[msg] or nResults >= 10 then return end
     seenResults[msg] = true
     nResults = nResults + 1
-    H.log('respuesta/fallo de Export: ' .. msg)
+    H.log('respuesta/fallo del motor: ' .. msg)
 end
 
 function H.wanted(deviceName, patterns)
@@ -143,7 +142,7 @@ end
 -- Export avisa por el canal ('bm'): "id<TAB>fov<TAB>duracion<TAB>texto<TAB>etiqueta".
 ---------------------------------------------------------------------------
 local bmLast = nil
--- ultimo aviso de Export y ultimo marcador / grupo (para el control remoto)
+-- ultimo aviso del motor y ultimo marcador / grupo (para el control remoto)
 H.NOTE = { msg = '', bm_i = 0, bm_n = 0, bm_name = '', grp_i = 0, grp_n = 0, grp_name = '' }
 local function noteReset(all)
     H.NOTE.bm_i, H.NOTE.bm_n, H.NOTE.bm_name = 0, 0, ''
@@ -161,7 +160,7 @@ local function mapName()
     if m == '' then m = 'Mapa' end
     return m
 end
--- aviso de la capa nueva a Export (Camera6DOF_BM 'enter'): la pila de entrada solo la ve el hook
+-- aviso de la capa nueva al motor (Camera6DOF_BM 'enter'): la pila de entrada solo la ve el hook
 local function bmSendRaw(action, kind, index, dur)
     local okF, fov = pcall(DCS.getCurrentFOV)
     local code = string.format('return Camera6DOF_BM(%q,%q,%q,%.3f,%.3f,%d)', action, kind, mapName(),
@@ -169,7 +168,7 @@ local function bmSendRaw(action, kind, index, dur)
     local ok, res = H.toExport(code)
     if not ok or (res ~= nil and tostring(res) ~= 'ok') then H.noteResult('[marcadores ' .. tostring(res) .. ']') end
 end
--- botones de marcadores e ir a marcador N (v0.11.0): los decide Export (control.lua) segun la vista; ver H.sendBtn (hook_viewcmd.lua)
+-- botones de marcadores e ir a marcador N (v0.11.0): los decide el motor (control.lua) segun la vista; ver H.sendBtn (hook_viewcmd.lua)
 -- v0.12.0, con views.buttons = 'select': marcador siguiente / anterior solo eligen el marcador de F11 (Libre lo toma); guardar y
 -- borrar, como antes
 H.bookmarkCmd = function(action)
@@ -184,6 +183,8 @@ end
 local simOn = false                               -- hay una mision en marcha (entre onSimulationStart y onSimulationStop)
 if not hookModule('hook_instance.lua') then return end   -- Varias instancias de DCS: boton que pasa el foco a la siguiente (vigilante switch_instance.ps1).
 local function bmTick(now)
+    -- v0.16.2: el zoom de un marcador solo en F11 y en mision (fuera seguia cambiando el zoom de la otra vista hasta acabar el viaje)
+    if H.fovT and not (simOn and H.freecam) then H.fovT = nil end
     if H.fovT then
         if H.targets.zoom ~= 0 then
             H.fovT = nil
@@ -194,7 +195,7 @@ local function bmTick(now)
         end
     end
 end
--- aviso de Export (marcador, salto de grupo, cambio de avion): texto en pantalla, estado para el control remoto y FOV
+-- aviso del motor (marcador, salto de grupo, cambio de avion): texto en pantalla, estado para el control remoto y FOV
 local function bmApply(t, now)
     if not t or t == bmLast then return end
     bmLast = t
@@ -215,7 +216,7 @@ end
 local lastCode, lastCodeT = nil, -1e9
 -- Las ordenes identicas a la anterior solo se repiten cada 0,3 s (p. ej. con el nivelado activado y sin tocar ningun eje): el
 -- motor para la camara si pasa 1 s sin ordenes (freecam.lua).
-local function send(force)
+local function send(force, onlyChanged)
     local okF, fov = pcall(DCS.getCurrentFOV)          -- el FOV actual: el encuadre del seguimiento se mide en fraccion de la imagen
     fov = okF and tonumber(fov) or 0
     if not (fov > 0 and fov < 180) then fov = 0 end
@@ -224,7 +225,7 @@ local function send(force)
         H.targets.pan or 0, H.targets.tilt or 0, H.targets.roll or 0, 'export_frame',     -- (el modo ya no se usa: se conserva el formato)
         H.BOOST.move * H.ADJ.move, H.BOOST.turn * H.ADJ.turn, H.levelCode, H.trackFlag + 2 * H.azFlag + 4 * H.shakeFlag + 8 * H.stickyFlag, fov)
     local now = DCS.getRealTime()
-    if not force and code == lastCode and now - lastCodeT < 0.3 then return true end
+    if not force and code == lastCode and (onlyChanged or now - lastCodeT < 0.3) then return true end
     lastCode, lastCodeT = code, now
     sentCount = sentCount + 1
     local ok, res = H.toExport(code)
@@ -256,7 +257,7 @@ end
 if not hookModule('hook_zoom.lua') then return end   -- Zoom: campo de vision (DCS.setCurrentFOV), modos de teclas, limites de View.lua, cambio de vista y zoom automatico.
 if not hookModule('hook_viewcmd.lua') then return end   -- Vistas (F2, Ctrl der.+F2, F11) y cambio de avion: busqueda de los comandos de DCS y orden a Export.
 if not hookModule('hook_remote.lua') then return end   -- Control remoto (plugin de Touch Portal u otro programa): ordenes y estado por UDP local.
-if not hookModule('hook_engine.lua') then return end   -- Motor del mod (v0.14.0; desde la v0.15.0 solo en el hook): export.lua y sus modulos corren aqui.
+if not hookModule('hook_engine.lua') then return end   -- Motor del mod (v0.14.0; desde la v0.15.0 solo en el hook): engine.lua y sus modulos corren aqui.
 local function overlayText()
     local zoomTxt = ''
     if H.zoomWanted() then
@@ -278,11 +279,11 @@ end
 
 -- Mensajes del motor (cola outbox)
 local function onEngineMsg(kind, data, now)
-        if kind == 'res' then        elseif kind == 'res' then
+        if kind == 'res' then                 -- v0.16.2: el motor contesta un error (antes se perdia por una rama vacia)
             local _, txt = data:match('^(%d+)\t(.*)$')
             H.noteResult('[' .. tostring(txt or data) .. ']')
         elseif kind == 'ch' then
-            -- vista de avion (chase.lua): '1 <grupo>\t<unidad>\t<modo>\t<grupo|>' = siguiendo a ese avion, '0' = apagada. La lleva Export
+            -- vista de avion (chase.lua): '1 <grupo>\t<unidad>\t<modo>\t<grupo|>' = siguiendo a ese avion, '0' = apagada. La lleva el motor
             -- (v0.11.0); aqui solo se guarda para el control remoto y el aviso en pantalla
             local on, rest = data:match('^(%d)%s*(.*)$')
             local g, u, md = (rest or ''):match('^([^\t]*)\t?([^\t]*)\t?(.*)$')
@@ -292,14 +293,14 @@ local function onEngineMsg(kind, data, now)
             if on == '1' then H.overlay((md == 'onboard' and 'Onboard: ' or (md == 'ofree' and (orb and 'Orbita libre de grupo: ' or 'Orbita libre: ') or (orb and 'Orbita de grupo: ' or 'Vista de avion: '))) .. tostring(g), 2, true) end
             if H.RM then H.RM.lastState = nil end
         elseif kind == 'rec' then
-            -- grabador (recorder.lua de Export): '1 <archivo>' = grabando, '0 <archivo>' = parado
+            -- grabador (recorder.lua, en el motor): '1 <archivo>' = grabando, '0 <archivo>' = parado
             local on, name = data:match('^(%d)%s*(.*)$')
             H.REC = { on = on == '1', name = name }
             H.log('grabador: ' .. (on == '1' and ('GRABANDO en Logs\\' .. tostring(name)) or ('parado (' .. tostring(name) .. ')')))
             H.overlay(on == '1' and ('Camera6DOF: grabando (Logs\\' .. tostring(name) .. ')') or 'Camera6DOF: grabacion parada', 3, true)
             if H.RM then H.RM.lastState = nil end
         elseif kind == 'bm' then bmApply(data, now)
-        elseif kind == 'tgt' or kind == 'view' or kind == 'az' or kind == 'vk' or kind == 'sel' then
+        elseif kind == 'tgt' or kind == 'view' or kind == 'az' or kind == 'sel' then
             H.LK.last[kind], H.LK.lastT[kind] = data, now
         end
 end
@@ -328,19 +329,14 @@ end
 local CK = { released = false, since = nil }
 
 -- Vista actual: 'free' (F11), 'object' (Ctrl der.+F2 de DCS) o 'none' (cualquier otra). Sale de la pila de entrada que ve el hook
--- y se avisa a Export ('enter'); Export la devuelve por el canal ('vk <vista> <capa>') para comprobar que tienen la misma.
-local VK = { kind = nil, logs = 0, badT = nil, fixT = -1e9, fixes = 0 }
-function H.exportView(now)
-    now = now or DCS.getRealTime()
-    local t = H.LK.last.vk
-    if not t or now - (H.LK.lastT.vk or -1e9) > 3 then return nil, nil end
-    return t:match('^(%a+)%s*(%a*)')
-end
+-- y se avisa al motor ('enter'). (v0.16.2: el motor ya no la devuelve para comprobarla, 'vk': con la cola en memoria el aviso no se
+-- puede perder)
+local VK = { kind = nil, logs = 0 }
 function H.viewKind()
     return (H.curLayer == 'CameraFree' and 'free') or (H.curLayer == 'CameraObject' and 'object') or 'none'
 end
 local function viewKindTick(now)
-    if not simOn then VK.kind, VK.badT = nil, nil; return end
+    if not simOn then VK.kind = nil; return end
     local k = H.viewKind()
     if k ~= VK.kind then
         if VK.logs < 300 then
@@ -348,20 +344,6 @@ local function viewKindTick(now)
             H.log('vista: ' .. k .. (CK.released and ' (capa del mod quitada fuera de F11)' or ''))
         end
         VK.kind = k
-    end
-    -- Export tiene que tener la misma capa que el hook (se la avisa el hook con 'enter'). Si no coinciden durante 1.5 s (aviso
-    -- perdido, Export recargado...), se le vuelve a avisar.
-    local _, el = H.exportView(now)
-    if el and el ~= '' and el ~= k then
-        VK.badT = VK.badT or now
-        if now - VK.badT >= 1.5 and now - VK.fixT >= 5 then
-            VK.fixT = now
-            VK.fixes = VK.fixes + 1
-            if VK.fixes <= 20 then H.log(string.format('AVISO vista: Export tiene la capa %s y el hook ve %s; se le vuelve a avisar', el, k)) end
-            pcall(bmSendRaw, 'enter', k)
-        end
-    else
-        VK.badT = nil
     end
 end
 local function cockpitTick(now)
@@ -409,6 +391,9 @@ local function tick()
         if H.S.lastError then
             H.overlay('Camera6DOF: AVISO de configuracion (Config\\Camera6DOF.lua).\n' ..
                 tostring(H.S.lastError):sub(1, 200), 12, true)
+        end
+        if H.engineFail then             -- v0.16.2: se ve aunque el indicador de depuracion este apagado (antes solo salia en el log)
+            H.overlay('Camera6DOF: el motor del mod no ha arrancado: la camara no se movera.\nMira Logs\\Camera6DOF_Hook.log (lineas "motor (hook)").', 15, true)
         end
         H.overlay(string.format('Camera6DOF v%s listo (entrada %s). Pulsa F11 para la camara libre.',
             H.S.VERSION, H.layerOk and 'OK' or 'SIN DATOS'), 5)
@@ -458,6 +443,8 @@ local function tick()
     elseif not lastSentZero then
         lastSentZero = true
         send()
+    else
+        send(false, true)                -- v0.16.2: en reposo, solo si algo cambio (p. ej. el seguimiento fijo: antes no llegaba)
     end
 
     if now - lastOverlay >= H.cfg.debug.overlay_period then
@@ -501,6 +488,13 @@ local ok, err = pcall(function()
         if H.zoomWanted() then pcall(H.discoverZoom, 'arranque') end
         pcall(H.Input.addDeviceChangeCallback, safe('cambio de dispositivo', function()
             H.buildLayer('cambio de dispositivo')
+            -- v0.16.2: fuera de F11 con cockpit_release la capa se vuelve a quitar (un mando que se reconectaba en F2 o en cabina dejaba
+            -- al mod capturando sus ejes y botones hasta volver a entrar y salir de F11)
+            if CK.released then
+                H.raw = {}
+                pcall(H.Input.deleteLayer, H.LAYER)
+                H.log('cambio de dispositivo fuera de F11: capa del mod quitada otra vez (cockpit_release)')
+            end
         end))
     end
 
@@ -525,13 +519,15 @@ local ok, err = pcall(function()
             local okE, resE = pcall(H.engineStart, 'inicio de simulacion')
             if not okE then H.log('ERROR motor (hook): ' .. tostring(resE)) end
             engineFresh = okE and resE == true
+            H.engineFail = not engineFresh
             if not engineFresh then
                 H.log('AVISO: el motor del mod no ha arrancado (mira las lineas "motor (hook)" de este log y Camera6DOF_Engine.log)')
-                H.overlay('Camera6DOF: el motor del mod no ha arrancado (mira Logs\\Camera6DOF_Hook.log)', 8)
             end
         end
         -- puesta en marcha del motor para la mision (parametros del seguimiento, grabador con debug.record...)
         pcall(H.toExport, 'return Camera6DOF_Reload and Camera6DOF_Reload()')
+        H.CHASE, H.REC, H.LK.last, H.LK.lastT = nil, nil, {}, {}      -- v0.16.2: nada de la mision anterior (aunque no hubiera Stop)
+        overlayFail, VK.logs, sentCount, sendFail, linkSeq, linkRecv = 0, 0, 0, 0, 0, 0   -- v0.16.2: cupos y cuentas por mision
         H.log('onSimulationStart: configuracion recargada' ..
             (H.S.lastError and ('  AVISO: ' .. H.S.lastError) or ''))
         simOn = true
@@ -554,12 +550,11 @@ local ok, err = pcall(function()
         H.S.journal('hook', 'onSimulationStop')
         H.log(string.format('onSimulationStop: ordenes=%d fallos=%d', sentCount, sendFail))
         H.log(string.format('motor: %s (ordenes=%d; mensajes del motor=%d)', linkLabel(), linkSeq, linkRecv))
-        pcall(sendStop)
         simOn = false                           -- fuera de mision no se manda nada (antes seguia mandando ordenes que fallaban en el menu)
         H.REC = nil                             -- Export para el grabador al terminar la mision
         H.CHASE = nil
         H.LK.last, H.LK.lastT = {}, {}              -- lo ultimo que publico Export era de esta mision
-        H.freecam = false
+        H.freecam, H.fovT = false, nil
         H.zeroTargets()
         pcall(H.zoomRelease)
         H.RM.mission = false

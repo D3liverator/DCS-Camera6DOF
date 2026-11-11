@@ -57,11 +57,15 @@ function C.frameClock(raw)
     if rawget((getfenv and getfenv(1)) or _G, '__Camera6DOF_rawclock') then return raw end   -- reproduccion fiel de grabaciones antiguas (dev/grabador)
     if not CLK.raw or raw - CLK.raw > 0.25 or raw <= CLK.raw then
         CLK.t = raw
-    elseif raw - CLK.raw > 2.5 * CLK.dt then
+    elseif raw - CLK.raw > 2.5 * CLK.dt and (CLK.jerks or 0) < 10 then
         -- tiron (un fotograma que tarda mucho mas): la hora salta con el, sin tocar la duracion media (v0.8.3; antes la media se
-        -- desajustaba y lo que se mueve con la hora iba a tirones durante un par de segundos)
+        -- desajustaba y lo que se mueve con la hora iba a tirones durante un par de segundos). v0.16.2: si son 10 seguidos no son
+        -- tirones sino que los fps han bajado: se adopta la duracion nueva (antes el suavizado se quedaba apagado para siempre)
         CLK.t = raw
+        CLK.jerks = (CLK.jerks or 0) + 1
+        if CLK.jerks >= 10 then CLK.dt = raw - CLK.raw end
     else
+        CLK.jerks = 0
         local d = raw - CLK.raw
         CLK.dt = CLK.dt + (d - CLK.dt) * 0.05
         local pred = CLK.t + CLK.dt
@@ -101,7 +105,9 @@ do
             -- vista de avion (chase.lua): con ella encendida, los marcadores son los del avion seguido (v0.9.3)
             chase = function() return C.chase end,
             -- nivelado pedido (0 nada, 1 cabeceo, 2 alabeo, 3 ambos): los viajes a marcadores de F11 llegan nivelados (v0.13.0)
-            level = function() if C.free and C.free.level then return C.free.level() end return 0 end })
+            level = function() if C.free and C.free.level then return C.free.level() end return 0 end,
+            -- tiempo de simulacion en s (nil si DCS no lo da): con el juego en pausa no avanza (seguimiento, v0.16.2)
+            simTime = function() local m = C.modelTimeMs and C.modelTimeMs(); return m and m / 1000 or nil end })
         if okB and type(m) == 'table' then
             BM = m
             if BM.setTrackParams then BM.setTrackParams(cfg.track.approach, cfg.track.switch_margin / 100, cfg.track.hop_hold) end
@@ -139,7 +145,7 @@ function C.notifyText(text)
     log(tostring(text))
 end
 
--- Modulos: se cargan en el mismo entorno que este archivo (el de Export)
+-- Modulos: se cargan en el mismo entorno que este archivo
 local ENV = (getfenv and getfenv(1)) or _G      -- entorno donde se definen las funciones Camera6DOF_*
 local function module(name)
     local f, err = loadfile(lfs.writedir() .. 'Scripts/Camera6DOF/' .. name)
@@ -297,6 +303,7 @@ local function onCall(data)
     if not fn then
         callBad = callBad + 1
         noteError('orden rechazada: ' .. src:sub(1, 60))
+        hookSend('res', '0\torden rechazada: ' .. (src:sub(1, 60):gsub('[\r\n]', ' ')))   -- v0.16.2: tambien en Hook.log
         return
     end
     if name == 'Camera6DOF_Set' then C.lastSetSrc = src end        -- para el estado inicial de una grabacion (recorder.lua)

@@ -53,7 +53,9 @@ local function remoteClose()
 end
 function H.remoteOpen(now)
     if not H.cfg.remote.enabled then
-        if H.RM.sock then remoteClose(); H.log('control remoto: desactivado (remote.enabled = false o puerto repetido)') end
+        if H.RM.sock then remoteClose() end
+        local why = H.cfg.remote.why or 'remote.enabled = false'
+        if H.RM.offWhy ~= why then H.RM.offWhy = why; H.log('control remoto: desactivado (' .. why .. ')') end
         return false
     end
     if H.RM.sock and H.RM.port == H.cfg.remote.port then return true end
@@ -106,7 +108,7 @@ end
 -- acumularon en el puerto o pulsaciones repetidas), se ejecuta solo el primero. Seguidos se pisarian a mitad del cambio de vista.
 local VIEWCMD = { view_f2 = true, view_object = true, view_free = true, view_orbit_free = true, aircraft_next = true, aircraft_prev = true, bm_goto = true,
     take_orbit = true, take_onboard = true, take_free = true, take_orbit_free = true }
--- v0.12.0: elegir y tomar (los decide Export, control.lua)
+-- v0.12.0: elegir y tomar (los decide el motor, control.lua)
 local SELCMD = { sel_ac_next = true, sel_ac_prev = true, sel_view_next = true, sel_view_prev = true, sel_bm_next = true, sel_bm_prev = true,
     take_orbit = true, take_onboard = true, take_free = true, take_orbit_free = true }
 local VIEW_GAP = 0.35
@@ -155,7 +157,7 @@ local function remoteCmd(data, now)
     H.RM.lastState = nil                                  -- tras cualquier orden se manda el estado en el siguiente ciclo
     if name == 'ping' then return end
     if name == 'record' then
-        -- grabador de Export: tap / toggle alterna, on / off
+        -- grabador (en el motor): tap / toggle alterna, on / off
         local o = (op == 'on' or op == 'off') and op or 'toggle'
         if op ~= 'up' then
             local okS, res = H.toExport(string.format('return Camera6DOF_Rec(%q)', o))
@@ -178,7 +180,7 @@ local function remoteCmd(data, now)
         return
     end
     if name == 'chase' and op ~= 'down' and op ~= 'up' then
-        -- vista de avion (la lleva Export, v0.11.0): tap / toggle alterna, on / off (down / up: como un boton, mas abajo)
+        -- vista de avion (la lleva el motor, v0.11.0): tap / toggle alterna, on / off (down / up: como un boton, mas abajo)
         local o = (op == 'on' or op == 'off') and op or 'toggle'
         H.log('boton remoto: vista de avion (' .. o .. ')')
         H.sendBtn('chase', o)

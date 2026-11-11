@@ -171,6 +171,8 @@ public class C6DWin {
         return ($ports | Sort-Object -Unique)
     }
     # Ventana en primer plano: si cambia, se anota en el archivo -Focus que instancia de DCS es (o que no es DCS)
+    # reloj en ms que no da la vuelta (Environment.TickCount es negativo tras 24,9 dias sin reiniciar Windows y las cuentas fallaban)
+    $clock = [Diagnostics.Stopwatch]::StartNew()
     $focusPid = -1; $focusRetryUntil = 0; $focusNextTry = 0
     function FocusCheck {
         if ($Focus -eq '') { return }
@@ -179,7 +181,7 @@ public class C6DWin {
         if ($fgw -eq [IntPtr]::Zero) { return }
         [void][C6DWin]::GetWindowThreadProcessId($fgw, [ref]$dummy)
         $fpid = [int]$dummy
-        $now = [Environment]::TickCount
+        $now = [long]$clock.ElapsedMilliseconds
         # misma ventana: nada que hacer, salvo que aun no se supiera su puerto (se vuelve a mirar cada segundo)
         if ($fpid -eq $script:focusPid -and ($now -ge $script:focusRetryUntil -or $now -lt $script:focusNextTry)) { return }
         $line = ''
@@ -243,7 +245,7 @@ public class C6DWin {
 
     $tAlive = 0; $tProc = 0
     while ($true) {
-        $t = [Environment]::TickCount
+        $t = [long]$clock.ElapsedMilliseconds
         if ($t - $tAlive -ge 1000) {
             $tAlive = $t
             try { [IO.File]::WriteAllText($Alive, [string](Get-Date).Ticks) } catch {}

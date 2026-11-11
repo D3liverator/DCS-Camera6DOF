@@ -1,4 +1,4 @@
--- Camera6DOF - motion.lua   (entorno Export; lo cargan export.lua y bookmarks.lua)
+-- Camera6DOF - motion.lua   (motor del mod; lo cargan engine.lua y bookmarks.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Modelo de movimiento unico (paso 3 del plan, desde v0.9.0). La camara va hacia un objetivo (pose: posicion p y orientacion q)
 -- que puede moverse; lo que se mueve en el viaje es el DESFASE entre la camara y el objetivo, que se extingue en el tiempo dado

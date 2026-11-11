@@ -1,4 +1,4 @@
--- Camera6DOF - bookmarks.lua   (entorno Export)
+-- Camera6DOF - bookmarks.lua   (motor del mod)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Marcadores de camara: guardar, ir al siguiente / anterior / al N (con viaje suave) y borrar.
 --   * Camara libre (F11): Config\View\Bookmarks\terrains\CameraBookmarks<Mapa>.lua, en el formato NATIVO de DCS
@@ -6,7 +6,7 @@
 --     Los marcadores del formato propio antiguo (terrains\Camera6DOF_<Mapa>.lua, en metros) se pasan solos al nativo.
 --   * Vista de avion onboard ('chase', chase.lua): Config\View\Bookmarks\CameraObject\<TipoDeUnidad>.lua, los mismos archivos
 --     y el mismo formato que la vista de objeto de DCS (edge_pos: posicion en km y direccion, ejes locales del avion).
--- Lo llama export.lua; el hook manda las ordenes por el puente (Camera6DOF_BM).
+-- Lo llama engine.lua; el hook manda las ordenes por la cola (Camera6DOF_BM / Camera6DOF_Btn).
 return function(ctx)
     local B = {}               -- estado comun de este archivo y sus partes (bm_*.lua)
     B.ctx = ctx
@@ -43,7 +43,7 @@ return function(ctx)
     B.M.MSG = B.MSG
 
     ---------------------------------------------------------------------------
-    -- Vectores y cuaterniones (vec.lua, el mismo modulo que usa Export)
+    -- Vectores y cuaterniones (vec.lua, el mismo modulo que usa el resto del motor)
     ---------------------------------------------------------------------------
     local VEC = loadModule('vec.lua')
     B.finite, B.finiteVec, B.dot, B.cross, B.scale, B.add, B.sub, B.unit, B.rot = VEC.finite, VEC.finiteVec, VEC.dot, VEC.cross, VEC.scale, VEC.add3, VEC.sub, VEC.unit, VEC.rot
@@ -90,8 +90,8 @@ return function(ctx)
         local hand = (B.dot(cam.z, B.cross(F, U)) >= 0) and 1 or -1
         return cam, F, U, hand
     end
-    local wrote = false             -- la camara la ha colocado este modulo (lo consulta export.lua)
-    B.shakeOff = nil            -- vaiven de la camara en mano aplicado ahora (export.lua): no cuenta como posicion de la camara
+    local wrote = false             -- la camara la ha colocado este modulo (lo consulta freecam.lua)
+    B.shakeOff = nil            -- vaiven de la camara en mano aplicado ahora (freecam.lua): no cuenta como posicion de la camara
     function B.M.setShakeOffset(o) B.shakeOff = o end
     function B.M.takeWrote() local w = wrote; wrote = false; return w end
     local function applyPose(cam, hand, p, F, U)
@@ -170,15 +170,13 @@ return function(ctx)
         B.trk = { ids = nil, seed = nil, nextT = 0, point = nil, members = nil, name = nil, hist = {}, view = B.trk.view, seedT = -1e9 }
     end
     function B.M.active() return B.tr ~= nil end
+    function B.M.current() return B.tr end     -- el viaje en curso (para saber si es otro: freecam.lua)
 
     ---------------------------------------------------------------------------
     -- Orden (control.lua y el aviso de vista del hook): action = save | next | prev | goto | delete | enter | gonext | goprev ;
     -- kind = free | chase
     ---------------------------------------------------------------------------
-    -- Las ordenes se ejecutan dentro del fotograma de Export (LuaExportAfterNextFrame), el mismo
-    -- momento en que se mueve la camara en las transiciones: asi la camara y el objeto se leen con la
-    -- misma sincronizacion al guardar y al volver (si no, la posicion guardada queda desfasada
-    -- velocidad x retraso del estado de simulacion, es decir, unos metros "por detras").
+    -- Las ordenes se ejecutan dentro del fotograma del motor, el mismo momento en que se mueve la camara en los viajes.
     -- n = numero del marcador ('goto')
     function B.M.command(action, kind, map, fov, duration, n)
         if tostring(action) == 'enter' then return run(action, kind, map, fov, duration, n) end
@@ -241,7 +239,11 @@ return function(ctx)
             local name = string.format(B.MSG.defname, k)
             local e
             if kind == 'chase' then
-                local lp, lF, lU = B.worldToLocal(frame, cam.p, F, U)
+                local lp, lF, lU
+                -- v0.16.2: la pose exacta de la vista de avion (antes, la camara leida: con el vaiven del soporte y, en un viraje, el giro
+                -- de un fotograma, se guardaba girada)
+                if CHm.localPose then lp, lF, lU = CHm.localPose() end
+                if not lp then lp, lF, lU = B.worldToLocal(frame, cam.p, F, U) end
                 B.log(string.format('marcadores: guardado en %s: camara a %.1f m del avion, local (%.1f, %.1f, %.1f)',
                     tostring(o.Name), math.sqrt(B.dot(B.sub(cam.p, frame.p), B.sub(cam.p, frame.p))), lp.x, lp.y, lp.z))
                 e = B.entryFromObject(name, lp, lF, lU, fov)
@@ -332,7 +334,8 @@ return function(ctx)
                 else tU = B.unit(B.sub(tU, B.scale(tF, B.dot(tF, tU)))) or tU end
                 target = { p = target.p, F = tF, U = tU }
             end
-            local start = { p = cam.p, F = F, U = U }
+            -- (v0.16.2: sin el vaiven de la camara en mano en la posicion: freecam se lo vuelve a sumar durante el viaje)
+            local start = { p = (B.shakeOff and kind == 'free') and B.sub(cam.p, B.shakeOff) or cam.p, F = F, U = U }
             B.tr = { kind = kind, a = start, b = target, qa = B.toQuat(start.F, start.U), qb = B.toQuat(target.F, target.U),
                    t0 = B.ctx.now(), dur = duration, lvl = lc >= 2 }
             if B.tr.lvl then      -- sale ya nivelada (menos de 2 grados de alabeo): recta desde el primer fotograma

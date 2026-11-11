@@ -88,7 +88,8 @@ H.switchInstance = function()
     swCount = swCount + 1
     local f, e = io.open(trig, 'wb')
     if not f then swNote('no se pudo escribir la senal: ' .. tostring(e)); return end
-    f:write(string.format('%d %d', os.time(), swCount)); f:close()
+    -- (v0.16.2: con el reloj del proceso, para que dos instancias no escriban la misma senal en el mismo segundo y una se pierda)
+    f:write(string.format('%d %d %d', os.time(), swCount, math.floor((os.clock() * 1000) % 1000000))); f:close()
     pcall(H.inputFocusLost, 'cambio de instancia')
 end
 -- Ventana activa: el vigilante (switch_instance.ps1) escribe en %TEMP%\Camera6DOF_focus.txt que ventana tiene el foco
@@ -115,10 +116,16 @@ function H.focusTick(now)
         mine = false
     else
         local ports = line:match('ports=([%d,]*)')
-        if not ports or ports == '' then return end                -- aun sin puertos: no se sabe
         local mp = myPorts()
-        mine = false
-        for p in ports:gmatch('%d+') do if mp[tonumber(p)] then mine = true end end
+        -- v0.16.2: sin control remoto (ningun puerto propio) la ventana se reconoce por la carpeta de Saved Games (inst=)
+        local inst = line:match('inst=(%S+)')
+        if next(mp) == nil and inst and H.RM and H.RM.inst then
+            mine = inst:lower() == tostring(H.RM.inst):lower()
+        else
+            if not ports or ports == '' then return end                -- aun sin puertos: no se sabe
+            mine = false
+            for p in ports:gmatch('%d+') do if mp[tonumber(p)] then mine = true end end
+        end
     end
     if FOC.mine == true and mine == false then pcall(H.inputFocusLost, 'la ventana de DCS ya no tiene el foco') end
     if FOC.mine ~= mine and FOC.mine ~= nil then H.log('foco: ' .. (mine and 'esta ventana de DCS vuelve a tener el foco' or 'el foco esta en otra ventana')) end

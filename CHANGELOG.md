@@ -3,6 +3,36 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.16.2
+Arreglos de la revisión completa del código (`dev/revision/REVISION-v0.16.1.md`): fallos que se notaban en casos concretos, aviones que desaparecen, pequeños riesgos y un banco de pruebas más parecido a DCS. No hay opciones nuevas ni hay que reimportar el plugin (sigue en la v20).
+- **Cámara libre:**
+- al volver a F11 desde otra vista (o tras un tirón largo) con un eje aún pulsado, la cámara ya no da un salto;
+- con nivelado, el alabeo con el eje responde al momento (antes había un tramo «muerto») y, con seguimiento, el alabeo ya no se pierde;
+- mover un eje **despacio** durante un viaje a un marcador corta el viaje (antes solo lo cortaba un empujón fuerte) y la cámara sigue con la velocidad que llevaba;
+- el nivelado del cabeceo ya no se invierte con la cámara boca abajo.
+- **Vista de avión:**
+- guardar una cámara onboard con nivelado o cámara en mano la guarda exactamente como se ve;
+- al pasar de Órbita a Onboard (o al revés) la cámara ya no deriva por lo que quedaba del eje anterior;
+- **órbita de grupo:** cuando un avión entra o sale de la formación, el centro se desplaza suave (antes podía saltar decenas de metros en un fotograma); un avión que se va un poco no entra y sale de la formación a cada momento.
+- **Aviones que desaparecen** (derribados, desconectados, fuera del alcance en multijugador): el seguimiento deja de contar con ellos en el mismo fotograma; con el seguimiento fijo, si el avión vuelve a aparecer con el mismo nombre de unidad (otro despegue, reconexión) se vuelve a seguir; los saltos de posición imposibles (más de 600 m/s) no se toman como velocidad.
+- **Pausa:** con el juego en pausa la cámara funciona (ejes, vista de avión, seguimiento sin «adivinar» que el avión se mueve).
+- **Zoom:** salir de F11 a mitad de una transición de FOV la para (antes seguía tocando el zoom de la otra vista).
+- **Avisos y logs:** las órdenes que el motor rechaza o los errores que da llegan a `Camera6DOF_Hook.log` («respuesta/fallo del motor»; antes se perdían); si el motor no arranca, el aviso en pantalla sale siempre; al empezar otra misión no quedan datos de la anterior (vista de avión, grabador, contadores).
+- **Archivos de marcadores:** al guardar, el archivo anterior se aparta (`.c6d_old`) en vez de borrarse y, si algo falla a mitad, se recupera; si solo quedó el temporal (`.c6d_tmp`), se usa.
+- **Robustez:** la cámara en mano del avión es estable aunque DCS dé un tirón; nunca se pone una cámara con números no válidos; el reloj del motor se adapta si DCS va a saltos irregulares; al cambiar de mando con la capa de entrada soltada, no se vuelve a quedar con los ejes.
+- **Control remoto:** solo se desactiva si `remote.notify_port` coincide con `remote.port` (el log lo dice una vez).
+- **Cambio de instancia:** el vigilante (`switch_instance.ps1`) ya no falla con Windows encendido más de 24 días seguidos, y reconoce la ventana activa por su carpeta (`-w`) aunque aún no tenga el puerto abierto.
+- **`Actualizar.cmd`:** al quitar la línea antigua de `Export.lua` respeta su codificación (ANSI o UTF-8 con BOM) y sus saltos de línea, y la encuentra aunque use `\` en la ruta; avisa si una instancia nueva tiene el mismo `udp_port` que otra.
+- **Pruebas:** el arnés imita ahora a DCS en la lectura atrasada de la cámara, el tiempo de simulación, la pausa, el reloj a saltos de 1 ms (90 fps) y la matriz de los aviones; nueva `t_v0162.py` (reloj de DCS, pausa, avión que desaparece, vuelta a F11 sin salto, viaje cortado con un eje lento, órdenes rechazadas en el log, vigilante); fuera las pasadas de «multijugador» que ya no probaban nada distinto.
+- **Para instalar:** doble clic en `Actualizar.cmd`. A mano: copia la carpeta `Scripts` (y `Actualizar.ps1`).
+- **Para probar:**
+- órbita de grupo con aviones que entran y salen de la formación: el centro debe moverse suave;
+- seguimiento fijo de un avión que se estrella y vuelve a despegar con el mismo nombre;
+- con nivelado: alabeo con el eje; guardar una cámara onboard nivelada y volver a ella (debe quedar igual);
+- un viaje a un marcador cortado moviendo un eje despacio;
+- pausar el juego en Órbita, Onboard, Órbita libre y con seguimiento;
+- volver a F11 desde F2 o el mapa con un eje pulsado: sin salto.
+
 ## v0.16.1
 - **Quitado `Scripts\Camera6DOF\export.lua`** (en la v0.16.0 quedaba vacío). **Importante:** si la línea antigua del mod sigue en tu `Saved Games\DCS\Scripts\Export.lua` (`…dofile(lfs.writedir() .. 'Scripts/Camera6DOF/export.lua')`), **quítala**: sin el archivo, `Export.lua` da error en esa línea y no carga los scripts de Export que vengan detrás (SRS, Tacview…). `Actualizar.cmd` la quita solo y borra el archivo.
 - **Para instalar:** doble clic en `Actualizar.cmd`. A mano: copia `Scripts`, borra `Scripts\Camera6DOF\export.lua` y `link.lua`, y quita la línea de `Export.lua`.

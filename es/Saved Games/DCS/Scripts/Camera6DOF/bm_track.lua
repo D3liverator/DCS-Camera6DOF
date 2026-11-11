@@ -1,4 +1,4 @@
--- Camera6DOF - bm_track.lua   (entorno Export; lo carga bookmarks.lua)
+-- Camera6DOF - bm_track.lua   (motor del mod; lo carga bookmarks.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Seguimiento de objetivo: eleccion del grupo, punto al que apuntar, seguimiento fijo y datos del objetivo.
 -- B = estado comun de bookmarks.lua y sus partes.
@@ -31,7 +31,7 @@ return function(B)
             if type(o) ~= 'table' or type(o.Name) ~= 'string' or not B.finiteVec(o.Position) then return end
             local t = o.Type
             if not (type(t) == 'table' and t.level1 == 1) then return end   -- solo aeronaves (level1 = 1: aviones y helicopteros; 2 = terrestres)
-            list[#list + 1] = { id = k, p = o.Position, name = o.Name }
+            list[#list + 1] = { id = k, p = o.Position, name = o.Name, unit = o.UnitName }
         end)
         if #list == 0 then B.trk.ids, B.trk.members, B.trk.seed = nil, nil, nil; return end
         -- velocidades estimadas entre refrescos, para predecir la distancia
@@ -78,7 +78,24 @@ return function(B)
                 B.trk.force, B.trk.forceUntil = nil, nil                 -- fin del grupo fijado por "avion siguiente": vuelve la eleccion automatica
             else
                 for _, e in ipairs(list) do if e.id == B.trk.force then forced = e; break end end
-                if not forced then B.trk.force, B.trk.forceUntil = nil, nil end
+                -- v0.16.2: el avion fijado ya no esta con ese id (en multijugador, el piloto reaparece con otro): se busca por el nombre de
+                -- la unidad; si no esta, se avisa (antes se fijaba sin aviso el mas cercano)
+                if not forced and B.trk.forceUnit then
+                    for _, e in ipairs(list) do
+                        if e.unit and e.unit == B.trk.forceUnit then
+                            forced = e; B.trk.force = e.id
+                            B.log(string.format('seguimiento: el avion fijado (%s) vuelve con otro id (%s)', tostring(e.unit), tostring(e.id)))
+                            break
+                        end
+                    end
+                end
+                if not forced then
+                    if B.trk.sticky and B.notifyFn then
+                        B.log('seguimiento fijo: el avion fijado (' .. tostring(B.trk.forceUnit) .. ') ya no esta; se fija el mas cercano')
+                        pcall(B.notifyFn, 'Seguimiento fijo: el avion fijado ya no esta (se fija el mas cercano)')
+                    end
+                    B.trk.force, B.trk.forceUntil, B.trk.forceUnit = nil, nil, nil
+                end
             end
         end
         local seed = forced or best
@@ -91,6 +108,7 @@ return function(B)
             elseif best.s >= curS * (1 - B.trackMargin) then seed = prev end            -- no esta claramente mejor: se mantiene
         end
         if B.trk.sticky and not forced then B.trk.force, B.trk.forceUntil = seed.id, nil end   -- seguimiento fijo: el primer objetivo se queda
+        if B.trk.force == seed.id then B.trk.forceUnit = seed.unit end
         -- v0.13.0: con el seguimiento fijo el grupo se congela al fijarlo: sus aviones pueden salir (si se separan) y volver, pero no
         -- entra ninguno nuevo
         local fixed = B.trk.sticky and B.trk.force == seed.id and not B.trk.forceUntil
@@ -140,21 +158,37 @@ return function(B)
         if now >= B.trk.nextT then B.trk.nextT = now + 0.5; trackRefresh(camP, radius, now) end
         if not B.trk.ids then return nil end
         local sx, sy, sz, n = 0, 0, 0, 0
+        local here, gone = {}, false
         for _, id in ipairs(B.trk.ids) do
             local o = B.getObject(id)
             if o and B.finiteVec(o.Position) then
                 local q = o.Position
                 sx, sy, sz, n = sx + q.x, sy + q.y, sz + q.z, n + 1
-            end
+                here[#here + 1] = id
+            else gone = true end
         end
         if n == 0 then B.trk.nextT = math.min(B.trk.nextT, now + 0.25); return nil end
+        -- v0.16.2: el que ya no esta (se estrello, se desconecto) sale del grupo en el acto: antes seguia en la lista hasta el refresco
+        -- (y cada fotograma se pedia la lista entera de objetos buscandolo) y el salto del centro se tomaba por velocidad
+        if gone then
+            B.trk.ids = here
+            if B.trk.members then local m = {}; for _, id in ipairs(here) do m[id] = true end; B.trk.members = m end
+        end
         local P = { x = sx / n, y = sy / n, z = sz / n }
         -- Filtro del punto objetivo. DCS no da la posicion de los objetos en cada fotograma (en multijugador llega por red, a
         -- saltos; en un jugador puede repetirse un fotograma): apuntar a la medida tal cual hace que el avion "tiemble" en
         -- pantalla. Se estima posicion y velocidad: entre medidas se predice con la velocidad y cada medida nueva corrige
         -- suavemente (constante de tiempo 'stab'). La anticipacion usa esa velocidad filtrada.
         local f = B.trk.flt
-        local sig = tostring(B.trk.seed) .. ':' .. #B.trk.ids
+        local sig = tostring(B.trk.seed) .. ':' .. idSig(B.trk.ids)
+        -- v0.16.2: con el juego en pausa (el tiempo de simulacion no avanza) el filtro no predice nada ni da velocidad: antes seguia
+        -- llevando el punto con la velocidad y la camara se adelantaba al avion parado (hasta 9 grados) y luego volvia
+        local simT = B.ctx.simTime and B.ctx.simTime()
+        if simT and f and f.sim == simT and f.seed == B.trk.seed and now - f.t < 1.0 and B.finiteVec(f.p) then
+            f.t = now
+            B.trk.point = f.p
+            return f.p, n, nil
+        end
         if not f or now - f.t > 1.0 or f.seed ~= B.trk.seed then           -- otro objetivo (salto de grupo, otro avion mas cercano): de cero
             -- la velocidad de partida es la que ya se conoce de esos aviones (se mide cada 0.5 s para elegir objetivo): asi el filtro no
             -- tiene que "aprender" la velocidad durante varios segundos (la camara iba detras y luego daba un salto)
@@ -177,8 +211,8 @@ return function(B)
                 f.sig, f.mp, f.mt = sig, P, now
             elseif isNew then
                 local mdt = now - f.mt
-                if mdt > 0.002 and mdt < 1.0 then
-                    local raw = B.scale(dm, 1 / mdt)
+                local raw = (mdt > 0.002 and mdt < 1.0) and B.scale(dm, 1 / mdt) or nil
+                if raw and B.dot(raw, raw) < 600 * 600 then             -- (v0.16.2: > 600 m/s es un salto del centro, no velocidad)
                     local k = 1 - math.exp(-mdt / 0.4)
                     if not f.v then f.snap = true end           -- primera velocidad conocida: la posicion se pone al dia de golpe
                     f.v = f.v and B.add(B.scale(f.v, 1 - k), B.scale(raw, k)) or raw
@@ -194,6 +228,7 @@ return function(B)
             local e = B.sub(target, f.p)
             if f.snap or B.dot(e, e) > 4e6 then f.p = target; f.snap = nil else f.p = B.add(f.p, B.scale(e, k)) end   -- salto > 2 km: sin suavizar
         end
+        f.sim = simT
         if not (B.finiteVec(f.p) and (not f.v or B.finiteVec(f.v))) then B.trk.flt = nil; return P, n end
         P = f.p
         B.trk.point = P

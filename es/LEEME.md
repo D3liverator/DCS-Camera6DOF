@@ -1,4 +1,4 @@
-# Camera6DOF v0.16.1
+# Camera6DOF v0.16.2
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -119,7 +119,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.16.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.16.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -762,8 +762,8 @@ Lo que sigue es lo que hacen con `views.buttons = 'direct'`; con `'select'`, ver
 - **Entrada compartida:** el mod añade una capa de entrada propia que toma los ejes de los dispositivos configurados.
   Si usabas esos ejes (o los botones asignados) para otra cosa en el avión, pueden dejar de responder mientras el mod esté instalado.
 - **Cabina (F1):** no se puede mover; DCS recoloca la cámara en cada fotograma.
-- **Pausa:** el mod está pensado para la simulación en marcha; con el juego en pausa no se garantiza el movimiento
-  (desde la v0.14.0 el mod corre en el hook, que DCS sigue llamando en pausa: puede que la cámara se mueva también en pausa).
+- **Pausa:** desde la v0.16.2 la cámara funciona también con el juego en pausa: los ejes la mueven, la vista de avión (órbita,
+  onboard, órbita libre) se queda con el avión parado y el seguimiento lo sigue mirando sin «adivinar» que se mueve.
 - **Multijugador:** ver la sección siguiente (en pruebas: depende de lo que permita el servidor).
 
 ## Multijugador
@@ -841,7 +841,7 @@ remote = { enabled = true, port = 47713, notify_port = 47700, state_hz = 2 },
 ```
 
 `enabled = false` lo desactiva; `port` fuerza el puerto de órdenes (sin él, `udp_port` + 100); `notify_port`, el puerto
-donde se publica el estado; `state_hz`, cuántas veces por segundo se publica aunque no cambie nada.
+donde se publica el estado (si coincide con `port`, el control remoto se desactiva y el log lo dice una vez); `state_hz`, cuántas veces por segundo se publica aunque no cambie nada.
 
 **Probarlo sin Touch Portal.** Con DCS en una misión, ejecuta `Scripts\Camera6DOF\Camera6DOF-RemoteTest.cmd`. Muestra el
 estado de cada instancia y envía órdenes con el teclado (`t` seguimiento, `l` nivelado, `1`/`2`/`3` vistas, `k` guardar

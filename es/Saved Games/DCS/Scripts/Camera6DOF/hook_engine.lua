@@ -54,11 +54,13 @@ function H.engineStart(why)
     for k, v in pairs(E) do if type(k) == 'string' and k:sub(1, 2) == 'Lo' and type(v) == 'function' then n = n + 1 end end
     local env = setmetatable({}, { __index = function(_, k)
         if type(k) == 'string' and k:sub(1, 2) == 'Lo' then
-            local g = rawget(_G, k)               -- en DCS el hook no tiene funciones Lo* sueltas; en las pruebas (dev/tests) si
-            if type(g) == 'function' then return g end
+            -- primero la tabla Export (la de DCS); v0.16.2: las pruebas tambien van por aqui (antes, por las Lo* sueltas de _G, y el
+            -- camino de DCS no se probaba). Si no esta en la tabla, una suelta (solo pruebas antiguas que la ponen solo ahi).
             local X = rawget(_G, 'Export')
-            local v = type(X) == 'table' and X[k] or nil
+            local v = type(X) == 'table' and rawget(X, k) or nil
             if v ~= nil then return v end
+            local g = rawget(_G, k)
+            if type(g) == 'function' then return g end
         end
         return _G[k]
     end })

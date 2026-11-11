@@ -1,4 +1,4 @@
--- Camera6DOF - vec.lua   (entorno Export)
+-- Camera6DOF - vec.lua   (motor del mod)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Vectores {x,y,z} y cuaterniones {w,x,y,z} (orientacion de la camara: F = adelante, U = arriba).
 local M = {}

@@ -71,7 +71,7 @@ R.ob2 = mp2
 HL=slurp(DIR..'Logs/Camera6DOF_Hook.log'); EL=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 """)
 G = lua.globals(); R = G.R
-chk('E1. el motor arranca en el hook y el export.lua cargado desde Export.lua no hace nada', R.eng and 'motor (hook): arrancado' in G.HL and 'ya no hace falta' not in G.EL and 'cargado en el hook' in G.EL)
+chk('E1. el motor arranca en el hook y el export.lua cargado desde Export.lua no hace nada', R.eng and 'motor (hook): arrancado' in G.HL and 'cargado en el hook' in G.EL)
 chk('E2. onboard: pegada al avion de cada fotograma mientras gira (< 1 mm, < 0,001 grados)', R.obP < 0.001 and R.obA < 0.001, (R.obP, R.obA))
 chk('E3. Orbita: a 60 m del avion de cada fotograma y mirandolo (< 1 mm, < 0,01 grados)', R.chD < 0.001 and R.chA < 0.01, (R.chD, R.chA))
 chk('E4. Libre: el eje adelante mueve la camara (1 s a 20 m/s)', abs(R.fwd - 20) < 1.5, round(R.fwd, 2))

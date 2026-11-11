@@ -112,8 +112,10 @@ def fuzz_cfg(valid):
 c = new.load("return { level = { pitch = 1, roll = false }, zoom = { dump = 'si' }, boost = { move = { toggle = 1 } } }")
 chk('S2. si/no con valor de seguridad false: solo true activa (antes cualquier valor); zoom.dump ya no existe',
     c.level.pitch is False and c.level.roll is True and c.zoom.dump is None and c.boost.move.toggle is False)
-c = new.load("return { view_transition = { duration = 3 }, remote = { port = 47613 }, udp_port = 47613 }")
-chk('S3. duration_long por defecto = duration; puerto remoto repetido lo desactiva', c.view_transition.duration_long == 3 and c.remote.enabled is False)
+c = new.load("return { view_transition = { duration = 3 }, remote = { port = 47700, notify_port = 47700 }, udp_port = 47613 }")
+c2 = new.load("return { remote = { port = 47613 }, udp_port = 47613 }")
+chk('S3. duration_long por defecto = duration; puerto de ordenes igual al del estado lo desactiva; igual a udp_port no (v0.16.2: ya no es un puerto abierto)',
+    c.view_transition.duration_long == 3 and c.remote.enabled is False and c2.remote.enabled is not False)
 
 # ---------------------------------------------------------------- 2. configurador: v0.4.2 = esquema; configurador = mod
 from playwright.sync_api import sync_playwright

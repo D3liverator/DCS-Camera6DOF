@@ -43,7 +43,12 @@ function newWorld()
   package.loaded['Input.Data']={}
   package.loaded['Input.Utils']={getDeviceEventName=function(e) return ev[e] or ('EV'..e) end}
   W.fov=78; W.fovSets={}
-  DCS={getRealTime=function() return W.T end,setUserCallbacks=function(cb) W.cb=cb end,
+  -- reloj: W.T = hora exacta; con W.dcsClock, como DCS (os.clock y getRealTime a saltos de 1 ms; el tiempo de simulacion en ms
+  -- enteros: pasos de 11 o 12 ms a 90 fps). W.simT = tiempo de simulacion (no avanza con W.paused: el juego en pausa)
+  W.simT=0
+  local function clk() if W.dcsClock then return math.floor(W.T*1000)/1000 end return W.T end
+  W.clk=clk
+  DCS={getRealTime=function() return clk() end,setUserCallbacks=function(cb) W.cb=cb end,
     getCurrentFOV=function() return W.fov end, setCurrentFOV=function(v) W.fov=v; W.fovSets[#W.fovSets+1]=v end,
     getMissionTheatre=function() return W.map or 'Caucasus' end}
   W.obj={pos={x=1000,y=2000,z=3000},h=0.7,p=0.1,b=0.35,vel={x=100,y=0,z=20},dh=0.05}
@@ -64,14 +69,19 @@ function newWorld()
     return {p={x=fr.p.x+p.x,y=fr.p.y+p.y,z=fr.p.z+p.z},x=F,y=U,z=cross(F,U)} end
   function W.attach() W.att=W.toLocal(W.cam) end
   local env=setmetatable({},{__index=_G})
-  env.os=setmetatable({clock=function() return W.T end},{__index=os})
-  env.LoGetCameraPosition=function() if STALE_READ and W.snap then return W.snap end return W.cam end   -- STALE_READ: como DCS, la del comienzo del fotograma
+  env.os=setmetatable({clock=function() return clk() end},{__index=os})
+  -- lectura atrasada (como DCS en multijugador): devuelve la camara del comienzo del fotograma aunque ya se haya puesto otra.
+  -- Desde la v0.16.2 es lo normal en el arnes (STALE_READ = false para quitarla) y la foto se toma antes del fotograma
+  env.LoGetCameraPosition=function() if STALE_READ ~= false and W.snap then return W.snap end return W.cam end
+  env.LoGetModelTime=function() if NO_MODELTIME then return nil end return W.simT end
   env.LoSetCameraPosition=function(c) W.cam=c; W.sets=W.sets+1; if W.att and W.f2lag then W.attT=W.toLocal(c) elseif W.att and not W.reject then W.att=W.toLocal(c) end end   -- W.reject: DCS no acepta la pose (la vuelve a poner en cada fotograma)
   env.LoGetWorldObjects=function()
     local fr=W.objFrame(); local o=W.obj
-    local r={[16777472]={Name=W.objName or 'C-101CC',Type={level1=1,level2=1,level3=6,level4=270},Position=o.pos,Heading=o.h,Pitch=o.p,Bank=o.b,
-      PositionAsMatrix={x=fr.x,y=fr.y,z=fr.z,p=o.pos}},
+    -- (PositionAsMatrix como la da DCS: la tercera fila mal, igual a la segunda; el mod la rehace con fila 1 x fila 2)
+    local r={[16777472]={Name=W.objName or 'C-101CC',UnitName=W.objUnit,GroupName=W.objGroup,Type={level1=1,level2=1,level3=6,level4=270},Position=o.pos,Heading=o.h,Pitch=o.p,Bank=o.b,
+      PositionAsMatrix={x=fr.x,y=fr.y,z=fr.y,p=o.pos}},
       [16777999]={Name='Otro',Type={level1=1,level2=2},Position={x=o.pos.x+5000,y=o.pos.y,z=o.pos.z},Heading=0,Pitch=0,Bank=0}}
+    if W.gone then r[16777472]=nil end     -- W.gone: el avion desaparece (derribado, desconectado, fuera del alcance en MP)
     W.worldCalls=(W.worldCalls or 0)+1
     return r end
   W.byIdCalls=0
@@ -86,20 +96,32 @@ function newWorld()
   env.LoSetCommand=function(c,v) W.cmds[#W.cmds+1]={c=c,v=v,t=W.T} end
   W.env=env
   LoGetCameraPosition=env.LoGetCameraPosition; LoSetCameraPosition=env.LoSetCameraPosition; LoGetWorldObjects=env.LoGetWorldObjects; LoGetObjectById=env.LoGetObjectById
+  LoGetModelTime=env.LoGetModelTime
+  -- pruebas antiguas que cambian solo la funcion suelta (LoGetWorldObjects = ...): se pasa a la tabla Export, que es la que usa el
+  -- motor (como en DCS). Solo si la suelta ha cambiado desde la ultima vez (las que cambian W.env.X no se pisan)
+  local GS={'LoGetWorldObjects','LoGetObjectById','LoGetCameraPosition','LoSetCameraPosition','LoGetModelTime','LoSetCommand'}
+  local gseen={}
+  for _,k in ipairs(GS) do gseen[k]=rawget(_G,k) end
+  function W.gsync() for _,k in ipairs(GS) do local g=rawget(_G,k); if g~=gseen[k] then gseen[k]=g; env[k]=g end end end
   net={}
-  function net.dostring_in(state,code)
-    if MP then return nil end
-    if state=='export' then W.sends=W.sends+1
-      local g=assert(loadstring(code)); setfenv(g,env); local ok,r=pcall(g); return ok and tostring(r) or ('err:'..tostring(r))
-    end
+  W.texts={}
+  function net.dostring_in(state,code)     -- (el hook solo lo usa para el texto en pantalla: trigger.action.outText)
+    if state=='mission' then local t=code:match('outText%((".-"), ') ; if t then W.texts[#W.texts+1]=loadstring('return '..t)() end end
     return ''
   end
   function W.axis(name,v) for e,n in pairs(ev) do if n==name then table.insert(W.queue,{hasValue=true,action=e+99999,value=v,deviceId=3}) end end end
   function W.button(down,ev0) ev0=ev0 or 5004; table.insert(W.queue,{hasValue=false,action=down and (ev0+99999) or -(ev0+99999),deviceId=3}) end
   function W.leave() table.remove(W.stack,1) end
   function W.freecam(on) table.insert(W.stack,1,'CameraFree') end
-  function W.frame(n) local h=1/(W.FPS or 60); for i=1,n do W.T=W.T+h     -- W.FPS: fotogramas por segundo (60 si no se dice)
+  function W.frame(n) local h0=1/(W.FPS or 60); for i=1,n do     -- W.FPS: fotogramas por segundo (60 si no se dice)
+      W.snap={p=W.cam.p,x=W.cam.x,y=W.cam.y,z=W.cam.z}           -- la camara al comienzo del fotograma (lectura atrasada)
+      W.T=W.T+h0
+      local h=h0
+      if W.paused then h=0
+      elseif W.dcsClock then local s1=math.floor(W.T*1000)/1000; h=s1-W.simT end    -- paso de simulacion en ms enteros
+      W.simT=W.simT+h
       local o=W.obj; o.pos={x=o.pos.x+o.vel.x*h,y=o.pos.y+o.vel.y*h,z=o.pos.z+o.vel.z*h}; o.h=o.h+o.dh*h
+      if W.onFrame then W.onFrame(h) end
       if W.att and W.f2lag and W.attT then   -- F2 de DCS 2.9.31 (modelo): va hacia la posicion que se le da con retraso y se la queda
         local a,b=W.att.p,W.attT.p; W.att={p={x=a.x+(b.x-a.x)*0.3,y=a.y+(b.y-a.y)*0.3,z=a.z+(b.z-a.z)*0.3},x=W.att.x,y=W.att.y}
       end
@@ -109,7 +131,7 @@ function newWorld()
         if n>1e-6 then local F={x=d.x/n,y=d.y/n,z=d.z/n}; local R=cross(F,{x=0,y=1,z=0}); local rn=math.sqrt(dot(R,R)); R={x=R.x/rn,y=R.y/rn,z=R.z/rn}; local U=cross(R,F)
           W.cam={p=W.cam.p,x=F,y=U,z=cross(F,U)} end
       end
-      W.cb.onSimulationFrame(); W.snap={p=W.cam.p,x=W.cam.x,y=W.cam.y,z=W.cam.z}; if not W.eng and env.Camera6DOF_Frame then env.Camera6DOF_Frame() end end end
+      W.gsync(); W.cb.onSimulationFrame() end end
   function W.objcam() table.insert(W.stack,1,'CameraObject') end
   Export=env       -- la API de Export en el hook (tabla Export de DCS); con engine='hook' el motor corre en el hook con ella
   _G.__Camera6DOF_hook_loaded=nil

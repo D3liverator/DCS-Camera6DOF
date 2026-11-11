@@ -61,6 +61,17 @@ chk('A8. la configuracion propia no se toca; donde no habia, la del paquete', op
     and open(SG + 'DCS.instancia1/Config/Camera6DOF.lua', 'rb').read() == open(MOD + 'Config/Camera6DOF.lua', 'rb').read())
 chk('A9. las dos instancias comparten Scripts: se copia una vez', out.count('Scripts copiada') == 1 and 'misma carpeta' in out, out[-400:])
 chk('A10. no toca carpetas que no son de DCS', os.listdir(SG + 'Otra') == [])
+# v0.16.2: Export.lua en ANSI con acentos, sin BOM y con finales LF, con la linea escrita con barras invertidas: los acentos y los
+# finales de linea se conservan y la linea se quita
+ansi = 'dofile([[C:\\Users\\Jos\xe9\\srs.lua]])\nlocal lfs = require("lfs"); dofile(lfs.writedir() .. [[Scripts\\Camera6DOF\\export.lua]])\n'.encode('latin-1')
+open(S + 'Export.lua', 'wb').write(ansi)
+rA = run('-Si')
+expA = open(S + 'Export.lua', 'rb').read()
+chk('A7b. Export.lua en ANSI con acentos y la linea con \\: conserva los bytes y los finales LF y quita la linea', expA == 'dofile([[C:\\Users\\Jos\xe9\\srs.lua]])\n'.encode('latin-1'), expA)
+# con BOM: lo conserva
+open(S + 'Export.lua', 'wb').write(b'\xef\xbb\xbfdofile("tacview")\r\nlocal lfs = require(\'lfs\'); dofile(lfs.writedir() .. \'Scripts/Camera6DOF/export.lua\')\r\n')
+rB = run('-Si')
+chk('A7c. Export.lua con BOM: lo conserva', open(S + 'Export.lua', 'rb').read() == b'\xef\xbb\xbfdofile("tacview")\r\n', open(S + 'Export.lua', 'rb').read())
 # eligiendo una a una (solo la segunda) y cancelando
 open(SG + 'DCS/Config/Camera6DOF.lua', 'w').write('-- otra\n')
 r2 = run(inp='N\nN\nS\n')

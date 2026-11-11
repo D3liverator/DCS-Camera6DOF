@@ -1,4 +1,4 @@
--- Camera6DOF - bm_world.lua   (entorno Export; lo carga bookmarks.lua)
+-- Camera6DOF - bm_world.lua   (motor del mod; lo carga bookmarks.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Objetos del mundo: lista por fotograma, objeto por id, el mas cercano, el que se mira, su grupo y sus ejes.
 -- B = estado comun de bookmarks.lua y sus partes.

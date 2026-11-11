@@ -90,7 +90,7 @@ check('39. fuera de la camara libre los botones no hacen nada', not exists(FREEF
 
 print('== Multijugador')
 W=setup(0,'free',true); W.map='Caucasus'; press(W,SAVE)
-check('40. MP: guardar llega a Export', exists(FREEF), slurp(DIR..'Logs/Camera6DOF_Engine.log'):sub(-200))
+check('40. MP: guardar llega al motor', exists(FREEF), slurp(DIR..'Logs/Camera6DOF_Engine.log'):sub(-200))
 W.cam=tilted(0,0); W.cam.p={x=40,y=0,z=0}; W.frame(3); press(W,NEXT)
 check('42. Export mando el aviso al hook por el canal', table.concat(BUS.msgs('bm'),'\n'):find('Marcador 1/1',1,true))
 local lg=slurp(DIR..'Logs/Camera6DOF_Engine.log')

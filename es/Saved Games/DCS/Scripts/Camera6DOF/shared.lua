@@ -1,12 +1,11 @@
 -- Camera6DOF - shared.lua
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
--- Configuracion y utilidades comunes. Lo cargan con dofile tanto el hook
--- (entorno GUI) como el script de Export (entorno de simulacion).
+-- Configuracion y utilidades comunes. Lo cargan con dofile el hook y el motor del mod (los dos en el hook de DCS).
 
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.16.1'
+M.VERSION = '0.16.2'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -287,7 +286,8 @@ local function sanitize(cfg)
     do
         local r = cfg.remote
         r.port = math.floor(num(r.port, math.min(cfg.udp_port + 100, 65535), 1024, 65535))
-        if r.port == cfg.udp_port or r.port == r.notify_port then r.enabled = false end   -- puerto ya usado por el mod: se desactiva (se avisa en el log)
+        -- el puerto de ordenes no puede ser el del estado (v0.16.2: udp_port ya no es un puerto abierto, no cuenta)
+        if r.port == r.notify_port and r.enabled ~= false then r.enabled = false; r.why = 'remote.port igual a remote.notify_port' end
     end
     if cfg.instance.autostart ~= true then cfg.instance.autostart = nil end
     local function cleanSpec(ax)
@@ -393,18 +393,9 @@ end
 ---------------------------------------------------------------------------
 -- Registro en Saved Games\DCS\Logs
 ---------------------------------------------------------------------------
--- Archivo del puente hook -> Export (se usa si net.dostring_in no llega a Export, p. ej. en multijugador)
--- Clave de esta instancia de DCS (derivada de su carpeta Saved Games): los mensajes UDP que no la llevan se ignoran,
--- asi una instancia nunca ejecuta ordenes de otra aunque compartan puerto
-function M.instanceKey()
-    local s = string.lower(lfs.writedir())
-    local h = 5381
-    for i = 1, #s do h = (h * 33 + s:byte(i)) % 4294967291 end
-    return string.format('%x', h)
-end
 
 -- Diario de arranque compartido por todas las instancias de DCS: %TEMP%\Camera6DOF_boot_journal.log (si no hay TEMP, Logs\).
--- Una linea por suceso (carga del hook y de Export, inicio y fin de mision, fallos al escribir logs) con la hora, la
+-- Una linea por suceso (carga del hook y del motor, inicio y fin de mision, fallos al escribir logs) con la hora, la
 -- instancia (carpeta Saved Games) y el reloj del proceso. Como el archivo es comun, muestra en orden como se solapan los
 -- arranques de varias instancias y que paso justo antes de un fallo de bloqueo de archivos. Nunca da error: todo va en pcall.
 local journalOn = true

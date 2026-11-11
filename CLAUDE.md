@@ -112,8 +112,8 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
   mientras hay ejes movidos (si no cambia, cada 0,3 s; el motor para la cámara tras 1 s sin órdenes, `WATCHDOG` en freecam.lua; las
   opciones `send_hz`, `watchdog` y `apply_mode` se quitaron en la v0.16.0; el argumento `modo` de `Set` se conserva pero no se usa).
   Motor → hook: `res`,
-  `bm`, `tgt`, `view`, `az`, `rec` (grabador: `1|0 <archivo>`), `ch` (vista de avión: `1 <grupo>\t<unidad>\t<modo chase|onboard>\t<grupo si hay órbita de grupo>` o `0`), `vk` (vista común: `<vista> <capa>`, la manda `director.lua`; en el hook,
-  `H.exportView()` y `H.viewKind()`, que es la vista que hay que usar) (en el motor, `hookSend(tipo, datos)` o `S.hookFile(tipo)`; en el hook, `onEngineMsg` / `linkTick` y
+  `bm`, `tgt`, `view`, `az`, `rec` (grabador: `1|0 <archivo>`), `ch` (vista de avión: `1 <grupo>\t<unidad>\t<modo chase|onboard>\t<grupo si hay órbita de grupo>` o `0`) (`vk`, la vista que el motor
+  devolvía para comprobarla, se quitó en la v0.16.2: la vista es la del hook, `H.viewKind()`; `res` lleva también las órdenes rechazadas) (en el motor, `hookSend(tipo, datos)` o `S.hookFile(tipo)`; en el hook, `onEngineMsg` / `linkTick` y
   `LK.last`). Las pruebas ven las órdenes y los mensajes en `__Camera6DOF_tap` / `__Camera6DOF_tapIn` (`BUS.msgs(tipo)` del arnés). Lua 5.1 admite como mucho 60 upvalues por función: `step()` de freecam.lua tiene 39 (v0.11.1: lo del objetivo para Touch
   Portal, el zoom automático y la cámara en mano van en funciones aparte; el estado va en tablas como `TK` y `SH`; no añadir variables sueltas).
 - Codificaciones que hay que conservar: `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2;
@@ -137,7 +137,11 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
   `LuaExportAfterNextFrame` del entorno Export va antes del paso siguiente (por eso hasta la v0.14 había que prever el fotograma siguiente). El hook tiene la API
   de Export como tabla `Export` (78 funciones; faltan solo las de texturas compartidas y `LoCreateCoroutineActivity`); en multijugador
   `LoGetCameraPosition` en el hook devuelve la del comienzo del fotograma aunque se acabe de poner (en un jugador, la puesta).
-  Arnés de pruebas: `Export = env` (la tabla Export del hook: las funciones `Lo*` de la prueba); `W.eng` es el entorno del motor
+  Arnés de pruebas: `Export = env` (la tabla Export del hook: las funciones `Lo*` de la prueba; el motor las busca primero ahí y
+  luego en `_G`; `W.gsync()` pasa a `env` las sueltas que cambie una prueba antigua); desde la v0.16.2 el arnés imita por defecto la
+  lectura atrasada (`STALE_READ = false` la quita), da `LoGetModelTime` (`W.simT`; `W.paused` = juego en pausa), la `PositionAsMatrix`
+  con la tercera fila mal, como DCS, y con `W.dcsClock` el reloj de DCS (saltos de 1 ms, pasos de 11/12 ms a 90 fps); `W.gone` quita el
+  avión (desaparece) y `W.texts` guarda los textos en pantalla. `W.eng` es el entorno del motor
   y `W.env` recibe su contexto y sus funciones `Camera6DOF_*` / `LuaExport*`. Las pruebas comparan la cámara con el avión del mismo fotograma.
   El tiempo de simulación (`LoGetModelTime`) sigue al reloj real (1,000001) en ms enteros; el usuario va a ~90 Hz (89,9–90,0), así
   que el paso es 11 o 12 ms (12 cada ~9 fotogramas) y tras un tirón DCS recupera con pasos dobles (22/23 ms). El paso que viene no

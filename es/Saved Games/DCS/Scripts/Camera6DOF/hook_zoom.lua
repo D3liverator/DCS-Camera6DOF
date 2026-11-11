@@ -186,7 +186,7 @@ function H.azTick(now)
     if mode ~= H.AZ.mode then H.AZ.mode = mode; H.azReset() end           -- se enciende / apaga una parte: nueva referencia
     if now - H.AZ.readT >= 0.1 then
         H.AZ.readT = now
-        local t = H.LK.last.az                       -- lo publica Export por el canal ('az')
+        local t = H.LK.last.az                       -- lo publica el motor ('az')
         if t then
             local q, seed, dist, need = tostring(t or ''):match('^(%S+)%s+(%S+)%s+(%S+)%s*(%S*)')
             dist = tonumber(dist)
@@ -202,7 +202,7 @@ function H.azTick(now)
             end
         end
     end
-    if now - H.AZ.seqT > 0.6 or not H.AZ.d then return end            -- sin datos recientes de Export
+    if now - H.AZ.seqT > 0.6 or not H.AZ.d then return end            -- sin datos recientes del motor
     local okC, cur = pcall(DCS.getCurrentFOV)
     cur = okC and tonumber(cur)
     if not cur then return end

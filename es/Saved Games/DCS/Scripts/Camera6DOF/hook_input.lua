@@ -16,7 +16,7 @@ H.FEAT_LABEL = { boostMove = 'velocidad de traslacion aumentada', boostTurn = 'v
     vw_f2 = 'vista de avion: persecucion (boton F2)', vw_object = 'vista de avion: onboard (boton Ctrl der.+F2)', vw_free = 'vista camara libre (F11)', vw_orbit_free = 'vista de avion: orbita libre',
     autozoom = 'zoom automatico', groupFit = 'encuadre de grupo', shake = 'camara en mano', sticky = 'seguimiento fijo', chase = 'vista de avion',
     vw_next_aircraft = 'avion siguiente', vw_prev_aircraft = 'avion anterior' }
-H.bookmarkCmd = nil  -- (se define tras el puente hook->Export)
+H.bookmarkCmd = nil  -- (se define tras la cola hook -> motor)
 H.viewCmd = nil  -- (se define junto al diagnostico de comandos)
 H.switchInstance = nil  -- (se define mas abajo)
 H.bmLayerNow = nil              -- capa de camara de DCS (CameraFree / CameraObject) mas alta de la pila
@@ -59,7 +59,7 @@ local function setupFeats()
     add('track', H.cfg.track)
     add('autozoom', H.cfg.autozoom)
     add('shake', H.cfg.shake)
-    -- vista de avion: la lleva Export (v0.11.0); su boton solo se manda (Camera6DOF_Btn 'chase')
+    -- vista de avion: la lleva el motor (v0.11.0); su boton solo se manda (Camera6DOF_Btn 'chase')
     if H.cfg.chase.button or all then
         H.FEATS.chase = { name = 'chase', conf = H.cfg.chase, spec = H.cfg.chase.button, toggle = H.cfg.chase.toggle and true or false, on = false, held = false, btn = 'chase' }
     end
@@ -108,7 +108,7 @@ function H.featPress(f, down, who)
         end
         f.held = down and true or false
     elseif f.btn then
-        -- boton que decide Export (vista de avion): con toggle, cada pulsacion alterna; sin el, encendida mientras se mantiene
+        -- boton que decide el motor (vista de avion): con toggle, cada pulsacion alterna; sin el, encendida mientras se mantiene
         if (down and true or false) ~= f.held then
             f.held = down and true or false
             if f.toggle then
@@ -450,7 +450,7 @@ function H.computeTargets()
     H.shakeFlag = featActive(H.FEATS.shake) and 1 or 0
     if H.shakeFlag == 1 then anyNonZero = true end
     H.stickyFlag = featActive(H.FEATS.sticky) and 1 or 0
-    -- vista de avion: mientras esta encendida (lo avisa Export) hay que seguir enviando (los ejes la mueven)
+    -- vista de avion: mientras esta encendida (lo avisa el motor) hay que seguir enviando (los ejes la mueven)
     if H.CHASE and H.CHASE.on then anyNonZero = true end
     return anyNonZero
 end

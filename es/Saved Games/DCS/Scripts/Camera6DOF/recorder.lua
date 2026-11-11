@@ -1,4 +1,4 @@
--- Camera6DOF - recorder.lua   (entorno Export; lo carga export.lua)
+-- Camera6DOF - recorder.lua   (motor del mod; lo carga engine.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Grabador de sesiones: guarda, fotograma a fotograma, lo que Export lee de DCS y lo que hace el mod, para leerlo
 -- (dev/grabador/resumen.py) o reproducirlo con el codigo actual (dev/grabador/reproducir.py).
@@ -10,7 +10,7 @@
 --   B <ruta> <bytes> + contenido             archivos de Config\View\Bookmarks (ruta relativa a esa carpeta)
 --   Z <capa> <ext> <mapa> <modo>             estado de las vistas al empezar a grabar
 --   Y <llamada>                              ultima orden Camera6DOF_Set del hook antes de empezar a grabar
---   F <os.clock>                             empieza un fotograma (LuaExportAfterNextFrame)
+--   F <os.clock>                             empieza un fotograma (Camera6DOF_Frame)
 --   R <p> <x> <y> <z>  | R=                  lo que devuelve LoGetCameraPosition (R= : lo mismo que la lectura anterior)
 --   W <p> <x> <y> <z>                        LoSetCameraPosition del mod (p = posicion, x/y/z = ejes, 3 numeros cada uno)
 --   N <id> <l1> <l2> <l3> <l4>\t<Name>\t<GroupName>\t<UnitName>       objeto nuevo
@@ -18,7 +18,7 @@
 --   X <id>                                   el objeto ya no esta (o se ha salido del radio grabado)
 --   G <altura> | G -                         LoGetAltitude
 --   T <segundos> | T -                       LoGetModelTime (tiempo de simulacion; desde v0.8.2)
---   U <segundos> <os.clock> | U -            LoGetModelTime en LuaExportBeforeNextFrame (desde v0.8.3; va antes de la F del
+--   U <segundos> <os.clock> | U -            LoGetModelTime al empezar el fotograma (desde v0.8.3; va antes de la F del
 --                                            fotograma siguiente, para saber si ahi ya se conoce el paso que viene)
 --   S <px> <py> <pz> | S -                   LoGetSelfData (posicion)
 --   P <id> | P -                             LoGetPlayerPlaneId
@@ -274,7 +274,7 @@ function R.frameBegin(now)
     inFrame = true
     put(string.format('F %.17g', now))
 end
--- LuaExportBeforeNextFrame (fuera del fotograma): solo se anota, no lo usa el mod
+-- al empezar el fotograma (Camera6DOF_Frame, antes del director): solo se anota, no lo usa el mod
 function R.before()
     if not R.on or inFrame then return end
     local fn = orig.LoGetModelTime or (type(LoGetModelTime) == 'function' and LoGetModelTime) or nil

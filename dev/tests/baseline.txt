@@ -5,12 +5,12 @@ configurador/t_fov3.py pass=7 fail=0 err=0
 configurador/t_own.py pass=33 fail=0 err=0
 configurador/t_shift_ui.py pass=8 fail=0 err=0
 configurador/t_vwinst.py pass=17 fail=0 err=0
-t_actualizar.py pass=12 fail=0 err=0
+t_actualizar.py pass=14 fail=0 err=0
 t_az.py pass=10 fail=0 err=0
 t_bm_cfg.py pass=31 fail=0 err=0
 t_bmgoto.py pass=7 fail=0 err=0
 t_bmnames.py pass=4 fail=0 err=0
-t_canal.py pass=18 fail=0 err=0
+t_canal.py pass=9 fail=0 err=0
 t_cfg38.py pass=12 fail=0 err=0
 t_cfgdef.py pass=2 fail=0 err=0
 t_cfgdef2.py pass=4 fail=0 err=0
@@ -62,6 +62,7 @@ t_v010.py pass=8 fail=0 err=0
 t_v013.py pass=8 fail=0 err=0
 t_v0141.py pass=7 fail=0 err=0
 t_v016.py pass=8 fail=0 err=0
+t_v0162.py pass=12 fail=0 err=0
 t_vburst.py pass=4 fail=0 err=0
 t_views_cfg.py pass=10 fail=0 err=0
 t_wcache.py pass=2 fail=0 err=0

@@ -1,4 +1,4 @@
--- Camera6DOF - bm_files.lua   (entorno Export; lo carga bookmarks.lua)
+-- Camera6DOF - bm_files.lua   (motor del mod; lo carga bookmarks.lua)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Archivos de marcadores (formato nativo de DCS) y conversion marcador <-> pose.
 -- B = estado comun de bookmarks.lua y sus partes.
@@ -43,8 +43,17 @@ return function(B)
     -- (para no sobrescribirlo).
     function B.loadList(path)
         local f = io.open(path, 'rb')
-        if not f then return {} end
-        f:close()
+        if not f then
+            -- v0.16.2: no esta el archivo pero si el temporal de una escritura cortada (DCS se cerro entre borrar el viejo y renombrar):
+            -- se recupera (antes se perdian los marcadores y la siguiente escritura pisaba el temporal)
+            local t = io.open(path .. '.c6d_tmp', 'rb')
+            if not t then return {} end
+            t:close()
+            local ck = loadfile(path .. '.c6d_tmp')
+            if ck and os.rename(path .. '.c6d_tmp', path) then
+                if B.log then B.log('marcadores: recuperado ' .. path .. ' de una escritura cortada (.c6d_tmp)') end
+            else return {} end
+        else f:close() end
         local chunk, err = loadfile(path)
         if not chunk then return nil, err end
         local env = {}
@@ -141,8 +150,13 @@ return function(B)
                 tmpOk = (back == txt)
             end
             if tmpOk then
-                pcall(os.remove, path)                         -- en Windows, os.rename no sustituye un archivo que ya existe
-                if os.rename(tmp, path) then return true end
+                -- en Windows, os.rename no sustituye un archivo que ya existe: el viejo se aparta (.c6d_old) en vez de borrarlo, y solo
+                -- se borra cuando el nuevo ya esta en su sitio (v0.16.2: si DCS se cerraba entre medias, se perdia todo)
+                local old = path .. '.c6d_old'
+                pcall(os.remove, old)
+                local moved = os.rename(path, old)
+                if os.rename(tmp, path) then pcall(os.remove, old); return true end
+                if moved then os.rename(old, path) end
             else
                 pcall(os.remove, tmp)
             end

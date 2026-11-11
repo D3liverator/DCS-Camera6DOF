@@ -1,4 +1,4 @@
--- Camera6DOF - freecam.lua   (entorno Export)
+-- Camera6DOF - freecam.lua   (motor del mod)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Movimiento de la camara con los ejes: suavizado, velocidad, nivelado, seguimiento de objetivo, zoom automatico (datos para el
 -- hook) y camara en mano. FC.set = ordenes del hook (Camera6DOF_Set); FC.step = un paso (una vez por fotograma o por orden).
@@ -20,6 +20,7 @@ local azOn = false                      -- zoom automatico (publicar distancia)
 -- camara en mano: on = pedida; clean = pose limpia (sin vaiven) del ultimo paso; hold = pausa por cambio de avion; ref = posicion y
 -- direccion en que se dejo la camara con el vaiven aplicado; w = intensidad 0..1; p = ultimo desplazamiento aplicado
 local SH = { on = false, clean = nil, hold = false, ref = nil, w = 0, p = nil }
+local CX = { tr = nil, base = nil }      -- viaje de marcador en curso y los ejes al empezarlo (cancelar por eje, FC.set)
 local azT, azSeq = -1e9, 0
 local AZ_PAD = 10                       -- metros: medio tamano de un avion (para que no quede cortado en el borde)
 local tgtT, tgtLive = -1e9, false        -- datos del objetivo para el control remoto
@@ -109,8 +110,17 @@ end
 local function step()
     local cfg = C.cfg
     local now = C.now()
-    -- sin pasos un rato (la vista de avion llevaba la camara, otra vista): la camara en mano vuelve a entrar suave desde cero
-    if lastStep and now - lastStep > 0.25 then SH.w, SH.p, SH.ref, SH.clean = 0, nil, nil, nil end
+    -- v0.16.2: sin pasos un rato (la vista de avion llevaba la camara, otra vista): se empieza de cero. La velocidad de los ejes, el
+    -- nivelado a medias y el giro inicial del seguimiento eran de antes y, aplicados de golpe, hacian saltar la camara (8 m con la
+    -- palanca a fondo al pulsar Orbita; el alabeo a 25 grados con el nivelado a medias). La camara en mano vuelve a entrar suave.
+    if lastStep and now - lastStep > 0.25 then
+        SH.w, SH.p, SH.ref, SH.clean = 0, nil, nil, nil
+        for _, k in ipairs(KEYS) do cur[k] = 0 end
+        levelW, C.lastApplied = 0, nil
+        TK.mt, TK.mu, TK.lres, TK.w, TK.cam, TK.camV = nil, nil, nil, nil, nil, nil
+        lastStep = now
+        return 'ok'
+    end
     local dt = lastStep and (now - lastStep) or 0
     lastStep = now
     if dt <= 0 then return 'ok' end
@@ -142,6 +152,7 @@ local function step()
     local aL = ls > 0 and (1 - math.exp(-dt / ls)) or 1
     levelW = levelW + ((lvlWant and 1 or 0) - levelW) * aL
     if not lvlWant and levelW < 0.002 then levelW = 0 end
+    if not lvlWant and cur.roll ~= 0 then levelW = 0 end     -- v0.16.2: apagado y con el eje de alabeo: manda el eje en el acto
     local leveling = levelW > 0
     if not leveling or levelLast < 2 then TK.lres = nil end
     local tracking = trackOn and active and BM ~= nil and not bmBusy
@@ -301,7 +312,7 @@ local function step()
             -- grados, el giro hasta el objetivo es un viaje: sale con el giro que llevaba la camara y llega en un tiempo que depende
             -- de track.smoothing y track.rate (antes arrancaba de golpe, con el giro mas rapido al principio)
             if TK.fresh then
-                TK.fresh = nil
+                TK.fresh, TK.mt = nil, nil                  -- v0.16.2: el viaje de un seguimiento anterior no vale
                 local Fd0 = unit(sub(Tp, cam.p))
                 if Fd0 and C.motion then Fd0 = BM.aimDir(Fd0, U, TK.offPan, TK.offTilt) end
                 local a0 = Fd0 and math.acos(math.max(-1, math.min(1, dot(F, Fd0)))) or 0
@@ -327,6 +338,7 @@ local function step()
             end
             if TK.mt then
                 -- viaje de giro en curso: el destino es mirar al objetivo de este fotograma (con el desplazamiento de encuadre)
+                if aRoll ~= 0 and TK.mu then TK.mu = rot(TK.mu, F, aRoll) end   -- v0.16.2: el eje de alabeo tambien cuenta en el viaje
                 local Fdm = unit(sub(Tp, cam.p))
                 if Fdm then Fdm = BM.aimDir(Fdm, TK.mu, TK.offPan, TK.offTilt) end
                 local Udm = Fdm and unit(sub(TK.mu, scale(Fdm, dot(Fdm, TK.mu))))
@@ -388,6 +400,7 @@ local function step()
             local R2 = cross(F, U)
             local e = math.asin(math.max(-1, math.min(1, F.y)))
             local d = stepTo(-e)
+            if U.y < 0 then d = -d end                       -- v0.16.2: con la camara boca abajo el giro es al reves
             if d ~= 0 then acted = true end
             F = rot(F, R2, d)
             U = rot(U, R2, d)
@@ -403,7 +416,9 @@ local function step()
                     -- del seguimiento no son alrededor de la vertical y cada fotograma metian un poco: con el paso limitado quedaba
                     -- torcida) se quita entero en el mismo fotograma
                     local res = TK.lres
-                    if res == nil or math.abs(phi - res) > math.pi then res = phi end
+                    -- v0.16.2: al apagarlo (bajando levelW) solo el paso suave: lo que aparece no se quita entero (si no, el eje de
+                    -- alabeo no hacia nada hasta que levelW llegaba a 0, 1,2 s)
+                    if res == nil or not lvlWant or math.abs(phi - res) > math.pi then res = phi end
                     local sr = stepTo(res)
                     local d = (phi - res) + sr
                     TK.lres = res - sr
@@ -443,7 +458,7 @@ local function step()
 end
 
 ---------------------------------------------------------------------------
--- API para el hook: net.dostring_in('export', 'return Camera6DOF_Set(...)')
+-- API para el hook: la orden 'return Camera6DOF_Set(...)' (cola del motor)
 -- Valores ya procesados (zona muerta y curva), de -1 a 1.
 ---------------------------------------------------------------------------
 function FC.set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track, fov)
@@ -490,16 +505,38 @@ function FC.set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track,
     lastSet = C.now()
     -- un marcador o salto de grupo en curso se cancela si se MUEVE un eje (no por un eje que se queda fijo desviado: un valor
     -- atascado, p. ej. tras pasar el foco a otra ventana, cancelaba todos los marcadores al instante)
-    if BM and BM.active() then
+    -- v0.16.2: se compara con el eje al empezar el viaje (antes, con la orden anterior: como ahora va una por fotograma, empujar la
+    -- palanca despacio no lo cancelaba)
+    local tr = BM and BM.active() and (BM.current and BM.current() or true) or nil
+    if tr then
+        if CX.tr ~= tr then CX.tr, CX.base = tr, prev end
         for _, k in ipairs(KEYS) do
-            if math.abs(target[k]) > 0.001 and math.abs(target[k] - (prev[k] or 0)) > 0.02 then BM.cancel(); break end
+            if math.abs(target[k]) > 0.001 and math.abs(target[k] - (CX.base[k] or 0)) > 0.05 then
+                local v = C.camObs and C.camObs.vel(C.now())
+                BM.cancel(); CX.tr = nil
+                -- sale con la velocidad que llevaba el viaje (en unidades de eje, en los ejes de la camara), no parada en seco
+                local cam = v and finiteVec(v) and type(LoGetCameraPosition) == 'function' and LoGetCameraPosition()
+                local F = cam and type(cam.x) == 'table' and unit(cam.x)
+                local U = F and type(cam.y) == 'table' and unit(sub(cam.y, scale(F, dot(F, cam.y))))
+                local sp = cfg.speed.move * moveMul
+                if F and U and sp > 0 then
+                    local Rr = cross(F, U)
+                    local function cl(x) x = x / sp; if x > 1 then return 1 elseif x < -1 then return -1 end return x end
+                    cur.fwd, cur.up, cur.right = cl(dot(v, F)), cl(dot(v, U)), cl(dot(v, Rr))
+                end
+                break
+            end
         end
-    end
+    else CX.tr = nil end
     return 'ok'
 end
 
 FC.step = step
-function FC.axes() return { fwd = target.fwd, pan = target.pan, tilt = target.tilt, right = target.right, up = target.up, roll = target.roll } end
+function FC.axes()
+    -- v0.16.2: con la misma parada que la camara libre (si el hook deja de mandar ordenes, la vista de avion tampoco sigue girando)
+    if C.now() - lastSet > WATCHDOG then return { fwd = 0, pan = 0, tilt = 0, right = 0, up = 0, roll = 0 } end
+    return { fwd = target.fwd, pan = target.pan, tilt = target.tilt, right = target.right, up = target.up, roll = target.roll }
+end
 function FC.shakeOn() return SH.on end      -- camara en mano pedida (en onboard la hace chase.lua, v0.11.7)
 function FC.level() return levelCode end      -- nivelado pedido (0 nada, 1 cabeceo, 2 alabeo, 3 ambos): tambien en onboard (chase.lua)
 function FC.stats() return nSteps, nOver end

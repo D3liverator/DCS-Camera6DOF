@@ -114,16 +114,27 @@ try {
         # lo demas de Export.lua (otros mods) no se toca
         $exp = Join-Path $scripts 'Export.lua'
         if (Test-Path -LiteralPath $exp) {
-            $txt = [IO.File]::ReadAllText($exp)
-            if ($txt -match 'Scripts/Camera6DOF/export\.lua') {
+            # v0.16.2: se lee y se escribe byte a byte (Latin-1 conserva cada byte tal cual): un Export.lua en ANSI con acentos (una ruta
+            # C:\Users\José\... de otro mod) se quedaba con los acentos rotos y ese script dejaba de cargarse. Se conservan el BOM y los
+            # finales de linea que tuviera. La linea se reconoce con / o con \ en la ruta.
+            $raw = [IO.File]::ReadAllBytes($exp)
+            $lat = [Text.Encoding]::GetEncoding(28591)
+            $bom = ($raw.Length -ge 3 -and $raw[0] -eq 0xEF -and $raw[1] -eq 0xBB -and $raw[2] -eq 0xBF)
+            $txt = $lat.GetString($raw)
+            if ($bom) { $txt = $txt.Substring(3) }
+            $pat = 'Scripts[\\/]+Camera6DOF[\\/]+export\.lua'
+            if ($txt -match $pat) {
                 $bakE = Join-Path (Join-Path (Join-Path $SavedGames 'Camera6DOF_copias') $stamp) $d.Name
                 New-Item -ItemType Directory -Path $bakE -Force | Out-Null
                 Copy-Item -LiteralPath $exp -Destination (Join-Path $bakE 'Export.lua') -Force
-                $keep = @($txt -split "`r?`n" | Where-Object { $_ -notmatch 'Scripts/Camera6DOF/export\.lua' })
+                $nl = $(if ($txt -match "`r`n") { "`r`n" } else { "`n" })
+                $keep = @($txt -split "`r?`n" | Where-Object { $_ -notmatch $pat })
                 while ($keep.Count -gt 0 -and $keep[$keep.Count - 1] -eq '') { if ($keep.Count -eq 1) { $keep = @() } else { $keep = @($keep[0..($keep.Count - 2)]) } }
                 $out = ''
-                if ($keep.Count -gt 0) { $out = ($keep -join "`r`n") + "`r`n" }
-                [IO.File]::WriteAllText($exp, $out, (New-Object Text.UTF8Encoding($false)))
+                if ($keep.Count -gt 0) { $out = ($keep -join $nl) + $nl }
+                $bytes = $lat.GetBytes($out)
+                if ($bom) { $bytes = [byte[]](@(0xEF, 0xBB, 0xBF) + $bytes) }
+                [IO.File]::WriteAllBytes($exp, $bytes)
                 Say ('[' + $d.Name + '] Export.lua: quitada la línea del mod (ya no hace falta: el mod corre en el hook). Copia en ' + $bakE)
             }
         }
@@ -136,6 +147,9 @@ try {
             New-Item -ItemType Directory -Path $cfgDir -Force | Out-Null
             Copy-Item -LiteralPath (Join-Path (Join-Path $src 'Config') 'Camera6DOF.lua') -Destination $cfg
             Say ('[' + $d.Name + '] Config\Camera6DOF.lua: no había; copiada la del paquete.')
+            if ($d.Name -ne 'DCS' -and $d.Name -ne 'DCS.openbeta') {
+                Say ('[' + $d.Name + '] AVISO: si usas varias instancias de DCS a la vez, cambia udp_port en este Camera6DOF.lua (por ejemplo 47614): cada instancia necesita el suyo.')
+            }
         }
     }
 
@@ -157,7 +171,7 @@ try {
         }
     } catch { Say ('Touch Portal: no se pudo comprobar el plugin (' + $_.Exception.Message + ')') }
 
-    Say ('Listo. Arranca DCS: al empezar la misión debe salir «Camera6DOF v' + $newVer + ' listo». Registro: ' + $logPath)
+    Say ('Listo. Arranca DCS: en Logs\Camera6DOF_Hook.log, al empezar la misión, debe salir «motor (hook): arrancado» (v' + $newVer + '). Registro: ' + $logPath)
     exit 0
 } catch {
     Say ('ERROR: ' + $_.Exception.Message)
