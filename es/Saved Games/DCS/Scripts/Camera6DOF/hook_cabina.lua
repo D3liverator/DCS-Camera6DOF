@@ -1,21 +1,26 @@
--- Camera6DOF: sonda de la vista de cabina (F1), v0.16.3. Modulo del hook (lo carga Camera6DOF-hook.lua con hookModule).
+-- Camera6DOF: sonda de la vista de cabina (F1), v0.16.4 (segunda sonda). Modulo del hook (lo carga Camera6DOF-hook.lua).
 --
--- Para saber si se puede hacer una "orbita libre" en la cabina: la camara llevada con el avion y movida con los seis ejes.
--- No cambia nada de lo que hace el mod. Se pone en marcha sola UNA vez por mision, cuando la camara lleva 3 s en la cabina
--- de un avion (en una vista de DCS, ni F11 ni la vista de objeto, a menos de 12 m del centro del mismo avion), y escribe Logs\Camera6DOF_Cabina.log:
---   0. lo que hay: capa de entrada, funciones DCS.*, comandos de DCS (Actions) de vista, cabeza, camara y zoom con su numero.
---   A. 2 s sin tocar nada: donde esta la cabeza respecto al avion (la base).
---   B. LoSetCameraPosition en cada fotograma, despues del motor y antes de que DCS dibuje (4 s cada una):
---      B1 la cabeza 1 m a la derecha, B2 girada 30 grados a la izquierda, B3 20 m detras del avion mirando hacia delante.
---      En un jugador LoGetCameraPosition devuelve lo puesto, asi que solo se ve en pantalla: el texto dice que fase es.
---   C. los ejes absolutos de vista de DCS (los comandos con Abs en el nombre): cada uno 3 s de -0,7 a 0,7 con LoSetCommand,
---      midiendo cuanto se mueve y gira la cabeza respecto al avion. Al terminar cada uno se deja en 0 (centro).
---   D. el campo de vision: DCS.setCurrentFOV al 60 % durante 2 s, se lee y se deja como estaba.
--- Si se vuelve a F11 o el avion desaparece, se para (y lo intenta otra vez la proxima vez que se este 3 s en la cabina).
+-- Para saber como hacer una "orbita libre" en la cabina: la camara llevada con el avion y movida con los seis ejes.
+-- No cambia nada de lo que hace el mod en F11. Se pone en marcha sola UNA vez por mision, cuando la camara lleva 3 s en la
+-- cabina de un avion (en una vista de DCS, ni F11 ni la vista de objeto, a menos de 12 m del centro del mismo avion), y
+-- escribe Logs\Camera6DOF_Cabina.log. Lo que dijo la primera sonda (v0.16.3, A-10C en tierra, un jugador):
+--   - LoSetCameraPosition en la cabina SI cambia la cabeza y DCS la deja donde se puso (no la vuelve a poner), pero la
+--     posicion se queda a unos 0,25 m (limites de la cabeza) y el giro no salio como se pidio. Justo despues de ponerla,
+--     LoGetCameraPosition ya devuelve lo que DCS ha hecho con ella: se puede medir en el mismo fotograma.
+--   - los ejes absolutos de vista (iCommandView*Abs) mueven la cabeza dentro de sus limites (unos 0,1-0,2 m, giros amplios).
+--   - los ejes del avion salian girados (cabeza a 3,5 m a un lado): se apuntan los datos en bruto para revisarlo.
+-- Esta sonda prueba, cada cosa unos segundos y volviendo a la cabeza del principio:
+--   F. los datos en bruto del avion (PositionAsMatrix, Heading/Pitch/Bank, LoGetSelfData) y de la camara.
+--   B. LoSetCameraPosition con un solo cambio cada vez: 0,2 m adelante, 0,2 m arriba, 0,2 m a la derecha, 20 grados de guinada,
+--      20 de cabeceo, 20 de alabeo y 20 m detras del avion; con y sin el modo "transpose" de la camara de cabina
+--      (iCommandViewTransposeModeOn / Off).
+--   H. los comandos del head tracker (iHeadTracker*: posicion y giro) y los de la camara (iCommandViewCamera Px/Py/Pz/Yaw/
+--      Pitch/Roll), de -0,7 a 0,7; y los botones de mover la camara de cabina (iCommandViewPitCameraMove*) con y sin transpose.
+-- Al terminar: transpose apagado, iCommandViewCenter y la cabeza donde estaba.
 return function(H)
-local P = { done = false, run = nil, cand = nil, t0 = nil, keep = 0, lastChk = -1e9, ac = nil, baseInfo = false }
+local P = { done = false, run = nil, A = nil, keep = 0, lastChk = -1e9, ac = nil, inv = false }
 H.CP = P
-local log = H.S.logger('Camera6DOF_Cabina.log', 8000)
+local log = H.S.logger('Camera6DOF_Cabina.log', 12000)
 
 local function X() return rawget(_G, 'Export') end
 local function call(name, ...)
@@ -36,10 +41,16 @@ local function unit(a) local n = len(a); if n < 1e-9 or n ~= n then return nil e
 local function vok(v) return type(v) == 'table' and type(v.x) == 'number' and type(v.y) == 'number' and type(v.z) == 'number'
     and v.x == v.x and v.y == v.y and v.z == v.z and math.abs(v.x) < 1e9 and math.abs(v.y) < 1e9 and math.abs(v.z) < 1e9 end
 local function camOk(c) return type(c) == 'table' and vok(c.p) and vok(c.x) and vok(c.y) end
-local function f3(v) return string.format('%.3f %.3f %.3f', v.x, v.y, v.z) end
+local function f3(v) if not vok(v) then return tostring(v) end return string.format('%.3f %.3f %.3f', v.x, v.y, v.z) end
+local function ang(a, b) local d = dot(a, b) / math.max(1e-9, len(a) * len(b)); return math.deg(math.acos(math.max(-1, math.min(1, d)))) end
 local function msg(text, sec) pcall(H.overlay, 'Camera6DOF sonda de cabina: ' .. text, sec or 4, true) end
+local function rot(v, k, a)          -- giro de v alrededor del eje unitario k (Rodrigues)
+    local c, s = math.cos(a), math.sin(a)
+    return add(add(sc(v, c), sc(cross(k, v), s)), sc(k, dot(k, v) * (1 - c)))
+end
+local function copyCam(c) return { p = c.p, x = c.x, y = c.y, z = c.z or cross(c.x, c.y) } end
 
--- ejes del avion (como objFrame de bm_world.lua: las dos primeras filas de PositionAsMatrix; la tercera = fila 1 x fila 2)
+-- ejes del avion (como objFrame de bm_world.lua)
 local function frameOf(o)
     if type(o) ~= 'table' or not vok(o.Position) then return nil end
     local m = o.PositionAsMatrix
@@ -56,20 +67,7 @@ local function frameOf(o)
 end
 local function toL(fr, v) return { x = dot(v, fr.x), y = dot(v, fr.y), z = dot(v, fr.z) } end
 local function toW(fr, l) return add(add(sc(fr.x, l.x), sc(fr.y, l.y)), sc(fr.z, l.z)) end
--- pose de la camara respecto al avion: posicion (m) y guinada / cabeceo / alabeo (grados)
-local function rel(fr, c)
-    local p = toL(fr, sub(c.p, fr.p))
-    local F, U = toL(fr, c.x), toL(fr, c.y)
-    local yaw = math.deg(math.atan2(F.z, F.x))
-    local pitch = math.deg(math.asin(math.max(-1, math.min(1, F.y))))
-    local R = unit(cross(F, { x = 0, y = 1, z = 0 }))
-    local roll = 0
-    if R then local Uq = cross(R, F); roll = math.deg(math.atan2(dot(U, R), dot(U, Uq))) end
-    return { p = p, F = F, U = U, yaw = yaw, pitch = pitch, roll = roll }
-end
-local function adiff(a, b) local d = (a - b) % 360; if d > 180 then d = d - 360 end; return d end
 
--- el avion mas cercano a la camara
 local function nearest(cam)
     local list = call('LoGetWorldObjects')
     if type(list) ~= 'table' then return nil end
@@ -89,90 +87,117 @@ local function objById(id)
     return type(list) == 'table' and list[id] or nil
 end
 
--- 0. lo que hay (una vez por sesion de DCS: no cambia entre misiones)
-local function inventory()
-    if P.baseInfo then return end
-    P.baseInfo = true
-    log('== 0. inventario (v' .. tostring(H.S.VERSION) .. ')')
-    local t = {}
-    if type(DCS) == 'table' then for k, v in pairs(DCS) do if type(v) == 'function' then t[#t + 1] = k end end end
-    table.sort(t); log('DCS.*: ' .. table.concat(t, ' '))
+-- comandos de DCS por nombre (Input.getEnvTable().Actions)
+local function actions()
+    if P.A then return P.A end
     local A = H.getActions and H.getActions()
-    local n = 0
-    P.cand = {}
-    if type(A) == 'table' then
-        local names = {}
-        for k, v in pairs(A) do
-            local s = tostring(k)
-            local l = s:lower()
-            if type(v) == 'number' and (l:find('view') or l:find('head') or l:find('camera') or l:find('zoom') or l:find('fov') or l:find('trackir') or l:find('cockpit')) then
-                names[#names + 1] = s
-            end
-        end
-        table.sort(names)
-        for _, s in ipairs(names) do
-            n = n + 1
-            log(string.format('accion %s = %d', s, A[s]))
-            local l = s:lower()
-            if l:find('abs') and (l:find('view') or l:find('camera') or l:find('head') or l:find('shift') or l:find('trans')) and #P.cand < 14 then
-                P.cand[#P.cand + 1] = { name = s, id = A[s] }
-            end
-        end
-    else
-        log('Actions no disponible: ' .. tostring(select(2, H.getActions and H.getActions())))
+    P.A = type(A) == 'table' and A or {}
+    return P.A
+end
+local function aid(name) local v = actions()[name]; return type(v) == 'number' and v or nil end
+local function cmd(name, v) local id = aid(name); if id then call('LoSetCommand', id, v) end; return id end
+
+local function inventory()
+    if P.inv then return end
+    P.inv = true
+    local A = actions()
+    local names = {}
+    for k, v in pairs(A) do
+        local l = tostring(k):lower()
+        if type(v) == 'number' and (l:find('headtracker') or l:find('transpose') or l:find('viewpit') or l:find('viewcamera')
+            or (l:find('view') and l:find('abs')) or l:find('viewcenter') or l:find('cockpit')) then names[#names + 1] = tostring(k) end
     end
-    log(string.format('%d acciones de vista / cabeza / camara / zoom; %d ejes absolutos para la fase C', n, #P.cand))
+    table.sort(names)
+    local t = {}
+    for _, s in ipairs(names) do t[#t + 1] = s .. '=' .. A[s] end
+    log('== 0. comandos de cabeza / camara de cabina (' .. #names .. '): ' .. table.concat(t, ' '))
 end
 
-local PH = {}             -- fases: { name, dur, start(), frame(t, fr, cam) }
-local function setCam(c) if camOk(c) then call('LoSetCameraPosition', c); P.sets = (P.sets or 0) + 1 end end
--- la cabeza en la pose base movida o girada respecto al avion de este fotograma
-local function basePose(fr, dl, yawDeg)
-    local b = P.base
-    local F, U = b.F, b.U
-    if yawDeg then
-        local a = math.rad(yawDeg)
-        local function ry(v) return { x = v.x * math.cos(a) - v.z * math.sin(a), y = v.y, z = v.x * math.sin(a) + v.z * math.cos(a) } end
-        F, U = ry(F), ry(U)
+-- F. datos en bruto
+local function rawInfo(o, cam)
+    local m = o.PositionAsMatrix
+    log(string.format('F avion %s: Position %s; Heading %.4f Pitch %.4f Bank %.4f (rad)', tostring(o.Name), f3(o.Position),
+        tonumber(o.Heading) or 0/0, tonumber(o.Pitch) or 0/0, tonumber(o.Bank) or 0/0))
+    if type(m) == 'table' then log(string.format('F PositionAsMatrix x %s | y %s | z %s | p %s', f3(m.x), f3(m.y), f3(m.z), f3(m.p))) end
+    local sd = call('LoGetSelfData')
+    if type(sd) == 'table' then
+        local sm = sd.PositionAsMatrix
+        log(string.format('F LoGetSelfData %s: Heading %.4f Pitch %.4f Bank %.4f; Position %s', tostring(sd.Name), tonumber(sd.Heading) or 0/0,
+            tonumber(sd.Pitch) or 0/0, tonumber(sd.Bank) or 0/0, f3(sd.Position)))
+        if type(sm) == 'table' then log(string.format('F LoGetSelfData PositionAsMatrix x %s | y %s | z %s | p %s', f3(sm.x), f3(sm.y), f3(sm.z), f3(sm.p))) end
+    else
+        log('F LoGetSelfData: nada (espectador o no disponible)')
     end
-    local Fw, Uw = toW(fr, F), toW(fr, U)
-    return { p = add(fr.p, toW(fr, add(b.p, dl or { x = 0, y = 0, z = 0 }))), x = Fw, y = Uw, z = cross(Fw, Uw) }
+    log(string.format('F camara: p %s | x %s | y %s | z %s', f3(cam.p), f3(cam.x), f3(cam.y), f3(cam.z)))
 end
+
+-- fases. Tipos: set = LoSetCameraPosition cada fotograma con la pose que devuelve f(base en el avion de este fotograma, fr); ax = comando analogico de -0,7 a 0,7;
+-- key = comando pulsado al empezar (y 'stop' al terminar). pre / post = comandos sueltos al empezar / terminar la fase
+local PH = {}
+local function addPh(t) PH[#PH + 1] = t end
+local function moved(dl) return function(b, fr) local c = copyCam(b); c.p = add(b.p, toW(fr, dl)); return c end end
+local function turned(axisName, deg) return function(b, fr)
+    local k = (axisName == 'yaw' and fr.y) or (axisName == 'pitch' and fr.z) or b.x
+    local a = math.rad(deg)
+    local x, y = rot(b.x, k, a), rot(b.y, k, a)
+    return { p = b.p, x = x, y = y, z = rot(b.z, k, a) } end end
+-- (la z de la camara con la misma mano que la que da DCS, como hace el mod: CH.hand en chase.lua)
+local function behind(b, fr) return { p = add(fr.p, add(sc(fr.x, -20), sc(fr.y, 3))), x = fr.x, y = fr.y, z = sc(fr.z, dot(b.z, cross(b.x, b.y)) >= 0 and 1 or -1) } end
 
 local function buildPhases()
     PH = {}
-    PH[#PH + 1] = { name = 'A base (no se toca nada)', dur = 2 }
-    PH[#PH + 1] = { name = 'B1 LoSetCameraPosition: cabeza 1 m a la derecha', dur = 4, set = function(fr) return basePose(fr, { x = 0, y = 0, z = 1 }) end }
-    PH[#PH + 1] = { name = 'B2 LoSetCameraPosition: cabeza girada 30 grados a la izquierda', dur = 4, set = function(fr) return basePose(fr, nil, -30) end }
-    PH[#PH + 1] = { name = 'B3 LoSetCameraPosition: 20 m detras del avion (orbita libre?)', dur = 4, set = function(fr)
-        local p = add(fr.p, add(sc(fr.x, -20), sc(fr.y, 3)))
-        return { p = p, x = fr.x, y = fr.y, z = fr.z } end }
-    PH[#PH + 1] = { name = 'A2 base otra vez (DCS vuelve a poner la cabeza?)', dur = 2 }
-    for i, c in ipairs(P.cand or {}) do
-        PH[#PH + 1] = { name = string.format('C%d eje %s (%d) de -0,7 a 0,7', i, c.name, c.id), dur = 3, axis = c }
+    addPh({ name = 'A base (no se toca nada)', dur = 2 })
+    addPh({ name = 'B1 Set: 0,2 m adelante', dur = 2.5, set = moved({ x = 0.2, y = 0, z = 0 }) })
+    addPh({ name = 'B2 Set: 0,2 m arriba', dur = 2.5, set = moved({ x = 0, y = 0.2, z = 0 }) })
+    addPh({ name = 'B3 Set: 0,2 m a la derecha', dur = 2.5, set = moved({ x = 0, y = 0, z = 0.2 }) })
+    addPh({ name = 'B4 Set: guinada 20 grados', dur = 2.5, set = turned('yaw', 20) })
+    addPh({ name = 'B5 Set: cabeceo 20 grados', dur = 2.5, set = turned('pitch', 20) })
+    addPh({ name = 'B6 Set: alabeo 20 grados', dur = 2.5, set = turned('roll', 20) })
+    addPh({ name = 'B7 Set: 20 m detras del avion', dur = 3, set = behind })
+    addPh({ name = 'B8 Set: 20 m detras CON TRANSPOSE', dur = 3, set = behind, pre = { 'iCommandViewTransposeModeOn', 1 }, post = { 'iCommandViewTransposeModeOff', 1 } })
+    addPh({ name = 'B9 Set: 2 m adelante CON TRANSPOSE', dur = 3, set = moved({ x = 2, y = 0, z = 0 }), pre = { 'iCommandViewTransposeModeOn', 1 }, post = { 'iCommandViewTransposeModeOff', 1 } })
+    for _, n in ipairs({ 'iHeadTrackerPosX', 'iHeadTrackerPosY', 'iHeadTrackerPosZ', 'iHeadTrackerPosXNormed', 'iHeadTrackerPosYNormed',
+        'iHeadTrackerPosZNormed', 'iHeadTrackerYawNormed', 'iHeadTrackerPitchNormed', 'iHeadTrackerRollNormed',
+        'iCommandViewCameraPx', 'iCommandViewCameraPy', 'iCommandViewCameraPz', 'iCommandViewCameraYaw', 'iCommandViewCameraPitch',
+        'iCommandViewCameraRoll' }) do
+        if aid(n) then addPh({ name = 'H eje ' .. n .. ' (' .. aid(n) .. ')', dur = 2.5, ax = n }) end
     end
-    PH[#PH + 1] = { name = 'D campo de vision al 60 %', dur = 2, fov = true }
+    addPh({ name = 'H eje iHeadTrackerPosZNormed CON TRANSPOSE', dur = 2.5, ax = 'iHeadTrackerPosZNormed', pre = { 'iCommandViewTransposeModeOn', 1 }, post = { 'iCommandViewTransposeModeOff', 1 } })
+    addPh({ name = 'K boton iCommandViewPitCameraMoveBack 2 s', dur = 2.5, key = 'iCommandViewPitCameraMoveBack', stop = 'iCommandViewPitCameraMoveStop', after = 'iCommandViewPitCameraMoveCenter' })
+    addPh({ name = 'K boton iCommandViewPitCameraMoveBack 2 s CON TRANSPOSE', dur = 2.5, key = 'iCommandViewPitCameraMoveBack', stop = 'iCommandViewPitCameraMoveStop', after = 'iCommandViewPitCameraMoveCenter', pre = { 'iCommandViewTransposeModeOn', 1 }, post = { 'iCommandViewTransposeModeOff', 1 } })
+    addPh({ name = 'Z vuelta: iCommandViewCenter', dur = 1.5, pre = { 'iCommandViewCenter', 1 } })
 end
 
-local function stopAxis(ph) if ph and ph.axis then call('LoSetCommand', ph.axis.id, 0) end end
-local function restoreFov() if P.fov0 and type(DCS) == 'table' and DCS.setCurrentFOV then pcall(DCS.setCurrentFOV, P.fov0); P.fov0 = nil end end
-
-local function summary(ph)
+local function restoreBase()
+    local R = P.run
+    if not R or not R.base then return end
+    local o = objById(R.id); local fr = o and frameOf(o)
+    if fr then call('LoSetCameraPosition', { p = add(fr.p, toW(fr, R.base.lp)), x = toW(fr, R.base.lx), y = toW(fr, R.base.ly), z = toW(fr, R.base.lz) }) end
+end
+local function endPhase(ph)
+    if not ph then return end
+    if ph.ax then cmd(ph.ax, 0) end
+    if ph.key and ph.stop then cmd(ph.stop, 1) end
+    if ph.after then cmd(ph.after, 1) end
+    if ph.post then cmd(ph.post[1], ph.post[2]) end
     local s = ph.st
-    if not s or s.n == 0 then log('  (sin medidas)'); return end
-    log(string.format('  RESUMEN %s: %d fotogramas; cabeza respecto a la base: posicion max %.3f m (x %.3f y %.3f z %.3f), guinada %.2f, cabeceo %.2f, alabeo %.2f grados',
-        ph.name, s.n, s.dp, s.dx, s.dy, s.dz, s.dyaw, s.dpitch, s.droll))
-    if ph.set then
-        log(string.format('  lectura al empezar el fotograma = lo puesto en el anterior: %d de %d (dif. max %.3f m); justo despues de ponerla = lo puesto: %d de %d',
-            s.keptN, s.n, s.keptMax, s.afterN, s.n))
+    if s and s.n > 0 then
+        log(string.format('  RESUMEN %s: %d fotogramas; cabeza respecto a la base (en el avion): max %.3f m (adelante %.3f arriba %.3f derecha %.3f), giro max %.2f grados (morro), %.2f (arriba)',
+            ph.name, s.n, s.dp, s.dx, s.dy, s.dz, s.da, s.du))
+        if ph.set then
+            log(string.format('  pedido frente a lo que hizo DCS (leido justo despues de ponerla): error max %.3f m y %.2f grados; al final: %.3f m y %.2f grados',
+                s.ep, s.ea, s.lep or -1, s.lea or -1))
+        end
+    else
+        log('  (sin medidas)')
     end
-    if ph.fov then log(string.format('  FOV antes %s, pedido %s, leido %s', tostring(s.fov0), tostring(s.fovW), tostring(s.fovR))) end
 end
 
 local function finish(why, ok)
     local ph = P.run and PH[P.run.i]
-    stopAxis(ph); restoreFov()
-    if ph then summary(ph) end
+    endPhase(ph)
+    cmd('iCommandViewTransposeModeOff', 1)
+    restoreBase()
     log((ok and '== sonda terminada' or '== sonda parada') .. ' (' .. tostring(why) .. ')')
     msg(ok and 'terminada. Manda Logs\\Camera6DOF_Cabina.log' or ('parada (' .. tostring(why) .. ')'), 8)
     if ok then P.done = true end
@@ -182,53 +207,49 @@ end
 local function startProbe(now, o, id, cam, d)
     inventory()
     buildPhases()
-    local fr = frameOf(o)
-    local r = rel(fr, cam)
-    log(string.format('== sonda de cabina: avion %s (%s, id %s) a %.2f m; capa de entrada %s; vista del mod %s; multijugador %s',
-        tostring(o.Name), tostring(o.UnitName), tostring(id), d, tostring(H.curLayer), tostring(H.viewKind and H.viewKind()),
-        tostring(type(DCS) == 'table' and DCS.isMultiplayer and select(2, pcall(DCS.isMultiplayer)))))
-    log(string.format('   cabeza respecto al avion: %s m, guinada %.2f cabeceo %.2f alabeo %.2f; FOV %s', f3(r.p), r.yaw, r.pitch, r.roll,
+    log(string.format('== sonda de cabina 2 (v%s): avion %s (%s, id %s) a %.2f m; capa de entrada %s; multijugador %s; FOV %s',
+        tostring(H.S.VERSION), tostring(o.Name), tostring(o.UnitName), tostring(id), d, tostring(H.curLayer),
+        tostring(type(DCS) == 'table' and DCS.isMultiplayer and select(2, pcall(DCS.isMultiplayer))),
         tostring(type(DCS) == 'table' and DCS.getCurrentFOV and select(2, pcall(DCS.getCurrentFOV)))))
-    P.run = { i = 0, t = now, id = id, lastLog = -1e9 }
-    P.base = { p = r.p, F = r.F, U = r.U, yaw = r.yaw, pitch = r.pitch, roll = r.roll }
+    rawInfo(o, cam)
+    local fr = frameOf(o)
+    P.run = { i = 0, t = now, id = id, lastLog = -1e9,
+              base = { w = copyCam(cam), lp = toL(fr, sub(cam.p, fr.p)), lx = toL(fr, cam.x), ly = toL(fr, cam.y), lz = toL(fr, copyCam(cam).z) } }
 end
 
 local function nextPhase(now)
     local R = P.run
-    local old = PH[R.i]
-    if old then stopAxis(old); if old.fov then restoreFov() end; summary(old) end
+    endPhase(PH[R.i])
+    if R.i > 0 then restoreBase() end
     R.i = R.i + 1
     local ph = PH[R.i]
     if not ph then finish('todas las fases', true); return end
-    R.t, R.prevSet, R.lastLog = now, nil, -1e9
-    ph.st = { n = 0, dp = 0, dx = 0, dy = 0, dz = 0, dyaw = 0, dpitch = 0, droll = 0, keptN = 0, keptMax = 0, afterN = 0 }
+    R.t, R.lastLog = now, -1e9
+    ph.st = { n = 0, dp = 0, dx = 0, dy = 0, dz = 0, da = 0, du = 0, ep = 0, ea = 0 }
     log('== fase ' .. ph.name .. string.format(' (%d de %d)', R.i, #PH))
     msg(string.format('fase %d/%d: %s', R.i, #PH, ph.name), ph.dur + 0.5)
-    if ph.fov and type(DCS) == 'table' and DCS.getCurrentFOV and DCS.setCurrentFOV then
-        local ok, f = pcall(DCS.getCurrentFOV)
-        if ok and tonumber(f) then P.fov0 = tonumber(f); ph.st.fov0 = P.fov0; ph.st.fovW = P.fov0 * 0.6; pcall(DCS.setCurrentFOV, ph.st.fovW) end
-    end
+    if ph.pre then cmd(ph.pre[1], ph.pre[2]) end
+    if ph.key then cmd(ph.key, 1) end
 end
 
-local function measure(ph, fr, cam, now)
+-- la base en el avion de este fotograma (la cabeza del principio, que va con el avion)
+local function baseNow(fr)
+    local b = P.run.base
+    return { p = add(fr.p, toW(fr, b.lp)), x = toW(fr, b.lx), y = toW(fr, b.ly), z = toW(fr, b.lz) }
+end
+
+local function measure(ph, fr, cam, now, tag)
     local R, s = P.run, ph.st
-    local r = rel(fr, cam)
-    local d = sub(r.p, P.base.p)
+    local bw = baseNow(fr)
+    local d = toL(fr, sub(cam.p, bw.p))
     s.n = s.n + 1
     s.dp = math.max(s.dp, len(d))
     s.dx, s.dy, s.dz = math.max(s.dx, math.abs(d.x)), math.max(s.dy, math.abs(d.y)), math.max(s.dz, math.abs(d.z))
-    s.dyaw = math.max(s.dyaw, math.abs(adiff(r.yaw, P.base.yaw)))
-    s.dpitch = math.max(s.dpitch, math.abs(r.pitch - P.base.pitch))
-    s.droll = math.max(s.droll, math.abs(adiff(r.roll, P.base.roll)))
-    if R.prevSet then
-        local e = len(sub(cam.p, R.prevSet.p))
-        if e < 0.01 then s.keptN = s.keptN + 1 end
-        s.keptMax = math.max(s.keptMax, e)
-    end
+    s.da, s.du = math.max(s.da, ang(cam.x, bw.x)), math.max(s.du, ang(cam.y, bw.y))
     if now - R.lastLog >= 0.25 then
         R.lastLog = now
-        log(string.format('  t=%.2f cabeza %s m  guinada %.2f cabeceo %.2f alabeo %.2f%s', now - R.t, f3(r.p), r.yaw, r.pitch, r.roll,
-            ph.axis and string.format('  valor %.2f', R.val or 0) or ''))
+        log(string.format('  t=%.2f%s desde la base: adelante %.3f arriba %.3f derecha %.3f m; morro %.2f grados, arriba %.2f grados%s',
+            now - R.t, tag or '', d.x, d.y, d.z, ang(cam.x, bw.x), ang(cam.y, bw.y), ph.ax and string.format('  valor %.2f', R.val or 0) or ''))
     end
 end
 
@@ -240,24 +261,28 @@ local function runFrame(now)
     if not fr then finish('el avion ya no esta'); return end
     local cam = call('LoGetCameraPosition')
     if not camOk(cam) then finish('no se puede leer la camara'); return end
-    if R.i == 0 then nextPhase(now) end
+    if R.i == 0 then nextPhase(now); if not P.run then return end end
     local ph = PH[R.i]
-    if not ph then return end
-    if now - R.t >= ph.dur then nextPhase(now); ph = PH[R.i]; if not ph or not P.run then return end end
-    measure(ph, fr, cam, now)
+    if now - R.t >= ph.dur then nextPhase(now); if not P.run then return end; ph = PH[R.i]; cam = call('LoGetCameraPosition') or cam end
     local t = now - R.t
     if ph.set then
-        local c = ph.set(fr)
-        setCam(c)
-        R.prevSet = c
-        local back = call('LoGetCameraPosition')
-        if camOk(back) and len(sub(back.p, c.p)) < 0.01 then ph.st.afterN = ph.st.afterN + 1 end
-    elseif ph.axis then
+        local c = ph.set(baseNow(fr), fr)
+        if camOk(c) then
+            call('LoSetCameraPosition', c)
+            local back = call('LoGetCameraPosition')
+            if camOk(back) then
+                local e, ea = len(sub(back.p, c.p)), ang(back.x, c.x)
+                ph.st.ep, ph.st.ea = math.max(ph.st.ep, e), math.max(ph.st.ea, ea)
+                ph.st.lep, ph.st.lea = e, ea
+                measure(ph, fr, back, now, ' (despues de ponerla)')
+                return
+            end
+        end
+    elseif ph.ax then
         R.val = 0.7 * math.sin(2 * math.pi * t / ph.dur)
-        call('LoSetCommand', ph.axis.id, R.val)
-    elseif ph.fov and not ph.st.fovR and t > 1 and type(DCS) == 'table' and DCS.getCurrentFOV then
-        local ok, f = pcall(DCS.getCurrentFOV); ph.st.fovR = ok and f or ('error ' .. tostring(f))
+        cmd(ph.ax, R.val)
     end
+    measure(ph, fr, cam, now)
 end
 
 -- deteccion: en una vista de DCS (ni F11 ni la vista de objeto), a menos de 12 m del centro del mismo avion durante 3 s. (No se mira

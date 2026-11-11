@@ -3,6 +3,17 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.16.4
+Segunda sonda de la vista de cabina (F1). La primera (v0.16.3) ha dado buenas noticias: **en la cabina el mod sí puede poner la cámara** (`LoSetCameraPosition`) y DCS la deja donde se puso, aunque la posición se quedó a unos 0,25 m (los límites de la cabeza) y el giro no salió como se pedía. También vio que los ejes absolutos de vista de DCS mueven la cabeza dentro de esos límites, y que tu DCS tiene comandos de head tracker (`iHeadTracker*`), de la cámara (`iCommandViewCamera*`) y el **modo transpose** de la cámara de cabina, que pueden quitar esos límites.
+- **Qué prueba ahora** (en `Logs\Camera6DOF_Cabina.log`, una vez por misión tras 3 s en la cabina, algo más de un minuto):
+- los datos en bruto del avión y de la cámara (los ejes del avión salían girados en la primera sonda);
+- poner la cámara con un solo cambio cada vez (0,2 m adelante, arriba, a la derecha; 20° de guiñada, cabeceo y alabeo) para ver qué respeta DCS. En la primera sonda la cámara se ponía con los ejes «en espejo» respecto a los de DCS; puede que por eso no saliera el giro: ahora se respeta;
+- 20 m detrás del avión y 2 m adelante, **sin y con el modo transpose** (si con transpose la cámara sale de la cabina, la órbita libre en F1 es posible);
+- los comandos del head tracker y de la cámara, uno a uno, y los botones de mover la cámara de cabina, sin y con transpose.
+- Al terminar apaga transpose, centra la vista y deja la cabeza donde estaba.
+- **Para instalar:** doble clic en `Actualizar.cmd` o copia la carpeta `Scripts`. No cambia la configuración ni el plugin.
+- **Para probar:** igual que la v0.16.3: entra en la cabina (F1), suelta los mandos y espera a «sonda terminada». **Mira la pantalla en las fases B7, B8 y B9** (20 m detrás y 2 m adelante, sin y con transpose) y en las K (botón de mover la cámara hacia atrás): dime si en alguna la cámara sale de la cabina. Mándame el `Camera6DOF_Cabina.log` (y, si puedes, la grabación).
+
 ## v0.16.3
 Sonda de la vista de cabina (F1), para saber si se puede hacer una **Órbita libre en la cabina** (la cámara llevada con el avión y movida con los seis ejes). No cambia nada de lo que hace el mod en F11; solo prueba cosas en la cabina y lo apunta.
 - **Nuevo: `Logs\Camera6DOF_Cabina.log`.** La sonda se pone en marcha **sola, una vez por misión**, cuando llevas 3 s en la cabina de un avión (vista F1, propio o de otro como espectador). Dura menos de un minuto y cada fase sale en pantalla:
