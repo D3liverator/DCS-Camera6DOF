@@ -136,6 +136,9 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
 - Datos conocidos de DCS: `LoGetCameraPosition` devuelve la cámara del comienzo del fotograma aunque ya se haya llamado a
   `LoSetCameraPosition` en ese fotograma (engine.lua guarda la pose puesta y la devuelve al resto del mod; el arnés lo imita con
   `STALE_READ`); FOV mínimo real 3° (no se puede bajar); en F2 no hay capa de entrada (el mod no la usa desde v0.10.0);
+  texto en pantalla: `net.dostring_in('mission', 'a_do_script("trigger.action.outText(...)")')` (v0.16.6; la llamada directa a
+  `trigger.action` en el entorno 'mission' devuelve el error como texto y no sale nada; en multijugador como cliente no hay textos);
+  en multijugador solo se puede ver la cabina del avión propio (no la de otros);
   `Type.level1 == 1` = aeronaves; marcadores F11 en `Config\View\Bookmarks\terrains\CameraBookmarks<Mapa>.lua` (km).
   La `PositionAsMatrix` de los objetos trae mal la tercera componente (= la segunda), pero sus dos primeras filas valen: desde v0.11.3
   los ejes del avión salen de ella con la tercera fila = fila 1 × fila 2 (`objFrame` en bm_world.lua; DCS la pone al día en cada

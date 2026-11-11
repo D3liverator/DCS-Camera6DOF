@@ -78,3 +78,4 @@ chk('K8. los comandos del head tracker acaban en 0 y no se tocan los del avion',
 chk('K9. avisos en pantalla de cada fase', 'fase 1/' in R.texts and 'terminada' in R.texts)
 chk('K10. en F11 no arranca; en la mision siguiente, otra vez en la cabina', R.f11 == 1 and R.log2.count('== sonda terminada') == 2, (R.f11, R.log2.count('== sonda terminada')))
 chk('K11. sin errores', 'ERROR sonda' not in G.HL and 'ERROR' not in L1)
+chk('K12. texto en pantalla por a_do_script (en el entorno de la mision no hay trigger.action)', 'texto en pantalla: se manda con a_do_script' in G.HL and 'terminada' in R.texts)

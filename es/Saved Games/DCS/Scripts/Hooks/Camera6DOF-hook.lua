@@ -105,15 +105,31 @@ function H.eventName(event)
 end
 
 -- force = true: aviso importante que se muestra aunque el indicador de depuracion este desactivado
+-- (v0.16.6) El texto en pantalla se manda al entorno de la mision con a_do_script, como hacen otros mods: en ese entorno no hay
+-- trigger.action y la llamada directa no daba error pero no salia nada (net.dostring_in devuelve el error como texto, no lo lanza).
+-- Se prueba la forma con a_do_script y, si DCS dice que falla, la directa; la que funcione se queda para toda la sesion.
+-- En multijugador como cliente el entorno de la mision no ejecuta scripts: ahi no hay texto en pantalla (los logs si).
+local OV = { mode = nil, noted = false }
+local function ovCode(mode, text, seconds)
+    local call = 'trigger.action.outText(' .. string.format('%q', text) .. ', ' .. tostring(seconds or 1) .. ', true)'
+    if mode == 'a_do_script' then return 'a_do_script(' .. string.format('%q', call) .. ')' end
+    return 'return ' .. call
+end
 function H.overlay(text, seconds, force)
     if not (H.cfg.debug.overlay or force) or overlayFail >= 5 then return end
-    local code = 'return trigger.action.outText(' .. string.format('%q', text) ..
-                 ', ' .. tostring(seconds or 1) .. ', true)'
-    local ok, res = pcall(net.dostring_in, 'mission', code)
-    if not ok then
-        overlayFail = overlayFail + 1
-        H.log('indicador en pantalla fallo: ' .. tostring(res))
+    local modes = OV.mode and { OV.mode } or { 'a_do_script', 'directo' }
+    local why = {}
+    for _, mode in ipairs(modes) do
+        local ok, res, good = pcall(net.dostring_in, 'mission', ovCode(mode, text, seconds))
+        local bad = (not ok) or good == false or (type(res) == 'string' and (res:find('attempt to') or res:find('error') or res:find('nil value')))
+        if not bad then
+            if OV.mode ~= mode then OV.mode = mode; H.log('texto en pantalla: se manda con ' .. mode) end
+            return
+        end
+        why[#why + 1] = mode .. ': ' .. tostring(res)
     end
+    overlayFail = overlayFail + 1
+    if not OV.noted then OV.noted = true; H.log('texto en pantalla: DCS no lo acepta (' .. table.concat(why, ' | ') .. '); en multijugador como cliente es lo normal') end
 end
 
 if not hookModule('hook_input.lua') then return end   -- Botones, capa de entrada de DCS, lectura de ejes (con shift) y velocidad (aumentada / subir-bajar).

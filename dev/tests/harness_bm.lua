@@ -105,9 +105,14 @@ function newWorld()
   function W.gsync() for _,k in ipairs(GS) do local g=rawget(_G,k); if g~=gseen[k] then gseen[k]=g; env[k]=g end end end
   net={}
   W.texts={}
-  function net.dostring_in(state,code)     -- (el hook solo lo usa para el texto en pantalla: trigger.action.outText)
-    if state=='mission' then local t=code:match('outText%((".-"), ') ; if t then W.texts[#W.texts+1]=loadstring('return '..t)() end end
-    return ''
+  -- (el hook solo lo usa para el texto en pantalla: trigger.action.outText). Como DCS (v0.16.6): en el entorno 'mission' no hay
+  -- trigger.action (la llamada directa devuelve el error como texto) y hay que pasar por a_do_script. W.ovDirect = true: al reves
+  function net.dostring_in(state,code)
+    if state~='mission' then return '', true end
+    local inner=code:match('^a_do_script%((.*)%)$')
+    if inner then inner=loadstring('return '..inner)() elseif not W.ovDirect then return "[string \"...\"]:1: attempt to index global 'trigger' (a nil value)", false end
+    local t=(inner or code):match('outText%((".-"), ') ; if t then W.texts[#W.texts+1]=loadstring('return '..t)() end
+    return '', true
   end
   function W.axis(name,v) for e,n in pairs(ev) do if n==name then table.insert(W.queue,{hasValue=true,action=e+99999,value=v,deviceId=3}) end end end
   function W.button(down,ev0) ev0=ev0 or 5004; table.insert(W.queue,{hasValue=false,action=down and (ev0+99999) or -(ev0+99999),deviceId=3}) end

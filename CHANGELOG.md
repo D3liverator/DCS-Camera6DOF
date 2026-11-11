@@ -3,6 +3,12 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.16.6
+- **Arreglado: los textos del mod en pantalla no salían** (el «Camera6DOF vX listo», los avisos y las fases de la sonda de cabina). El mod los mandaba al entorno de la misión de una forma que DCS acepta sin dar error pero que no muestra nada. Ahora van por `a_do_script`, como hacen otros mods; si DCS no los acepta, `Camera6DOF_Hook.log` lo dice una vez («texto en pantalla: …») y, si funcionan, apunta «texto en pantalla: se manda con a_do_script». **En multijugador como cliente** DCS no ejecuta scripts de la misión: ahí seguirá sin haber textos (los logs sí).
+- Sonda de cabina: igual que la v0.16.5 (ahora deberías ver cada fase en pantalla).
+- **Para instalar:** doble clic en `Actualizar.cmd` o copia la carpeta `Scripts`. No cambia la configuración ni el plugin.
+- **Para probar:** en un jugador, al cargar la misión debe salir «Camera6DOF v0.16.6 listo…»; luego entra en la cabina (F1), suelta los mandos y mira las fases P, O1 y O2 de la sonda. Mándame `Camera6DOF_Cabina.log` y `Camera6DOF_Hook.log`.
+
 ## v0.16.5
 Tercera sonda de la vista de cabina (F1). La segunda (v0.16.4) ha encontrado el camino: **los comandos del head tracker** (`iHeadTrackerPosX / Y / Z`, los que usan TrackIR y similares) **mueven la cámara de la cabina casi 1 m por unidad**: con 0,7 la cámara salió de la cabina (lo que viste en el vaivén lateral, frontal y vertical). En cambio, poner la cámara directamente solo la gira (no la cambia de sitio), el modo transpose no cambia nada y los comandos `iCommandViewCamera…` no hacen nada en la cabina. Los giros del head tracker (`iHeadTrackerYaw / Pitch / RollNormed`) giran la cabeza hasta unos 110°, 80° y 60°.
 - **Qué prueba ahora** (una vez por misión tras 3 s en la cabina, algo menos de un minuto; en `Logs\Camera6DOF_Cabina.log`):
