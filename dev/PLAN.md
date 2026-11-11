@@ -168,4 +168,9 @@ hook (bit 16 de `Camera6DOF_Set`, que se sincronizaba con los avisos de Export):
   **Resuelto (v0.13.1 / v0.13.2):** el hook corre tras el paso de simulación y antes de dibujar (grabación del 10-11, 20:26: la
   cámara puesta desde el hook queda rígida a la O del fotograma, como la nativa). v0.13.2: `hook_camera` para onboard, persecución,
   órbita y seguimiento.
+- **v0.14.0 (11-11): el motor pasa al hook** (`engine = 'hook'`, `hook_engine.lua`): sondas del 11-11 (un jugador y multijugador) con
+  la API de Export completa en el hook. Se mantiene `engine = 'export'` como vuelta atrás (y con él la previsión, `hook_camera` y sus
+  pruebas). Pendiente cuando el usuario confirme que va bien: quitar el modo Export (previsión `C.ahead` / paso previsto, `hook_camera`,
+  la línea de `Export.lua`) y pasar las pruebas antiguas a comparar con el fotograma de ahora.
+- Órbita libre (v0.14.0): modo `'ofree'` de chase.lua (ver CLAUDE.md).
 

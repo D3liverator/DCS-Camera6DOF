@@ -3,6 +3,30 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.14.0
+El mod pasa a funcionar entero en el hook, y hay una vista nueva: la Órbita libre.
+- **Cambiado: el motor del mod corre en el hook** (opción nueva `engine = 'hook'`, la del paquete). Las sondas del 11-11 confirmaron que el hook tiene las mismas funciones que Export (también en multijugador) y que DCS lo llama después de mover los aviones y antes de dibujar. Ahora todo el mod (ejes, vista de avión, marcadores, seguimiento, botones, grabador) se ejecuta ahí, con los aviones del mismo fotograma que se va a dibujar:
+- no hay que prever el fotograma siguiente (ni el paso de tiempo ni el giro de los aviones): sin saltitos en onboard, órbita, persecución ni seguimiento, aunque DCS dé pasos de 19 / 21 ms o los aviones de otros jugadores lleguen a saltos por la red;
+- las órdenes del mando que el hook manda en un fotograma se aplican en ese mismo fotograma (antes, en el siguiente);
+- el entorno Export de DCS ya no hace nada (lo anota en `Camera6DOF_Export.log`); la línea de `Scripts\Export.lua` puede quedarse.
+- El log del motor sigue siendo `Logs\Camera6DOF_Export.log` (dice «cargado en el hook»). En `Camera6DOF_Hook.log` sale «motor (hook): arrancado» en cada misión.
+- `engine = 'export'` vuelve a lo de la v0.13 (con `hook_camera` si se quiere), por si algo fallara.
+- **Nuevo: Órbita libre.** La cámara va con el avión (o, con la órbita de grupo encendida, con el centro del grupo), pero los ejes la mueven libremente en los seis ejes, como en F11: la referencia del movimiento son las coordenadas del avión o del grupo. No mira al avión ni gira con él (con el seguimiento, sí lo mira). Funciona todo lo de la cámara libre: velocidades, boost, nivelado, seguimiento, zoom automático, cámara en mano.
+- Se toma con Touch Portal → *Producción* → *Tomar Órbita libre* (avión elegido) o *Vista* → *Órbita libre* (avión que se mira), o con el botón nuevo `views.orbit_free` del mando.
+- Desde lejos viaja como la órbita y al llegar queda libre; desde la órbita o el onboard del mismo avión se queda donde está; dos pulsaciones seguidas = corte. La órbita de grupo cambia la referencia del avión al grupo (o al revés) sin mover la cámara.
+- **Arreglado (configurador):** los cuadros de los viajes de la vista de avión seguían recortando a 5 y 10 s (la v0.13.3 solo cambió el mod).
+- **Para instalar:**
+- copia la carpeta `Scripts` (archivo nuevo: `Scripts\Camera6DOF\hook_engine.lua`);
+- en tu `Config\Camera6DOF.lua` (de las dos instancias) añade `engine = 'hook',` debajo de `hook_camera`, o copia el del paquete, que es el tuyo con esa línea;
+- **reimporta el plugin de Touch Portal** (`TouchPortal\Camera6DOF.tpp`, versión 19: acciones *Tomar Órbita libre* y *Vista → Órbita libre*) y añade los botones que quieras a tu página;
+- el configurador nuevo tiene «Dónde corre el mod» y el botón «Órbita libre».
+- **Para probar:**
+- que todo funcione como antes, en un jugador y en multijugador: Libre con los ejes, marcadores, salto de grupo, seguimiento, Órbita, Onboard (con nivelado y cámara en mano), Touch Portal, cambio de instancia, el grabador;
+- entrar en F11 desde la cabina con un botón de Touch Portal (el mod pulsa el comando de F11 desde el hook: es lo único que no pudo probar la sonda);
+- en multijugador, onboard y órbita sobre un avión de otro jugador: sin saltitos;
+- la Órbita libre: tomarla de lejos y de cerca, moverla con los seis ejes, con la órbita de grupo, el nivelado y la cámara en mano.
+- Si algo va mal: pon `engine = 'export'` y mándame `Camera6DOF_Hook.log` y `Camera6DOF_Export.log` (con `engine = 'hook'`, la grabación también sirve).
+
 ## v0.13.4
 Sonda del hook, para decidir si todo el mod puede pasar al hook (sin Export, sin prever el fotograma siguiente, sin canal entre los dos). No cambia nada de lo que hace el mod: la sonda solo lee y escribe su log.
 - **Nuevo: `Logs\Camera6DOF_HookProbe.log`** (se escribe en cada misión):

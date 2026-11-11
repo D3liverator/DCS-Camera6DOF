@@ -12,6 +12,7 @@
 --              sel_view_prev (camara onboard elegida del tipo de ese avion) | sel_bm_next | sel_bm_prev (marcador de F11 elegido) |
 --              take_orbit (persecucion del avion elegido) | take_onboard (onboard del avion elegido en la camara elegida) |
 --              take_free (al marcador elegido; con el seguimiento, el objetivo es el avion elegido)
+--              | v0.14.0: take_orbit_free (orbita libre del avion elegido) | view_orbit_free (orbita libre del avion que se mira)
 --     fov = FOV actual (lo lee el hook); mapa = mapa de la mision; codigoF11 = comando de DCS para entrar en F11 (lo resuelve el hook)
 return function(C)
 local V = C.views
@@ -55,7 +56,7 @@ local ACT = {}
 -- boton F2 = vista de avion en persecucion; boton de la vista de objeto = onboard. Fuera de F11 se entra antes (la vista de avion
 -- empieza en el avion que se mira o el ultimo elegido)
 local function viewChase(mode)
-    chaseCmd(mode == 'onboard' and 'mode_onboard' or 'mode_chase')
+    chaseCmd(mode == 'onboard' and 'mode_onboard' or (mode == 'ofree' and 'mode_ofree' or 'mode_chase'))
     if inFree() then
         if not chaseOn() then chaseStart() end
     else
@@ -64,6 +65,7 @@ local function viewChase(mode)
 end
 ACT.view_f2 = function() viewChase('chase') end
 ACT.view_object = function() viewChase('onboard') end
+ACT.view_orbit_free = function() viewChase('ofree') end
 -- boton F11: en F11 apaga la vista de avion; fuera, entra en F11
 ACT.view_free = function()
     if inFree() then
@@ -291,11 +293,11 @@ local function take(mode)
         local vl, i = viewList(e)
         if #vl > 0 then vi = i else log('onboard: ' .. tostring(e.o.Name) .. ' no tiene camaras: la de por defecto (detras y encima)') end
     end
-    log(string.format('tomar %s: %s%s%s', mode == 'onboard' and 'onboard' or 'orbita', e.name, vi and (' (camara ' .. vi .. ')') or '', cut and ' [corte]' or ''))
+    log(string.format('tomar %s: %s%s%s', mode == 'onboard' and 'onboard' or (mode == 'ofree' and 'orbita libre' or 'orbita'), e.name, vi and (' (camara ' .. vi .. ')') or '', cut and ' [corte]' or ''))
     local okT, r = pcall(CH().take, e.id, mode, vi, C.now(), cut)
     if not okT then C.noteError('vista de avion: ' .. tostring(r)); return end
     if r == 'start' then
-        if inFree() then chaseStart() else enterFree({ chase = true }, mode == 'onboard' and 'onboard' or 'orbita') end
+        if inFree() then chaseStart() else enterFree({ chase = true }, mode == 'onboard' and 'onboard' or (mode == 'ofree' and 'orbita libre' or 'orbita')) end
     elseif r == 'goto' then
         bm('goto', 'chase', vi, cut and 0 or nil)
     end
@@ -303,6 +305,7 @@ local function take(mode)
 end
 ACT.take_orbit = function() take('chase') end
 ACT.take_onboard = function() take('onboard') end
+ACT.take_orbit_free = function() take('ofree') end
 -- Libre: al marcador de F11 elegido (sin marcadores, solo la camara libre); con el seguimiento (o el fijo), objetivo = avion elegido
 ACT.take_free = function()
     local cut = double('free')

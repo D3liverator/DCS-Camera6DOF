@@ -5,6 +5,7 @@ const DEFAULTS = {
   device_patterns: ['Controller'],
   cockpit_release: true,
   hook_camera: true,
+  engine: 'hook',
   speed: { move: 160, turn: 55 },
   smoothing: 0.15,
   deadzone: 0.01,
@@ -53,6 +54,7 @@ const RULES = [
   ['external_min_distance', 'removed'],
   ['cockpit_release', 'bool', false],
   ['hook_camera', 'bool', false],
+  ['engine', 'enum', 'export', ['export', 'hook']],
   ['shift', 'button'],
   ['apply_mode', 'enum', 'export_frame', ['export_frame', 'direct']],
   ['bridge', 'removed'],
@@ -171,6 +173,7 @@ const RULES = [
   ['views.f2', 'button'],
   ['views.object', 'button'],
   ['views.free', 'button'],
+  ['views.orbit_free', 'button'],
   ['views.next_aircraft', 'button'],
   ['views.prev_aircraft', 'button'],
   ['views.aircraft_gap', 'removed'],
@@ -211,11 +214,11 @@ const ORDER = {
   "shake": ['button', 'toggle', 'amplitude', 'position', 'frequency', 'ramp', 'onboard_gain', 'onboard_frequency', 'onboard_damping'],
   "chase": ['button', 'toggle', 'distance', 'elevation', 'azimuth', 'frame', 'lag', 'orbit_rate', 'zoom_rate', 'min_distance', 'max_distance', 'onboard_speed', 'onboard_turn'],
   "bookmarks": ['save', 'next', 'prev', 'delete', 'duration'],
-  "views": ['buttons', 'f2', 'object', 'free', 'next_aircraft', 'prev_aircraft', 'codes'],
+  "views": ['buttons', 'f2', 'object', 'free', 'orbit_free', 'next_aircraft', 'prev_aircraft', 'codes'],
   "view_transition": ['duration', 'duration_long', 'max_distance'],
   "instance": ['switch', 'autostart'],
   "remote": ['enabled', 'port', 'notify_port', 'state_hz'],
   "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
-const KNOWN_KEYS = ['enabled', 'device_patterns', 'cockpit_release', 'hook_camera', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
+const KNOWN_KEYS = ['enabled', 'device_patterns', 'cockpit_release', 'hook_camera', 'engine', 'shift', 'apply_mode', 'udp_port', 'send_hz', 'watchdog', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];

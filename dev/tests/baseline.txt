@@ -26,6 +26,7 @@ t_conflict.py pass=10 fail=0 err=0
 t_control.py pass=11 fail=0 err=0
 t_dbg.py pass=8 fail=0 err=0
 t_director.py pass=11 fail=0 err=0
+t_engine.py pass=8 fail=0 err=0
 t_ff.py pass=2 fail=0 err=0
 t_focus.py pass=6 fail=0 err=0
 t_fovclamp.py pass=7 fail=0 err=0
@@ -42,6 +43,7 @@ t_motion.py pass=13 fail=0 err=0
 t_nocfg.py pass=2 fail=0 err=0
 t_nodefaults.py pass=6 fail=0 err=0
 t_off.py pass=4 fail=0 err=0
+t_ofree.py pass=22 fail=0 err=0
 t_onboard.py pass=11 fail=0 err=0
 t_onboard_level.py pass=4 fail=0 err=0
 t_onboard_real.py pass=4 fail=0 err=0

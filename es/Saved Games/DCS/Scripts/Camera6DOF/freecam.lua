@@ -529,5 +529,13 @@ function FC.mode() return curMode end
 function FC.shakeOn() return SH.on end      -- camara en mano pedida (en onboard la hace chase.lua, v0.11.7)
 function FC.level() return levelCode end      -- nivelado pedido (0 nada, 1 cabeceo, 2 alabeo, 3 ambos): tambien en onboard (chase.lua)
 function FC.stats() return nSteps, nOver end
+-- orbita libre (chase.lua, v0.14.0): la camara se ha llevado d (lo que se movio el avion); lo que freecam recuerda de su posicion
+-- (camara en mano, comprobacion de que DCS no la mueve) se lleva lo mismo
+function FC.carry(d)
+    local function mv(p) if p then p.x, p.y, p.z = p.x + d.x, p.y + d.y, p.z + d.z end end
+    if SH.ref then mv(SH.ref.p) end
+    if SH.clean then mv(SH.clean.p) end
+    mv(C.lastApplied)
+end
 return FC
 end

@@ -14,7 +14,7 @@ const ui = {
 const MOD_SECS = [['perfiles','Perfiles'],['movimiento','Movimiento'],['ejes','Ejes'],['zoom','Zoom'],['botones','Botones'],['marcadores','Marcadores'],['dispositivos','Dispositivos'],['avanzado','Avanzado']];
 const SEC_KEYS = {
   perfiles:[], movimiento:['speed','smoothing','deadzone','expo'], ejes:['axes'], zoom:['zoom'], botones:['shift','boost','speed_step','level','track','sticky','autozoom','group_fit','shake','chase','views','view_transition','instance'], marcadores:['bookmarks'],
-  dispositivos:['device_patterns','cockpit_release','hook_camera'], avanzado:['enabled','debug','apply_mode','udp_port','send_hz','watchdog','*']
+  dispositivos:['device_patterns','cockpit_release','engine','hook_camera'], avanzado:['enabled','debug','apply_mode','udp_port','send_hz','watchdog','*']
 };
 
 /* ---------- utilidades ---------- */

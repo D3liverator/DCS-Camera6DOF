@@ -1,4 +1,4 @@
-# Camera6DOF v0.13.4
+# Camera6DOF v0.14.0
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -8,6 +8,10 @@ curva ajustables, para conseguir tomas de cámara fluidas.
 
 Funciona **dentro de DCS**: no necesita ningún programa externo ni instalador. Se instala copiando unos archivos
 y se configura con una página HTML incluida (o editando un archivo de texto).
+
+**Desde la v0.14.0 el mod funciona entero en el hook** (`engine = 'hook'`): pone la cámara justo antes de que DCS dibuje, con los
+aviones de ese mismo fotograma, igual que la vista de objeto de DCS. Sin saltitos en ninguna vista, también en multijugador (ver
+«Dónde corre el mod»).
 
 Hecho por **Deliverator**.
 
@@ -47,8 +51,11 @@ Saved Games/DCS/Scripts/
     Camera6DOF/hook_viewcmd.lua   manda los botones de vista y de marcadores a Export (hook)
     Camera6DOF/hook_remote.lua    control remoto: Touch Portal (hook)
     Camera6DOF/hook_instance.lua  cambio de instancia de DCS (hook)
+    Camera6DOF/hook_engine.lua    motor del mod en el hook (v0.14.0, engine = 'hook'): carga export.lua y sus módulos ahí
+    Camera6DOF/hook_camera.lua    corrección de la cámara desde el hook (solo con engine = 'export')
+    Camera6DOF/hook_probe.lua     sonda del hook (Logs\Camera6DOF_HookProbe.log)
     Camera6DOF/shared.lua         carga de la configuración y utilidades comunes
-    Camera6DOF/export.lua         entrada de Export: carga los módulos de abajo y atiende las órdenes del hook
+    Camera6DOF/export.lua         motor: carga los módulos de abajo y atiende las órdenes del hook (en el hook o en Export)
     Camera6DOF/director.lua       decide en cada fotograma quién mueve la cámara (marcador, vista de avión o ejes)
     Camera6DOF/views.lua          en qué vista está la cámara (F11 u otra)
     Camera6DOF/motion.lua         modelo de movimiento de los viajes (marcadores, vista de avión, seguimiento)
@@ -99,6 +106,8 @@ instalar la primera vez y para cada versión nueva:
    local lfs = require('lfs'); dofile(lfs.writedir() .. 'Scripts/Camera6DOF/export.lua')
    ```
 
+   Con `engine = 'hook'` (el valor del paquete desde la v0.14.0) esta línea no es necesaria: el mod corre en el hook y el entorno
+   Export no hace nada. Déjala igualmente: es lo que permite volver a `engine = 'export'` si algún día hiciera falta.
 3. **Arranca DCS.** La configuración se relee al iniciar cada misión: no hace falta reiniciar DCS para cambiarla.
 
 Desde la v0.3.45 el mod **no lleva valores por defecto en su código**: toda la configuración está en `Config\Camera6DOF.lua`.
@@ -117,7 +126,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.13.4 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.14.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -233,6 +242,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `device_patterns` | ver texto | `{ 'Controller' }` | — | Fragmentos del nombre de los dispositivos que usan los ejes sin `device` (lista vacía = cualquier mando) |
 | `cockpit_release` | `true` / `false` | `true` | `false` | Fuera de la cámara libre (cabina, F2 y demás vistas de DCS, mapa) el mod suelta sus ejes y botones para que los use DCS (sus botones no actúan allí; Touch Portal sí) |
 | `hook_camera` | `true` / `false` | `true` | `false` | Cámara colocada por el hook: en onboard, persecución, órbita y seguimiento, la cámara se corrige con la posición real de los aviones de ese fotograma (sin saltitos en multijugador) |
+| `engine` | `'export'` / `'hook'` | `'hook'` | `'export'` | Dónde corre el mod: `hook` (desde la v0.14.0: pone la cámara después de mover los aviones, sin prever nada) o `export` (el entorno Export de DCS, como hasta la v0.13) |
 | `shift` | botón | `JOY_BTN9` | sin botón | Botón shift: mientras se mantiene, los botones y ejes con `shift = true` sustituyen a los normales del mismo control |
 | `apply_mode` | `'export_frame'` / `'direct'` | `'export_frame'` | `'export_frame'` | `direct` aplica el movimiento en cuanto llega cada orden; `export_frame`, una vez por fotograma |
 | `udp_port` | entero de 1024 a 65535 | 47613 | 47613 | Puerto UDP local de Export (el hook usa +200 y el control remoto +100); cada instancia de DCS necesita el suyo |
@@ -333,6 +343,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `views.f2` | botón | — | sin botón | Botón de la vista de avión en persecución (el de la F2) |
 | `views.object` | botón | — | sin botón | Botón de la vista de avión onboard (el de Ctrl der.+F2) |
 | `views.free` | botón | — | sin botón | Botón de la cámara libre (F11; en F11 apaga la vista de avión) |
+| `views.orbit_free` | botón | — | sin botón | Botón de la órbita libre (v0.14.0): la cámara va con el avión o el grupo y los ejes la mueven libremente |
 | `views.next_aircraft` | botón | `JOY_BTN2` | sin botón | Botón de avión siguiente |
 | `views.prev_aircraft` | botón | `JOY_BTN1` | sin botón | Botón de avión anterior |
 | `views.codes` | ver texto | — | — | Código de comando de DCS forzado para entrar en F11: `{ free = n }` (si no se encuentra solo) |
@@ -696,6 +707,35 @@ los demás).
   Hasta 1 km dura `duration`; a partir de ahí crece poco a poco hasta `duration_long` a `max_distance` metros (en el archivo del paquete:
   5 s hasta 1 km, que crecen hasta 10 s a 20 km); más lejos, salta sin viaje. `duration = 0` = siempre salto.
 
+## Órbita libre (v0.14.0)
+
+Una mezcla de la órbita y la cámara libre: la cámara **va con el avión** (o, con la órbita de grupo encendida, con el **centro del
+grupo**), pero los ejes la mueven **libremente en los seis ejes**, como en F11: adelante / lateral / arriba en la dirección de la
+cámara, giro, cabeceo y alabeo sobre sí misma. La referencia del movimiento son las coordenadas del avión o del grupo: si no tocas
+nada, la cámara se queda en el mismo sitio respecto a él (no gira con él ni lo mira; ponle el seguimiento si quieres que lo mire).
+
+- **Tomarla:** Touch Portal → *Producción* → *Tomar Órbita libre* (sobre el avión elegido), *Vista* → *Órbita libre* (sobre el avión que
+  se mira) o el botón `views.orbit_free` del mando. Desde lejos viaja como la órbita (a la esfera de `chase.distance` m) y, al llegar,
+  queda libre; desde la órbita o el onboard del mismo avión se queda donde está. Dos pulsaciones seguidas = corte, como en las demás.
+- Funciona todo lo de la cámara libre: velocidades y su boost, nivelado, seguimiento (puede mirar a ese avión o a otro), zoom
+  automático, cámara en mano.
+- **Órbita de grupo** (Touch Portal → *Cámara* → *Órbita de grupo*): cambia la referencia del avión al centro de su formación (o al
+  revés) sin mover la cámara.
+- Órbita, Onboard o Libre la dejan como siempre; un marcador de F11 o salir de F11 la apagan.
+
+## Dónde corre el mod (v0.14.0)
+
+`engine` (configurador → *Dispositivos* → «Dónde corre el mod»):
+
+- `'hook'` (**el del paquete**): todo el mod (ejes, vista de avión, marcadores, seguimiento, botones, grabador) corre en el **hook** de
+  DCS, que DCS llama después de mover los aviones y antes de dibujar. La cámara se pone con los aviones de ese mismo fotograma: no
+  hay que prever nada y no hay saltitos, aunque el tiempo de simulación avance a pasos desiguales o los aviones de otros jugadores
+  lleguen a saltos por la red. El hook tiene las mismas funciones que Export (sonda de la v0.13.4, en un jugador y en multijugador).
+  En `Logs\Camera6DOF_Hook.log` sale «motor (hook): arrancado» al empezar cada misión, y `Camera6DOF_Export.log` dice «cargado en el
+  hook». El log sigue llamándose `Camera6DOF_Export.log`.
+- `'export'`: como hasta la v0.13 (el entorno Export de DCS, con la línea de `Scripts\Export.lua`), con la previsión del fotograma
+  siguiente y, si quieres, `hook_camera` para corregirla desde el hook. Solo para volver atrás si algo fallara.
+
 ## Elegir y tomar (producción, v0.12.0)
 
 Para realizar en directo con Touch Portal, los botones se reparten en dos clases:
@@ -712,6 +752,7 @@ Para realizar en directo con Touch Portal, los botones se reparten en dos clases
   - **Libre**: apaga la vista de avión y viaja al marcador de F11 elegido (sin marcadores, solo entra en F11 o apaga la vista de
     avión). Con el seguimiento encendido, el objetivo pasa a ser el avión elegido (con su grupo) durante `track.hop_hold` segundos,
     o siempre con el seguimiento fijo. Con el nivelado, el viaje llega ya nivelado.
+  - **Órbita libre** (v0.14.0): ver «Órbita libre».
   - **Corte (v0.13.0):** pulsar **dos veces seguidas** (en menos de 1 s) Órbita, Onboard o Libre lleva la cámara al momento, sin
     viaje (también si la primera pulsación ya había empezado el viaje).
 - **Seguimiento fijo**: su objetivo es **el avión elegido y su grupo** (los aviones a menos de `track.radius` m en cadena, congelado
@@ -733,8 +774,8 @@ F11 = Libre, avión siguiente / anterior y marcador siguiente / anterior = elegi
 Botones (configurador → *Botones* → «Vistas y cambio de avión», o `views` en `Config\Camera6DOF.lua`; también en Touch Portal).
 Lo que sigue es lo que hacen con `views.buttons = 'direct'`; con `'select'`, ver el apartado anterior:
 
-- `views.f2`: **vista de avión en persecución**; `views.object`: **vista de avión onboard** (ver «Vista de avión»). Si no estás en F11,
-  entran antes. `views.free`: entra en la **cámara libre** (F11); si ya estás en ella con la vista de avión, la apaga.
+- `views.f2`: **vista de avión en persecución**; `views.object`: **vista de avión onboard** (ver «Vista de avión»); `views.orbit_free`:
+  **órbita libre** (v0.14.0; con `'select'`, sobre el avión elegido). Si no estás en F11, entran antes. `views.free`: entra en la **cámara libre** (F11); si ya estás en ella con la vista de avión, la apaga.
 - **F11 del mod = «F11 Jump to free camera»** (`iCommandViewFreeJump`): entra en la cámara libre desde la vista actual, como la
   tecla F11 («F11 Airport free camera», la F11 del perfil por defecto de DCS, lleva la cámara a un aeropuerto). Es el único comando
   de DCS que pulsa el mod; queda en `Logs\Camera6DOF_Commands.log` y `views.codes = { free = n }` lo cambia.
@@ -761,7 +802,7 @@ Lo que sigue es lo que hacen con `views.buttons = 'direct'`; con `'select'`, ver
 
 ## Multijugador
 
-El hook (que lee los mandos) y el script de Export (que mueve la cámara) se hablan siempre por **UDP local** (`127.0.0.1`,
+Con `engine = 'hook'` (v0.14.0) las dos partes del mod corren en el hook, pero se siguen hablando igual. El hook (que lee los mandos) y el motor (que mueve la cámara; hasta la v0.13, el script de Export) se hablan siempre por **UDP local** (`127.0.0.1`,
 sin salir de tu PC), en un jugador y en multijugador por igual. Desde la v0.4.0 es el único camino: ya no se usa
 `net.dostring_in` (que en multijugador no llega) ni los archivos de `Logs\` que hacían de puente.
 
@@ -858,6 +899,7 @@ orden:  C6R1 <ms> <funcion> <op>
                   instance_switch speed_reset record chase chase_leader chase_orbit ping
                   sel_ac_next sel_ac_prev sel_view_next sel_view_prev sel_bm_next sel_bm_prev (elegir; v0.12.0)
                   take_orbit take_onboard take_free (tomar; v0.12.0)
+                  take_orbit_free view_orbit_free (órbita libre: del avión elegido / del que se mira; v0.14.0)
                   (record = grabador y chase = vista de avión: tap / toggle, on, off; chase_leader = al líder del grupo)
         op      = tap | toggle | on | off | down | up   (down se repite cada 0,5 s mientras se mantiene)
                   bm_goto lleva el número del marcador en lugar de op: C6R1 <ms> bm_goto 3
@@ -893,8 +935,8 @@ la instancia en la que haces clic con el ratón pase a ser el destino de los bot
 |---|---|---|
 | Cámara | Seguimiento, Seguimiento fijo, Nivelado, Zoom automático, Encuadre de grupo, Cámara en mano, Boost de traslación, Boost de giro, Grabador, Vista de avión, Órbita de grupo × Alternar / Encender / Apagar | activo solo mientras se pulsa (útil para el boost) |
 | Velocidad base | Traslación + / −, Giro + / −, Restablecer | se repite mientras se pulsa |
-| Producción (v0.12.0) | Avión siguiente / anterior, Vista onboard siguiente / anterior, Marcador siguiente / anterior (eligen), Tomar Órbita, Tomar Onboard, Tomar Libre (ver «Elegir y tomar») | — |
-| Vista | F2 (vista de avión: persecución), Objeto (Ctrl der.+F2: vista de avión onboard), Cámara libre (F11), Avión siguiente, Avión anterior, Líder del grupo (vista de avión) | — |
+| Producción (v0.12.0) | Avión siguiente / anterior, Vista onboard siguiente / anterior, Marcador siguiente / anterior (eligen), Tomar Órbita, Tomar Onboard, Tomar Libre, Tomar Órbita libre (v0.14.0; ver «Elegir y tomar») | — |
+| Vista | F2 (vista de avión: persecución), Objeto (Ctrl der.+F2: vista de avión onboard), Cámara libre (F11), Órbita libre (v0.14.0), Avión siguiente, Avión anterior, Líder del grupo (vista de avión) | — |
 | Marcadores | Guardar, Siguiente, Anterior, Borrar | — |
 | Ir a marcador N (cámara libre F11) | número del marcador (1, 2, 3…). Entra en F11 si hace falta | — |
 | Instancia de destino | Instancia 1, Instancia 2, Alternar | — |

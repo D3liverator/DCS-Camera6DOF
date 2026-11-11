@@ -22,6 +22,11 @@ local CH = { on = false, id = nil, group = nil, unit = nil, az = 0, el = 0, dist
 -- distancia para que quepa, en los ejes de rumbo del avion seguido. El grupo es el mismo que el del seguimiento y el salto de grupo:
 -- los aviones a menos de track.radius unos de otros (en cadena), sean o no del mismo grupo del editor (en multijugador cada piloto
 -- es un grupo).
+-- v0.14.0: orbita libre ('ofree', boton Orbita libre): la camara va con el avion (o con el centro del grupo, con la orbita de grupo)
+-- pero se mueve con los seis ejes como en la camara libre: cada fotograma se le suma lo que se ha movido el punto de referencia y
+-- despues freecam.lua la mueve con los ejes (velocidades, nivelado, seguimiento, camara en mano, todo igual que en F11). Se gira
+-- libremente: no mira al avion. Al tomarla desde lejos viaja como la orbita y, al llegar, queda libre; desde otra vista del mismo
+-- avion, se queda donde esta.
 local UP = { x = 0, y = 1, z = 0 }
 -- viajes de onboard en los ejes del avion si la camara sale a menos de estos metros de el (v0.11.7)
 local LOCAL_MAX = 300
@@ -149,6 +154,8 @@ local function notify()
     C.hookSend('ch', CH.on and ('1 ' .. (tostring(CH.group):gsub('[\t\r\n]', ' ')) .. '\t' .. (tostring(CH.unit or ''):gsub('[\t\r\n]', ' '))
         .. '\t' .. tostring(CH.mode) .. '\t' .. (CH.orbit and 'grupo' or '')) or '0')
 end
+-- referencia de la orbita libre: el avion o el centro de su grupo (cambiar de una a otra no arrastra la camara ese fotograma)
+local function refKey() return tostring(CH.id) .. ((CH.orbit and CH.mode ~= 'onboard') and ':grupo' or ':avion') end
 -- centro del grupo del avion seguido (posiciones previstas para el fotograma siguiente, C.ahead) y su radio. Los miembros se buscan
 -- cada segundo; cuando entra o sale uno el centro no salta: la diferencia se va a cero en un segundo largo
 local function groupCenter(lead, LP, now, dt)
@@ -253,6 +260,8 @@ local function follow(e, why, now)
         log(string.format('%s: %s (%s)', why, tostring(CH.group), tostring(CH.unit)))
     end
     if CH.mode == 'onboard' then onboardPick(e.o, CH.blend and CH.blend.dur or 0) else CH.bm = nil end
+    -- orbita libre sin viaje (duracion 0): primero a la pose de la orbita, y desde ahi libre
+    if CH.mode == 'ofree' and not CH.blend then CH.ofSnap = true end
     notify()
 end
 function CH.stop(why)
@@ -260,6 +269,7 @@ function CH.stop(why)
     CH.on, CH.blend, CH.off, CH.lastT, CH.prevOP, CH.bm, CH.mode, CH.grp = false, nil, nil, nil, nil, nil, 'chase', nil
     CH.distSave, CH.refit, CH.hist, CH.tvLast = nil, nil, nil, nil
     CH.otr, CH.dTr, CH.otrK = nil, nil, nil
+    CH.fprev = nil
     log('apagada (' .. tostring(why) .. ')')
     C.lastApplied = nil
     notify()
@@ -287,17 +297,25 @@ function CH.start(now)
     for k in pairs(CH.cur) do CH.cur[k] = 0 end
     CH.lastT = now
     follow(e, 'ACTIVADA', now)
-    if pend and pend.cut then CH.blend = nil; log('corte: sin viaje') end
+    if pend and pend.cut then CH.blend = nil; CH.ofSnap = CH.mode == 'ofree' or nil; log('corte: sin viaje') end
 end
 function CH.active() return CH.on end
 -- 'next' / 'prev': grupo siguiente / anterior en orden natural de los nombres (a su lider); 'leader': lider del grupo actual
 -- cambio de modo ('chase' / 'onboard'); con la vista apagada se guarda para cuando se encienda
 function CH.setMode(mode, now)
     now = now or C.now()
-    if mode ~= 'onboard' then mode = 'chase' end
+    if mode ~= 'onboard' and mode ~= 'ofree' then mode = 'chase' end
     if not CH.on then CH.reqMode = mode; return end
     if mode == CH.mode then return end
     CH.mode = mode
+    if mode == 'ofree' then
+        -- orbita libre: la camara se queda donde esta y desde ahora va con el avion (CH.fprev: el punto del fotograma anterior)
+        CH.bm, CH.blend = nil, nil
+        CH.otr, CH.dTr, CH.otrK = nil, nil, nil
+        log('modo orbita libre (los ejes mueven la camara alrededor del avion)')
+        notify()
+        return
+    end
     local o = getObj(CH.id)
     local dur = math.max(0, tonumber(C.cfg.bookmarks.duration) or 0)
     local cam = readCam()
@@ -308,16 +326,21 @@ function CH.setMode(mode, now)
         CH.blend = { p = cam.p, F = cam.F, U = cam.U, v = v, w = w, dur = dur }
     else CH.blend = nil end
     log('modo ' .. (mode == 'onboard' and 'onboard (camaras en el avion)' or 'persecucion'))
+    CH.fprev = nil
     notify()
 end
 function CH.command(op, now)
     now = now or C.now()
-    if op == 'mode_chase' or op == 'mode_onboard' then CH.setMode(op == 'mode_onboard' and 'onboard' or 'chase', now); return 'ok' end
+    if op == 'mode_chase' or op == 'mode_onboard' or op == 'mode_ofree' then CH.setMode(op:sub(6), now); return 'ok' end
     if op == 'orbit_on' or op == 'orbit_off' or op == 'orbit_toggle' then
         local want = (op == 'orbit_on') or (op == 'orbit_toggle' and not CH.orbit)
         if want == CH.orbit then notify(); return 'ok' end
         CH.orbit = want
-        if CH.on and CH.mode == 'chase' then
+        if CH.on and CH.mode == 'ofree' then
+            -- orbita libre: la camara se queda donde esta; desde ahora va con el centro del grupo (o con el avion). Ese fotograma se
+            -- lleva lo que se movio el avion (freeOrbit)
+            if want then CH.distSave = CH.distSave or CH.dist; CH.refit = true else CH.dist = CH.distSave or CH.dist; CH.distSave = nil end
+        elseif CH.on and CH.mode == 'chase' then
             -- v0.13.0: el mismo movimiento al encenderla y al apagarla. La camara sigue en su orbita: el punto que se mira pasa del
             -- avion al centro del grupo (o al reves) y la distancia, a la nueva, suave (bookmarks.duration). Si ya habia un paso a
             -- medias, sale de donde iba
@@ -457,8 +480,8 @@ local function followPoint(o, now, dt)
     local T = CH.otr
     if T and CH.mode ~= 'chase' then CH.otr, CH.dTr, CH.otrK, T = nil, nil, nil, nil end
     local gc, gr, gn, gcold
-    if (CH.orbit and CH.mode == 'chase') or T then gc, gr, gn, gcold = groupCenter(o, Pm, now, dt) end
-    if CH.orbit and CH.mode == 'chase' then
+    if (CH.orbit and CH.mode ~= 'onboard') or T then gc, gr, gn, gcold = groupCenter(o, Pm, now, dt) end
+    if CH.orbit and CH.mode ~= 'onboard' then
         OP = gc
         local fit = fitDist(gr)
         if CH.refit and (gcold or 0) == 0 then        -- (con todos los de la formacion: los recien llegados entran un fotograma despues)
@@ -610,7 +633,7 @@ end
 -- entre los dos lanzaba la camara al encender o apagar la orbita de grupo).
 local function pointVel(OP, dt)
     local tv = nil
-    local ref = (CH.orbit and CH.mode == 'chase') and 'grupo' or 'avion'
+    local ref = (CH.orbit and CH.mode ~= 'onboard') and 'grupo' or 'avion'
     if CH.otr and CH.prevRef then ref = CH.prevRef end    -- paso a / desde la orbita de grupo: el punto no salta
     if CH.prevOP and CH.prevId == CH.id and CH.prevRef == ref and dt > 0 and not CH.cold and not CH.prevCold then tv = scale(sub(OP, CH.prevOP), 1 / dt) end
     CH.prevOP, CH.prevId, CH.prevRef, CH.prevCold = { x = OP.x, y = OP.y, z = OP.z }, CH.id, ref, CH.cold
@@ -722,7 +745,33 @@ local function applyLevel(dt, F, U)
     return F, U
 end
 
--- un paso (cada fotograma, si esta activa). ax = ejes del hook (fwd, pan, tilt de -1 a 1)
+-- Orbita libre (v0.14.0): la camara se lleva lo que se ha movido el punto de referencia desde el fotograma anterior; los ejes los
+-- aplica despues freecam.lua (el director lo llama si esto devuelve 'carry'). Al pasar de avion a grupo (o al reves) ese fotograma se
+-- lleva lo que se movio el avion. Un salto (mas de 500 m en un fotograma, otro avion) no se arrastra.
+local function freeOrbit(Pm, OP)
+    local cam = readCam()
+    if not cam then return false end
+    CH.hand = cam.hand
+    local ref, fp = refKey(), CH.fprev
+    local d = nil
+    if fp and fp.ref == ref then d = sub(OP, fp.p)
+    elseif fp and fp.id == CH.id and fp.pm then d = sub(Pm, fp.pm) end
+    if d then
+        if dot(d, d) < 250000 and dot(d, d) > 0 then
+            setCam(add3(cam.p, d), cam.F, cam.U)
+            if C.free and C.free.carry then C.free.carry(d) end
+        end
+    end
+    CH.fprev = { ref = ref, id = CH.id, p = { x = OP.x, y = OP.y, z = OP.z }, pm = { x = Pm.x, y = Pm.y, z = Pm.z } }
+    CH.refP = { x = OP.x, y = OP.y, z = OP.z }
+    CH.hist = nil
+    -- con el motor en Export y hook_camera: el hook corrige lo que el avion se aparte de su posicion prevista
+    C.hookRef({ mode = 't', ids = { CH.id }, R = Pm })
+    return 'carry'
+end
+
+-- un paso (cada fotograma, si esta activa). ax = ejes del hook (fwd, pan, tilt de -1 a 1). Devuelve true si ha puesto la camara,
+-- 'carry' en la orbita libre (la mueve tambien freecam.lua) o false
 function CH.step(now, ax)
     if not CH.on then return false end
     local o = getObj(CH.id)
@@ -730,7 +779,10 @@ function CH.step(now, ax)
     local cfg = C.cfg.chase
     local dt = CH.lastT and math.max(0, math.min(0.1, now - CH.lastT)) or 0
     CH.lastT = now
-    local _, OP = followPoint(o, now, dt)
+    local Pm, OP = followPoint(o, now, dt)
+    -- (con corte, CH.ofSnap: un fotograma en la pose de la orbita y desde ahi libre)
+    if CH.mode == 'ofree' and not CH.blend and not CH.ofSnap then return freeOrbit(Pm, OP) end
+    CH.ofSnap = nil
     readAxes(ax, dt, cfg)
     local p, F, U, upRef = chasePose(o, OP, dt, cfg)
     if not p then return false end
@@ -757,6 +809,7 @@ function CH.step(now, ax)
     if CH.mode == 'onboard' and CH.curFr then C.hookRef({ mode = (CH.lvlW or 0) > 0 and 'w' or 'l', ids = { CH.id }, fr = CH.curFr })
     elseif CH.hookPm then C.hookRef({ mode = 't', ids = { CH.id }, R = CH.hookPm }) end
     CH.refP = { x = OP.x, y = OP.y, z = OP.z }       -- posicion del avion con la que se ha puesto esta camara (marcadores)
+    CH.fprev = { ref = refKey(), id = CH.id, p = CH.refP, pm = Pm and { x = Pm.x, y = Pm.y, z = Pm.z } }   -- para seguir sin tiron si se pasa a la orbita libre (o termina su viaje)
     C.lastApplied = nil
     return true
 end
@@ -786,7 +839,7 @@ function CH.looked(list) local cam = readCam(); return cam and lookedAt(cam, lis
 function CH.shown()
     if not CH.on then return nil end
     local ids = { CH.id }
-    if CH.orbit and CH.mode == 'chase' and CH.grp and CH.grp.lead == CH.id then
+    if CH.orbit and CH.mode ~= 'onboard' and CH.grp and CH.grp.lead == CH.id then
         for _, id in ipairs(CH.grp.ids or {}) do ids[#ids + 1] = id end
     end
     return ids
@@ -799,12 +852,15 @@ function CH.take(id, mode, vi, now, cut)
     local r = CH.take_(id, mode, vi, now)
     if cut then
         if r == 'start' and CH.pend then CH.pend.cut = true
-        elseif r == 'ok' and (CH.blend or CH.otr) then CH.blend = nil; CH.otr, CH.dTr, CH.otrK = nil, nil, nil; log('corte: sin viaje') end
+        elseif r == 'ok' and (CH.blend or CH.otr) then
+            CH.blend = nil; CH.otr, CH.dTr, CH.otrK = nil, nil, nil; log('corte: sin viaje')
+            if CH.mode == 'ofree' then CH.ofSnap = true end
+        end
     end
     return r
 end
 function CH.take_(id, mode, vi, now)
-    if mode ~= 'onboard' then mode = 'chase' end
+    if mode ~= 'onboard' and mode ~= 'ofree' then mode = 'chase' end
     local e
     for _, x in ipairs(aircraft()) do if x.id == id then e = x end end
     if not e then return nil end
@@ -812,8 +868,8 @@ function CH.take_(id, mode, vi, now)
     if not CH.on then CH.reqMode = mode; CH.pend = { id = id, t = now }; return 'start' end
     if e.id ~= CH.id then
         CH.mode = mode
-        if mode == 'chase' then CH.bm = nil end
-        follow(e, mode == 'onboard' and 'onboard elegido' or 'persecucion elegida', now)
+        if mode ~= 'onboard' then CH.bm = nil end
+        follow(e, mode == 'onboard' and 'onboard elegido' or (mode == 'ofree' and 'orbita libre elegida' or 'persecucion elegida'), now)
         return 'ok'
     end
     if mode ~= CH.mode then CH.setMode(mode, now); return 'ok' end

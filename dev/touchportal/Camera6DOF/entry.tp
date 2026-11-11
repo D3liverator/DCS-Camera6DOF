@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 18,
+  "version": 19,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -233,7 +233,8 @@
                 "Marcador anterior",
                 "Tomar Órbita",
                 "Tomar Onboard",
-                "Tomar Libre"
+                "Tomar Libre",
+                "Tomar Órbita libre"
               ]
             },
             {
@@ -274,6 +275,7 @@
                 "F2",
                 "Objeto (Ctrl der.+F2)",
                 "Cámara libre (F11)",
+                "Órbita libre",
                 "Avión siguiente",
                 "Avión anterior",
                 "Líder del grupo (vista de avión)"

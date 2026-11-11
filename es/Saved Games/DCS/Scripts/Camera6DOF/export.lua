@@ -19,15 +19,26 @@
 
 local lfs = require('lfs')
 local S   = dofile(lfs.writedir() .. 'Scripts/Camera6DOF/shared.lua')
-S.journal('export', 'carga de Export; Export.log anterior: ' .. S.fileInfo(lfs.writedir() .. 'Logs/Camera6DOF_Export.log'))
+-- Donde corre el motor (v0.14.0): 'export' (el entorno Export de DCS, como hasta la v0.13) o 'hook' (lo carga hook_engine.lua dentro
+-- del hook, con las funciones Lo* de la tabla Export del hook). En el hook la camara se pone despues de mover los aviones: no hay
+-- que prever el fotograma siguiente.
+local HOST = rawget((getfenv and getfenv(1)) or _G, '__Camera6DOF_host') == 'hook' and 'hook' or 'export'
+S.journal('export', 'carga de Export (' .. HOST .. '); Export.log anterior: ' .. S.fileInfo(lfs.writedir() .. 'Logs/Camera6DOF_Export.log'))
 local cfg = S.load()
 S.setJournal(cfg.debug.journal)
 local log = S.logger('Camera6DOF_Export.log', 1500)
+-- reproduccion de una grabacion hecha con el motor en el hook (dev/grabador): como en el hook
+if HOST == 'export' and cfg.engine == 'hook' and rawget((getfenv and getfenv(1)) or _G, '__Camera6DOF_replay') then HOST = 'hook' end
+if HOST == 'export' and cfg.engine == 'hook' then
+    -- el motor va en el hook (engine = 'hook'): aqui no se hace nada (ni canal ni funciones LuaExport*: los demas scripts siguen igual)
+    log(string.format('export.lua v%s: el motor del mod va en el hook (engine = \'hook\'); el entorno Export no hace nada', S.VERSION))
+    return
+end
 
 -- Canal con el hook (link.lua): Export escucha en cfg.udp_port y envia al hook en udp_port + 200.
 local LINKMOD = dofile(lfs.writedir() .. 'Scripts/Camera6DOF/link.lua')
 local LINK = nil
-local C = { S = S, log = log, cfg = cfg }   -- contexto comun de los modulos (C.cfg se cambia al recargar)
+local C = { S = S, log = log, cfg = cfg, host = HOST }   -- contexto comun de los modulos (C.cfg se cambia al recargar)
 local linkSess = string.format('%x-%x', os.time() % 16777216, math.floor((os.clock() * 1000) % 65536))
 local function hookSend(kind, data) if LINK then return LINK:send(kind, data) end return false end
 C.hookSend = hookSend
@@ -195,6 +206,14 @@ function C.ahead(id, P)
     AH.obj[id] = { f = AH.frame, p = { x = P.x, y = P.y, z = P.z }, out = res, cold = cold }
     return res, cold
 end
+-- En el hook (v0.14.0) la camara se dibuja con los aviones de este mismo fotograma: nada que prever.
+if HOST == 'hook' then
+    C.ahead = function(id, P) return P, false end
+    C.aheadStep = function() return nil end
+    C.aheadRatio = function() return nil end
+    C.aheadTime = function() return nil end
+    C.aheadBegin = nil
+end
 -- los datos que antes iban a archivos de Logs\: se escriben igual (write / close) y salen como un mensaje al cerrar
 local function hookFile(kind)
     local b = {}
@@ -233,7 +252,15 @@ end
 -- Marcadores de camara (bookmarks.lua). Export avisa al hook por archivo (texto y FOV del marcador).
 local BM, bmRun, bmN = nil, string.format('%x', os.time() % 1000000), 0
 do
-    local okM, modOrErr = pcall(function() return dofile(lfs.writedir() .. 'Scripts/Camera6DOF/bookmarks.lua') end)
+    local okM, modOrErr = pcall(function()
+        if HOST == 'hook' then          -- en el hook, _G no tiene las funciones Lo*: el entorno del motor
+            local f, e = loadfile(lfs.writedir() .. 'Scripts/Camera6DOF/bookmarks.lua')
+            if not f then error(e) end
+            setfenv(f, (getfenv and getfenv(1)) or _G)
+            return f()
+        end
+        return dofile(lfs.writedir() .. 'Scripts/Camera6DOF/bookmarks.lua')
+    end)
     if okM and type(modOrErr) == 'function' then
         local okB, m = pcall(modOrErr, { log = log, now = function() return C.now() end,
             -- velocidad de la camara al empezar este fotograma (m/s y rad/s; nil si no se sabe), para viajes sin tiron
@@ -388,6 +415,7 @@ local function hookMsg(r, cam)
         R.x, R.y, R.z, p.x, p.y, p.z, F.x, F.y, F.z, U.x, U.y, U.z, hand)
 end
 function C.hookFlush()
+    if HOST == 'hook' then return end              -- el motor ya va en el hook: no hay nada que corregir
     local r = HK.ref
     HK.ref = nil
     local trk = BM and BM.takeTrackRef and BM.takeTrackRef() or nil
@@ -573,6 +601,6 @@ do
     table.sort(names)
     log(string.format('sonda: %d funciones Lo* en Export: %s', #names, table.concat(names, ' ')))
 end
-log(string.format('export.lua v%s cargado (modo=%s, velocidad=%g m/s y %g grad/s)%s',
-    S.VERSION, cfg.apply_mode, cfg.speed.move, cfg.speed.turn,
+log(string.format('export.lua v%s cargado en %s (modo=%s, velocidad=%g m/s y %g grad/s)%s',
+    S.VERSION, HOST == 'hook' and 'el hook' or 'Export', cfg.apply_mode, cfg.speed.move, cfg.speed.turn,
     S.lastError and ('  AVISO: ' .. S.lastError) or ''))

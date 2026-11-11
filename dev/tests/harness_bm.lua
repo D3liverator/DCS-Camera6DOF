@@ -111,11 +111,18 @@ function newWorld()
         if n>1e-6 then local F={x=d.x/n,y=d.y/n,z=d.z/n}; local R=cross(F,{x=0,y=1,z=0}); local rn=math.sqrt(dot(R,R)); R={x=R.x/rn,y=R.y/rn,z=R.z/rn}; local U=cross(R,F)
           W.cam={p=W.cam.p,x=F,y=U,z=cross(F,U)} end
       end
-      W.cb.onSimulationFrame(); W.snap={p=W.cam.p,x=W.cam.x,y=W.cam.y,z=W.cam.z}; env.LuaExportAfterNextFrame() end end
+      W.cb.onSimulationFrame(); W.snap={p=W.cam.p,x=W.cam.x,y=W.cam.y,z=W.cam.z}; if not W.eng and env.LuaExportAfterNextFrame then env.LuaExportAfterNextFrame() end end end
   function W.objcam() table.insert(W.stack,1,'CameraObject') end
+  Export=env       -- la API de Export en el hook (tabla Export de DCS); con engine='hook' el motor corre en el hook con ella
   _G.__Camera6DOF_hook_loaded=nil
   dofile(DIR..'Scripts/Hooks/Camera6DOF-hook.lua')
   W.cb.onSimulationStart()
+  W.eng=_G.__Camera6DOF_engine   -- motor en el hook (engine='hook'): su entorno (W.eng.__Camera6DOF_C = contexto)
+  if W.eng then      -- motor en el hook: las pruebas buscan el contexto y las funciones del motor en W.env
+    env.__Camera6DOF_C=W.eng.__Camera6DOF_C
+    for _,k in ipairs({'LuaExportAfterNextFrame','LuaExportBeforeNextFrame','LuaExportStop','Camera6DOF_Set','Camera6DOF_BM','Camera6DOF_Btn','Camera6DOF_Rec','Camera6DOF_Reload'}) do
+      env[k]=rawget(W.eng,k) end
+  end
   return W
 end
 function cfgfile(t) writeFile(DIR..'Config/Camera6DOF.lua',t) end

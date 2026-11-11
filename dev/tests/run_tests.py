@@ -16,12 +16,13 @@ TESTS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TESTS)
 from c6dpaths import MOD, FIX
 
-def make_src():
+def make_src(engine=None):
     d = tempfile.mkdtemp(prefix='c6d_src_') + '/'
     shutil.copytree(MOD, d, dirs_exist_ok=True)
     p = d + 'Scripts/Camera6DOF/shared.lua'
     s = open(p, encoding='utf-8').read()
     base = open(FIX + 'test_base.lua', encoding='utf-8').read()
+    if engine: base = base.replace('return {', "return { engine = '%s'," % engine, 1)   # --engine hook: todo con el motor en el hook
     a = "    local cfg = {}\n    M.lastError = nil\n"
     assert a in s, 'shared.lua: no encuentro M.load'
     s = s.replace(a, a + "    merge(cfg, (loadstring or load)(TESTBASE)())   -- SOLO PRUEBAS\n")
@@ -44,23 +45,24 @@ def run(path, src):
 
 def main():
     argv = sys.argv[1:]
-    jobs = 1; upd = False; filt = []
+    jobs = 1; upd = False; filt = []; engine = None
     while argv:
         a = argv.pop(0)
         if a == '-j': jobs = int(argv.pop(0))
         elif a == '--update-baseline': upd = True
+        elif a == '--engine': engine = argv.pop(0)   # --engine hook: todas con el motor en el hook (linea base aparte)
         else: filt.append(a)
     tests = sorted(f for f in os.listdir(TESTS) if re.match(r'(t_|test_).*\.py$', f))
     tests += sorted('configurador/' + f for f in os.listdir(TESTS + '/configurador') if f.endswith('.py'))
     if filt: tests = [t for t in tests if any(x in t for x in filt)]
-    src = make_src()
+    src = make_src(engine)
     res = {}
     with cf.ThreadPoolExecutor(max_workers=jobs) as ex:
         for path, r, fails in ex.map(lambda t: run(t, src), tests):
             res[path] = (r, fails)
             print('%-34s pass=%d fail=%d err=%d' % (path, *r), flush=True)
     shutil.rmtree(src, ignore_errors=True)
-    bpath = os.path.join(TESTS, 'baseline.txt')
+    bpath = os.path.join(TESTS, 'baseline.txt' if not engine else 'baseline_%s.txt' % engine)
     base = {}
     if os.path.exists(bpath):
         for l in open(bpath, encoding='utf-8'):

@@ -2,7 +2,7 @@
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Director de camara: decide en cada fotograma quien mueve la camara, por orden de prioridad (solo en la camara libre, F11):
 --   1. marcador o salto de grupo (bookmarks.lua)
---   2. vista de avion (chase.lua)
+--   2. vista de avion (chase.lua); en la orbita libre (v0.14.0) la lleva con el avion y la mueve despues freecam.lua
 --   3. movimiento con los ejes, seguimiento, nivelado y camara en mano (freecam.lua)
 --   (si nadie la mueve, o fuera de F11, la camara es la de DCS)
 -- Cada cambio de "quien lleva la camara" y de vista queda en Camera6DOF_Export.log (lineas "director:").
@@ -42,6 +42,7 @@ end
 local function note(now, chaseOwn)
     local owner = 'normal'
     if chaseOwn then owner = 'vista de avion'
+    elseif D.ofree then owner = 'orbita libre'
     elseif BM and BM.active() then owner = 'marcador' end
     local kind = V.kind()
     if (owner ~= D.owner or kind ~= D.kind) and D.logs < 300 then
@@ -94,12 +95,15 @@ function D.frame()
     end
     -- vista de avion (chase.lua): lleva la camara en F11; un marcador o un salto de grupo, o salir de F11, la apagan
     local CHs, chaseOwn = C.chase, false
+    D.ofree = false
     if CHs and CHs.active() then
         if V.layer ~= 'free' then CHs.stop('fuera de la camara libre')
         elseif BM and BM.active() then CHs.stop('marcador o salto de grupo')
         else
             local okC, cs = pcall(CHs.step, now, FC.axes())
-            if not okC then C.noteError('vista de avion: ' .. tostring(cs)); CHs.stop('error') elseif cs then chaseOwn = true end
+            if not okC then C.noteError('vista de avion: ' .. tostring(cs)); CHs.stop('error')
+            elseif cs == 'carry' then D.ofree = true                -- orbita libre: la vista de avion la lleva y freecam la mueve con los ejes
+            elseif cs then chaseOwn = true end
         end
     end
     if V.layer == 'free' and not chaseOwn and (FC.mode() or C.cfg.apply_mode) ~= 'direct' then

@@ -32,10 +32,17 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
       dibujar (grabación del 10-11, 20:26: la cámara queda pegada al avión como Ctrl der.+F2). Modos: `l` / `w` onboard, `t`
       persecución y órbita, `a` seguimiento. Export lee la cámara que puso él, no la corregida (`hookPrev` en export.lua). Sonda en
       `Logs\Camera6DOF_HookCamera.log`.
+    - `hook_engine.lua` — **motor en el hook** (v0.14.0, `engine = 'hook'`, el del paquete): carga `export.lua` en un entorno propio cuyas
+      funciones `Lo*` se buscan en la tabla `Export` del hook (o en `_G` si hay una suelta: solo en las pruebas), con
+      `__Camera6DOF_host = 'hook'`; lo arranca en `onSimulationStart` (`H.engineStart`), lo para en `onSimulationStop` (`LuaExportStop`) y
+      en cada `onSimulationFrame` lo llama después de `tick()` (`H.engineFrame`: `LuaExportBeforeNextFrame` + `LuaExportAfterNextFrame`).
+      Hook y motor se siguen hablando por UDP (mismo proceso). En el hook la cámara va con los aviones del mismo fotograma: export.lua
+      deja `C.ahead` como identidad (`C.host == 'hook'`) y no manda `ob`. El export.lua que carga DCS en el entorno Export ve
+      `engine = 'hook'` y vuelve sin hacer nada (salvo en una reproducción, `__Camera6DOF_replay`, que se hace como en el hook).
     - `hook_probe.lua` — sonda del hook (v0.13.4): `Logs\Camera6DOF_HookProbe.log` con la API `Export.*` que ve el hook, permisos del
       servidor, fotogramas, coste de `LoGetWorldObjects` y lectura de la cámara antes y después de ponerla. Solo lee. Es para decidir si
       todo el mod pasa al hook (propuesta del 10-11).
-  - `Scripts/Camera6DOF/export.lua` — entorno Export (desde v0.6.0 solo la entrada): carga los módulos con el entorno de
+  - `Scripts/Camera6DOF/export.lua` — motor (desde v0.14.0 en el hook con `engine = 'hook'`; con `'export'`, en el entorno Export) (desde v0.6.0 solo la entrada): carga los módulos con el entorno de
     Export (`module()`), canal con el hook, API `Camera6DOF_*` y encadenado con otros scripts. Los módulos reciben el contexto
     común `C` (`C.cfg`, `C.log`, `C.S`, `C.BM`, `C.hookSend`, `C.noteError`, `C.lastApplied`, `C.vec`, `C.views`, `C.free`, `C.chase`, `C.motion`, `C.camObs`):
     - `director.lua` — cada fotograma (`D.frame`): orden fijo canal → marcadores → vista de avión → movimiento (solo en F11); anota en el log
@@ -57,6 +64,9 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
       que a `FC.step`; un salto de grupo o salir de F11 la apagan. Desde v0.9.4 dos modos (`CH.mode`, `CH.command('mode_chase'|'mode_onboard')`):
       persecución (botón F2; marcadores de F11) y onboard (botón de la vista de objeto; cámaras fijas en el avión: los marcadores del avión,
       kind 'chase' en bookmarks.lua → `CH.goLocal`, archivos `CameraObject\<tipo>.lua`, los de la vista de objeto de DCS).
+      Desde v0.14.0 un tercer modo, **órbita libre** (`'ofree'`; `take_orbit_free`, `view_orbit_free`, `views.orbit_free`): `CH.step`
+      devuelve `'carry'` (lleva la cámara con lo que se movió el avión o el centro del grupo, `freeOrbit`, `CH.fprev`) y el director llama
+      después a `FC.step` (los seis ejes, nivelado, seguimiento…); `FC.carry(d)` mueve lo que freecam recuerda de la posición.
     - `recorder.lua` — grabador (desde v0.7.0): con `debug.record` o `Camera6DOF_Rec('on'|'off'|'toggle')` envuelve las API
       `Lo*` y escribe `Logs\Camera6DOF_Rec_*.c6r` (formato en la cabecera del archivo). Herramientas en `dev/grabador/`
       (`resumen.py`, `reproducir.py`). Si Export pasa a leer otra API de DCS, envolverla también en `wrapAll()` y simularla en
@@ -126,6 +136,12 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
   ataque en vertical): en los virajes se apartan del morro hasta ~10° (solo se usan si falta la matriz).
   `C.ahead(clave, pos)` devuelve como segundo valor `true` la primera vez que se pide una clave (no pudo prever: el fotograma siguiente
   ya va prevista y salta un paso); quien mida velocidades con ella tiene que descartar esos fotogramas (v0.13.0, chase.lua).
+  Orden del fotograma en DCS (grabaciones y sondas del 10/11-11): paso de la simulación → `onSimulationFrame` del hook → dibujo; el
+  `LuaExportAfterNextFrame` de Export va antes del paso siguiente, por eso con el motor en Export había que prever. El hook tiene la API
+  de Export como tabla `Export` (78 funciones; faltan solo las de texturas compartidas y `LoCreateCoroutineActivity`); en multijugador
+  `LoGetCameraPosition` en el hook devuelve la del comienzo del fotograma aunque se acabe de poner (en un jugador, la puesta).
+  Arnés de pruebas: `Export = env` (las funciones del entorno Export de la prueba); con `engine = 'hook'`, `W.eng` es el entorno del motor
+  y `W.env` recibe su contexto y sus funciones `Camera6DOF_*` / `LuaExport*`.
   El tiempo de simulación (`LoGetModelTime`) sigue al reloj real (1,000001) en ms enteros; el usuario va a ~90 Hz (89,9–90,0), así
   que el paso es 11 o 12 ms (12 cada ~9 fotogramas) y tras un tirón DCS recupera con pasos dobles (22/23 ms). El paso que viene no
   se puede saber antes (ver `dev/PLAN.md`, pendiente de los saltitos onboard).
@@ -146,7 +162,9 @@ El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME, configu
 
 1. Cambios en `es/` y `dev/`. Configurador: editar `dev/configurador/src/` y ejecutar `sh dev/configurador/build.sh`.
    Plugin: editar `dev/touchportal/Camera6DOF/` y `sh dev/touchportal/build.sh`.
-2. Pruebas: `python3 dev/tests/run_tests.py -j 4` (no debe empeorar respecto a `baseline.txt`; si un cambio de
+2. Pruebas: `python3 dev/tests/run_tests.py -j 4` y `python3 dev/tests/run_tests.py -j 4 --engine hook` (todas con el motor en el
+   hook; línea base aparte, `baseline_hook.txt`: muchas pruebas antiguas comparan la cámara con el avión del fotograma siguiente y
+   ahí fallan a propósito; `t_engine.py` y `t_ofree.py` son las del motor en el hook) (no debe empeorar respecto a `baseline.txt`; si un cambio de
    comportamiento es intencionado, actualizar la prueba o la línea base con `--update-baseline` y decirlo). Añadir pruebas
    nuevas para lo nuevo (`dev/tests/t_*.py`, con `from c6dpaths import *` y el SRC por `sys.argv[1]`).
 3. Subir la versión en: `shared.lua` (`M.VERSION`), cabecera de `Config/Camera6DOF.lua`, `es/LEEME.md` (título y mensaje

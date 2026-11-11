@@ -13,6 +13,9 @@
 --   hook_zoom.lua      zoom (FOV, limites de View.lua, cambio de vista) y zoom automatico
 --   hook_viewcmd.lua   botones de vista y de marcadores: se mandan a Export (Camera6DOF_Btn), que decide (v0.11.0)
 --   hook_remote.lua    control remoto (Touch Portal)
+--   hook_camera.lua    camara corregida por el hook (solo con engine = 'export')
+--   hook_probe.lua     sonda del hook (Logs\Camera6DOF_HookProbe.log)
+--   hook_engine.lua    motor del mod en el hook (engine = 'hook', v0.14.0): export.lua y sus modulos corren dentro del hook
 -- Este archivo: configuracion, canal con Export, marcadores, envio de ordenes, bucle de cada fotograma y callbacks de DCS.
 -- Lo que comparten se guarda en la tabla H (H.cfg, H.log, H.FEATS, H.curLayer...); lo propio de cada parte es local.
 
@@ -283,6 +286,7 @@ if not hookModule('hook_viewcmd.lua') then return end   -- Vistas (F2, Ctrl der.
 if not hookModule('hook_remote.lua') then return end   -- Control remoto (plugin de Touch Portal u otro programa): ordenes y estado por UDP local.
 if not hookModule('hook_camera.lua') then return end   -- Camara colocada por el hook (v0.13.1 onboard; v0.13.2 todas las vistas que siguen aviones: hook_camera).
 if not hookModule('hook_probe.lua') then return end    -- Sonda del hook (v0.13.4): que se puede hacer desde el hook (Logs\Camera6DOF_HookProbe.log).
+if not hookModule('hook_engine.lua') then return end   -- Motor del mod en el hook (v0.14.0, engine = 'hook'): export.lua y sus modulos corren aqui.
 local function overlayText()
     local zoomTxt = ''
     if H.zoomWanted() then
@@ -329,7 +333,7 @@ local function linkTick(now)
             local orb = false                                  -- v0.11.5: cuarto campo 'grupo' = orbita de grupo
             if md then local m1, m2 = md:match('^([^\t]*)\t(.*)$'); if m1 then md, orb = m1, m2 == 'grupo' end end
             H.CHASE = { on = on == '1', group = g or '', unit = u or '', mode = (md ~= nil and md ~= '') and md or 'chase', orbit = orb }
-            if on == '1' then H.overlay((md == 'onboard' and 'Onboard: ' or (orb and 'Orbita de grupo: ' or 'Vista de avion: ')) .. tostring(g), 2, true) end
+            if on == '1' then H.overlay((md == 'onboard' and 'Onboard: ' or (md == 'ofree' and (orb and 'Orbita libre de grupo: ' or 'Orbita libre: ') or (orb and 'Orbita de grupo: ' or 'Vista de avion: '))) .. tostring(g), 2, true) end
             if H.RM then H.RM.lastState = nil end
         elseif kind == 'rec' then
             -- grabador (recorder.lua de Export): '1 <archivo>' = grabando, '0 <archivo>' = parado
@@ -564,6 +568,10 @@ local ok, err = pcall(function()
         H.defOkCache = {}
         pcall(H.obReset)
         pcall(H.probeReset)
+        do                                     -- motor en el hook (hook_engine.lua): antes de mandarle la recarga
+            local okE, errE = pcall(H.engineStart, 'inicio de simulacion')
+            if not okE then H.log('ERROR motor (hook): ' .. tostring(errE)) end
+        end
         H.LK.simT, H.LK.warned = DCS.getRealTime(), false
         pcall(H.toExport, RELOAD_SRC)            -- si Export aun no escucha, se repite cuando avise ('hello')
         H.log('onSimulationStart: configuracion recargada' ..
@@ -598,8 +606,14 @@ local ok, err = pcall(function()
         pcall(H.zoomRelease)
         H.RM.mission = false
         pcall(H.remoteState, DCS.getRealTime(), true)     -- el plugin ve en seguida que ya no hay mision
+        pcall(H.engineStop, 'fin de la mision')
     end)
-    cb.onSimulationFrame = safe('onSimulationFrame', tick)
+    -- cada fotograma: lo del hook (mandos, botones, zoom, ordenes) y despues el motor, si va en el hook (hook_engine.lua)
+    cb.onSimulationFrame = safe('onSimulationFrame', function()
+        local okT, errT = pcall(tick)
+        if H.EN and H.EN.env then H.engineFrame() end
+        if not okT then error(errT, 0) end
+    end)
     DCS.setUserCallbacks(cb)
 end)
 if not ok then H.log('ERROR al inicializar: ' .. tostring(err)) end

@@ -6,7 +6,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.13.4'
+M.VERSION = '0.14.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -24,6 +24,7 @@ local RULES = {
     { 'external_min_distance', 'removed' },
     { 'cockpit_release', 'bool', false },
     { 'hook_camera', 'bool', false },
+    { 'engine', 'enum', 'export', { 'export', 'hook' } },
     { 'shift', 'button' },
     { 'apply_mode', 'enum', 'export_frame', { 'export_frame', 'direct' } },
     { 'bridge', 'removed' },
@@ -142,6 +143,7 @@ local RULES = {
     { 'views.f2', 'button' },
     { 'views.object', 'button' },
     { 'views.free', 'button' },
+    { 'views.orbit_free', 'button' },
     { 'views.next_aircraft', 'button' },
     { 'views.prev_aircraft', 'button' },
     { 'views.aircraft_gap', 'removed' },

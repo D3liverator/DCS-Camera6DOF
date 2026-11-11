@@ -1,10 +1,11 @@
--- Camera6DOF v0.13.4 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua; la del usuario, generada por el configurador)
+-- Camera6DOF v0.14.0 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua; la del usuario, generada por el configurador)
 -- Se vuelve a leer al iniciar cada mision (no hace falta reiniciar DCS).
 return {
     enabled = true,
     device_patterns = { 'Controller' },   -- dispositivos usados por los ejes sin "device"
     cockpit_release = true,   -- fuera de F11 (cabina, vistas de DCS, mapa) el mod suelta sus ejes y botones para que los use DCS
     hook_camera = true,   -- onboard, persecucion, orbita y seguimiento: el hook corrige la camara con los aviones de ese fotograma
+    engine = 'hook',   -- donde corre el mod: 'hook' (pone la camara despues de mover los aviones) o 'export' (como hasta la v0.13)
 
     speed = { move = 160, turn = 55 },   -- metros/s y grados/s a fondo de eje
     smoothing = 0.15,   -- suavizado en segundos (0 = sin suavizado)

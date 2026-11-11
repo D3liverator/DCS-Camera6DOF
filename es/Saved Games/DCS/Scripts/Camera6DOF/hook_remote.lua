@@ -17,7 +17,7 @@ return function(H)
 --         chase (vista de avion: tap/toggle, on, off), chase_leader (vista de avion: al lider del grupo),
 --         chase_orbit (orbita de grupo: tap/toggle, on, off),
 --         v0.12.0 (elegir y tomar): sel_ac_next, sel_ac_prev (avion elegido), sel_view_next, sel_view_prev (camara onboard elegida),
---         sel_bm_next, sel_bm_prev (marcador de F11 elegido), take_orbit, take_onboard, take_free (llevar la camara a lo elegido) o ping
+--         sel_bm_next, sel_bm_prev (marcador de F11 elegido), take_orbit, take_onboard, take_free, take_orbit_free (llevar la camara a lo elegido), view_orbit_free (v0.14.0) o ping
 --         (pide el estado ya).
 --   op  = tap (pulsar y soltar; en las funciones de interruptor = alternar), toggle, on, off,
 --         down / up (mantener pulsado y soltar). Mientras se mantiene, el remitente repite 'down' (cada 0.5 s);
@@ -40,7 +40,7 @@ return function(H)
 local REMOTE_FEAT = { boost_move = 'boostMove', boost_turn = 'boostTurn', level = 'level', track = 'track', sticky = 'sticky',
     autozoom = 'autozoom', group_fit = 'groupFit', shake = 'shake', move_up = 'moveUp', move_down = 'moveDown', turn_up = 'turnUp', turn_down = 'turnDown',
     bm_save = 'bmSave', bm_next = 'bmNext', bm_prev = 'bmPrev', bm_delete = 'bmDelete',
-    view_f2 = 'vw_f2', view_object = 'vw_object', view_free = 'vw_free', chase = 'chase',
+    view_f2 = 'vw_f2', view_object = 'vw_object', view_free = 'vw_free', view_orbit_free = 'vw_orbit_free', chase = 'chase',
     aircraft_next = 'vw_next_aircraft', aircraft_prev = 'vw_prev_aircraft', instance_switch = 'instSwitch' }
 local LATCH = { boostMove = true, boostTurn = true, level = true, track = true, autozoom = true, groupFit = true, shake = true, sticky = true }   -- funciones con estado on/off
 H.RM = { sock = nil, tx = nil, port = nil, failAt = -1e9, warned = false, lastState = nil, stateT = -1e9, mission = false, bad = 0,
@@ -104,11 +104,11 @@ end
 
 -- Cambios de vista y saltos (vistas, avion siguiente / anterior, ir a marcador N): si llegan varios casi a la vez (ordenes que se
 -- acumularon en el puerto o pulsaciones repetidas), se ejecuta solo el primero. Seguidos se pisarian a mitad del cambio de vista.
-local VIEWCMD = { view_f2 = true, view_object = true, view_free = true, aircraft_next = true, aircraft_prev = true, bm_goto = true,
-    take_orbit = true, take_onboard = true, take_free = true }
+local VIEWCMD = { view_f2 = true, view_object = true, view_free = true, view_orbit_free = true, aircraft_next = true, aircraft_prev = true, bm_goto = true,
+    take_orbit = true, take_onboard = true, take_free = true, take_orbit_free = true }
 -- v0.12.0: elegir y tomar (los decide Export, control.lua)
 local SELCMD = { sel_ac_next = true, sel_ac_prev = true, sel_view_next = true, sel_view_prev = true, sel_bm_next = true, sel_bm_prev = true,
-    take_orbit = true, take_onboard = true, take_free = true }
+    take_orbit = true, take_onboard = true, take_free = true, take_orbit_free = true }
 local VIEW_GAP = 0.35
 local function viewBurst(name, now)
     if not VIEWCMD[name] then return false end
