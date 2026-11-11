@@ -308,6 +308,7 @@ function CH.setMode(mode, now)
     if not CH.on then CH.reqMode = mode; return end
     if mode == CH.mode then return end
     CH.mode = mode
+    CH.prevOP, CH.tvLast = nil, nil          -- velocidad del punto: de cero (en la orbita libre no se mide; v0.14.0)
     if mode == 'ofree' then
         -- orbita libre: la camara se queda donde esta y desde ahora va con el avion (CH.fprev: el punto del fotograma anterior)
         CH.bm, CH.blend = nil, nil
@@ -748,7 +749,8 @@ end
 -- Orbita libre (v0.14.0): la camara se lleva lo que se ha movido el punto de referencia desde el fotograma anterior; los ejes los
 -- aplica despues freecam.lua (el director lo llama si esto devuelve 'carry'). Al pasar de avion a grupo (o al reves) ese fotograma se
 -- lleva lo que se movio el avion. Un salto (mas de 500 m en un fotograma, otro avion) no se arrastra.
-local function freeOrbit(Pm, OP)
+local function freeOrbit(Pm, OP, dt, now)
+    pointVel(OP, dt)                          -- la velocidad del punto sigue al dia (para el viaje al salir de la orbita libre)
     local cam = readCam()
     if not cam then return false end
     CH.hand = cam.hand
@@ -757,12 +759,14 @@ local function freeOrbit(Pm, OP)
     if fp and fp.ref == ref then d = sub(OP, fp.p)
     elseif fp and fp.id == CH.id and fp.pm then d = sub(Pm, fp.pm) end
     if d then
-        if dot(d, d) < 250000 and dot(d, d) > 0 then
+        -- un salto no se arrastra: mas de 1500 m/s (tras un tiron largo de DCS el avion se ha movido mucho, pero en ese tiempo)
+        local lim = 1500 * math.max(now - (fp.t or now), 0.05)
+        if dot(d, d) < lim * lim and dot(d, d) > 0 then
             setCam(add3(cam.p, d), cam.F, cam.U)
             if C.free and C.free.carry then C.free.carry(d) end
         end
     end
-    CH.fprev = { ref = ref, id = CH.id, p = { x = OP.x, y = OP.y, z = OP.z }, pm = { x = Pm.x, y = Pm.y, z = Pm.z } }
+    CH.fprev = { ref = ref, id = CH.id, t = now, p = { x = OP.x, y = OP.y, z = OP.z }, pm = { x = Pm.x, y = Pm.y, z = Pm.z } }
     CH.refP = { x = OP.x, y = OP.y, z = OP.z }
     CH.hist = nil
     -- con el motor en Export y hook_camera: el hook corrige lo que el avion se aparte de su posicion prevista
@@ -781,7 +785,7 @@ function CH.step(now, ax)
     CH.lastT = now
     local Pm, OP = followPoint(o, now, dt)
     -- (con corte, CH.ofSnap: un fotograma en la pose de la orbita y desde ahi libre)
-    if CH.mode == 'ofree' and not CH.blend and not CH.ofSnap then return freeOrbit(Pm, OP) end
+    if CH.mode == 'ofree' and not CH.blend and not CH.ofSnap then return freeOrbit(Pm, OP, dt, now) end
     CH.ofSnap = nil
     readAxes(ax, dt, cfg)
     local p, F, U, upRef = chasePose(o, OP, dt, cfg)
@@ -809,7 +813,7 @@ function CH.step(now, ax)
     if CH.mode == 'onboard' and CH.curFr then C.hookRef({ mode = (CH.lvlW or 0) > 0 and 'w' or 'l', ids = { CH.id }, fr = CH.curFr })
     elseif CH.hookPm then C.hookRef({ mode = 't', ids = { CH.id }, R = CH.hookPm }) end
     CH.refP = { x = OP.x, y = OP.y, z = OP.z }       -- posicion del avion con la que se ha puesto esta camara (marcadores)
-    CH.fprev = { ref = refKey(), id = CH.id, p = CH.refP, pm = Pm and { x = Pm.x, y = Pm.y, z = Pm.z } }   -- para seguir sin tiron si se pasa a la orbita libre (o termina su viaje)
+    CH.fprev = { ref = refKey(), id = CH.id, t = now, p = CH.refP, pm = Pm and { x = Pm.x, y = Pm.y, z = Pm.z } }   -- para seguir sin tiron si se pasa a la orbita libre (o termina su viaje)
     C.lastApplied = nil
     return true
 end

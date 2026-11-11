@@ -355,6 +355,12 @@ local function linkTick(now)
         if H.LK.warned then H.LK.warned = false; H.log('canal: Export responde') end
     elseif simOn and not H.LK.warned and now - math.max(H.LK.since, simT) > 10 then
         H.LK.warned = true
+        if H.engineWanted and H.engineWanted() and not (H.EN and H.EN.env) then
+            -- engine = 'hook' pero el motor no arranco en el hook (hook_engine.lua lo anota): Export no hace nada, no es el canal
+            H.log('AVISO: el motor del mod no ha arrancado en el hook (mira las lineas "motor (hook)"); prueba engine = \'export\'')
+            H.overlay('Camera6DOF: el motor no arranco en el hook (engine = \'hook\'). Prueba engine = \'export\'', 8)
+            return
+        end
         H.log(string.format('AVISO canal: Export no responde en 127.0.0.1:%d (sin mensajes en 10 s desde el inicio de la mision). ?Falta ' ..
             'la linea de Camera6DOF en Scripts\\Export.lua, u otra instancia usa el mismo udp_port?', H.cfg.udp_port))
         H.overlay('Camera6DOF: sin conexion con Export (mira Logs\\Camera6DOF_Hook.log)', 6)

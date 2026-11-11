@@ -76,8 +76,10 @@ local s0=ref()
 send('shake', 'on'); W.frame(200); local sm=dd(ref(), s0); send('shake', 'off'); W.frame(100)
 R.shake, R.shakeBack = sm, dd(ref(), s0)
 -- 8) Orbita (take_orbit) desde la libre: vuelve a la orbita a 60 m
-send('take_orbit'); W.frame(200)
-R.backOrbit = dd(W.cam.p, W.obj.pos)
+send('take_orbit')
+local jmax, rp = 0, ref()
+for k=1,200 do W.frame(1); local r=ref(); jmax=math.max(jmax, dd(r, rp)); rp=r end
+R.backOrbit = dd(W.cam.p, W.obj.pos); R.backJump = jmax
 -- 9) de la Orbita a la libre del mismo avion: no salta (sigue donde estaba, con el avion)
 local q0=ref(); send('take_orbit_free'); W.frame(1); R.toFree = dd(ref(), q0)
 -- 10) Libre y otra vez Orbita libre dos veces seguidas (corte): ya en la pose de la orbita (60 m)
@@ -101,7 +103,7 @@ for eng in ('hook', 'export'):
     chk('F5. nivelado: endereza el alabeo' + t, R['rollBefore'] > 10 and R['rollAfter'] < 0.5, (round(R['rollBefore'], 2), round(R['rollAfter'], 3)))
     chk('F6. orbita de grupo: no salta al encenderla y despues va con el centro del grupo' + t, R['grpJump'] < 0.01 + tol and R['grpDrift'] < 0.001, (R['grpJump'], R['grpDrift']))
     chk('F7. camara en mano: vaiven pequeno y vuelve a su sitio (sigue con el avion)' + t, 0.01 < R['shake'] < 5 and R['shakeBack'] < 0.05 and 'DCS movio la camara' not in o['EL'], (round(R['shake'], 3), round(R['shakeBack'], 4)))
-    chk('F8. Orbita desde la orbita libre: vuelve a 60 m' + t, abs(R['backOrbit'] - 60) < tol + 0.01, round(R['backOrbit'], 3))
+    chk('F8. Orbita desde la orbita libre: vuelve a 60 m, sin saltos (< 3 m por fotograma respecto al avion)' + t, abs(R['backOrbit'] - 60) < tol + 0.01 and R['backJump'] < 3, (round(R['backOrbit'], 3), round(R['backJump'], 3)))
     chk('F9. de la Orbita a la orbita libre del mismo avion: no salta (< 2 cm)' + t, R['toFree'] < 0.02 + tol, R['toFree'])
     chk('F10. dos pulsaciones de Orbita libre (corte): ya a 60 m' + t, abs(R['cut'] - 60) < tol + 0.01, round(R['cut'], 3))
     chk('F11. log: orbita libre en el director y sin errores' + t, 'camara: orbita libre' in o['EL'] and 'tomar orbita libre' in o['EL'] and 'ERROR' not in o['EL'] and 'ERROR' not in o['HL'],
