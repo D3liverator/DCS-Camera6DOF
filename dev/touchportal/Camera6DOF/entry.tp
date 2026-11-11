@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 19,
+  "version": 20,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -504,18 +504,21 @@
             "Instancia 1: F11",
             "Instancia 1: Objeto",
             "Instancia 1: Externa",
+            "Instancia 1: Órbita libre",
             "Instancia 1: Otra",
             "Instancia 1: Ninguna",
             "Instancia 1: —",
             "Instancia 2: F11",
             "Instancia 2: Objeto",
             "Instancia 2: Externa",
+            "Instancia 2: Órbita libre",
             "Instancia 2: Otra",
             "Instancia 2: Ninguna",
             "Instancia 2: —",
             "Destino actual: F11",
             "Destino actual: Objeto",
             "Destino actual: Externa",
+            "Destino actual: Órbita libre",
             "Destino actual: Otra",
             "Destino actual: Ninguna",
             "Destino actual: —"
@@ -715,6 +718,22 @@
           "valueStateId": "camera6dof.ev_view_external"
         },
         {
+          "id": "camera6dof.ev.view_orbit_free",
+          "name": "Cambia órbita libre activa",
+          "format": "Camera6DOF: cuando órbita libre activa pasa a $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "valueStateId": "camera6dof.ev_view_orbit_free"
+        },
+        {
           "id": "camera6dof.ev.vinfo",
           "name": "Refrescar texto: cambian los datos de la aeronave en vista, lo elegido o lo que está en cámara",
           "format": "Camera6DOF: cuando cambian los datos de la aeronave en vista, lo elegido o lo que está en cámara ($val)",
@@ -802,6 +821,7 @@
             "F11",
             "Objeto",
             "Externa",
+            "Órbita libre",
             "Otra",
             "Ninguna",
             "—"
@@ -932,6 +952,17 @@
           "id": "camera6dof.cur.view_external",
           "type": "choice",
           "desc": "Camera6DOF (Destino actual): vista externa (F2…) activa",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.view_orbit_free",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): órbita libre activa",
           "default": "Off",
           "parentGroup": "Camera6DOF - Destino actual",
           "valueChoices": [
@@ -1137,6 +1168,7 @@
             "F11",
             "Objeto",
             "Externa",
+            "Órbita libre",
             "Otra",
             "Ninguna",
             "—"
@@ -1267,6 +1299,17 @@
           "id": "camera6dof.i1.view_external",
           "type": "choice",
           "desc": "Camera6DOF (Instancia 1): vista externa (F2…) activa",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.view_orbit_free",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): órbita libre activa",
           "default": "Off",
           "parentGroup": "Camera6DOF - Instancia 1",
           "valueChoices": [
@@ -1472,6 +1515,7 @@
             "F11",
             "Objeto",
             "Externa",
+            "Órbita libre",
             "Otra",
             "Ninguna",
             "—"
@@ -1602,6 +1646,17 @@
           "id": "camera6dof.i2.view_external",
           "type": "choice",
           "desc": "Camera6DOF (Instancia 2): vista externa (F2…) activa",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.view_orbit_free",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): órbita libre activa",
           "default": "Off",
           "parentGroup": "Camera6DOF - Instancia 2",
           "valueChoices": [
@@ -1807,18 +1862,21 @@
             "Instancia 1: F11",
             "Instancia 1: Objeto",
             "Instancia 1: Externa",
+            "Instancia 1: Órbita libre",
             "Instancia 1: Otra",
             "Instancia 1: Ninguna",
             "Instancia 1: —",
             "Instancia 2: F11",
             "Instancia 2: Objeto",
             "Instancia 2: Externa",
+            "Instancia 2: Órbita libre",
             "Instancia 2: Otra",
             "Instancia 2: Ninguna",
             "Instancia 2: —",
             "Destino actual: F11",
             "Destino actual: Objeto",
             "Destino actual: Externa",
+            "Destino actual: Órbita libre",
             "Destino actual: Otra",
             "Destino actual: Ninguna",
             "Destino actual: —"
@@ -1994,6 +2052,21 @@
           "id": "camera6dof.ev_view_external",
           "type": "choice",
           "desc": "Camera6DOF (interno): último cambio de vista externa (F2…) activa",
+          "default": "",
+          "valueChoices": [
+            "Instancia 1: On",
+            "Instancia 1: Off",
+            "Instancia 2: On",
+            "Instancia 2: Off",
+            "Destino actual: On",
+            "Destino actual: Off"
+          ],
+          "parentGroup": "Camera6DOF - interno (para eventos)"
+        },
+        {
+          "id": "camera6dof.ev_view_orbit_free",
+          "type": "choice",
+          "desc": "Camera6DOF (interno): último cambio de órbita libre activa",
           "default": "",
           "valueChoices": [
             "Instancia 1: On",

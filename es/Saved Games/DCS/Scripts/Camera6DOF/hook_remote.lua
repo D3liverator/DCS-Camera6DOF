@@ -23,7 +23,7 @@ return function(H)
 --         down / up (mantener pulsado y soltar). Mientras se mantiene, el remitente repite 'down' (cada 0.5 s);
 --         si pasan 1.5 s sin repeticion la funcion se suelta sola (por si el programa se cierra con el boton pulsado).
 -- Estado a 127.0.0.1:cfg.remote.notify_port, state_hz veces por segundo y en cuanto algo cambia:
---   C6S1 <puerto de ordenes> inst=<carpeta Saved Games> mission=0/1 view=free|object|external|other|none track=0/1 sticky=0/1
+--   C6S1 <puerto de ordenes> inst=<carpeta Saved Games> mission=0/1 view=free|object|external|orbit_free|other|none track=0/1 sticky=0/1
 --        level=0/1 boost_move=0/1 boost_turn=0/1 autozoom=0/1 group_fit=0/1 shake=0/1 speed_move=<m/s> speed_turn=<grados/s> ver=<version>
 --        rec=0/1 (grabador) chase=0/1 chase_grp=<grupo que sigue la vista de avion>
 --        bm=<i>/<n> bm_name=<texto> grp=<i>/<n> grp_name=<texto> msg=<ultimo aviso en pantalla>
@@ -234,7 +234,8 @@ end
 -- onboard = 'object', el de Ctrl der.+F2) para que esos botones se iluminen; fuera de F11 (vistas de DCS), 'none'
 local function remoteView()
     if H.curLayer ~= 'CameraFree' then return 'none' end
-    if H.CHASE and H.CHASE.on then return H.CHASE.mode == 'onboard' and 'object' or 'external' end
+    -- vista de avion: onboard = object, orbita libre = orbit_free (v0.14.1), persecucion = external
+    if H.CHASE and H.CHASE.on then return H.CHASE.mode == 'onboard' and 'object' or (H.CHASE.mode == 'ofree' and 'orbit_free' or 'external') end
     return 'free'
 end
 -- datos que Export publica por el canal dos veces por segundo; si dejan de llegar (mas de 3 s), se dan por vacios

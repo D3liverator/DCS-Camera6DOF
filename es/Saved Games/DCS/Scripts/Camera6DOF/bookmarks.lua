@@ -147,6 +147,18 @@ return function(ctx)
         if B.tr.level then
             local Ul = B.unit(B.sub({ x = 0, y = 1, z = 0 }, B.scale(F, F.y)))
             if Ul then U = Ul end
+        elseif B.tr.lvl then
+            -- v0.14.1: viaje a un marcador de F11 con el nivelado (alabeo): el horizonte va recto en todo el viaje (antes solo llegaba
+            -- recto y por el camino se torcia, y al llegar el nivelado lo enderezaba de golpe). Si salia torcido, se endereza suave en
+            -- el primer 30 % del viaje
+            local Ul = B.unit(B.sub({ x = 0, y = 1, z = 0 }, B.scale(F, F.y)))
+            if Ul then
+                local w = B.tr.lvlNow and 1 or math.min(1, t / 0.3)
+                w = w * w * (3 - 2 * w)
+                local Um = B.unit(B.add(B.scale(U, 1 - w), B.scale(Ul, w)))
+                Um = Um and B.unit(B.sub(Um, B.scale(F, B.dot(F, Um))))
+                if Um then U = Um end
+            end
         end
         applyPose(cam, hand, p, F, U)
         if done then B.tr = nil; return false end
@@ -322,7 +334,11 @@ return function(ctx)
             end
             local start = { p = cam.p, F = F, U = U }
             B.tr = { kind = kind, a = start, b = target, qa = B.toQuat(start.F, start.U), qb = B.toQuat(target.F, target.U),
-                   t0 = B.ctx.now(), dur = duration }
+                   t0 = B.ctx.now(), dur = duration, lvl = lc >= 2 }
+            if B.tr.lvl then      -- sale ya nivelada (menos de 2 grados de alabeo): recta desde el primer fotograma
+                local Ul0 = B.unit(B.sub({ x = 0, y = 1, z = 0 }, B.scale(F, F.y)))
+                B.tr.lvlNow = Ul0 ~= nil and B.dot(Ul0, U) > 0.99939
+            end
             -- sale con la velocidad que llevaba la camara
             B.tr.mo = B.newTravel(B.tr.a, B.tr.qa, B.tr.b, B.tr.qb, duration, B.tr.t0, true)
             B.M.step(B.tr.t0)           -- primer paso ya (con duracion 0 queda colocada en este mismo fotograma)

@@ -206,6 +206,15 @@ function C.ahead(id, P)
     AH.obj[id] = { f = AH.frame, p = { x = P.x, y = P.y, z = P.z }, out = res, cold = cold }
     return res, cold
 end
+-- tiempo de simulacion de este fotograma en ms (camara en mano onboard, chase.lua), o nil. En el hook (v0.14.1) no hay prevision
+-- (C.aheadTime es nil): se lee LoGetModelTime directamente
+function C.modelTimeMs()
+    if AH.M then return AH.M end
+    local ok, t = pcall(function() return type(LoGetModelTime) == 'function' and LoGetModelTime() or nil end)
+    t = ok and tonumber(t) or nil
+    if not t or t ~= t then return nil end
+    return math.floor(t * 1000 + 0.5)
+end
 -- En el hook (v0.14.0) la camara se dibuja con los aviones de este mismo fotograma: nada que prever.
 if HOST == 'hook' then
     C.ahead = function(id, P) return P, false end

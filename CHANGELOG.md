@@ -3,6 +3,19 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.14.1
+Arreglos de lo que encontraste probando la v0.14.0 en modo hook.
+- **Arreglado: nivelado en los viajes a un marcador de F11.** Desde órbita, órbita libre u onboard (y entre marcadores), con el nivelado encendido, el horizonte iba algo torcido por el camino y al llegar se enderezaba de golpe. Ahora va recto todo el viaje; si la cámara salía torcida, se endereza suave en el primer 30 % del viaje.
+- **Arreglado: cámara en mano en los viajes a marcadores y en los saltos de grupo.** Antes se cortaba de golpe al salir y volvía de golpe al llegar. Ahora sigue durante el viaje, y al volver a la cámara libre desde la vista de avión entra suave (`shake.ramp`).
+- **Arreglado: cámara en mano onboard con el motor en el hook.** No se movía nada: el soporte necesita el tiempo de simulación y, en el hook, el mod lo sacaba de la previsión, que allí ya no existe. Con `engine = 'export'` sí funcionaba.
+- **Nuevo (Touch Portal): estado y evento «órbita libre activa»** (como los de vista F11 / objeto / externa), y la *vista* vale *Órbita libre* mientras está puesta. Así el botón de Órbita libre se puede poner en verde y volver al color normal al cambiar de vista. La órbita normal sigue siendo *vista externa activa*.
+- **Para instalar:** copia la carpeta `Scripts` y **reimporta el plugin de Touch Portal** (`TouchPortal\Camera6DOF.tpp`, versión 20). No cambia la configuración.
+- **Para probar:**
+- con el nivelado, de Órbita, Órbita libre y Onboard a Libre (marcador), y entre marcadores de F11: horizonte recto todo el viaje;
+- lo mismo con la cámara en mano: el vaivén sigue durante el viaje, sin cortes;
+- la cámara en mano en onboard: ahora debe notarse al tirar o virar fuerte (solo reacciona a la aceleración del avión);
+- en Touch Portal, el evento «cuando órbita libre activa pasa a On/Off» en el botón de Órbita libre.
+
 ## v0.14.0
 El mod pasa a funcionar entero en el hook, y hay una vista nueva: la Órbita libre.
 - **Cambiado: el motor del mod corre en el hook** (opción nueva `engine = 'hook'`, la del paquete). Las sondas del 11-11 confirmaron que el hook tiene las mismas funciones que Export (también en multijugador) y que DCS lo llama después de mover los aviones y antes de dibujar. Ahora todo el mod (ejes, vista de avión, marcadores, seguimiento, botones, grabador) se ejecuta ahí, con los aviones del mismo fotograma que se va a dibujar:

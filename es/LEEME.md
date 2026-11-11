@@ -1,4 +1,4 @@
-# Camera6DOF v0.14.0
+# Camera6DOF v0.14.1
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -126,7 +126,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.14.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.14.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -973,13 +973,13 @@ la instancia en la que haces clic con el ratón pase a ser el destino de los bot
 Además, el estado *instancia de destino* y el estado *ventana de DCS activa* (*Instancia 1*, *Instancia 2*, *Otra ventana*).
 
 **Eventos.** Hay un evento por dato (*estado*, *vista*, *vista F11 activa*, *vista de objeto activa*, *vista externa
-activa*, *seguimiento*, *seguimiento fijo*, *nivelado*, *boost de traslación*, *boost de giro*, *zoom automático*, *encuadre de grupo*, *cámara en mano*, *órbita de grupo*) y la
+activa*, *órbita libre activa* (v0.14.1), *seguimiento*, *seguimiento fijo*, *nivelado*, *boost de traslación*, *boost de giro*, *zoom automático*, *encuadre de grupo*, *cámara en mano*, *órbita de grupo*) y la
 instancia se elige en el mismo desplegable que el valor: *«Camera6DOF: cuando seguimiento pasa a Instancia 1: On»*. Para
 un botón que se ponga verde o gris: en *On Event*, ese evento con *Instancia n: On* y debajo *Cambiar aspecto del botón* →
 color de fondo verde; y otro igual con *Instancia n: Off* y gris. Para los botones de vista usa *vista F11 activa* (y las
 otras dos): se apagan solos al cambiar a cualquier otra vista. Desde la v0.10.0 *vista externa activa* es la vista de avión en
-persecución (el botón F2) y *vista de objeto activa* la vista de avión onboard (el botón Ctrl der.+F2); *vista F11 activa*, la cámara
-libre sin vista de avión. Al cambiar de página, el plugin repite los valores para que
+persecución (el botón F2) y *vista de objeto activa* la vista de avión onboard (el botón Ctrl der.+F2); *órbita libre activa* (v0.14.1),
+la órbita libre (la *vista* vale entonces *Órbita libre*); *vista F11 activa*, la cámara libre sin vista de avión. Al cambiar de página, el plugin repite los valores para que
 los botones de la página nueva se pinten en seguida.
 
 **Botón que cambia de color con un solo evento** (alternativa): evento *«Cuando el estado del plug-in cambia»* → el estado

@@ -109,6 +109,8 @@ end
 local function step()
     local cfg = C.cfg
     local now = C.now()
+    -- sin pasos un rato (la vista de avion llevaba la camara, otra vista): la camara en mano vuelve a entrar suave desde cero
+    if lastStep and now - lastStep > 0.25 then SH.w, SH.p, SH.ref, SH.clean = 0, nil, nil, nil end
     local dt = lastStep and (now - lastStep) or 0
     lastStep = now
     if dt <= 0 then return 'ok' end
@@ -149,18 +151,11 @@ local function step()
         if f then f:write('-\n'); f:close() end
     end
     local sk = cfg.shake
-    -- mientras se cambia de marcador o de grupo la camara en mano se corta de golpe y no se toca la camara en absoluto (la coloca
-    -- bookmarks.lua); al terminar vuelve de golpe
-    local changing = BM and BM.active()
-    if changing then
-        SH.w, SH.p, SH.ref, SH.clean, SH.hold = 0, nil, nil, nil, true
-        if BM.setShakeOffset then BM.setShakeOffset(nil) end
-    else
-        local shWant = (SH.on and active) and 1 or 0
-        if SH.hold then SH.hold = false; if shWant == 1 then SH.w = 1 end end
-        if sk.ramp > 0 then SH.w = SH.w + (shWant - SH.w) * (1 - math.exp(-dt / sk.ramp)) else SH.w = shWant end
-        if shWant == 0 and SH.w < 0.002 then SH.w = 0 end
-    end
+    -- v0.14.1: la camara en mano sigue durante los viajes a marcadores y los saltos de grupo (bookmarks.lua pone cada fotograma la
+    -- pose limpia del viaje y aqui se le suma el vaiven): antes se cortaba de golpe al salir y volvia de golpe al llegar
+    local shWant = (SH.on and active) and 1 or 0
+    if sk.ramp > 0 then SH.w = SH.w + (shWant - SH.w) * (1 - math.exp(-dt / sk.ramp)) else SH.w = shWant end
+    if shWant == 0 and SH.w < 0.002 then SH.w = 0 end
     local shaking = SH.w > 0 or SH.p ~= nil
     local acted = moving or shaking             -- si nada cambia no hace falta reescribir la camara
     if not moving and not leveling and not tracking and not shaking then C.lastApplied = nil; return 'ok' end

@@ -417,7 +417,9 @@ local function mountShake(now, dt, o, F, U)
     if want == 0 and S.w < 0.002 then S.w = 0 end
     -- aceleracion del avion con su tiempo de simulacion (la posicion avanza a pasos de 11 o 12 ms: con la hora del fotograma saldria
     -- ruido), suavizada un poco
-    local M = C.aheadTime and C.aheadTime() or nil
+    -- v0.14.1: con el motor en el hook no hay C.aheadTime (sin prevision): el tiempo de simulacion de ahora (antes, en el hook, la
+    -- camara en mano onboard no se movia nada)
+    local M = (C.modelTimeMs and C.modelTimeMs()) or (C.aheadTime and C.aheadTime()) or nil
     local P = o.Position
     local fr = CH.curFr
     if not (M and P and fr) then S.P, S.M, S.vel = nil, nil, nil; return F, U end

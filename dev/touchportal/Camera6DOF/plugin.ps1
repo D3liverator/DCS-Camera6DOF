@@ -36,7 +36,7 @@ $VIEW  = @{ 'f2' = 'view_f2'; 'objeto (ctrl der.+f2)' = 'view_object'; 'camara l
 $SEL   = @{ 'avion siguiente' = 'sel_ac_next'; 'avion anterior' = 'sel_ac_prev'; 'vista onboard siguiente' = 'sel_view_next'; 'vista onboard anterior' = 'sel_view_prev'
             'marcador siguiente' = 'sel_bm_next'; 'marcador anterior' = 'sel_bm_prev'; 'tomar orbita' = 'take_orbit'; 'tomar onboard' = 'take_onboard'; 'tomar libre' = 'take_free'; 'tomar orbita libre' = 'take_orbit_free' }
 $BM    = @{ 'guardar' = 'bm_save'; 'siguiente' = 'bm_next'; 'anterior' = 'bm_prev'; 'borrar' = 'bm_delete' }
-$VIEWNAME = @{ 'free' = 'F11'; 'object' = 'Objeto'; 'external' = 'Externa'; 'other' = 'Otra'; 'none' = 'Ninguna' }
+$VIEWNAME = @{ 'free' = 'F11'; 'object' = 'Objeto'; 'external' = 'Externa'; 'orbit_free' = 'Órbita libre'; 'other' = 'Otra'; 'none' = 'Ninguna' }
 $TOGGLES = @('track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit')
 $TEXTKEYS = @('bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw', 'sel_bm', 'sel_ac_prev', 'sel_ac_next', 'sel_vw_prev', 'sel_vw_next', 'sel_bm_prev', 'sel_bm_next')
 # colores para «Cambiar aspecto según estado del plug-in»: Touch Portal los quiere como #AARRGGBB
@@ -145,7 +145,7 @@ function Set-State([string]$id, [string]$value) {
 }
 # datos On/Off, de estado y de vista: cada cambio se publica tambien en el estado interno ev_<dato> como
 # «<instancia>: <valor>», que es el que escuchan los eventos (un evento por dato, con la instancia en el desplegable)
-$CHOICEKEYS = @('status', 'view', 'track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'view_free', 'view_object', 'view_external')
+$CHOICEKEYS = @('status', 'view', 'track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'view_free', 'view_object', 'view_external', 'view_orbit_free')
 $GROUPNAME = @{ 'i1' = 'Instancia 1'; 'i2' = 'Instancia 2'; 'cur' = 'Destino actual' }
 function Set-Field([string]$g, [string]$k, [string]$value) {
     if ((Set-State ($g + '.' + $k) $value) -and $CHOICEKEYS -contains $k) {
@@ -351,7 +351,7 @@ function On-Message($m) {
                 foreach ($k in 'vinfo', 'tgtinfo') { Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.ev_' + $k); value = '' } }
                 $tick.Clear()                         # los textos de la pagina nueva se refrescan en el siguiente ciclo
                 foreach ($id in @($cache.Keys)) {
-                    if ($id -match '\.(status|view|track|sticky|level|boost_move|boost_turn|autozoom|group_fit|shake|orbit|view_free|view_object|view_external)$' -or $id -eq 'target') {
+                    if ($id -match '\.(status|view|track|sticky|level|boost_move|boost_turn|autozoom|group_fit|shake|orbit|view_free|view_object|view_external|view_orbit_free)$' -or $id -eq 'target') {
                         Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.' + $id); value = '' }
                         $cache.Remove($id)
                     }
@@ -378,7 +378,7 @@ function Get-Group([int]$i) {
     $vn = $(if ($live) { $VIEWNAME[$s.kv['view']] } else { $null })
     $g['view'] = $(if ($null -ne $vn) { $vn } else { '—' })
     foreach ($k in $TOGGLES) { $g[$k] = $(if ($live -and $s.kv[$k] -eq '1') { 'On' } else { 'Off' }) }
-    foreach ($v in 'free', 'object', 'external') { $g['view_' + $v] = $(if ($live -and $s.kv['view'] -eq $v) { 'On' } else { 'Off' }) }
+    foreach ($v in 'free', 'object', 'external', 'orbit_free') { $g['view_' + $v] = $(if ($live -and $s.kv['view'] -eq $v) { 'On' } else { 'Off' }) }
     $g['speed_move'] = $(if ($live) { $s.kv['speed_move'] } else { '—' })
     $g['speed_turn'] = $(if ($live) { $s.kv['speed_turn'] } else { '—' })
     # marcador y grupo: "2/5" y su nombre; vacio si no hay ninguno (o fuera de mision)
@@ -477,7 +477,7 @@ function Update-States {
 }
 
 # ---------------------------------------------------------------------------- arranque y bucle principal
-Log ('plugin v19 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
+Log ('plugin v20 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
 $deadline = (Get-Date).AddSeconds(60)
 while ($true) {
     try { $tcp = New-Object System.Net.Sockets.TcpClient; $tcp.Connect($TpHost, $TpPort); break }
