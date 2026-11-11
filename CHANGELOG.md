@@ -3,6 +3,22 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.16.3
+Sonda de la vista de cabina (F1), para saber si se puede hacer una **Órbita libre en la cabina** (la cámara llevada con el avión y movida con los seis ejes). No cambia nada de lo que hace el mod en F11; solo prueba cosas en la cabina y lo apunta.
+- **Nuevo: `Logs\Camera6DOF_Cabina.log`.** La sonda se pone en marcha **sola, una vez por misión**, cuando llevas 3 s en la cabina de un avión (vista F1, propio o de otro como espectador). Dura menos de un minuto y cada fase sale en pantalla:
+- 0: los comandos de vista, cabeza, cámara y zoom que tiene tu DCS, con su número;
+- A: 2 s sin tocar nada (dónde está la cabeza respecto al avión);
+- B1 / B2 / B3: el mod intenta poner la cámara él mismo: la cabeza 1 m a la derecha, girada 30° a la izquierda y **20 m detrás del avión** (4 s cada una). Esto solo se ve en pantalla: **fíjate si la imagen cambia en cada una**;
+- C: cada eje absoluto de vista de DCS (los comandos con «Abs» en el nombre), 3 s de un lado a otro, midiendo cuánto se mueve y gira la cabeza; al final se deja en el centro;
+- D: el zoom (campo de visión) al 60 % durante 2 s y vuelta a como estaba.
+- Se para si entras en F11 o en la vista de objeto, o si el avión desaparece (lo vuelve a intentar la próxima vez que estés 3 s en la cabina). **No la dejes puesta en un directo**: en la próxima versión se quita o se convierte en el modo cabina.
+- **Pruebas:** nueva `t_cabina.py` (arranca solo en la cabina y tras 3 s, todas las fases, mide el giro de un eje simulado, deja los ejes en 0 y el FOV como estaba, una vez por misión, nada en F11).
+- **Para instalar:** doble clic en `Actualizar.cmd`, o copia la carpeta `Scripts` (archivo nuevo: `Scripts\Camera6DOF\hook_cabina.lua`). No cambia la configuración ni el plugin.
+- **Para probar:**
+- una misión en un jugador: entra en la cabina de tu avión (F1), suelta los mandos y espera hasta que salga «sonda terminada» (unos 50 s), mirando la pantalla en las fases B1, B2 y B3 (mejor si lo grabas, Win+Alt+R);
+- si puedes, lo mismo en multijugador como espectador en la cabina de otro avión;
+- mándame `Logs\Camera6DOF_Cabina.log` de cada una (se escribe a continuación, no se borra) y dime qué viste en B1, B2 y B3.
+
 ## v0.16.2
 Arreglos de la revisión completa del código (`dev/revision/REVISION-v0.16.1.md`): fallos que se notaban en casos concretos, aviones que desaparecen, pequeños riesgos y un banco de pruebas más parecido a DCS. No hay opciones nuevas ni hay que reimportar el plugin (sigue en la v20).
 - **Cámara libre:**

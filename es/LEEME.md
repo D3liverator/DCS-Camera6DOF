@@ -1,4 +1,4 @@
-# Camera6DOF v0.16.2
+# Camera6DOF v0.16.3
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -119,7 +119,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.16.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.16.3 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -761,7 +761,9 @@ Lo que sigue es lo que hacen con `views.buttons = 'direct'`; con `'select'`, ver
 
 - **Entrada compartida:** el mod añade una capa de entrada propia que toma los ejes de los dispositivos configurados.
   Si usabas esos ejes (o los botones asignados) para otra cosa en el avión, pueden dejar de responder mientras el mod esté instalado.
-- **Cabina (F1):** no se puede mover; DCS recoloca la cámara en cada fotograma.
+- **Cabina (F1):** el mod no la mueve (DCS recoloca la cámara en cada fotograma). Desde la v0.16.3 una **sonda** prueba, una vez por
+  misión tras 3 s en la cabina, si se puede mover (`Logs\Camera6DOF_Cabina.log`; ver el CHANGELOG): durante algo menos de un minuto
+  la vista de cabina se mueve sola.
 - **Pausa:** desde la v0.16.2 la cámara funciona también con el juego en pausa: los ejes la mueven, la vista de avión (órbita,
   onboard, órbita libre) se queda con el avión parado y el seguimiento lo sigue mirando sin «adivinar» que se mueve.
 - **Multijugador:** ver la sección siguiente (en pruebas: depende de lo que permita el servidor).

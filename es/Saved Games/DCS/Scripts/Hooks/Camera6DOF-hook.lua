@@ -258,6 +258,7 @@ if not hookModule('hook_zoom.lua') then return end   -- Zoom: campo de vision (D
 if not hookModule('hook_viewcmd.lua') then return end   -- Vistas (F2, Ctrl der.+F2, F11) y cambio de avion: busqueda de los comandos de DCS y orden a Export.
 if not hookModule('hook_remote.lua') then return end   -- Control remoto (plugin de Touch Portal u otro programa): ordenes y estado por UDP local.
 if not hookModule('hook_engine.lua') then return end   -- Motor del mod (v0.14.0; desde la v0.15.0 solo en el hook): engine.lua y sus modulos corren aqui.
+hookModule('hook_cabina.lua')     -- Sonda de la vista de cabina (F1), v0.16.3: si falta o falla, el mod sigue igual.
 local function overlayText()
     local zoomTxt = ''
     if H.zoomWanted() then
@@ -545,6 +546,7 @@ local ok, err = pcall(function()
         noteReset(true)
         if H.remoteOpen(DCS.getRealTime()) then H.remoteDrain() end
         readyAt = DCS.getRealTime() + 3
+        if H.cockpitProbeReset then pcall(H.cockpitProbeReset) end; H.cpErr = nil
     end)
     cb.onSimulationStop = safe('onSimulationStop', function()
         H.S.journal('hook', 'onSimulationStop')
@@ -559,12 +561,17 @@ local ok, err = pcall(function()
         pcall(H.zoomRelease)
         H.RM.mission = false
         pcall(H.remoteState, DCS.getRealTime(), true)     -- el plugin ve en seguida que ya no hay mision
+        if H.cockpitProbeStop then pcall(H.cockpitProbeStop) end
         pcall(H.engineStop, 'fin de la mision')
     end)
     -- cada fotograma: lo del hook (mandos, botones, zoom, ordenes) y despues el motor (hook_engine.lua)
     cb.onSimulationFrame = safe('onSimulationFrame', function()
         local okT, errT = pcall(tick)
         if H.EN and H.EN.env then H.engineFrame() end
+        if H.cockpitProbe then                  -- sonda de cabina (v0.16.3): despues del motor, antes de que DCS dibuje
+            local okP, errP = pcall(H.cockpitProbe)
+            if not okP and not H.cpErr then H.cpErr = true; H.log('ERROR sonda de cabina: ' .. tostring(errP)) end
+        end
         if not okT then error(errT, 0) end
     end)
     DCS.setUserCallbacks(cb)

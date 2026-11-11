@@ -32,6 +32,9 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
       `DCS.setCurrentFOV` solo existe aquí), el zoom automático, el control remoto y el cambio de instancia.
     - `hook_remote.lua` — control remoto UDP (Touch Portal).
     - `hook_instance.lua` — cambio de instancia (`switchInstance`).
+    - `hook_cabina.lua` — sonda de la vista de cabina (v0.16.3, temporal): una vez por misión tras 3 s en la cabina prueba
+      `LoSetCameraPosition`, los ejes absolutos de vista de DCS (`LoSetCommand`) y el FOV, y lo apunta en `Logs\Camera6DOF_Cabina.log`
+      (para decidir el modo «órbita libre en cabina»). La llama `onSimulationFrame` después del motor.
     - `hook_engine.lua` — **arranca el motor en el hook** (v0.14.0; desde la v0.15.0 el motor solo corre ahí): carga `engine.lua` en un
       entorno propio cuyas funciones `Lo*` se buscan en la tabla `Export` del hook (o en `_G` si hay una suelta: solo en las pruebas),
       y con las colas `__Camera6DOF_bus`; lo arranca en `onSimulationStart` (`H.engineStart`), lo para en `onSimulationStop`
