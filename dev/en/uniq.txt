@@ -1,0 +1,884 @@
+0	use strict
+1	Controller
+2	Saitek Pro
+3	Adelante / atrás
+4	Traslación en la dirección en la que mira la cámara.
+5	Derecha / izquierda
+6	Traslación lateral.
+7	Arriba / abajo
+8	Traslación vertical respecto a la cámara.
+9	Cabeceo
+10	Mirar hacia arriba / abajo.
+11	Alabeo
+12	Inclinar la imagen a un lado u otro.
+13	Giro
+14	Girar a la derecha / izquierda.
+15	Zoom
+16	Opcional. Acercar / alejar con un eje (campo de visión real).
+17	Línea 
+18	comentario sin cerrar
+19	cadena de texto sin cerrar
+20	texto largo sin cerrar
+21	se esperaba un valor y el archivo termina
+22	» no es un valor simple (solo se admiten números, textos, true/false y tablas)
+23	carácter inesperado «
+24	falta cerrar una llave «}»
+25	se esperaba «]»
+26	se esperaba «=»
+27	se esperaba «,» o «}»
+28	el archivo debe empezar por «return {» (solo se admite una tabla de datos)
+29	después de «return» se esperaba «{»
+30	hay texto después de cerrar «return { … }»: «
+31	». Seguramente una opción quedó fuera de la tabla (debe ir antes de la llave «}» final).
+32	-- Camera6DOF - configuracion de usuario (generada por el configurador)
+33	-- Se vuelve a leer al iniciar cada mision (no hace falta reiniciar DCS).
+34	return {
+35	    enabled = 
+36	    device_patterns = 
+37	,   -- dispositivos usados por los ejes sin "device"
+38	    cockpit_release = 
+39	,   -- fuera de F11 (cabina, vistas de DCS, mapa) el mod suelta sus ejes y botones para que los use DCS
+40	    hook_camera = 
+41	,   -- onboard, persecucion, orbita y seguimiento: el hook corrige la camara con los aviones de ese fotograma
+42	    engine = 
+43	,   -- donde corre el mod: \'hook\' (pone la camara despues de mover los aviones) o \'export\' (como hasta la v0.13)
+44	    speed = 
+45	,   -- metros/s y grados/s a fondo de eje
+46	    smoothing = 
+47	,   -- suavizado en segundos (0 = sin suavizado)
+48	    deadzone = 
+49	,   -- zona muerta (0..0.95)
+50	    expo = 
+51	,   -- curva: 0 = lineal, 1 = cubica
+52	    axes = {
+53	    zoom = 
+54	    -- botones opcionales (sin "button" la funcion esta desactivada)
+55	    -- boton shift: mientras se mantiene, los botones y ejes con shift = true sustituyen a los normales del mismo control
+56	    shift = 
+57	{ button = $1, 
+58	    boost = {
+59	        move = 
+60	        turn = 
+61	    -- subir / bajar la velocidad base mientras vuelas (cada pulsacion multiplica o divide por step)
+62	    speed_step = {
+63	    level = 
+64	    -- seguimiento de objetivo: la camara apunta al avion mas cercano o al centro del grupo (radius = metros entre aviones del grupo)
+65	    -- approach = segundos de prevision (se prefieren los que se acercan), switch_margin = % para cambiar de grupo, hop_hold = segundos del grupo elegido con avion siguiente
+66	    track = 
+67	    -- seguimiento fijo: se queda con el objetivo actual (o el elegido con avion siguiente / anterior)
+68	    sticky = 
+69	    autozoom = 
+70	    group_fit = 
+71	    shake = 
+72	    -- vista de avion: la camara libre (F11) sigue a un avion sin usar F2 (giro / cabeceo = orbitar, adelante = acercarse)
+73	    chase = 
+74	    -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo)
+75	    bookmarks = 
+76	    -- botones de vista: f2 = vista de avion en persecucion, object = onboard, free = F11 (apaga la vista de avion), avion siguiente / anterior;
+77	    -- codes = { free = n } fuerza el codigo de comando de DCS para entrar en F11
+78	    views = 
+79	    -- viaje al encender la vista de avion o cambiar de avion (duration 0 = salto instantaneo; max_distance = metros;
+80	    -- duration_long = segundos en max_distance: los viajes de mas de 1 km tardan mas, hasta ese valor)
+81	    view_transition = 
+82	    -- varias instancias de DCS: boton que pasa el foco a la siguiente instancia (hace falta Camera6DOF-SwitchHelper.cmd en marcha; autostart = que lo lance DCS)
+83	    instance = 
+84	    debug = 
+85	    apply_mode = 
+86	    udp_port = 
+87	    send_hz = 
+88	    watchdog = 
+89	    -- opciones que el configurador no conoce (se conservan)
+90	Ratón y cabina
+91	Vistas externas (F2, F3, F4…)
+92	Cámara libre (F11)
+93	Temblor de cámara por tipo de vista
+94	Otros parámetros
+95	Restricciones de vistas
+96	Sensibilidad general del ratón
+97	Las velocidades del ratón en cabina y en vistas externas se calculan a partir de este coeficiente.
+98	Mirar con el ratón en cabina
+99	Teclado en cabina · aceleración lenta
+100	Teclado en cabina · aceleración normal
+101	Teclado en cabina · aceleración rápida
+102	Teclado en cabina · aceleración del zoom
+103	Salto de panorámica horizontal
+104	Salto de panorámica vertical
+105	Tiempo máx. de aceleración horizontal
+106	Tiempo máx. de aceleración vertical
+107	Tiempo máx. de aceleración del zoom
+108	Mirar con el ratón en vistas externas
+109	Campo de visión mínimo (zoom máximo)
+110	Límite de acercamiento con el zoom de las vistas externas y de la cámara libre. DCS también recorta aquí el zoom del mod: para que el FOV mínimo del mod funcione, este valor tiene que ser igual o menor. 3° (el valor de serie) es también el mínimo del motor: poner menos no da más zoom. Se aplica al reiniciar DCS.
+111	Campo de visión máximo (zoom mínimo)
+112	Campo de visión predeterminado
+113	Zoom con teclado · aceleración
+114	El zoom proporcional de Camera6DOF pulsa estas teclas: estos valores cambian lo fino o brusco que resulta.
+115	Zoom con teclado · tiempo máx. de aceleración
+116	Zoom con teclado · tiempo de frenado
+117	Teclado externo · aceleración lenta
+118	Teclado externo · aceleración normal
+119	Teclado externo · aceleración rápida
+120	Aceleración angular
+121	Tiempo máx. de aceleración angular
+122	Aceleración de movimiento
+123	Tiempo máx. de aceleración de movimiento
+124	Tiempo de frenado
+125	Inercia de la cámara externa
+126	Duración de la animación entre marcadores
+127	Duración de la animación de cambio de vista
+128	Velocidad normal adelante/atrás (W/S)
+129	Es la que usa el teclado de DCS; Camera6DOF usa sus propias velocidades.
+130	Velocidad rápida adelante/atrás
+131	Velocidad lenta adelante/atrás
+132	Velocidad lateral (A/D) respecto a W/S
+133	Las velocidades A/D se calculan multiplicando las de W/S por este coeficiente.
+134	Velocidad vertical (E/Q) respecto a W/S
+135	Escala de velocidad mínima
+136	Escala de velocidad máxima
+137	Usar tiempo real
+138	Por el nombre, la cámara libre no depende del tiempo de simulación (pausa). No comprobado.
+139	Incremento angular
+140	Incremento de distancia
+141	Incremento lateral
+142	Incremento de altitud
+143	Aceleración del escalar de velocidad
+144	Tiempo máx. de aceleración
+145	Teclas WASDEQ activas por defecto en cámara libre
+146	Se alterna en el juego con RAlt+RCtrl+RShift+F11.
+147	Teclas WASDEQ activas por defecto en vista de objeto
+148	Teclas WASDEQ activas por defecto en el Supercarrier
+149	Cabina / avión
+150	"Fluctus" es el nombre del juego; por lo que parece, una oscilación de la cámara en cada tipo de vista.
+151	Vista arcade
+152	Vista de punto de ala
+153	Vista de sobrevuelo (fly-by)
+154	Vista de objeto
+155	Vista de arma
+156	Vista de terreno
+157	Vista naval
+158	Si con el mod notas un temblor en F11, prueba a desactivarlo (hipótesis, sin comprobar).
+159	Desactivar las vistas de combate (F5 y Ctrl+F5)
+160	Impedir que la cámara atraviese el terreno
+161	Desactivado, la cámara libre puede bajar del suelo. En multijugador manda el servidor.
+162	Mostrar información del objetivo
+163	Distancia de bloqueo de objetos en vistas externas
+164	Vista personalizada · ángulo horizontal por defecto
+165	Vista personalizada · ángulo vertical por defecto
+166	Vista personalizada · ángulo vertical mínimo
+167	Vista personalizada · ángulo vertical máximo
+168	Historial de aterrizajes (sala de briefing del portaaviones)
+169	Historial de derribos
+170	sí
+171	-- [Camera6DOF] Archivo de la instalacion modificado por el configurador; base 
+172	. Original en 
+173	-- [Camera6DOF] Copia completa de 
+174	 de la instalacion de DCS; base 
+175	. Generada por el configurador.
+176	-- [Camera6DOF] funciones personalizadas conservadas de tu copia anterior
+177	View
+178	Perfiles
+179	Movimiento
+180	Ejes
+181	Botones
+182	Marcadores
+183	Dispositivos
+184	Avanzado
+185	Sí
+186	No
+187	<path d="M6 11l6-6 6 6M6 19l6-6 6 6"/>
+188	<path d="M5 6l6 6-6 6M13 6l6 6-6 6"/>
+189	<path d="M12 21V8M6 13l6-6 6 6M5 3h14"/>
+190	<path d="M4 15c2.5 3.5 13.5 3.5 16 0M20 15l-.2-3.6M20 15l-3.4-1.2M12 4v6"/>
+191	<path d="M15 4c3.5 2.5 3.5 13.5 0 16M15 4l-3.6.4M15 4l.9 3.5M5 12h4"/>
+192	<path d="M20 12a8 8 0 1 1-3-6.2M17 2.5V6h-3.5"/><circle cx="12" cy="12" r="1.5"/>
+193	<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5M8 10.5h5M10.5 8v5"/>
+194	<path d="M9 6l6 6-6 6"/>
+195	<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>
+196	<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>
+197	<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>
+198	<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+199	<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v2H3z M3 11h18l-2 8H5z"/>
+200	<path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/>
+201	<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>
+202	<path d="M4 12a8 8 0 1 1 2.5 5.8M4 12V6M4 12h6"/>
+203	<path d="M4 20c8 0 8-16 16-16"/>
+204	<path d="M12 4l9 16H3zM12 10v4M12 17v.5"/>
+205	<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+206	f field
+207	Volver al original (
+208	Por encima del deslizador (máx. 
+209	Por debajo del deslizador (mín. 
+210	; el cuadro numérico admite hasta 
+211	; el cuadro numérico admite cualquier valor.
+212	Usar valor propio para 
+213	f field stack
+214	Escribe un nombre y pulsa Intro
+215	» ya está en la lista
+216	chip sug
+217	Añadir 
+218	Enter
+219	Añadir
+220	<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+221	Hay cambios sin guardar en esta sección
+222	Desactivado
+223	con shift
+224	resta con 
+225	 ajuste propio
+226	 ajustes propios
+227	Activa el zoom con el interruptor de la derecha para asignarle un eje.
+228	Dispositivo
+229	Vacío = los dispositivos por defecto.
+230	por defecto
+231	Eje
+232	Nombre DCS del eje.
+233	Invertir sentido
+234	Invertido
+235	Normal
+236	Activo
+237	Segundo eje que resta (dos gatillos)
+238	Un eje suma y este otro resta; útil con los gatillos de un mando (tipo «Gatillo»).
+239	Vacío = por defecto.
+240	Dispositivo del eje que resta
+241	Eje que resta
+242	Tipo de eje
+243	Completo
+244	Gatillo
+245	Opciones del eje
+246	Completo (−1 a 1)
+247	Gatillo (reposa en −1)
+248	Los gatillos y deslizadores suelen reposar en −1.
+249	Escala
+250	Multiplica la salida del eje (admite de −100 a 100; negativo = invierte).
+251	Zona muerta propia
+252	Sustituye a la global solo para este eje.
+253	Curva propia
+254	Solo con el botón shift
+255	Shift + eje: este eje solo mueve con el botón shift pulsado, y mientras tanto el eje normal del mismo control se queda quieto (p. ej., giro en JOY_RX y zoom en JOY_RX con shift).
+256	Activar el eje de zoom
+257	Apagado
+258	swrap trail
+259	Cada perfil es un archivo .lua dentro de Saved Games\\DCS\\Config\\Camera6DOF profiles, con el mismo formato que Camera6DOF.lua. Cargar un perfil no toca el archivo de DCS hasta que pulses «Guardar».
+260	Movimiento y respuesta
+261	Se aplican a todos los ejes. Cada eje puede tener sus propios valores de zona muerta y curva en «Opciones del eje».
+262	Velocidad de traslación
+263	Metros por segundo con el eje a fondo. El deslizador llega a 500; el cuadro numérico admite hasta 100000.
+264	Velocidad de giro
+265	Grados por segundo con el eje a fondo. El deslizador llega a 360; el cuadro numérico, a 3600.
+266	Suavizado
+267	Segundos que tarda en responder. 0 = sin suavizado. El deslizador llega a 1.5; el cuadro, a 5.
+268	Zona muerta
+269	Parte central del eje que se ignora. El deslizador llega a 0.5; el cuadro admite hasta 0.95.
+270	Curva (expo)
+271	0 = lineal. Positivo: más fino cerca del centro (1 = cúbica). Negativo: más sensible cerca del centro (−1 = máximo).
+272	btn sm
+273	Ver curva y código
+274	Desplegar todos
+275	Plegar todos
+276	Qué eje físico mueve cada cosa. «Dispositivo»: fragmento del nombre tal y como lo ve DCS (sin distinguir mayúsculas); vacío = los dispositivos por defecto. Los nombres exactos aparecen en Camera6DOF_Hook.log (línea «capa construida»).
+277	Ejes que el configurador no muestra pero se conservan: 
+278	Modo
+279	Campo de visión
+280	El eje cambia el FOV real de la cámara: suave y proporcional. «Desactivado» quita el zoom aunque haya un eje asignado.
+281	Velocidad
+282	Con el eje a fondo, el FOV se divide por e (~2,7) cada 1/velocidad segundos. 1 = ~1 s; sube para hacer zoom más rápido.
+283	FOV mínimo
+284	Zoom máximo (grados). Más bajo = más acercamiento. 3° es el mínimo que permite DCS: por debajo el motor no acerca más, aunque se cambie View.lua. Cerca de 3° es un teleobjetivo fuerte: cualquier temblor se nota, así que conviene subir la estabilización y la amortiguación del seguimiento.
+285	FOV máximo
+286	Zoom mínimo (grados). DCS admite hasta 140.
+287	El eje cambia el campo de visión de la cámara (DCS.setCurrentFOV) de forma continua. Asigna un eje en la fila «Zoom» de Ejes; eje positivo = acercar (usa «invertir» si sale al revés).
+288	sin botón
+289	: botón
+290	: dispositivo
+291	: solo con el botón shift
+292	Solo con el botón shift pulsado (combinación shift + botón). Necesita un botón shift en «Botón shift».
+293	 + shift
+294	two shrow
+295	tag ok
+296	Botón 
+297	Siempre con el seguimiento
+298	Sin botón: solo Touch Portal
+299	Sin botón: desactivado
+300	Subir y bajar asignados
+301	Solo un botón asignado
+302	Sin botones: desactivado
+303	Sin botones: solo Touch Portal
+304	Botón «subir»
+305	Cada pulsación multiplica la velocidad base por «Paso»; manteniéndolo se repite. Se muestra la velocidad en pantalla aunque el indicador de depuración esté apagado.
+306	Botón «bajar»
+307	Cada pulsación divide la velocidad base por «Paso».
+308	Paso
+309	1.25 = un 25 % más (o menos) por pulsación. El deslizador va de 1.05 a 2; el cuadro admite de 1.01 a 4.
+310	Velocidad mínima
+311	Por debajo de este valor no baja más. El ajuste se restablece al empezar cada misión.
+312	Velocidad máxima
+313	Por encima de este valor no sube más.
+314	Retardo de repetición
+315	Segundos manteniendo el botón antes de empezar a repetir.
+316	Repeticiones por segundo
+317	Ritmo al mantener el botón. 0 = sin repetición (un paso por pulsación).
+318	Sin shift
+319	Botón shift (combinaciones)
+320	Botón shift
+321	Mientras lo mantienes pulsado, los botones marcados con «+ shift» hacen su función en lugar de la normal del mismo botón (shift + botón), y los ejes marcados con «Solo con shift» sustituyen al eje normal que use el mismo control (shift + eje). Un botón sin combinación con shift funciona igual con o sin shift. El botón shift no hace nada por sí solo.
+322	Funciones opcionales sobre un botón. Escribe el nombre del botón como lo ve DCS (JOY_BTN1, JOY_BTN2…; la cruceta es JOY_BTN_POV1_U/_R/_D/_L). Sin botón, la función solo se puede usar desde Touch Portal (control remoto). El botón solo se «roba» a DCS en el dispositivo indicado. Marca «+ shift» para que un botón solo actúe con el botón shift pulsado.
+323	Velocidad de traslación aumentada
+324	Botón
+325	Multiplica la velocidad de movimiento mientras se mantiene el botón (o con un pulso, si activas «toggle»).
+326	Multiplicador
+327	3 = tres veces más rápido. Menor que 1 = modo lento. Deslizador de 0.1 a 20; el cuadro admite desde 0.05.
+328	Rampa
+329	Segundos en pasar de la velocidad normal a la aumentada (0 = de golpe). El deslizador llega a 5; el cuadro, a 10.
+330	Toggle (un pulso activa, otro desactiva)
+331	Velocidad de giro aumentada
+332	Igual, para la velocidad de rotación (cabeceo, alabeo y giro).
+333	2 = el doble de rápido.
+334	Segundos en pasar de la velocidad normal a la aumentada. El deslizador llega a 5; el cuadro, a 10.
+335	Velocidad base de traslación: subir / bajar
+336	Velocidad base de giro: subir / bajar
+337	Nivelar con el horizonte
+338	Fuerza el alabeo a 0: la imagen queda sin inclinar. Mientras está activo, los ejes de los giros forzados se ignoran; el resto de movimientos sigue libre.
+339	Forzar el alabeo (roll) a 0
+340	Imagen sin inclinar.
+341	Forzar también el cabeceo (tilt) a 0
+342	Mirar al horizonte.
+343	Velocidad de nivelado
+344	Grados por segundo con los que la cámara se endereza (velocidad máxima).
+345	Segundos de suavizado, como el global: el nivelado acelera poco a poco al empezar y frena poco a poco al llegar al horizonte o al soltar el botón. 0 = sin suavizado. El deslizador llega a 3; el cuadro, a 5.
+346	Seguimiento de objetivo
+347	La cámara apunta, con amortiguación, a un avión o, si hay aviones a menos del radio unos de otros, al centro de ese grupo. Elige el que estará más cerca (prefiere los que se acercan a la cámara y, con distancias parecidas, se queda con el actual). No mueve la posición. Los ejes pan / tilt no giran la cámara: desplazan el encuadre respecto al objetivo y vuelven solos al soltarlos; traslación, alabeo y zoom siguen libres. Con «Nivelar con el horizonte» activo, el alabeo se nivela igual, pero el cabeceo a 0 se suspende mientras dura el seguimiento.
+348	Radio del grupo
+349	Dos aviones a menos de esta distancia (en cadena) cuentan como el mismo grupo y la cámara apunta a su centro (por defecto 100 m).
+350	Amortiguación
+351	Segundos de amortiguación del giro hacia el objetivo. Más alto = movimiento más suave y sin saltos (con la compensación del retraso, la cámara no se queda detrás); también hace más suave el giro al cambiar de grupo. 0 = apunta de golpe.
+352	Apuntar al fotograma siguiente
+353	La cámara que pone el mod se dibuja en el fotograma siguiente, con el avión ya un paso más allá (y ese paso no es igual en todos los fotogramas). Con esto apunta a la posición que tendrá entonces y el avión no vibra adelante y atrás en la imagen. Va mejor con la estabilización a 0.
+354	Estabilización
+355	Segundos de filtrado de la posición del objetivo. Con «Apuntar al fotograma siguiente», 0 (sin filtro) es lo más estable en un jugador; súbelo solo si en multijugador los aviones llegan a saltos. Más alto = más estable ante saltos, pero reacciona algo más tarde a giros bruscos.
+356	Compensación del retraso
+357	La cámara gira por sí sola con la velocidad a la que se mueve el objetivo y la amortiguación solo corrige lo que falta: así puedes poner una amortiguación alta (movimiento muy suave, sin saltos) sin que la cámara se quede detrás del avión. 100 % = sin retraso; 0 % = como en versiones anteriores (cuanto más suave, más detrás).
+358	Anticipación
+359	Segundos de anticipación: la cámara apunta a donde estará el objetivo (velocidad estimada × este tiempo), es decir, deja aire por delante del avión en el encuadre. 0 = centrado. Con la compensación del retraso ya no hace falta para no ir detrás.
+360	Desplazamiento máximo del encuadre
+361	Hasta dónde pueden pan / tilt llevar el avión desde el centro, en % del camino hasta el borde de la imagen (60 % = puede quedar a un 60 % del centro al borde). Es igual con cualquier zoom: con mucho zoom el avión nunca se sale. 0 = modo antiguo en grados (campo siguiente).
+362	Desplazamiento máximo en grados (modo antiguo)
+363	Solo si el campo anterior está a 0: hasta cuántos grados pueden pan / tilt separar la mira del objetivo. Con mucho zoom unos pocos grados ya sacan el avión de la imagen.
+364	Retorno del encuadre
+365	Segundos que tarda el desplazamiento en volver al objetivo al soltar los ejes. 0 = el desplazamiento se queda.
+366	Giro máximo
+367	Velocidad máxima de giro hacia el objetivo.
+368	Previsión (aviones que se acercan)
+369	El objetivo es el avión que estará más cerca de la cámara dentro de estos segundos, según su velocidad: se prefieren los que se acercan (los que van a entrar en la caja de exhibición) a los que ya se alejan. 0 = solo la distancia actual.
+370	Margen para cambiar de objetivo
+371	Con distancias parecidas se queda el objetivo actual: otro grupo tiene que estar al menos este porcentaje más cerca (contando la previsión) para cambiar. Además, un objetivo recién elegido se mantiene 2 s.
+372	Grupo elegido con «avión siguiente»
+373	En F11, «avión siguiente/anterior» fija ese grupo como objetivo durante estos segundos y después vuelve la elección automática. 0 = hasta apagar el seguimiento. Con el seguimiento fijo se queda siempre.
+374	Seguimiento fijo
+375	Mientras está activo, el seguimiento se queda con el avión o grupo actual (o con el que elijas con «avión siguiente/anterior») aunque otro quede más cerca, también al cambiar de vista. Al apagarlo vuelve la elección automática. Con el seguimiento apagado no hace nada.
+376	Zoom automático (con seguimiento)
+377	Con el seguimiento activo, el campo de visión se ajusta con la distancia al objetivo: al alejarse se cierra (zoom) y al acercarse se abre. Al activarlo, o al terminar de usar el zoom a mano, se toma como referencia el encuadre de ese momento.
+378	Activo siempre que haya seguimiento, sin necesidad de botón.
+379	Intensidad
+380	0 % = sin efecto (el tamaño en pantalla cambia con la distancia como siempre). 100 % = el objetivo ocupa siempre lo mismo. Entre medias, el tamaño varía con la distancia, pero menos (50 % ≈ a doble distancia se ve un 70 % del tamaño).
+381	Segundos de suavizado del cambio de zoom.
+382	Encuadre de grupo (con seguimiento)
+383	Interruptor propio, independiente del zoom automático: mantiene todo el grupo seguido en cámara. Si los aviones se separan (rompimiento, formación abierta, entra otro avión) o desplazas el encuadre, el zoom se abre lo justo para que quepan; cuando vuelven a juntarse, el zoom vuelve poco a poco (al de la distancia si el zoom automático está encendido; si no, al encuadre que tenías).
+384	Tamaño máximo del grupo
+385	Porcentaje central de la imagen en el que tiene que caber todo el grupo. Abre rápido y cierra con el suavizado del zoom automático. 0 = desactivado.
+386	Cámara en mano
+387	Añade un vaivén suave y orgánico, como una cámara sujeta a mano. Funciona también con el seguimiento y el nivelado (se suma a ellos).
+388	Amplitud del balanceo en grados (cabeceo y giro; el alabeo, la mitad).
+389	Desplazamiento
+390	Amplitud del vaivén de posición en metros.
+391	Ritmo
+392	Frecuencia principal del movimiento. Bajo = lento y suave; alto = nervioso.
+393	Hz
+394	Entrada / salida
+395	Segundos en que el efecto aparece y desaparece al pulsar el botón.
+396	Onboard: cesión del soporte
+397	En la vista onboard la cámara en mano es otra: la cámara está en un soporte que cede con la aceleración del avión (tirones, virajes, turbulencia) y rebota. Grados de giro y cabeceo por cada g de más o de menos. 0 = sin efecto.
+398	Onboard: rigidez del soporte
+399	Frecuencia propia del soporte: bajo = blando y lento; alto = rígido y rápido.
+400	Onboard: amortiguación
+401	Cuánto rebota el soporte: bajo = rebota varias veces; 1 = vuelve sin rebotar.
+402	Vista de avión
+403	En la cámara libre (F11), la cámara sigue al avión al que mira (o al del seguimiento) sin usar F2: se coloca detrás y por encima y lo mira siempre. Giro y cabeceo orbitan alrededor del avión; adelante / atrás acercan y alejan. «Avión siguiente / anterior» pasan al líder del grupo siguiente / anterior (orden de los nombres). Con ella, los marcadores son los del avión (los de la vista de objeto de DCS). Un salto de grupo o salir de F11 la apagan. También desde Touch Portal (Cámara → Vista de avión).
+404	Distancia al empezar
+405	Metros del avión a la cámara.
+406	Altura al empezar
+407	Grados por encima del avión (negativo = por debajo).
+408	Ángulo al empezar
+409	180 = detrás, 0 = delante, 90 = a la derecha.
+410	Referencia
+411	Rumbo del avión
+412	Fija respecto al mapa
+413	El avión entero (también su alabeo)
+414	Con «Rumbo del avión» la cámara se queda detrás aunque el avión gire, sin inclinarse con él.
+415	Retraso
+416	Segundos con que la cámara sigue los giros del avión. 0 = rígida.
+417	Velocidad de órbita
+418	Grados por segundo con el eje a fondo.
+419	Velocidad de acercamiento
+420	Factor por segundo con el eje adelante a fondo.
+421	Distancia mínima
+422	Distancia máxima
+423	Onboard: velocidad al mover la cámara
+424	Con el botón de la vista de objeto (onboard), la cámara va fija en el avión, en sus marcadores (los de la vista de objeto de DCS). Los ejes la mueven respecto al avión: metros por segundo con el eje a fondo.
+425	Onboard: velocidad de giro
+426	Grados por segundo con el eje a fondo al girar la cámara onboard respecto al avión.
+427	Vistas y cambio de avión
+428	Qué hacen los botones
+429	Elegir y tomar (como Touch Portal)
+430	Directos (como antes de la v0.12.0)
+431	«Elegir y tomar»: avión siguiente / anterior y marcador siguiente / anterior solo ELIGEN (el avión, el marcador de F11; lo elegido se ve en Touch Portal); F2 = Órbita (persecución del avión elegido), Ctrl der.+F2 = Onboard (en la cámara onboard elegida) y F11 = Libre (al marcador elegido; con el seguimiento, el objetivo es el avión elegido). «Directos»: cada botón mueve la cámara al pulsarlo, como se describe abajo.
+432	Botón «vista F2» (vista de avión: persecución)
+433	No usa la F2 de DCS: enciende la vista de avión en persecución en la cámara libre (si no estás en F11, entra antes; empieza en el avión que miras). Los marcadores son los de F11.
+434	Botón «Ctrl der.+F2» (onboard)
+435	No usa la vista de objeto de DCS: cámaras fijas en el avión (sus marcadores de Ctrl der.+F2), en la última que usaste en ese avión. Marcador siguiente / anterior cambian de cámara; los ejes la mueven respecto al avión.
+436	Botón «Órbita libre»
+437	Vista de avión en órbita libre (v0.14.0): la cámara va con el avión (o con el centro del grupo, con la órbita de grupo), pero los ejes la mueven libremente en los seis ejes, como en F11. Con «Elegir y tomar», sobre el avión elegido; si no, sobre el que miras.
+438	Botón «F11» (cámara libre)
+439	Entra en la cámara libre; si ya estás en ella con la vista de avión, la apaga (la cámara se queda donde está).
+440	Botón «avión siguiente»
+441	En la cámara libre (F11) gira la cámara hacia el grupo de aviones/helicópteros más cercano a la DERECHA del actual (si no hay más a la derecha, da la vuelta al de más a la izquierda) y lo fija como objetivo del seguimiento (unos segundos, o para siempre con el seguimiento fijo). Con la vista de avión, pasa al líder del grupo siguiente (orden natural de los nombres). Fuera de F11 (cabina o una vista de DCS), pasa a F11 con la vista de avión sobre el líder del grupo siguiente.
+442	Botón «avión anterior»
+443	En F11, igual hacia la IZQUIERDA (si no hay más a la izquierda, da la vuelta al de más a la derecha). Con la vista de avión y fuera de F11, al líder del grupo anterior.
+444	Viaje de la vista de avión
+445	Al encender la vista de avión o cambiar de avión, la cámara viaja suavemente hasta él durante estos segundos (hasta 1 km). 0 = salto instantáneo.
+446	Viaje largo
+447	Duración cuando el avión está a la distancia máxima. Entre 1 km y la distancia máxima la duración crece poco a poco desde la de arriba hasta esta, para que los viajes largos no vayan disparados. Igual que la de arriba = siempre la misma duración.
+448	Distancia máxima del viaje
+449	Más lejos que esto, la cámara salta al avión sin viaje.
+450	Varias instancias de DCS
+451	Botón «pasar a la otra instancia»
+452	Solo la ventana de DCS con el foco recibe el mando, así que este botón pasa el foco a la siguiente instancia (el botón solo escribe una señal; quien cambia de ventana es un vigilante de PowerShell que arrancas tú una vez con Scripts\\Camera6DOF\\Camera6DOF-SwitchHelper.cmd). Asígnalo igual en la configuración de cada instancia. Con una sola instancia no hace nada. El diagnóstico queda en Logs\\Camera6DOF_Switch.log.
+453	Que DCS lance el vigilante (no recomendado)
+454	Si lo activas, DCS lanza el vigilante al abrirse, sin necesidad de Camera6DOF-SwitchHelper.cmd. Puede bloquear DCS unos segundos al arrancar y no funciona en todas las instalaciones.
+455	DCS lo lanza
+456	Lo arrancas tú
+457	Marcadores de cámara
+458	Guarda posiciones de la cámara y vuelve a ellas con un botón, con viaje suave. Funciona en la cámara libre (F11, un archivo por mapa) y en la vista de avión onboard (las cámaras del avión: un archivo por tipo de unidad, los de la vista de objeto de DCS). Estos ajustes van en Camera6DOF.lua; los marcadores guardados son archivos aparte y se editan en la pestaña «Marcadores».
+459	Duración de la transición
+460	Segundos que tarda la cámara en llegar al marcador (también el zoom). 0 = salto instantáneo. Mover un eje durante el viaje lo cancela.
+461	Botón «guardar»
+462	Guarda la vista actual como marcador nuevo (con su zoom). En F11; en onboard guarda una cámara del avión.
+463	Botón «siguiente»
+464	Va al marcador siguiente (da la vuelta al llegar al final). En onboard, a la cámara siguiente del avión.
+465	Botón «anterior»
+466	Va al marcador anterior.
+467	Botón «borrar»
+468	Borra el marcador actual (al que acabas de ir con siguiente o anterior).
+469	Marcadores guardados
+470	Dispositivos y vistas
+471	A qué dispositivos hace caso el mod. Solo mueve la cámara en la cámara libre (F11).
+472	Dispositivos por defecto
+473	Fragmentos del nombre del dispositivo, sin distinguir mayúsculas. Los ejes sin «Dispositivo» propio usan estos.
+474	Lista vacía: el mod usa cualquier dispositivo (salvo teclado y ratón).
+475	Fuera de F11, dejar los ejes y botones a DCS
+476	El mod solo mueve la cámara en la cámara libre (F11). Fuera de ella (cabina, F2 y demás vistas de DCS, mapa) sigue «robando» los ejes de sus mandos y sus botones, salvo con esto activado: medio segundo después de salir de F11 los suelta y DCS los recibe como si el mod no estuviera; al volver a F11 los vuelve a tomar. Mientras tanto, los botones del mod no hacen nada (Touch Portal sí funciona).
+477	Dónde corre el mod
+478	En el hook (recomendado)
+479	En Export (como hasta la v0.13)
+480	En el hook, el mod pone la cámara justo antes de dibujar, con los aviones de ese mismo fotograma: sin saltitos y sin prever nada. En Export (lo de antes) se puede volver si algo fallara.
+481	Corrección por el hook (solo en Export)
+482	Solo si el mod corre en Export: en onboard, persecución, órbita y seguimiento, el hook de DCS corrige la cámara justo antes de dibujar con la posición y el giro reales de los aviones de ese fotograma, como la vista de objeto de DCS. Quita los saltitos de los aviones (sobre todo en multijugador). Apágalo solo si da problemas.
+483	Avanzado y depuración
+484	Solo hace falta tocarlo si hay tirones o quieres diagnosticar.
+485	Mod activado
+486	Desmarcar desactiva el control sin desinstalar nada.
+487	Indicador en pantalla (depuración)
+488	Mensajes del mod sobre el juego, útiles para ver las lecturas de los ejes. Desactivado por defecto.
+489	Visible
+490	Oculto
+491	Grabador: grabar cada misión
+492	Graba, fotograma a fotograma, lo que el mod lee de DCS y lo que hace, en Logs\\Camera6DOF_Rec_<fecha>.c6r (sirve para diagnosticar fallos: mándalo junto con los logs). También se enciende y apaga desde Touch Portal (acción Cámara → Grabador). Unos 5-20 MB por minuto.
+493	Grabador: minutos máximos
+494	Cada grabación se para sola al llegar a este tiempo.
+495	Grabador: radio de las aeronaves
+496	Se graban las aeronaves a menos de esta distancia de la cámara (los demás objetos, a 3 km).
+497	Grabador: grabaciones que se guardan
+498	Al empezar una grabación nueva se borran las más antiguas de Logs y quedan como mucho estas (contando la nueva).
+499	Modo de aplicación
+500	En cada fotograma (recomendado)
+501	Directo
+502	Directo solo si quisieras mover con el juego en pausa (no lo necesitas).
+503	Puerto UDP del mod
+504	El hook y el script de Export se hablan por UDP local: Export escucha en este puerto y el hook en este + 200; el control remoto (Touch Portal) usa este + 100. Si ejecutas varias instancias de DCS a la vez, cada una (cada carpeta de Saved Games) necesita un puerto distinto. Este valor es el de la configuración que estás editando.
+505	Órdenes por segundo
+506	Frecuencia con la que el hook envía datos a la cámara.
+507	Parada automática
+508	Segundos sin datos tras los que la cámara se detiene sola.
+509	Opciones que este configurador no conoce y se conservan al guardar: 
+510	warn err
+511	El archivo no devuelve una tabla.
+512	Configuración cargada
+513	Deshacer
+514	No se pudo leer «
+515	 No se ha cambiado nada.
+516	No se pudo abrir el archivo: 
+517	Guardado en 
+518	Lua
+519	No se pudo guardar: 
+520	 Usa «Descargar».
+521	Copia descargada. Cópiala a Saved Games\\DCS\\Config\\
+522	Valores por defecto restaurados (sin guardar)
+523	Camera6DOF profiles
+524	Este navegador no permite acceder a carpetas
+525	Carpeta conectada
+526	No se pudo conectar la carpeta: 
+527	Error con la carpeta de perfiles: 
+528	El nombre no es válido
+529	Perfil «
+530	» sobrescrito
+531	» guardado
+532	no se pudo leer el archivo
+533	» cargado (pulsa «Guardar» para aplicarlo en DCS)
+534	No se pudo leer el perfil «
+535	no se pudo leer el perfil
+536	Perfil renombrado a «
+537	» eliminado
+538	Este navegador no permite acceder a carpetas. Usa Chrome o Edge para los perfiles.
+539	Carpeta recordada: pulsa «Reconectar» y acepta el permiso del navegador.
+540	Conecta una vez la carpeta Saved Games\\DCS\\Config (se recordará). La carpeta «Camera6DOF profiles» se crea sola.
+541	btn primary
+542	Reconectar carpeta (permiso)…
+543	Conectar carpeta Config…
+544	Perfil guardado
+545	— elige un perfil —
+546	(aún no hay perfiles)
+547	Cargar
+548	Actualizar
+549	Guardar como…
+550	Renombrar
+551	Eliminar
+552	Cambiar carpeta…
+553	Nuevo nombre del perfil
+554	Nombre del perfil
+555	Nuevo nombre
+556	Escape
+557	Guardar perfil
+558	Cancelar
+559	Config
+560	DCS ha sustituido 
+561	 de la instalación (actualización o reparación): tus cambios de la instalación se han perdido. Vuelve a aplicarlos y guarda.
+562	Este navegador no permite acceder a carpetas. Usa Chrome o Edge.
+563	No encuentro Config\\View\\View.lua dentro de «
+564	». Elige la carpeta principal de DCS (la que contiene «Config» y «bin»).
+565	no se pudo crear Config\\View
+566	Conecta primero la carpeta de instalación de DCS (botón «Conectar instalación de DCS»).
+567	Sin permiso de escritura en la carpeta de instalación. Vuelve a pulsar y acepta «Editar archivos».
+568	No se pudo pedir permiso de escritura: 
+569	No encuentro el 
+570	 original en la instalación (Config\\View\\
+571	): no se puede guardar ahí.
+572	Sin diferencias con el original: se ha restaurado el original de la instalación
+573	Sin cambios respecto al original: no hay nada que guardar
+574	no encuentro Config\\View\\
+575	Guardado en la instalación: 
+576	 (original en 
+577	Tienes además una copia en Saved Games\\DCS\\Config\\View\\
+578	: mientras exista, DCS usa esa y no la de la instalación. Elimínala con «Eliminar mi copia de Saved Games».
+579	No se pudo guardar en la instalación: 
+580	. Si DCS está en «Archivos de programa», Windows no deja escribir ahí sin permisos de administrador: guarda en Saved Games.
+581	Restaurado el 
+582	 original de la instalación
+583	No se pudo restaurar el original: 
+584	Conecta primero la carpeta Config de Saved Games (botón «Conectar carpeta Config»).
+585	Sin diferencias con el original: la copia ya no hace falta y se ha eliminado (DCS usará el original)
+586	Guardado en Saved Games\\DCS\\Config\\View\\
+587	. Usa «Descargar» y copia el archivo a Saved Games\\DCS\\Config\\View\\.
+588	Copia eliminada: DCS usará el original de la instalación
+589	No se pudo restaurar la copia: 
+590	No se pudo eliminar: 
+591	Copia descargada. Cópiala a Saved Games\\DCS\\Config\\View\\
+592	Al reconstruir se descartaron (ya no existen en el original): 
+593	Reconstruido desde el original actual: 
+594	 valores tuyos conservados
+595	 y tus funciones (
+596	. Falta guardar.
+597	Cambios sin guardar de 
+598	Todos los valores vuelven al original (falta guardar)
+599	Giro de cabeza con el ratón y el teclado en cabina.
+600	Vistas externas (F2, F3, F4…): zoom, aceleraciones y campo de visión.
+601	Cámara libre (F11): velocidades y teclas WASDEQ.
+602	Temblor de cámara por tipo de vista.
+603	Qué vistas permite el servidor y sus límites.
+604	Sin descripción, tal como vienen en el archivo.
+605	Carpeta recordada: pulsa «Reconectar» y acepta el permiso.
+606	Elige la carpeta de DCS (p. ej. M:\\Juegos\\DCS World). Solo se lee, salvo que guardes en la instalación.
+607	NO encontrado (busco Config\\View\\
+608	modificado por ti (original guardado en 
+609	La misma carpeta Saved Games\\DCS\\Config que usan los perfiles.
+610	hay copia tuya
+611	sin copia (DCS usa el original)
+612	btn cfg
+613	Reconectar instalación (permiso)…
+614	Cambiar carpeta de instalación…
+615	Conectar instalación de DCS…
+616	Cambiar carpeta Config…
+617	Archivo a editar
+618	Se escribe en el archivo de la instalación de DCS. 
+619	Antes de la primera escritura se guarda el original como 
+620	.c6d_original, junto al archivo, y con «Restaurar original de la instalación» se vuelve a él. Una actualización o reparación de DCS lo sobrescribe (tendrás que volver a guardar) y los servidores con comprobación de integridad podrían rechazar el archivo cambiado. Si existe una copia en Saved Games, DCS usa esa en su lugar.
+621	El archivo de la instalación no se modifica. 
+622	Se guarda una copia completa en Saved Games y DCS la usa en lugar del original al reiniciar; para volver al original basta eliminar tu copia. Si prefieres cambiar el archivo de la propia instalación, elige «Guardar en: instalación de DCS».
+623	Guardar en:
+624	Dónde guardar
+625	Saved Games (recomendado)
+626	Instalación de DCS
+627	Buscar parámetro
+628	Buscar parámetro, por ejemplo «zoom» o «temblor»
+629	Sin archivo. 
+630	Conecta la carpeta de instalación de DCS (para leer el original) y/o la carpeta Config de Saved Games (si ya tienes una copia).
+631	tools inline
+632	Ver el archivo resultante
+633	Archivo resultante
+634	 en la instalación
+635	 en Saved Games
+636	Descargar
+637	Descartar cambios
+638	Todo al original
+639	btn danger
+640	Eliminar mi copia de Saved Games
+641	Restaurar original de la instalación
+642	Archivo
+643	DCS carga Config\\View\\View.lua y Server.lua de la instalación; si hay una copia completa en Saved Games\\DCS\\Config\\View, usa esa en su lugar.
+644	Parámetros
+645	Cómo se mueve y se ve la cámara en DCS.
+646	Qué vistas permite el servidor (en multijugador manda el servidor).
+647	Cambios respecto al original
+648	Lo que difiere de la instalación. Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS.
+649	Ningún parámetro coincide con «
+650	». Prueba con otro término.
+651	Tu copia está desfasada respecto al original. 
+652	DCS ha cambiado 
+653	 desde que guardaste tu copia. 
+654	Faltan en tu copia 
+655	 parámetros del original: 
+656	Y tiene otros que ya no existen en el original: 
+657	Mientras exista tu copia, DCS ignora las novedades del original. 
+658	Reconstruir desde el original conservando mis valores
+659	Tu copia tiene parámetros que no existen en el original: 
+660	Tu copia incluye funciones propias (
+661	): no se editan aquí, pero se conservan al guardar y al reconstruir.
+662	<span class="l
+663	líneas distintas del original resaltadas
+664	sin original para comparar
+665	#vwSeg button
+666	No encontrado
+667	Sin leer
+668	Modificado
+669	Original
+670	Archivo de la instalación
+671	Conecta la instalación
+672	Desconocido
+673	Existe
+674	No existe
+675	Copia en Saved Games
+676	Conecta la carpeta Config
+677	Cambio respecto al original
+678	Conecta las carpetas para cargar 
+679	Sin el original no se puede comparar ni restaurar.
+680	Sin cambios respecto al original.
+681	Volver al original: 
+682	Volver al original
+683	Función propia
+684	se conserva
+685	Server
+686	 también tiene cambios sin guardar. 
+687	Ir a 
+688	Marcadores de camara. Escrito por Camera6DOF (Deliverator).
+689	Este navegador no permite acceder a carpetas (usa Chrome o Edge para guardar directamente). Puedes importar archivos, editarlos y descargarlos.
+690	Conecta la carpeta Saved Games\\DCS\\Config (botón de arriba) para ver y guardar directamente los marcadores de DCS. Sin carpeta puedes importar archivos, crear otros nuevos y descargarlos.
+691	No hay marcadores de cámara libre. Guárdalos en el juego con el botón «guardar», o crea un archivo para un mapa con «Nuevo archivo».
+692	No hay cámaras onboard (marcadores de avión).
+693	No se pudieron leer los marcadores: 
+694	Error con los marcadores: 
+695	Caucasus
+696	Syria
+697	Nevada
+698	Normandy
+699	Falklands
+700	Kola
+701	Afghanistan
+702	Iraq
+703	\r\nCameraBookmarks = {\r\n
+704	] = {\r\n
+705	Bookmarks
+706	. Cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\
+707	No hay cambios en los marcadores
+708	 archivo(s) de marcadores guardado(s)
+709	 archivo(s) descargado(s): cópialos a Saved Games\\DCS\\Config\\View\\Bookmarks
+710	No hay marcadores que exportar
+711	 archivo(s) exportado(s)
+712	Cambios descartados
+713	: no es un archivo de marcadores de DCS (CameraBookmarks = {…})
+714	 marcador(es) añadido(s) a 
+715	 (sin guardar)
+716	 importado (
+717	 marcador(es), sin guardar)
+718	Escribe el nombre del mapa
+719	Escribe el tipo de unidad
+720	Ese archivo ya existe: 
+721	Marcador «
+722	» quitado (sin guardar)
+723	Nombre del marcador 
+724	Número para «Ir a marcador N» (Touch Portal)
+725	Posición en la lista
+726	Subir
+727	Bajar
+728	Duplicar
+729	Duplicar el marcador
+730	Copiar
+731	Copiar la posición al portapapeles (formato de DCS)
+732	Posición copiada
+733	No se pudo copiar: 
+734	Quitar
+735	Quitar el marcador
+736	danger bmdel
+737	hint bmsum
+738	Formato antiguo de Camera6DOF (metros): el mod lo convierte solo al formato de DCS la primera vez que lo usa en el juego. Aquí solo se puede renombrar.
+739	Sin posición válida (edge_pos): se conserva tal cual.
+740	Posición en formato de DCS del marcador 
+741	X (norte)
+742	Delante
+743	Altitud
+744	Arriba
+745	Z (este)
+746	Derecha
+747	Rumbo
+748	Rumbo (rel.)
+749	Formato: -camera x y z -cameradir dx dy dz (posición en km)
+750	Pegar una posición copiada de DCS
+751	Pega la posición en el campo con Ctrl+V
+752	Pegar
+753	Formato DCS (km)
+754	nuevo, sin guardar
+755	sin guardar
+756	btn sm primary
+757	Guardar
+758	Guardar (descargar)
+759	bmgrp grp
+760	hint bmfile
+761	 · formato antiguo
+762	Sin marcadores. Al guardar queda la lista vacía.
+763	btnrow bmbar
+764	+ Añadir marcador
+765	Exportar
+766	\\View\\Bookmarks · 
+767	Actualizar lista
+768	+ Nuevo archivo (mapa o unidad)…
+769	Importar archivo…
+770	Exportar todos
+771	Tipo de archivo
+772	Cámara libre (F11): un mapa
+773	Onboard (cámaras del avión): un tipo de unidad
+774	Mapa (p. ej. Caucasus)
+775	Unidad (p. ej. F-16C_50)
+776	Nombre del mapa o de la unidad
+777	profrow bmform
+778	Crear
+779	El nombre del mapa tal como lo llama DCS (Caucasus, PersianGulf, Syria, MarianaIslands, Nevada, Normandy, TheChannel, SinaiMap, Falklands, Kola, Afghanistan, Iraq, GermanyCW…). Es el que sale en el nombre de los archivos CameraBookmarks<Mapa>.lua.
+780	El tipo de unidad tal como lo llama DCS (el nombre del archivo en CameraObject, p. ej. F-16C_50 o FA-18C_hornet).
+781	Editor de marcadores de cámara
+782	Los marcadores de la cámara libre (F11, un archivo por mapa) y las cámaras onboard de la vista de avión (un archivo por tipo de unidad, los mismos que la vista de objeto de DCS), en el formato nativo de DCS. Edita nombres, coordenadas, orientación y zoom, cambia el orden (el número es el de «Ir a marcador N» en Touch Portal), añade marcadores y mapas nuevos, impórtalos y expórtalos. Los cambios no se escriben hasta que pulsas «Guardar». El mod vuelve a leer el archivo en cada salto de F11, así que lo guardado vale en cuanto saltas; DCS lee sus propios marcadores al cargar la misión.
+783	Coordenadas del mundo de DCS en metros: X hacia el norte, altitud sobre el nivel del mar y Z hacia el este. Rumbo en grados desde el norte (90 = este) y cabeceo (negativo = mirando hacia abajo). Sin alabeo: la cámara llega nivelada. «Formato DCS» es la misma posición en kilómetros, como la escribe DCS: puedes pegar ahí una posición copiada del juego.
+784	Onboard (cámaras del avión)
+785	Posición respecto al avión, en metros (delante, arriba, derecha) y orientación respecto a él. Las usa la vista de avión en modo onboard (botón Ctrl der.+F2).
+786	Los marcadores guardados se editan en la pestaña 
+787	: nombres, coordenadas, orden, mapas nuevos, importar y exportar
+788	 marcador(es) en 
+789	Abrir el editor de marcadores
+790	Reconectar carpeta Config…
+791	Config de DCS conectada
+792	Conectar carpeta Config de DCS
+793	Saved Games\\DCS\\Config
+794	Camera6DOF (mod)
+795	View.lua / Server.lua de DCS
+796	Ctrl S
+797	Abrir un Camera6DOF.lua existente
+798	Abrir archivo…
+799	Descargar una copia como Camera6DOF.lua
+800	Volver a los valores por defecto del mod
+801	Valores por defecto
+802	Guardar los cambios en el archivo abierto
+803	Descargar todos los archivos de marcadores
+804	Guardar todos los archivos de marcadores cambiados
+805	Sin carpeta conectada: descarga los archivos cambiados
+806	Guardar todo
+807	Guardar en Config\\View de la instalación de DCS (con respaldo del original)
+808	Guardar la copia completa en Saved Games\\DCS\\Config\\View
+809	Guardar en instalación
+810	Guardar copia
+811	Curva y código
+812	Archivos
+813	Onboard
+814	Cambios
+815	Cambios sin guardar
+816	#rail a
+817	main .sec
+818	note warn
+819	Tu navegador no puede guardar directamente sobre el archivo (usa Chrome o Edge para eso). Con este puedes abrir el archivo y «Descargar».
+820	Al guardar un archivo de marcadores, la primera vez que se reescribe uno que no era de Camera6DOF se guarda una copia como .c6d_backup. Sin carpeta conectada, «Guardar» descarga el archivo: cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11) o \\CameraObject (onboard). 
+821	Atajo: Ctrl/Cmd+S guarda todo.
+822	Al guardar, el archivo se reescribe entero con todos los valores explícitos; 
+823	se pierden los comentarios
+824	 que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.14.1 (las curvas negativas y los botones requieren versiones recientes del mod). 
+825	Atajo: Ctrl/Cmd+S guarda.
+826	Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.14.1. 
+827	Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0).
+828	Curva de respuesta: entrada de 0 a 1 en horizontal, salida de 0 a 1 en vertical
+829	Entrada (deflexión del eje)
+830	rotate(-90 10 
+831	Salida
+832	Mostrar la curva de
+833	Probar una deflexión de entrada
+834	Curva de respuesta
+835	Curva de
+836	Probar
+837	Código de Camera6DOF.lua
+838	Generado
+839	Actual
+840	Código copiado
+841	Selecciona el código y copia con Ctrl+C
+842	mfd code
+843	Cerrar
+844	Global
+845	Zona muerta 
+846	  ·  Curva 
+847	 → salida 
+848	Valores globales
+849	<span class="
+850	generado · 
+851	 línea distinta
+852	 líneas distintas
+853	 de lo guardado
+854	generado · igual que lo guardado
+855	actual · lo último abierto o guardado
+856	(ninguno abierto)
+857	Guardado
+858	sin carpeta conectada
+859	Sin cambios
+860	Sin cargar
+861	Copia guardada
+862	Sin guardar
+863	Camera6DOF · Configurador
+864	Subir velocidad de traslación
+865	Bajar velocidad de traslación
+866	Subir velocidad de giro
+867	Bajar velocidad de giro
+868	Zoom automático
+869	Encuadre de grupo
+870	Marcador: guardar
+871	Marcador: siguiente
+872	Marcador: anterior
+873	Marcador: borrar
+874	Vista F2
+875	Vista Ctrl der.+F2
+876	Vista F11
+877	Órbita libre
+878	Avión siguiente
+879	Avión anterior
+880	Pasar a la otra instancia
+881	⚠ Mismo control que: 
+882	 (dispositivos distintos que podrían coincidir)
+883	 control(es) asignado(s) a varias funciones a la vez. Una pulsación o un eje activaría todas ellas: 

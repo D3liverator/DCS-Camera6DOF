@@ -1,0 +1,277 @@
+581	Restored the original
+582	 from the installation
+600	External views (F2, F3, F4…): zoom, accelerations and field of view.
+601	Free camera (F11): speeds and WASDEQ keys.
+602	Camera shake per view type.
+603	Which views the server allows and their limits.
+604	No description, as they come in the file.
+605	Folder remembered: press «Reconnect» and accept the permission.
+606	Choose the DCS folder (e.g. M:\\Games\\DCS World). It is only read, unless you save to the installation.
+607	NOT found (looking for Config\\View\\
+608	modified by you (original saved as
+609	The same Saved Games\\DCS\\Config folder the profiles use.
+610	you have a copy
+611	no copy (DCS uses the original)
+613	Reconnect installation (permission)…
+614	Change installation folder…
+615	Connect DCS installation…
+616	Change Config folder…
+617	File to edit
+618	Written to the DCS installation file.
+619	Before the first write the original is saved as
+620	.c6d_original, next to the file, and «Restore installation original» goes back to it. A DCS update or repair overwrites it (you will have to save again) and servers with integrity check might reject the changed file. If there is a copy in Saved Games, DCS uses that one instead.
+621	The installation file is not modified.
+622	A full copy is saved in Saved Games and DCS uses it instead of the original after restarting; to go back to the original just delete your copy. If you prefer to change the installation file itself, choose «Save to: DCS installation».
+623	Save to:
+624	Where to save
+625	Saved Games (recommended)
+626	DCS installation
+627	Search parameter
+628	Search parameter, for example «zoom» or «shake»
+629	No file.
+630	Connect the DCS installation folder (to read the original) and/or the Saved Games Config folder (if you already have a copy).
+632	Show the resulting file
+633	Resulting file
+634	 in the installation
+635	 in Saved Games
+636	Download
+637	Discard changes
+638	All to original
+640	Delete my Saved Games copy
+641	Restore installation original
+642	File
+643	DCS loads Config\\View\\View.lua and Server.lua from the installation; if there is a full copy in Saved Games\\DCS\\Config\\View, it uses that one instead.
+644	Parameters
+645	How the camera moves and looks in DCS.
+646	Which views the server allows (in multiplayer the server decides).
+647	Changes from the original
+648	What differs from the installation. Changes to View.lua and Server.lua belong to the game, not the mod, and apply when DCS restarts.
+649	No parameter matches «
+650	». Try another term.
+651	Your copy is out of date with the original.
+652	DCS has changed
+653	 since you saved your copy.
+654	Your copy is missing
+655	 parameters of the original:
+656	And it has others that no longer exist in the original:
+657	While your copy exists, DCS ignores what is new in the original.
+658	Rebuild from the original keeping my values
+659	Your copy has parameters that do not exist in the original:
+660	Your copy includes custom functions (
+661	): they are not edited here, but they are kept when saving and rebuilding.
+663	lines different from the original highlighted
+664	no original to compare
+666	Not found
+667	Not read
+668	Modified
+669	Original
+670	Installation file
+671	Connect the installation
+672	Unknown
+673	Exists
+674	Does not exist
+675	Copy in Saved Games
+676	Connect the Config folder
+677	Change from the original
+678	Connect the folders to load
+679	Without the original it cannot compare or restore.
+680	No changes from the original.
+681	Back to the original:
+682	Back to the original
+683	Custom function
+684	kept
+686	 also has unsaved changes.
+687	Go to
+688	Camera bookmarks. Written by Camera6DOF (Deliverator).
+689	This browser does not allow folder access (use Chrome or Edge to save directly). You can import files, edit them and download them.
+690	Connect the Saved Games\\DCS\\Config folder (button above) to see and save the DCS bookmarks directly. Without a folder you can import files, create new ones and download them.
+691	There are no free camera bookmarks. Save them in game with the «save» button, or create a file for a map with «New file».
+692	There are no onboard cameras (aircraft bookmarks).
+693	Could not read the bookmarks:
+694	Error with the bookmarks:
+706	. Copy it to Saved Games\\DCS\\Config\\View\\Bookmarks\\
+707	No changes in the bookmarks
+708	 bookmark file(s) saved
+709	 file(s) downloaded: copy them to Saved Games\\DCS\\Config\\View\\Bookmarks
+710	No bookmarks to export
+711	 file(s) exported
+712	Changes discarded
+713	: is not a DCS bookmarks file (CameraBookmarks = {…})
+714	 bookmark(s) added to
+715	 (not saved)
+716	 imported (
+717	 bookmark(s), not saved)
+718	Type the map name
+719	Type the unit type
+720	That file already exists:
+721	Bookmark «
+722	» removed (not saved)
+723	Name of bookmark
+724	Number for «Go to bookmark N» (Touch Portal)
+725	Position in the list
+726	Move up
+727	Move down
+728	Duplicate
+729	Duplicate the bookmark
+730	Copy
+731	Copy the position to the clipboard (DCS format)
+732	Position copied
+733	Could not copy:
+734	Remove
+735	Remove the bookmark
+738	Old Camera6DOF format (metres): the mod converts it to the DCS format by itself the first time it uses it in game. Here it can only be renamed.
+739	No valid position (edge_pos): kept as is.
+740	Position in DCS format of bookmark
+741	X (north)
+742	Forward
+743	Altitude
+744	Up
+745	Z (east)
+746	Right
+747	Heading
+748	Heading (rel.)
+749	Format: -camera x y z -cameradir dx dy dz (position in km)
+750	Paste a position copied from DCS
+751	Paste the position into the field with Ctrl+V
+752	Paste
+753	DCS format (km)
+754	new, not saved
+755	not saved
+757	Save
+758	Save (download)
+761	 · old format
+762	No bookmarks. Saving leaves the list empty.
+764	+ Add bookmark
+765	Export
+767	Refresh list
+768	+ New file (map or unit)…
+769	Import file…
+770	Export all
+771	File type
+772	Free camera (F11): a map
+773	Onboard (aircraft cameras): a unit type
+774	Map (e.g. Caucasus)
+775	Unit (e.g. F-16C_50)
+776	Map or unit name
+778	Create
+779	The map name as DCS calls it (Caucasus, PersianGulf, Syria, MarianaIslands, Nevada, Normandy, TheChannel, SinaiMap, Falklands, Kola, Afghanistan, Iraq, GermanyCW…). It is the one in the file names CameraBookmarks<Map>.lua.
+780	The unit type as DCS calls it (the file name in CameraObject, e.g. F-16C_50 or FA-18C_hornet).
+781	Camera bookmark editor
+782	The free camera bookmarks (F11, one file per map) and the onboard cameras of the aircraft view (one file per unit type, the same as the DCS object view), in the native DCS format. Edit names, coordinates, orientation and zoom, change the order (the number is the one of «Go to bookmark N» in Touch Portal), add new bookmarks and maps, import and export them. Changes are not written until you press «Save». The mod reads the file again on every F11 jump, so what you save applies as soon as you jump; DCS reads its own bookmarks when loading the mission.
+783	DCS world coordinates in metres: X to the north, altitude above sea level and Z to the east. Heading in degrees from north (90 = east) and pitch (negative = looking down). No roll: the camera arrives level. «DCS format» is the same position in kilometres, as DCS writes it: you can paste a position copied from the game there.
+784	Onboard (aircraft cameras)
+785	Position relative to the aircraft, in metres (forward, up, right) and orientation relative to it. Used by the aircraft view in onboard mode (RCtrl+F2 button).
+786	Saved bookmarks are edited in the tab
+787	: names, coordinates, order, new maps, import and export
+788	 bookmark(s) in
+789	Open the bookmark editor
+790	Reconnect Config folder…
+791	DCS Config connected
+792	Connect DCS Config folder
+794	Camera6DOF (mod)
+795	DCS View.lua / Server.lua
+797	Open an existing Camera6DOF.lua
+798	Open file…
+799	Download a copy as Camera6DOF.lua
+800	Back to the mod defaults
+801	Defaults
+802	Save the changes to the open file
+803	Download all bookmark files
+804	Save all changed bookmark files
+805	No folder connected: download the changed files
+806	Save all
+807	Save to Config\\View of the DCS installation (with a backup of the original)
+808	Save the full copy to Saved Games\\DCS\\Config\\View
+809	Save to installation
+810	Save copy
+811	Curve and code
+812	Files
+814	Changes
+815	Unsaved changes
+819	Your browser cannot save directly over the file (use Chrome or Edge for that). With this one you can open the file and «Download».
+820	When saving a bookmark file, the first time one that was not from Camera6DOF is rewritten, a copy is kept as .c6d_backup. Without a connected folder, «Save» downloads the file: copy it to Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11) or \\CameraObject (onboard).
+821	Shortcut: Ctrl/Cmd+S saves everything.
+822	When saving, the file is rewritten in full with every value explicit;
+823	comments are lost
+824	 that you had written by hand. Options this configurator does not know are kept. Made for Camera6DOF v0.14.1 (negative curves and buttons need recent versions of the mod).
+825	Shortcut: Ctrl/Cmd+S saves.
+826	Here the text of your copy is kept as is (comments, functions and unknown parameters): only the values you change are replaced. The installation file is only modified if you choose «Save to: DCS installation» (the original is saved first as .c6d_original). Changes to View.lua and Server.lua belong to the game, not the mod, and apply when DCS restarts. Made for Camera6DOF v0.14.1.
+827	Camera6DOF by Deliverator. May be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0).
+828	Response curve: input from 0 to 1 horizontally, output from 0 to 1 vertically
+829	Input (axis deflection)
+831	Output
+832	Show the curve of
+833	Try an input deflection
+834	Response curve
+835	Curve of
+836	Try
+837	Camera6DOF.lua code
+838	Generated
+839	Current
+840	Code copied
+841	Select the code and copy with Ctrl+C
+843	Close
+845	Dead zone
+846	  ·  Curve
+847	 → output
+848	Global values
+850	generated ·
+851	 line different
+852	 lines different
+853	 from what is saved
+854	generated · same as saved
+855	current · the last opened or saved
+856	(none open)
+857	Saved
+858	no folder connected
+859	No changes
+860	Not loaded
+861	Copy saved
+862	Not saved
+863	Camera6DOF · Configurator
+864	Raise translation speed
+865	Lower translation speed
+866	Raise rotation speed
+867	Lower rotation speed
+868	Auto zoom
+869	Group framing
+870	Bookmark: save
+871	Bookmark: next
+872	Bookmark: previous
+873	Bookmark: delete
+874	F2 view
+875	RCtrl+F2 view
+876	F11 view
+877	Free orbit
+878	Next aircraft
+879	Previous aircraft
+880	Switch to the other instance
+881	⚠ Same control as:
+882	 (different devices that might match)
+883	 control(s) assigned to several functions at once. One press or one axis would trigger all of them:
+X:Calculado: 	Calculated:
+X:Quitar 	Remove
+X:Carpeta: 	Folder:
+X: y 	 and
+X: descartados	 discarded
+X: modificado	 modified
+X: modificados	 modified
+X:Guardar 	Save
+X:Mapa 	Map
+X:Unidad 	Unit
+X:Guardado: 	Saved:
+X:Descargado 	Downloaded
+X:Exportado 	Exported
+X:Marcador 	Bookmark
+X:Entrada 	Input
+X:Archivo: 	File:
+X:Marcadores: 	Bookmarks:
+X:modificado	modified
+X:invertido	inverted
+X:gatillo	trigger
+X:dispositivo	device
+X:archivo	file
+X:calculado	calculated
+X: marcador(es)	 bookmark(s)
+X: archivo(s).	 file(s).
+X: archivo(s))	 file(s))

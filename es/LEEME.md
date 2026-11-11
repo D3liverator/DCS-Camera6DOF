@@ -512,8 +512,8 @@ onboard (las cámaras del avión).
   el avión se mueva deprisa.
 - El configurador tiene una pestaña **Marcadores** para editarlos (ver «Editor de marcadores», arriba). Los archivos se escriben
   con una copia `.c6d_backup` la primera vez.
-- **Nivelado con el horizonte:** mientras un marcador mueve la cámara el nivelado se suspende y se retoma suavemente al llegar
-  (desde la v0.13.0 el viaje ya llega nivelado). Con el seguimiento, los giros para seguir al avión ya no dejan la cámara torcida:
+- **Nivelado con el horizonte:** con el nivelado encendido, el viaje a un marcador lleva el horizonte recto todo el camino (v0.14.1;
+  si la cámara salía torcida, se endereza suave en el primer 30 % del viaje). Con el seguimiento, los giros para seguir al avión ya no dejan la cámara torcida:
   el alabeo que meten se quita en el mismo fotograma (lo que hubiera que enderezar al encender el nivelado, se endereza suave).
 - Para leer los aviones usa `LoGetObjectById` (mucho más barato que pedir todos los objetos del mundo) cuando comprueba que devuelve
   los mismos datos; si no, vuelve a la lista completa. El log dice cuál usa: `LoGetObjectById VALIDO …` o `NO valido …`.
@@ -612,8 +612,8 @@ seguimiento activo.
 
 `shake` (configurador → *Botones* → «Cámara en mano»): botón con toggle que añade un vaivén suave y orgánico, como una cámara
 sujeta a mano. Se suma al movimiento, al seguimiento y al nivelado, y al apagarlo la cámara vuelve exactamente a donde estaba.
-Mientras se cambia de avión o de grupo (avión siguiente / anterior, transición a un marcador) se corta de golpe y vuelve de
-golpe al terminar, para que el vaivén no se mezcle con el salto.
+Desde la v0.14.1 sigue también durante los viajes (a un marcador, saltos de grupo): antes se cortaba de golpe al salir y volvía de
+golpe al llegar.
 `amplitude` = grados de balanceo (0.1 en el archivo del paquete), `position` = metros de vaivén (0), `frequency` = ritmo en Hz (0.15),
 `ramp` = segundos de entrada y salida (2).
 
@@ -622,6 +622,8 @@ Solo gira y cabecea (no se desplaza): con más g en un viaje o un tirón de la p
 aceleración lateral (derrape, turbulencia) gira a los lados. Lo que se nota son los cambios: en un viraje mantenido se queda algo
 caída y quieta. `onboard_gain` = grados por cada g de más o de menos (0.6 en el paquete; 0 = sin efecto), `onboard_frequency` =
 rigidez del soporte en Hz (2.5), `onboard_damping` = amortiguación (0.3; 1 = sin rebote). Entra y sale con `ramp`.
+Con el motor en el hook no se movía nada hasta la v0.14.1 (arreglado). Si se nota poco, sube `onboard_gain` (1.5–2), baja
+`onboard_frequency` (~2, soporte más blando) y `onboard_damping` (~0.2, rebota más).
 
 ## Vista de avión (v0.8.0)
 
@@ -669,10 +671,10 @@ los demás).
     (y con `level.pitch`, también sin cabeceo); entra y sale suavizado (`level.smoothing`). Si guardas una cámara así, se guarda tal como se ve.
     **Con el nivelado, el giro y el cabeceo con los ejes (v0.13.0) van con el arriba del mundo** (el giro, alrededor de la vertical;
     el cabeceo, sin torcer el horizonte) y no con el del avión; la traslación sigue en los ejes de la cámara en el avión.
-  - **Consejo (v0.11.8): limita DCS a 50 fps** (o a 100), mejor sin VSync, si ves saltitos sueltos del avión en onboard. El tiempo
-    de simulación de DCS va en milisegundos enteros: a 90 fps un fotograma de cada nueve avanza 12 ms en vez de 11 y el mod no puede
-    saber cuál será; con 50 fps todos avanzan 20 ms y no hay nada que adivinar (comprobado con una grabación: de ~1 saltito por
-    segundo a ninguno fuera de los tirones del propio DCS).
+  - **Ya no hace falta limitar DCS a 50 fps** (desde la v0.14.0). Ese consejo (v0.11.8) era para el motor en Export, que tenía que adivinar
+    cuánto avanzaría la simulación en el fotograma siguiente. Con el motor en el hook (`engine = 'hook'`, el del paquete) la cámara va
+    con los aviones del mismo fotograma: puedes usar los fps que quieras (comprobado a 70 fps con la cámara muy rápida). Solo con
+    `engine = 'export'` siguen valiendo los 50 fps (o 100), mejor sin VSync.
   - **Cámara colocada por el hook (`hook_camera`; v0.13.1 en onboard, desde la v0.13.2 en todas las vistas que siguen aviones).**
     En multijugador, aun a 50 fps, DCS da a veces pasos de 19 o 21 ms sin ningún ritmo, y la actitud de los aviones de otros
     jugadores llega a saltos (cada 60-80 ms, con la red). Export pone la cámara antes de que DCS mueva los aviones y tiene que
