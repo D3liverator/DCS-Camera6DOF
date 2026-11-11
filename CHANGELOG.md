@@ -3,6 +3,17 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.16.8
+Quinta sonda de la vista de cabina (F1). **La cuarta ha conseguido sacar la cámara del avión:** en tu vídeo, en la fase C8 la cámara está 15 m detrás del A-10, viéndolo desde fuera. Hacia atrás también llega a 20 m. Lo que fallaba en O1 y O2 era otra cosa: **mientras llegan giros del head tracker (`…YawNormed / PitchNormed`), DCS ignora la posición** (y durante ~1 s después; por eso varias fases empezaban tarde). Y con la posición sola la cámara mira siempre al frente.
+- **Qué prueba ahora** (una vez por misión tras 3 s en la cabina, unos 50 s; en `Logs\Camera6DOF_Cabina.log`): cómo **girar** la cámara cuando está fuera, con la cámara 15 m detrás:
+- R1 / R1b: poniendo el giro con `LoSetCameraPosition` (después o antes de la posición);
+- R2 / R2b: con `iHeadTrackerYawAdd` / `PitchAdd`;
+- R3 / R3b / R3c: con los ejes de vista de DCS (horizontal, vertical, alabeo);
+- D: cuánto tarda en volver la posición tras un solo giro `Normed`;
+- **O3: un arco por detrás del avión mirándolo** y **O4: una vuelta completa a 20 m mirándolo** (con `LoSetCameraPosition` para el giro).
+- **Para instalar:** doble clic en `Actualizar.cmd` o copia la carpeta `Scripts`. No cambia la configuración ni el plugin.
+- **Para probar:** en un jugador, entra en la cabina (F1), suelta los mandos y graba hasta «sonda terminada». Dime en qué fases R la cámara gira estando fuera y si en O3 / O4 da la vuelta mirando al avión. Mándame el `Camera6DOF_Cabina.log` (y el vídeo si puedes).
+
 ## v0.16.7
 Cuarta sonda de la vista de cabina (F1). La tercera ha medido el head tracker con precisión: `iHeadTrackerPosX` mueve la cabeza **hacia delante**, `PosY` **hacia arriba** y `PosZ` **hacia el lado**, exactamente **1 m por unidad y sin tope hasta 20 m** (hacia delante, arriba y al lado). Los giros: guiñada 178° por unidad, cabeceo 120° y alabeo 90°. Pero en las fases O1 y O2, que querían sacar la cámara 15-20 m **detrás** del avión moviendo a la vez la posición y el giro, la cámara solo giró y no salió de la cabina. Hacia atrás solo se había probado -1 m, que sí funcionó.
 - **Qué prueba ahora** (una vez por misión tras 3 s en la cabina, unos 30 s; en `Logs\Camera6DOF_Cabina.log`):

@@ -32,7 +32,7 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
       `DCS.setCurrentFOV` solo existe aquí), el zoom automático, el control remoto y el cambio de instancia.
     - `hook_remote.lua` — control remoto UDP (Touch Portal).
     - `hook_instance.lua` — cambio de instancia (`switchInstance`).
-    - `hook_cabina.lua` — sonda de la vista de cabina (v0.16.3; segunda en la v0.16.4, tercera en la v0.16.5, cuarta en la v0.16.7; temporal): una vez por misión tras 3 s en
+    - `hook_cabina.lua` — sonda de la vista de cabina (v0.16.3; segunda en la v0.16.4, tercera en la v0.16.5, cuarta en la v0.16.7, quinta en la v0.16.8; temporal): una vez por misión tras 3 s en
       la cabina prueba `LoSetCameraPosition`, el modo transpose, los comandos de head tracker / cámara de DCS (`LoSetCommand`), y lo apunta en `Logs\Camera6DOF_Cabina.log`
       (para decidir el modo «órbita libre en cabina»). La llama `onSimulationFrame` después del motor. Primera sonda (A-10C, un jugador):
       en la cabina `LoSetCameraPosition` SÍ mueve la cabeza y DCS la deja allí (posición limitada a ~0,25 m), y la lectura justo después
@@ -41,7 +41,9 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
       de la cabina), `iHeadTrackerYaw/Pitch/RollNormed` (2144-2146) giran; las Pos*Normed y `iCommandView*Abs` se quedan en los límites
       de la cabeza. Tercera sonda (v0.16.5/6): `PosX` = adelante, `PosY` = arriba, `PosZ` = lado (cross(F,U)), 1 m por unidad sin tope
       hasta 20 m (adelante/arriba/lado), relativos a la cabeza neutra; Yaw 178, Pitch -120, Roll -90 grados por unidad (absolutos: 0 = al
-      frente); DCS guarda el último valor. Pero 15-20 m DETRÁS con giros a la vez (O1/O2) no movió la posición. Cuarta sonda (v0.16.7): por qué.
+      frente); DCS guarda el último valor. Cuarta sonda (v0.16.7): hacia atrás también hasta 20 m (vídeo: cámara 15 m detrás del avión);
+      **mientras llegan giros `*Normed` (y ~1 s después) DCS ignora `PosX/Y/Z`**; con solo posición los giros quedan a 0 (al frente).
+      Quinta sonda (v0.16.8): cómo girar con la posición fuera (Set, YawAdd/PitchAdd, ejes `iCommandView*Abs`) y arcos mirando al avión.
     - `hook_engine.lua` — **arranca el motor en el hook** (v0.14.0; desde la v0.15.0 el motor solo corre ahí): carga `engine.lua` en un
       entorno propio cuyas funciones `Lo*` se buscan en la tabla `Export` del hook (o en `_G` si hay una suelta: solo en las pruebas),
       y con las colas `__Camera6DOF_bus`; lo arranca en `onSimulationStart` (`H.engineStart`), lo para en `onSimulationStop`

@@ -1,4 +1,4 @@
-# v0.16.3 a v0.16.7: sonda de la vista de cabina (F1), hook_cabina.lua. En el arnes la cabina es la camara pegada al avion con W.att y
+# v0.16.3 a v0.16.8: sonda de la vista de cabina (F1), hook_cabina.lua. En el arnes la cabina es la camara pegada al avion con W.att y
 # W.reject (DCS vuelve a poner la cabeza en cada fotograma). Un eje absoluto de vista simulado gira la cabeza para ver que la sonda
 # lo mide. Se comprueba: arranca sola tras 3 s en la cabina (no en F11), pasa por todas las fases, LoSetCameraPosition en las B,
 # los ejes van y vuelven a 0, el FOV vuelve a como estaba, una sola vez por mision y otra vez en la siguiente, y sin errores.
@@ -64,14 +64,14 @@ starts = L1.count('== sonda de cabina')
 chk('K1. no arranca antes de 3 s en la cabina', '== sonda de cabina' not in R.early)
 chk('K2. arranca sola en la cabina, una vez por mision, y termina', starts == 1 and '== sonda terminada' in L1, starts)
 chk('K3. inventario y datos en bruto', 'iHeadTrackerYawNormed=3001' in L1 and 'iCommandPlaneRoll' not in L1 and 'F PositionAsMatrix' in L1)
-chk('K4. N: PosX hacia atras con -2 / -5 / -10 / -20', all(('iHeadTrackerPosX = %s:' % v) in L1 for v in ('-2', '-5', '-10', '-20')))
-def final(tag):
-    m = re.search(r'FINAL ' + tag + r'.*?adelante ([-\d.]+) arriba ([-\d.]+) lado ([-\d.]+)', L1)
-    return m and tuple(float(x) for x in m.groups())
-f1, f6 = final('C1 '), final('C6 ')
-chk('K5. C1: PosX = -10 lleva la cabeza 10 m atras (en el arnes)', f1 and abs(f1[0] - (4 - 10)) < 0.01, f1)
-chk('K6. C6: tres ejes a la vez (adelante 5, arriba 2, lado 3)', f6 and abs(f6[0] - 9) < 0.01 and abs(f6[1] - 3) < 0.01 and abs(f6[2] - 3) < 0.01, f6)
-chk('K7. todas las combinaciones C1 a C10 con su FINAL', all(('FINAL C%d ' % i) in L1 for i in range(1, 11)))
+chk('K4. Z0: mide la cabeza con el head tracker en 0', 'cabeza con el head tracker en 0: adelante 4.000' in L1)
+def res(tag):
+    m = re.search(r'RESUMEN ' + tag + r'.*?desde t=(\S+) s; error de posicion al final ([-\d.]+) m', L1)
+    return m and m.groups()
+r0, o3, o4 = res('R0 '), res('O3 '), res('O4 ')
+chk('K5. R0: la camara llega 15 m detras', r0 and r0[0] != 'nunca' and float(r0[1]) < 0.1, r0)
+chk('K6. O3 y O4: el arco y la vuelta completa siguen la posicion pedida', o3 and o4 and float(o3[1]) < 0.5 and float(o4[1]) < 0.5, (o3, o4))
+chk('K7. todas las fases R, D y O con su RESUMEN', all(('RESUMEN %s ' % t) in L1 for t in ('R1', 'R1b', 'R2', 'R2b', 'R3', 'R3b', 'R3c', 'D', 'O3', 'O4')))
 chk('K8. los comandos del head tracker acaban en 0 y no se tocan los del avion', R.last3001 == 0 and R.n2002 == 0, (R.last3001, R.n2002))
 chk('K9. avisos en pantalla de cada fase', 'fase 1/' in R.texts and 'terminada' in R.texts)
 chk('K10. en F11 no arranca; en la mision siguiente, otra vez en la cabina', R.f11 == 1 and R.log2.count('== sonda terminada') == 2, (R.f11, R.log2.count('== sonda terminada')))
