@@ -3,6 +3,15 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.16.9
+Sexta sonda de la vista de cabina (F1), para el **modo cabina con transición automática a órbita libre** que propusiste: dentro de la cabina y sus inmediaciones, la cámara se mueve con los seis ejes como en la órbita libre; más allá, el mod pasa solo a F11 (órbita libre) con la cámara en el mismo sitio, y al volver, a la cabina. La quinta sonda vio que con la posición «en bruto» (`PosX/Y/Z`) la cámara sale y rodea el avión pero no gira, y que los giros solo funcionan con los comandos «Normed» (los de TrackIR), que van con sus propias posiciones.
+- **Qué prueba ahora** (una vez por misión tras 3 s en la cabina, unos 40 s; en `Logs\Camera6DOF_Cabina.log`):
+- P: hasta dónde llegan las posiciones Normed (`PosX/Y/ZNormed`) con valores de 0,5, 1, 2 y 5 y hacia atrás (¿solo los límites de la cabeza, o más?);
+- M: los seis Normed a la vez (posición y giro), y M2: un movimiento suave de los seis a la vez;
+- T1: el paso de la cabina a F11 con la cámara en el mismo sitio, y T2: la vuelta a la cabina (cuántos fotogramas tarda cada paso y cuánto salta la imagen).
+- **Para instalar:** doble clic en `Actualizar.cmd` o copia la carpeta `Scripts`. No cambia la configuración ni el plugin.
+- **Para probar:** en un jugador, entra en la cabina (F1), suelta los mandos y graba hasta «sonda terminada». Dime hasta dónde se mueve la cámara en las fases P (¿sale de la cabina?), si en M2 se mueve y gira a la vez, y si en T1 / T2 el paso a F11 y la vuelta se notan (salto, parpadeo). Mándame el `Camera6DOF_Cabina.log` y el vídeo.
+
 ## v0.16.8
 Quinta sonda de la vista de cabina (F1). **La cuarta ha conseguido sacar la cámara del avión:** en tu vídeo, en la fase C8 la cámara está 15 m detrás del A-10, viéndolo desde fuera. Hacia atrás también llega a 20 m. Lo que fallaba en O1 y O2 era otra cosa: **mientras llegan giros del head tracker (`…YawNormed / PitchNormed`), DCS ignora la posición** (y durante ~1 s después; por eso varias fases empezaban tarde). Y con la posición sola la cámara mira siempre al frente.
 - **Qué prueba ahora** (una vez por misión tras 3 s en la cabina, unos 50 s; en `Logs\Camera6DOF_Cabina.log`): cómo **girar** la cámara cuando está fuera, con la cámara 15 m detrás:

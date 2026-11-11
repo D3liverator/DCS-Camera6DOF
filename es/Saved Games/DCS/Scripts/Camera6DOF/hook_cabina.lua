@@ -1,4 +1,4 @@
--- Camera6DOF: sonda de la vista de cabina (F1), v0.16.8 (quinta sonda). Modulo del hook (lo carga Camera6DOF-hook.lua).
+-- Camera6DOF: sonda de la vista de cabina (F1), v0.16.9 (sexta sonda). Modulo del hook (lo carga Camera6DOF-hook.lua).
 --
 -- Para hacer una "orbita libre" en la cabina: la camara llevada con el avion y movida con los seis ejes. No cambia nada de lo
 -- que hace el mod en F11. Se pone en marcha sola UNA vez por mision, cuando la camara lleva 3 s en la cabina de un avion (en una
@@ -17,8 +17,11 @@
 -- Cuarta sonda (v0.16.7): hacia atras tambien llega a 20 m (en el video, C8: la camara 15 m detras del A-10). Lo que fallaba en
 --   O1 / O2: mientras llegan giros Normed (y ~1 s despues) DCS ignora la posicion; con la posicion sola, los giros quedan a 0
 --   (mirando al frente). Las fases empiezan ~1 s tarde si la anterior mando giros Normed.
--- Esta (quinta) sonda: como girar la camara con la posicion fuera (LoSetCameraPosition, YawAdd / PitchAdd, ejes de vista Abs),
---   cuanto dura el bloqueo de un giro Normed y dos arcos con la camara mirando al avion (O3 por detras, O4 vuelta completa).
+-- Quinta sonda (v0.16.8): con PosX/Y/Z la camara sale y da la vuelta al avion (O3 / O4 a 15-20 m) pero no gira: ni
+--   LoSetCameraPosition, ni YawAdd / PitchAdd, ni los ejes iCommandView*Abs. Solo giran los *Normed, y con ellos DCS deja de usar
+--   PosX/Y/Z (~1 s) y vuelve a la cabeza: el ultimo giro Normed se queda cuando vuelve PosX/Y/Z.
+-- Esta (sexta) sonda: alcance de PosX/Y/ZNormed con valores mayores que 1 (los seis Normed a la vez, como TrackIR, para la cabina
+--   y sus inmediaciones) y el paso cabina -> F11 -> cabina con la camara en el mismo sitio (transicion automatica cabina / orbita libre).
 -- Al terminar deja todos los comandos del head tracker en 0.
 return function(H)
 local P = { done = false, run = nil, A = nil, keep = 0, lastChk = -1e9, ac = nil, inv = false }
@@ -169,25 +172,25 @@ local function zeroPos() cmd('iHeadTrackerPosX', 0); cmd('iHeadTrackerPosY', 0);
 
 local function buildPhases()
     PH = {}
-    -- (cuarta sonda: hacia atras llega a 20 m y la camara sale (C8: 15 m detras, en el video); pero si se manda un giro Normed, la
-    -- posicion se ignora mientras sigan llegando giros y ~1 s despues. Aqui se busca como girar la camara con la posicion fuera)
-    local PZ = { x = 0, y = 0, z = 0 }
-    local behind = function() return { x = -15, y = 3, z = 0 } end
+    -- (quinta sonda: con la posicion "en bruto" (PosX/Y/Z) la camara sale y da vueltas al avion, pero no gira: solo la giran los
+    -- Yaw/Pitch/RollNormed, y mientras llegan DCS usa las posiciones Normed (las de TrackIR) e ignora las otras. Sexta sonda: hasta
+    -- donde llegan las posiciones Normed con valores mayores que 1 (cabina e inmediaciones con los seis ejes a la vez, como TrackIR)
+    -- y el paso de la cabina a F11 y vuelta con la camara en el mismo sitio (para la transicion automatica cabina <-> orbita libre)
+    local vals = { 0.5, 1, 2, 5, -1, -2, 0 }
     addPh({ name = 'A base (no se toca nada)', dur = 1 })
-    addPh({ name = 'Z0 head tracker en 0 (solo posicion)', dur = 1.5, pos = function() return nil end, zeroMeasure = true })
-    addPh({ name = 'R0 solo posicion: 15 m detras y 3 arriba', dur = 2.5, pos = behind })
-    addPh({ name = 'R1 posicion + LoSetCameraPosition mirando al avion', dur = 3, pos = behind, look = true })
-    addPh({ name = 'R1b LoSetCameraPosition antes que la posicion', dur = 3, pos = behind, look = true, setFirst = true })
-    addPh({ name = 'R2 posicion + iHeadTrackerYawAdd = 0,3', dur = 2.5, pos = behind, extra = { 'iHeadTrackerYawAdd', function() return 0.3 end } })
-    addPh({ name = 'R2b posicion + iHeadTrackerPitchAdd = 0,3', dur = 2.5, pos = behind, extra = { 'iHeadTrackerPitchAdd', function() return 0.3 end } })
-    addPh({ name = 'R3 posicion + iCommandViewHorizontalAbs de -0,7 a 0,7', dur = 3, pos = behind, extra = { 'iCommandViewHorizontalAbs', function(t) return 0.7 * math.sin(2 * math.pi * t / 3) end } })
-    addPh({ name = 'R3b posicion + iCommandViewVerticalAbs de -0,7 a 0,7', dur = 3, pos = behind, extra = { 'iCommandViewVerticalAbs', function(t) return 0.7 * math.sin(2 * math.pi * t / 3) end } })
-    addPh({ name = 'R3c posicion + iCommandViewRollAbs de -0,7 a 0,7', dur = 3, pos = behind, extra = { 'iCommandViewRollAbs', function(t) return 0.7 * math.sin(2 * math.pi * t / 3) end } })
-    addPh({ name = 'D posicion + un solo YawNormed al empezar (cuanto tarda en volver la posicion)', dur = 3, pos = behind, once1 = { 'iHeadTrackerYawNormed', 0.1 } })
-    addPh({ name = 'O3 FUERA: arco por detras a 15 m mirando al avion (con LoSetCameraPosition)', dur = 8, look = true, pos = function(t)
-        local th = math.rad(130 + 100 * t / 8); return { x = 15 * math.cos(th), y = 3, z = 15 * math.sin(th) } end })
-    addPh({ name = 'O4 FUERA: vuelta completa a 20 m mirando al avion', dur = 10, look = true, pos = function(t)
-        local th = math.rad(180 + 360 * t / 10); return { x = 20 * math.cos(th), y = 4, z = 20 * math.sin(th) } end })
+    for _, n in ipairs({ 'iHeadTrackerPosXNormed', 'iHeadTrackerPosYNormed', 'iHeadTrackerPosZNormed' }) do
+        if aid(n) then addPh({ name = 'P ' .. n .. ' = 0,5 / 1 / 2 / 5 / -1 / -2 / 0', dur = #vals, steps = { n, vals } }) end
+    end
+    local XN, YN, ZN = 'iHeadTrackerPosXNormed', 'iHeadTrackerPosYNormed', 'iHeadTrackerPosZNormed'
+    local YW, PT, RL = 'iHeadTrackerYawNormed', 'iHeadTrackerPitchNormed', 'iHeadTrackerRollNormed'
+    addPh({ name = 'M los seis a la vez: PosX/Y/ZNormed 0,5 y Yaw 0,2, Pitch -0,1, Roll 0,1', dur = 2.5,
+            seq = { { XN, 0.5 }, { YN, 0.5 }, { ZN, 0.5 }, { YW, 0.2 }, { PT, -0.1 }, { RL, 0.1 } } })
+    addPh({ name = 'M2 movimiento suave de los seis a la vez (circulo con PosX/ZNormed 2 y la guinada siguiendolo)', dur = 6, fn = function(t)
+        local a = 2 * math.pi * t / 6
+        cmd(XN, 2 * math.cos(a) - 2); cmd(ZN, 2 * math.sin(a)); cmd(YN, 0.5 * math.sin(a)); cmd(YW, 0.15 * math.sin(a)); cmd(PT, -0.05); cmd(RL, 0) end })
+    addPh({ name = 'Zn todo a 0', dur = 1, zero = true })
+    addPh({ name = 'T1 a F11 con la camara en el mismo sitio (iCommandViewFreeJump)', dur = 3, allowView = true, toF11 = true })
+    addPh({ name = 'T2 vuelta a la cabina (iCommandViewCockpit)', dur = 3, allowView = true, toPit = true })
     addPh({ name = 'Z vuelta (todo a 0)', dur = 1.5, zero = true })
 end
 
@@ -272,7 +275,7 @@ local function startProbe(now, o, id, cam, d)
     local fr = frameOf(o)
     local L = headL(fr, cam)
     local y, p, r = angles(fr, cam)
-    log(string.format('== sonda de cabina 5 (v%s): avion %s (%s, id %s) a %.2f m; multijugador %s; FOV %s',
+    log(string.format('== sonda de cabina 6 (v%s): avion %s (%s, id %s) a %.2f m; multijugador %s; FOV %s',
         tostring(H.S.VERSION), tostring(o.Name), tostring(o.UnitName), tostring(id), d,
         tostring(type(DCS) == 'table' and DCS.isMultiplayer and select(2, pcall(DCS.isMultiplayer))),
         tostring(type(DCS) == 'table' and DCS.getCurrentFOV and select(2, pcall(DCS.getCurrentFOV)))))
@@ -303,7 +306,8 @@ end
 
 local function runFrame(now)
     local R = P.run
-    if H.viewKind and H.viewKind() ~= 'none' then finish('se ha salido a F11 o a la vista de objeto'); return end
+    local cur = PH[R.i]
+    if H.viewKind and H.viewKind() ~= 'none' and not (cur and cur.allowView) and not (R.grace and now < R.grace) then finish('se ha salido a F11 o a la vista de objeto'); return end
     local o = objById(R.id)
     local fr = frameOf(o)
     if not fr then finish('el avion ya no esta'); return end
@@ -318,6 +322,25 @@ local function runFrame(now)
         if ph.k and k ~= ph.k then logStep(ph, ph.k, fr, cam) end
         ph.k = k
         cmd(ph.steps[1], ph.steps[2][k])
+    elseif ph.fn then
+        ph.fn(t)
+    elseif ph.toF11 or ph.toPit then
+        if not ph.started then
+            ph.started, ph.frames = true, 0
+            ph.pose = { lp = headL(fr, cam), lx = toL(fr, cam.x), ly = toL(fr, cam.y), lz = toL(fr, cam.z or cross(cam.x, cam.y)) }
+            local id = aid(ph.toF11 and 'iCommandViewFreeJump' or 'iCommandViewCockpit')
+            log(string.format('  %s = %s', ph.toF11 and 'iCommandViewFreeJump' or 'iCommandViewCockpit', tostring(id)))
+            if id then call('LoSetCommand', id) end
+            P.run.grace = now + 4
+        end
+        ph.frames = ph.frames + 1
+        local want = { p = add(fr.p, toW(fr, ph.pose.lp)), x = toW(fr, ph.pose.lx), y = toW(fr, ph.pose.ly), z = toW(fr, ph.pose.lz) }
+        if ph.toF11 and H.viewKind and H.viewKind() == 'free' then call('LoSetCameraPosition', want) end
+        if ph.frames <= 40 or ph.frames % 30 == 0 then
+            local L = headL(fr, cam)
+            log(string.format('  T f=%d vista %s capa %s; camara a %.3f m de la de antes (adelante %.3f arriba %.3f lado %.3f), giro %.2f grados',
+                ph.frames, tostring(H.viewKind and H.viewKind()), tostring(H.curLayer), len(sub(cam.p, want.p)), L.x, L.y, L.z, ang(cam.x, want.x)))
+        end
     elseif ph.pos then
         local L = ph.pos(t)
         local Z0 = P.zeroL or P.run.base.lp
@@ -355,7 +378,7 @@ local function runFrame(now)
         local dir = unit(sub({ x = 0, y = 0, z = 0 }, tgt))
         trackerFor(fr, tgt, math.deg(math.atan2(dir.z, dir.x)), math.deg(math.asin(dir.y)))
     end
-    if now - R.lastLog >= 0.5 and (ph.pos or ph.orbit or ph.once or ph.seq or not ph.steps) then
+    if now - R.lastLog >= 0.5 and not ph.toF11 and not ph.toPit and (ph.fn or ph.pos or ph.orbit or ph.once or ph.seq or not ph.steps) then
         R.lastLog = now
         local L = headL(fr, cam)
         local y, p, r = angles(fr, cam)

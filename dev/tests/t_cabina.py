@@ -1,4 +1,4 @@
-# v0.16.3 a v0.16.8: sonda de la vista de cabina (F1), hook_cabina.lua. En el arnes la cabina es la camara pegada al avion con W.att y
+# v0.16.3 a v0.16.9: sonda de la vista de cabina (F1), hook_cabina.lua. En el arnes la cabina es la camara pegada al avion con W.att y
 # W.reject (DCS vuelve a poner la cabeza en cada fotograma). Un eje absoluto de vista simulado gira la cabeza para ver que la sonda
 # lo mide. Se comprueba: arranca sola tras 3 s en la cabina (no en F11), pasa por todas las fases, LoSetCameraPosition en las B,
 # los ejes van y vuelven a 0, el FOV vuelve a como estaba, una sola vez por mision y otra vez en la siguiente, y sin errores.
@@ -23,7 +23,7 @@ W=newWorld(); W.FPS=60
 W.obj.dh=0.2
 package.loaded['Input'].getEnvTable=function() return {Actions=W.ACT} end
 -- acciones de DCS: dos ejes absolutos de vista (el 3001 gira la cabeza en el arnes) y uno que no es de vista
-W.ACT={iHeadTrackerPosX=2147,iHeadTrackerPosY=2148,iHeadTrackerPosZ=2149,iHeadTrackerYawNormed=3001,iHeadTrackerPitchNormed=3002,iHeadTrackerRollNormed=2146,iCommandPlaneRoll=2002,iCommandViewFreeJump=1999}
+W.ACT={iHeadTrackerPosXNormed=2601,iHeadTrackerPosYNormed=2602,iHeadTrackerPosZNormed=2603,iCommandViewCockpit=7,iHeadTrackerPosX=2147,iHeadTrackerPosY=2148,iHeadTrackerPosZ=2149,iHeadTrackerYawNormed=3001,iHeadTrackerPitchNormed=3002,iHeadTrackerRollNormed=2146,iCommandPlaneRoll=2002,iCommandViewFreeJump=1999}
 W.headYaw=0
 FOV=60; DCS.getCurrentFOV=function() return FOV end; DCS.setCurrentFOV=function(f) FOV=f end
 function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
@@ -64,14 +64,10 @@ starts = L1.count('== sonda de cabina')
 chk('K1. no arranca antes de 3 s en la cabina', '== sonda de cabina' not in R.early)
 chk('K2. arranca sola en la cabina, una vez por mision, y termina', starts == 1 and '== sonda terminada' in L1, starts)
 chk('K3. inventario y datos en bruto', 'iHeadTrackerYawNormed=3001' in L1 and 'iCommandPlaneRoll' not in L1 and 'F PositionAsMatrix' in L1)
-chk('K4. Z0: mide la cabeza con el head tracker en 0', 'cabeza con el head tracker en 0: adelante 4.000' in L1)
-def res(tag):
-    m = re.search(r'RESUMEN ' + tag + r'.*?desde t=(\S+) s; error de posicion al final ([-\d.]+) m', L1)
-    return m and m.groups()
-r0, o3, o4 = res('R0 '), res('O3 '), res('O4 ')
-chk('K5. R0: la camara llega 15 m detras', r0 and r0[0] != 'nunca' and float(r0[1]) < 0.1, r0)
-chk('K6. O3 y O4: el arco y la vuelta completa siguen la posicion pedida', o3 and o4 and float(o3[1]) < 0.5 and float(o4[1]) < 0.5, (o3, o4))
-chk('K7. todas las fases R, D y O con su RESUMEN', all(('RESUMEN %s ' % t) in L1 for t in ('R1', 'R1b', 'R2', 'R2b', 'R3', 'R3b', 'R3c', 'D', 'O3', 'O4')))
+chk('K4. P: PosX/Y/ZNormed con 0,5 / 1 / 2 / 5 / -1 / -2', all(('iHeadTrackerPos%sNormed = %s:' % (a, v)) in L1 for a in 'XYZ' for v in ('0.5', '2', '5', '-2')))
+chk('K5. M y M2: los seis a la vez (FINAL de M)', 'FINAL M los seis' in L1 and '== fase M2' in L1)
+chk('K6. T1 / T2: paso a F11 y vuelta con su registro por fotograma', 'iCommandViewFreeJump = 1999' in L1 and 'T f=1 vista' in L1 and '== fase T2' in L1)
+chk('K7. termina despues de T2', L1.index('== fase T2') < L1.index('== sonda terminada'))
 chk('K8. los comandos del head tracker acaban en 0 y no se tocan los del avion', R.last3001 == 0 and R.n2002 == 0, (R.last3001, R.n2002))
 chk('K9. avisos en pantalla de cada fase', 'fase 1/' in R.texts and 'terminada' in R.texts)
 chk('K10. en F11 no arranca; en la mision siguiente, otra vez en la cabina', R.f11 == 1 and R.log2.count('== sonda terminada') == 2, (R.f11, R.log2.count('== sonda terminada')))
