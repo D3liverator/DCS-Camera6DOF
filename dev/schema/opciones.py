@@ -155,6 +155,7 @@ OPCIONES = [
     dict(p='bookmarks.prev', t='button', txt='Botón de marcador anterior'),
     dict(p='bookmarks.delete', t='button', txt='Botón de borrar el marcador actual'),
     dict(p='bookmarks.duration', t='num', d=1, lo=0, hi=30, txt='Segundos de la transición entre marcadores (0 = instantánea)'),
+    dict(p='bookmarks.route_time', t='num', d=5, lo=0.2, hi=600, txt='Recorridos: segundos del tramo de cada keyframe nuevo (lo que se tarda en llegar a él; se cambia en el configurador)'),
     dict(p='bookmarks.native_gap', t='removed', txt='Opción de las vistas de DCS (F2, vista de objeto), que el mod ya no usa desde la v0.10.0'),
     dict(p='bookmarks.native_next', t='removed', txt='Opción antigua: la vista de objeto usa siempre los marcadores nativos'),
     dict(p='views.buttons', t='enum', d='direct', v=['select', 'direct'], txt='Qué hacen los botones de vista y de marcadores: `select` = elegir y tomar, como Touch Portal (avión siguiente / anterior y marcador siguiente / anterior solo eligen; F2 = Órbita, Ctrl der.+F2 = Onboard y F11 = Libre llevan la cámara a lo elegido); `direct` = como antes de la v0.12.0 (cada botón mueve la cámara)'),

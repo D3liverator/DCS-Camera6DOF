@@ -1,0 +1,70 @@
+# v0.18.0: configurador, recorridos de camara (pestaña Marcadores y recorridos): leer el archivo que escribe el mod, editar
+# (tiempos, nombre, bucle, orden, alabeo) y guardarlo en el mismo formato; el mod lo vuelve a leer igual.
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from c6dpaths import *
+import json
+from playwright.sync_api import sync_playwright
+from lupa.lua51 import LuaRuntime
+res = []
+def chk(n, ok, i=''):
+    res.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (' | ' + str(i) if i != '' else ''))
+RT = '''-- Recorridos de camara (Caucasus). Escrito por Camera6DOF (Deliverator).\r\nCamera6DOF_Recorridos = {\r\n    [1] = {\r\n        ["name"] = "Pasada \\"pista\\"",\r\n        ["loop"] = false,\r\n    },\r\n    [2] = {\r\n        ["name"] = "Vuelta",\r\n        ["loop"] = true,\r\n    }\r\n}\r\nCamera6DOF_Keyframes = {\r\n    [1] = {\r\n        ["route"] = 1,\r\n        ["pos"] = "100.000000 500.000000 -300.000000",\r\n        ["dir"] = "1.000000 0.000000 0.000000",\r\n        ["up"] = "0.000000 0.866025 0.500000",\r\n        ["fov"] = 60,\r\n        ["t"] = 5,\r\n    },\r\n    [2] = {\r\n        ["route"] = 2,\r\n        ["pos"] = "0 0 0",\r\n        ["dir"] = "0 0 1",\r\n        ["up"] = "0 1 0",\r\n        ["t"] = 3,\r\n    },\r\n    [3] = {\r\n        ["route"] = 1,\r\n        ["pos"] = "600.000000 520.000000 -300.000000",\r\n        ["dir"] = "1 0 0",\r\n        ["up"] = "0 1 0",\r\n        ["fov"] = 45,\r\n        ["t"] = 8,\r\n    },\r\n    [4] = {\r\n        ["route"] = 9,\r\n        ["pos"] = "0 0 0",\r\n        ["dir"] = "0 0 1",\r\n        ["up"] = "0 1 0",\r\n        ["t"] = 3,\r\n    }\r\n}\r\n'''
+MOCK = '''()=>{
+ const mkDir=(name,tree)=>({kind:'directory',name,tree,
+  async *entries(){ for(const k of Object.keys(tree)) yield [k, typeof tree[k]==='string'?{kind:'file',name:k}:{kind:'directory',name:k}]; },
+  getDirectoryHandle:async(n,o)=>{ if(!(n in tree)){ if(o&&o.create) tree[n]={}; else throw new Error('NotFound'); } return mkDir(n,tree[n]); },
+  getFileHandle:async(n,o)=>{ if(!(n in tree)){ if(o&&o.create) tree[n]=''; else throw new Error('NotFound'); } const t=tree; return {kind:'file',name:n,getFile:async()=>({text:async()=>t[n],name:n}),createWritable:async()=>{let b='';return {write:async x=>{b=x},close:async()=>{t[n]=b}}}}; },
+  removeEntry:async n=>{ delete tree[n]; }});
+ window.__tree={View:{Bookmarks:{'Camera6DOF_Recorridos_Caucasus.lua':%s, terrains:{}, CameraObject:{}}}};
+ window.__mk=mkDir; return 1;
+}''' % json.dumps(RT)
+# el mod lee lo que escribe el configurador (mismo formato)
+lua = LuaRuntime(unpack_returned_tuples=True)
+def modRead(text):
+    lua.globals().TXT = text
+    return lua.execute('''local f, e = loadstring(TXT); if not f then return 'ERR ' .. e end; local env = {}; setfenv(f, env); f()
+      local R, K = env.Camera6DOF_Recorridos, env.Camera6DOF_Keyframes; local out = {}
+      for i = 1, #R do out[#out + 1] = R[i].name .. '|' .. tostring(R[i].loop) end
+      for i = 1, #K do out[#out + 1] = K[i].route .. ':' .. K[i].t .. ':' .. tostring(K[i].fov) end
+      return table.concat(out, ';')''')
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    pg = b.new_page(viewport={'width': 1300, 'height': 1000}, accept_downloads=True); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(HTMLURL); pg.wait_for_timeout(300)
+    pg.evaluate(MOCK)
+    pg.evaluate("()=>{ __c6.setDirs(null, window.__mk('Config', window.__tree)); }")
+    pg.locator('#tab-bm').click(); pg.wait_for_timeout(500)
+    chk('1. pestaña Marcadores y recorridos con la seccion Recorridos', pg.locator('#sec-bmrecorridos').count() == 1 and 'recorridos' in pg.locator('#tab-bm').inner_text())
+    f = pg.evaluate("()=>__c6.rt.files.map(f=>[f.name,f.map,f.routes.map(r=>[r.name,r.loop,r.keys.length]),f.bad])")
+    chk('2. lee el archivo: 2 recorridos (3 keyframes en orden por recorrido) y 1 keyframe no valido', f == [['Camera6DOF_Recorridos_Caucasus.lua', 'Caucasus', [['Pasada "pista"', False, 2], ['Vuelta', True, 1]], 1]], f)
+    a = pg.evaluate("()=>__c6.rt.angles(__c6.rt.files[0].routes[0].keys[0])")
+    chk('3. alabeo del primer keyframe: 30 grados', abs(a['rl'] - 30) < 0.01 and abs(a['pt']) < 0.01, a)
+    s = pg.locator('#sec-bmrecorridos .rtsum').first.inner_text()
+    chk('4. resumen: 2 keyframes, recorrido 8 s, viaje 5 s', '2 keyframe' in s and '8 s' in s and '5 s' in s, s)
+    k2 = pg.locator('#sec-bmrecorridos .rtr').first.locator('.rtk').nth(1)
+    t = k2.locator('input.bmnum').first
+    t.fill('12'); t.dispatch_event('change'); pg.wait_for_timeout(100)
+    chk('5. cambiar el tramo del keyframe 2 actualiza el resumen', '12 s' in pg.locator('#sec-bmrecorridos .rtsum').first.inner_text(), pg.locator('#sec-bmrecorridos .rtsum').first.inner_text())
+    rl = k2.locator('input.bmnum').nth(6)
+    rl.fill('-20'); rl.dispatch_event('change'); pg.wait_for_timeout(100)
+    a2 = pg.evaluate("()=>__c6.rt.angles(__c6.rt.files[0].routes[0].keys[1])")
+    chk('6. alabeo a mano (-20) sin tocar rumbo ni cabeceo', abs(a2['rl'] + 20) < 0.01 and abs(a2['hd']) < 0.01 and abs(a2['pt']) < 0.01, a2)
+    pg.locator('#sec-bmrecorridos .rtr').nth(1).locator('button:has-text("↑")').first.click(); pg.wait_for_timeout(100)
+    pg.locator('#sec-bmrecorridos .rtr').first.locator('.rtloop input').uncheck(); pg.wait_for_timeout(100)
+    pg.locator('#sec-bmrecorridos .rtgrp button:has-text("Guardar")').first.click(); pg.wait_for_timeout(300)
+    out = pg.evaluate("()=>window.__tree.View.Bookmarks['Camera6DOF_Recorridos_Caucasus.lua']")
+    m = modRead(out)
+    chk('7. guardado: orden de recorridos cambiado, bucle quitado, tramo 12 s; el mod lo lee igual', m == 'Vuelta|false;Pasada "pista"|false;1:3:nil;2:5:60;2:12:45', m)
+    chk('8. formato con CRLF y cabecera de Camera6DOF', '\r\n' in out and 'Escrito por Camera6DOF' in out and out.count('["route"]') == 3)
+    pg.locator('#sec-bmrecorridos .rtr').first.locator('button:has-text("Añadir keyframe")').click(); pg.wait_for_timeout(100)
+    chk('9. añadir keyframe: copia del ultimo, 100 m mas adelante, con el tiempo de route_time', pg.evaluate("()=>{const k=__c6.rt.files[0].routes[0].keys; return [k.length, Math.round(k[1].pos[2]-k[0].pos[2]), k[1].t]}") == [2, 100, 5])
+    pg.locator('#rtNew').click(); pg.locator('#rtNewMap').fill('Syria'); pg.locator('#rtNewMap').press('Enter'); pg.wait_for_timeout(100)
+    pg.evaluate("()=>__c6.bm.saveAll()"); pg.wait_for_timeout(400)
+    tr = pg.evaluate("()=>Object.keys(window.__tree.View.Bookmarks).sort()")
+    chk('10. Guardar todo: tambien los recorridos (archivo nuevo de Syria)', 'Camera6DOF_Recorridos_Syria.lua' in tr and modRead(pg.evaluate("()=>window.__tree.View.Bookmarks['Camera6DOF_Recorridos_Syria.lua']")) == 'Recorrido 1|false', tr)
+    pg.set_viewport_size({'width': 400, 'height': 900}); pg.wait_for_timeout(200)
+    over = pg.evaluate("()=>document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    chk('11. sin scroll horizontal en el movil', over <= 0, over)
+    chk('12. sin errores de JavaScript', not errs, errs[:3])
+    b.close()
+print('%d / %d' % (sum(res), len(res)))

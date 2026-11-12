@@ -1,7 +1,7 @@
 -- Camera6DOF - director.lua   (motor del mod, en el hook)
 -- Hecho por Deliverator. Se puede redistribuir citando la autoria; no se permite su uso comercial sin contacto previo con el autor.
 -- Director de camara: decide en cada fotograma quien mueve la camara, por orden de prioridad (solo en la camara libre, F11):
---   1. marcador o salto de grupo (bookmarks.lua)
+--   1. marcador, salto de grupo o recorrido (bookmarks.lua; el recorrido lo prepara route.lua, v0.18.0)
 --   2. vista de avion (chase.lua); en la orbita libre (v0.14.0) la lleva con el avion y la mueve despues freecam.lua
 --   3. movimiento con los ejes, seguimiento, nivelado y camara en mano (freecam.lua)
 --   (si nadie la mueve, o fuera de F11, la camara es la de DCS)
@@ -73,6 +73,10 @@ function D.frame()
     local okW, errW = pcall(viewWrite, now)
     if not okW then C.noteError('datos de vista: ' .. tostring(errW)) end
     if C.control and C.control.publish then C.control.publish(now) end   -- eleccion de Touch Portal (v0.12.0)
+    if C.route then                                      -- recorridos: estado para Touch Portal (v0.18.0)
+        local okR, errR = pcall(C.route.publish, now, C.control and C.control.curMap and C.control.curMap())
+        if not okR then C.noteError('recorridos: ' .. tostring(errR)) end
+    end
     local okB, errB = pcall(C.linkTick, now)
     if not okB then C.noteError('canal: ' .. tostring(errB)) end
     if BM then

@@ -17,7 +17,8 @@ return function(H)
 --         chase (vista de avion: tap/toggle, on, off), chase_leader (vista de avion: al lider del grupo),
 --         chase_orbit (orbita de grupo: tap/toggle, on, off),
 --         v0.12.0 (elegir y tomar): sel_ac_next, sel_ac_prev (avion elegido), sel_view_next, sel_view_prev (camara onboard elegida),
---         sel_bm_next, sel_bm_prev (marcador de F11 elegido), take_orbit, take_onboard, take_free, take_orbit_free (llevar la camara a lo elegido), view_orbit_free (v0.14.0), take_cockpit (modo cabina, v0.17.0) o ping
+--         sel_bm_next, sel_bm_prev (marcador de F11 elegido), take_orbit, take_onboard, take_free, take_orbit_free (llevar la camara a lo elegido), view_orbit_free (v0.14.0), take_cockpit (modo cabina, v0.17.0),
+--         v0.18.0 (recorridos): rt_add (anadir keyframe), rt_del (borrar el ultimo), rt_new (recorrido nuevo), rt_next, rt_prev (elegir recorrido), rt_loop (bucle), rt_play (reproducir; dos veces = corte), rt_stop, o ping
 --         (pide el estado ya).
 --   op  = tap (pulsar y soltar; en las funciones de interruptor = alternar), toggle, on, off,
 --         down / up (mantener pulsado y soltar). Mientras se mantiene, el remitente repite 'down' (cada 0.5 s);
@@ -35,6 +36,7 @@ return function(H)
 --        cam=<avion en camara, o los numeros del grupo: 1-2-3-4> sel_ac=<avion elegido> sel_ac_i= sel_ac_n= sel_vw=<camara onboard
 --        elegida, 'sin vistas'> sel_vw_i= sel_vw_n= sel_bm=<marcador elegido> sel_bm_i= sel_bm_n=   (v0.12.0)
 --        sel_<ac|vw|bm>_pi=<anterior> sel_<..>_prev=<nombre> sel_<..>_ni=<siguiente> sel_<..>_next=<nombre>   (v0.12.1; 0 = ninguno)
+--        rt=<recorrido elegido> rt_i= rt_n= rt_keys=<keyframes> rt_play=0/1 rt_loop=0/1 rt_kf=<keyframe por el que va, 0 = viaje inicial> rt_len=<s>   (v0.18.0)
 --        (los textos van codificados: todo lo que no sea letra, numero o - . _ ~ se escribe %XX; i = 0 = ninguno)
 ---------------------------------------------------------------------------
 local REMOTE_FEAT = { boost_move = 'boostMove', boost_turn = 'boostTurn', level = 'level', track = 'track', sticky = 'sticky',
@@ -111,6 +113,8 @@ local VIEWCMD = { view_f2 = true, view_object = true, view_free = true, view_orb
 -- v0.12.0: elegir y tomar (los decide el motor, control.lua)
 local SELCMD = { sel_ac_next = true, sel_ac_prev = true, sel_view_next = true, sel_view_prev = true, sel_bm_next = true, sel_bm_prev = true,
     take_orbit = true, take_onboard = true, take_free = true, take_orbit_free = true }
+-- v0.18.0: recorridos (no cuentan como cambio de vista: sin la pausa de 0,35 s entre ordenes)
+local RTCMD = { rt_add = true, rt_del = true, rt_new = true, rt_next = true, rt_prev = true, rt_loop = true, rt_play = true, rt_stop = true }
 local VIEW_GAP = 0.35
 local function viewBurst(name, now)
     if not VIEWCMD[name] then return false end
@@ -191,6 +195,12 @@ local function remoteCmd(data, now)
         if op == 'up' or op == 'off' then return end
         H.log('boton remoto: modo cabina')
         if H.cockpitTake then H.cockpitTake() end
+        return
+    end
+    if RTCMD[name] then
+        if op == 'up' or op == 'off' then return end
+        H.log('boton remoto: ' .. name)
+        H.sendBtn(name)
         return
     end
     if SELCMD[name] then
@@ -305,6 +315,20 @@ local function selRead(now, enc)
     end
     return SELI.s
 end
+-- recorridos ('rt', v0.18.0)
+local RTI = { t = -1e9, s = '' }
+local function rtRead(now, enc)
+    if now - RTI.t < 0.25 then return RTI.s end
+    RTI.t = now
+    local line = linkLine('rt', now)
+    local nm, i, n, k, pl, lp, kf, len = (line or ''):match('^([^\t]*)\t(%d+)\t(%d+)\t(%d+)\t(%d)\t(%d)\t(%d+)\t([%d%.]+)')
+    if nm then
+        RTI.s = string.format(' rt=%s rt_i=%s rt_n=%s rt_keys=%s rt_play=%s rt_loop=%s rt_kf=%s rt_len=%s', enc(nm), i, n, k, pl, lp, kf, len)
+    else
+        RTI.s = ' rt= rt_i=0 rt_n=0 rt_keys=0 rt_play=0 rt_loop=0 rt_kf=0 rt_len=0'
+    end
+    return RTI.s
+end
 function H.remoteState(now, force)
     if not H.RM.tx then return end
     local function b(name) return latched(H.FEATS[name]) and 1 or 0 end
@@ -313,7 +337,7 @@ function H.remoteState(now, force)
         ' rec=%d chase=%d orbit=%d chase_grp=%s bm=%d/%d bm_name=%s grp=%d/%d grp_name=%s msg=%s',
         H.RM.inst, H.RM.mission and 1 or 0, remoteView(), b('track'), b('sticky'), b('level'), b('boostMove'), b('boostTurn'),
         H.cfg.autozoom.auto and 1 or b('autozoom'), H.cfg.group_fit.auto and 1 or b('groupFit'), b('shake'), H.cfg.speed.move * H.ADJ.move, H.cfg.speed.turn * H.ADJ.turn, H.S.VERSION,
-        (H.REC and H.REC.on) and 1 or 0, (H.CHASE and H.CHASE.on) and 1 or 0, (H.CHASE and H.CHASE.on and H.CHASE.orbit and H.CHASE.mode ~= 'onboard') and 1 or 0, enc(H.CHASE and H.CHASE.on and H.CHASE.group or ''), H.NOTE.bm_i, H.NOTE.bm_n, enc(H.NOTE.bm_name), H.NOTE.grp_i, H.NOTE.grp_n, enc(H.NOTE.grp_name), enc(H.NOTE.msg)) .. tgtRead(now, enc) .. viewRead(now, enc) .. selRead(now, enc)
+        (H.REC and H.REC.on) and 1 or 0, (H.CHASE and H.CHASE.on) and 1 or 0, (H.CHASE and H.CHASE.on and H.CHASE.orbit and H.CHASE.mode ~= 'onboard') and 1 or 0, enc(H.CHASE and H.CHASE.on and H.CHASE.group or ''), H.NOTE.bm_i, H.NOTE.bm_n, enc(H.NOTE.bm_name), H.NOTE.grp_i, H.NOTE.grp_n, enc(H.NOTE.grp_name), enc(H.NOTE.msg)) .. tgtRead(now, enc) .. viewRead(now, enc) .. selRead(now, enc) .. rtRead(now, enc)
     if not force and st == H.RM.lastState and now - H.RM.stateT < 1 / H.cfg.remote.state_hz then return end
     H.RM.lastState, H.RM.stateT = st, now
     pcall(function() return H.RM.tx:sendto('C6S1 ' .. H.RM.port .. ' ' .. st, '127.0.0.1', H.cfg.remote.notify_port) end)

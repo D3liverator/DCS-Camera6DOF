@@ -322,7 +322,16 @@ local function onEngineMsg(kind, data, now)
             H.overlay(on == '1' and ('Camera6DOF: grabando (Logs\\' .. tostring(name) .. ')') or 'Camera6DOF: grabacion parada', 3, true)
             if H.RM then H.RM.lastState = nil end
         elseif kind == 'bm' then bmApply(data, now)
-        elseif kind == 'tgt' or kind == 'view' or kind == 'az' or kind == 'sel' then
+        elseif kind == 'rf' then
+            -- v0.18.0: zoom de un recorrido (route.lua): '<n> <fov>' cada fotograma en que cambia; '<n> -' = se acabo. Si se toca el zoom
+            -- (o con el zoom automatico) el recorrido deja de mandar en el zoom hasta el siguiente
+            local n, fv = data:match('^(%d+) (%S+)$')
+            fv = tonumber(fv)
+            if n and fv and simOn and H.freecam then
+                if H.targets.zoom ~= 0 or H.azFlag == 1 then H.rfOff = n end
+                if H.rfOff ~= n and fv > 1 and fv < 170 then H.fovT = nil; H.fovSet(fv) end
+            end
+        elseif kind == 'tgt' or kind == 'view' or kind == 'az' or kind == 'sel' or kind == 'rt' then
             H.LK.last[kind], H.LK.lastT[kind] = data, now
         end
 end

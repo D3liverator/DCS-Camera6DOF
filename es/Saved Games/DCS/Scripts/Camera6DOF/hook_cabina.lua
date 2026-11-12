@@ -397,7 +397,7 @@ end
 function H.cockpitOtherButton(name)
     if not CB.on then return end
     if name:sub(1, 5) == 'take_' or name:sub(1, 5) == 'view_' or name == 'bm_goto' or name == 'chase'
-        or name == 'next_aircraft' or name == 'prev_aircraft' or name == 'bm_next' or name == 'bm_prev' then
+        or name == 'next_aircraft' or name == 'prev_aircraft' or name == 'bm_next' or name == 'bm_prev' or name == 'rt_play' then
         CB.stop('otro boton: ' .. name)
     end
 end

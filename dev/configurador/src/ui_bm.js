@@ -77,7 +77,7 @@ function bmGuessKind(file){ return /^CameraBookmarks.+\.lua$/i.test(file) || /^C
 function bmNewGroup(kind, name, text, dir){
   return { kind, name, label:bmLabelOf(kind, name), dir:dir || null, text:text == null ? null : text, entries:text ? bmParse(text) : [], dirty:false, isNew:text == null, legacyFile:/^Camera6DOF_/i.test(name) };
 }
-const bmDirty = () => !!(bmGroups && bmGroups.some(g => g.dirty));
+const bmDirty = () => !!(bmGroups && bmGroups.some(g => g.dirty)) || (typeof rtDirty === 'function' && rtDirty());
 
 /* ---------- carpeta ---------- */
 async function bmReadText(fh){ return await (await fh.getFile()).text(); }
@@ -101,6 +101,7 @@ async function bmScan(){
         catch(e){ bmErr = BM.readErr + name + ' (' + e.message + ')'; }
       }
     };
+    await rtScan(root);                      /* v0.18.0: recorridos (Bookmarks\Camera6DOF_Recorridos_<Mapa>.lua) */
     if(root){
       await add('terrains', 'free', /^CameraBookmarks(.+)\.lua$/i);
       await add('terrains', 'free', /^Camera6DOF_(.+)\.lua$/i);
@@ -144,8 +145,11 @@ async function bmSave(g, quiet){
 }
 async function bmSaveAll(){
   const list = (bmGroups || []).filter(g => g.dirty);
-  if(!list.length){ toast('No hay cambios en los marcadores'); return; }
+  const rl = rtFiles.filter(f => f.dirty);
+  if(!list.length && !rl.length){ toast('No hay cambios en los marcadores ni en los recorridos'); return; }
   for(const g of list) await bmSave(g, true);
+  for(const f of rl) await rtSave(f, true);
+  list.push(...rl);
   if(!bmErr) toast(cfgDir && hasFS ? list.length + ' archivo(s) de marcadores guardado(s)' : list.length + ' archivo(s) descargado(s): cópialos a Saved Games\\DCS\\Config\\View\\Bookmarks');
 }
 function bmExport(g){ triggerDownload(bmSerialize(g.entries), g.name); toast('Exportado ' + g.name); }
@@ -325,6 +329,7 @@ function bmPaint1(){
   }
   const fr = bmGroups.filter(g => g.kind === 'free'), ob = bmGroups.filter(g => g.kind === 'obj');
   L.replaceChildren(...(fr.length ? fr.map(bmGroupView) : [h('p', { class:'hint', id:'bmNone' }, BM.noneFree)]));
+  rtPaint();
   O.replaceChildren(...(ob.length ? ob.map(bmGroupView) : [h('p', { class:'hint' }, BM.noneObj)]));
 }
 function renderBm(){
@@ -334,7 +339,8 @@ function renderBm(){
     sec('bmlibre', 'Cámara libre (F11)', 'Coordenadas del mundo de DCS en metros: X hacia el norte, altitud sobre el nivel del mar y Z hacia el este. Rumbo en grados desde el norte (90 = este) y cabeceo (negativo = mirando hacia abajo). Sin alabeo: la cámara llega nivelada. «Formato DCS» es la misma posición en kilómetros, como la escribe DCS: puedes pegar ahí una posición copiada del juego.',
       h('div', { id:'bmFree' })),
     sec('bmobjeto', 'Onboard (cámaras del avión)', 'Posición respecto al avión, en metros (delante, arriba, derecha) y orientación respecto a él. Las usa la vista de avión en modo onboard (botón Ctrl der.+F2).',
-      h('div', { id:'bmObj' }))];
+      h('div', { id:'bmObj' })),
+    rtSection()];
 }
 function bmModInfo(){
   const n = bmGroups ? bmGroups.reduce((a, g) => a + g.entries.length, 0) : null;

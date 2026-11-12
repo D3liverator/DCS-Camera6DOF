@@ -293,6 +293,8 @@ function CH.start(now)
     if not e and CH.lastId then for _, x in ipairs(list) do if x.id == CH.lastId then e = x end end end
     if not e then log('no hay ningun avion delante de la camara (a menos de 20 km)'); C.hookSend('ch', '0'); return end
     CH.on = true
+    -- v0.18.0: un viaje a un marcador o un recorrido en marcha se acaba (si no, el director apagaba la vista de avion al momento)
+    if C.BM and C.BM.active and C.BM.active() then pcall(C.BM.cancel) end
     CH.mode, CH.reqMode = CH.reqMode or 'chase', nil
     CH.az, CH.el, CH.dist = cfg.azimuth, cfg.elevation, cfg.distance
     for k in pairs(CH.cur) do CH.cur[k] = 0 end

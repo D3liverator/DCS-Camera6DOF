@@ -270,6 +270,7 @@ function renderMarcadores(){
   const body = h('div', { id:'bmModInfo', class:'bmmodinfo' });
   return sec('marcadores', 'Marcadores de cámara', 'Guarda posiciones de la cámara y vuelve a ellas con un botón, con viaje suave. Funciona en la cámara libre (F11, un archivo por mapa) y en la vista de avión onboard (las cámaras del avión: un archivo por tipo de unidad, los de la vista de objeto de DCS). Estos ajustes van en Camera6DOF.lua; los marcadores guardados son archivos aparte y se editan en la pestaña «Marcadores».',
     numField('bookmarks.duration', 'Duración de la transición', 0, 5, 0.1, 'Segundos que tarda la cámara en llegar al marcador (también el zoom). 0 = salto instantáneo. Mover un eje durante el viaje lo cancela.', { unit:'s', hard:[0, 30] }),
+    numField('bookmarks.route_time', 'Recorridos: tramo de un keyframe nuevo', 1, 30, 0.5, 'Segundos que se tarda en llegar a cada keyframe que añades a un recorrido desde Touch Portal (desde el anterior; el del primero es el viaje desde donde esté la cámara). Luego se puede cambiar keyframe a keyframe en la pestaña Recorridos.', { unit:'s', hard:[0.2, 600] }),
     btnAssign('bookmarks', 'Botón «guardar»', 'Guarda la vista actual como marcador nuevo (con su zoom). En F11; en onboard guarda una cámara del avión.', '.save'),
     btnAssign('bookmarks', 'Botón «siguiente»', 'Va al marcador siguiente (da la vuelta al llegar al final). En onboard, a la cámara siguiente del avión.', '.next'),
     btnAssign('bookmarks', 'Botón «anterior»', 'Va al marcador anterior.', '.prev'),

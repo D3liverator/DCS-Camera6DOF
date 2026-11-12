@@ -10,7 +10,7 @@ function updateCfgBtn(){
 }
 function renderHeader(){
   const b = $('#btnCfg'); b.onclick = () => pfConnect(); updateCfgBtn();
-  $('#tabs').replaceChildren(...[['mod', 'Camera6DOF (mod)'], ['bm', 'Marcadores'], ['view', 'View.lua / Server.lua de DCS']].map(([id, t]) =>
+  $('#tabs').replaceChildren(...[['mod', 'Camera6DOF (mod)'], ['bm', 'Marcadores y recorridos'], ['view', 'View.lua / Server.lua de DCS']].map(([id, t]) =>
     h('button', { type:'button', class:'tab', role:'tab', 'aria-selected':String(ui.tab === id), id:'tab-' + id, 'data-tab':id, onclick: () => switchTab(id) }, t)));
   const kbd = h('span', { class:'kbd', 'aria-hidden':'true' }, isMac ? '⌘S' : 'Ctrl S');
   const A = $('#actions');
@@ -51,7 +51,7 @@ function secDirty(id){
   });
 }
 function renderRail(){
-  const items = ui.tab === 'mod' ? MOD_SECS : ui.tab === 'bm' ? [['bmarchivos', 'Archivos'], ['bmlibre', 'Cámara libre (F11)'], ['bmobjeto', 'Onboard']] : [['conexion', 'Archivo'], ['parametros', 'Parámetros'], ['cambios', 'Cambios']];
+  const items = ui.tab === 'mod' ? MOD_SECS : ui.tab === 'bm' ? [['bmarchivos', 'Archivos'], ['bmlibre', 'Cámara libre (F11)'], ['bmobjeto', 'Onboard'], ['bmrecorridos', 'Recorridos']] : [['conexion', 'Archivo'], ['parametros', 'Parámetros'], ['cambios', 'Cambios']];
   $('#rail').replaceChildren(...items.map(([id, t]) =>
     h('a', { href:'#sec-' + id, 'data-id':id, onclick: e => { e.preventDefault(); const s = $('#sec-' + id); if(s) s.scrollIntoView({ block:'start' }); } },
       h('span', {}, t), ui.tab !== 'view' ? h('span', { class:'dot', hidden:true, title:'Cambios sin guardar' }) : h('span', { class:'cnt', hidden:true }))));
@@ -60,7 +60,7 @@ function updateRail(){
   for(const a of $$('#rail a')){
     const id = a.dataset.id, d = a.lastChild;
     if(ui.tab === 'mod'){ const dirty = secDirty(id); d.hidden = !dirty; const s = $('#sec-' + id); if(s) s.classList.toggle('dirty', dirty); }
-    else if(ui.tab === 'bm'){ const k = id === 'bmlibre' ? 'free' : id === 'bmobjeto' ? 'obj' : null; const dirty = !!(k && bmGroups && bmGroups.some(g => g.kind === k && g.dirty)); d.hidden = !dirty; const s = $('#sec-' + id); if(s) s.classList.toggle('dirty', dirty); }
+    else if(ui.tab === 'bm'){ const k = id === 'bmlibre' ? 'free' : id === 'bmobjeto' ? 'obj' : null; const dirty = id === 'bmrecorridos' ? rtDirty() : !!(k && bmGroups && bmGroups.some(g => g.kind === k && g.dirty)); d.hidden = !dirty; const s = $('#sec-' + id); if(s) s.classList.toggle('dirty', dirty); }
     else if(id === 'cambios'){ const F = VW[vwKind]; const n = F.cur == null ? 0 : vwChangeList(vwKind).length + vwCustom(vwKind).length; d.hidden = !n; d.textContent = n; }
     else d.hidden = true;
   }
@@ -100,10 +100,10 @@ function renderMain(focusId){
     m.append(...renderDcs()); applyFilter();
     $('#shell').classList.add('dcs');
   }
-  if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'Al guardar un archivo de marcadores, la primera vez que se reescribe uno que no era de Camera6DOF se guarda una copia como .c6d_backup. Sin carpeta conectada, «Guardar» descarga el archivo: cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11) o \\CameraObject (onboard). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda todo.')));
+  if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'Al guardar un archivo de marcadores, la primera vez que se reescribe uno que no era de Camera6DOF se guarda una copia como .c6d_backup. Sin carpeta conectada, «Guardar» descarga el archivo: cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11), \\CameraObject (onboard) o, los recorridos, a Bookmarks. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda todo.')));
   else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.17.5 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
-    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.17.5. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
+    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.18.0 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
+    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.18.0. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });
@@ -336,5 +336,5 @@ setTimeout(measure, 150); if(document.fonts) document.fonts.ready.then(measure);
 pfRestore();
 vwRestore();
 
-window.__c6 = { bm:{ get groups(){ return bmGroups; }, parse:bmParse, serialize:bmSerialize, edge:bmEdge, angles:bmAngles, dir:bmDir, saveAll:bmSaveAll, refresh:bmRefresh, create:bmCreate, imp:bmImport }, VW, vwApply, vwSaveInst, vwRestoreInst, vwSetDest, get vwDest(){ return vwDest; }, vwSet, vwRenderAll, vwTab, vwChangeList, vwDrift, vwOutText, vwRebuildText, vwRebuild, vwSave, vwLoad, analyze, luaPatch,
+window.__c6 = { rt:{ get files(){ return rtFiles; }, parse:rtParse, serialize:rtSerialize, angles:rtAngles, setAngles:rtSetAngles, len:rtLen, create:rtCreate }, bm:{ get groups(){ return bmGroups; }, parse:bmParse, serialize:bmSerialize, edge:bmEdge, angles:bmAngles, dir:bmDir, saveAll:bmSaveAll, refresh:bmRefresh, create:bmCreate, imp:bmImport }, VW, vwApply, vwSaveInst, vwRestoreInst, vwSetDest, get vwDest(){ return vwDest; }, vwSet, vwRenderAll, vwTab, vwChangeList, vwDrift, vwOutText, vwRebuildText, vwRebuild, vwSave, vwLoad, analyze, luaPatch,
   setDirs(i, c){ instDir = i; cfgDir = c; updateCfgBtn(); }, pfConnect, parseLua, mergeConfig, toLua, get state(){ return state; }, loadText, DEFAULTS };

@@ -125,8 +125,18 @@ return function(ctx)
         local done = t >= 1
         if done then t = 1 end
         local e = 1 - MO.H0(t)
-        if not B.tr.mo then B.tr.mo = B.newTravel(B.tr.a, B.tr.qa, B.tr.b, B.tr.qb, B.tr.dur, B.tr.t0, false) end
-        local p, q = MO.step(B.tr.mo, { p = B.tr.b.p, q = B.tr.qb }, now)
+        local p, q
+        if B.tr.route then
+            -- v0.18.0: recorrido (route.lua): la pose la da la curva; termina cuando lo dice el recorrido (en bucle, nunca)
+            local okR, pr, qr, dr = pcall(B.tr.route.pose, now)
+            if not okR or not pr then
+                B.log('recorridos: error en la curva: ' .. tostring(pr)); B.tr = nil; return false
+            end
+            p, q, done = pr, qr, dr
+        else
+            if not B.tr.mo then B.tr.mo = B.newTravel(B.tr.a, B.tr.qa, B.tr.b, B.tr.qb, B.tr.dur, B.tr.t0, false) end
+            p, q = MO.step(B.tr.mo, { p = B.tr.b.p, q = B.tr.qb }, now)
+        end
         local F, U = fromQuat(q)
         if B.tr.kind == 'free' and B.trackWanted then
             -- seguimiento de objetivo activo: la orientacion guardada se ignora y la camara apunta al objetivo durante todo el trayecto
@@ -165,6 +175,25 @@ return function(ctx)
         return true
     end
     function B.M.cancel() if B.tr then B.tr = nil end end
+    -- v0.18.0: pose de la camara para guardarla (sin el vaiven de la camara en mano): { p, q }
+    function B.M.readPose()
+        local cam, F, U = B.readCamera()
+        if not cam then return nil end
+        return { p = B.shakeOff and B.sub(cam.p, B.shakeOff) or cam.p, q = B.toQuat(F, U) }
+    end
+    -- v0.18.0: recorrido (route.lua) como viaje: rt.pose(now) -> p, q, terminado. A = segundos del viaje inicial (nivelado)
+    function B.M.routeStart(rt, now, A)
+        local lc = B.ctx.level and (tonumber(B.ctx.level()) or 0) or 0
+        B.tr = { kind = 'free', route = rt, t0 = now, dur = math.max(0.5, tonumber(A) or 0), lvl = lc >= 2 }
+        if B.tr.lvl then
+            local _, F, U = B.readCamera()
+            local Ul0 = F and B.unit(B.sub({ x = 0, y = 1, z = 0 }, B.scale(F, F.y)))
+            B.tr.lvlNow = Ul0 ~= nil and B.dot(Ul0, U) > 0.99939
+        end
+        local tr = B.tr
+        B.M.step(now)
+        return tr
+    end
     function B.M.reset()
         B.tr, B.idx, queue = nil, {}, {}
         B.trk = { ids = nil, seed = nil, nextT = 0, point = nil, members = nil, name = nil, hist = {}, view = B.trk.view, seedT = -1e9 }

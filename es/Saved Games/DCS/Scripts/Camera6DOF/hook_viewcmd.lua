@@ -52,7 +52,7 @@ local VIEWBTN = { view_f2 = true, view_object = true, view_free = true, next_air
 function H.sendBtn(name, arg)
     if H.cockpitOtherButton then pcall(H.cockpitOtherButton, name) end   -- v0.17.0: otro boton de vista apaga el modo cabina
     if VIEWBTN[name] then pcall(H.zoomViewRequested) end   -- puede cambiar de vista: sin aprender limites de FOV mientras tanto
-    if name:sub(1, 3) == 'bm_' or name:sub(1, 5) == 'take_' or name == 'next_aircraft' or name == 'prev_aircraft' then H.fovT = nil end   -- el FOV lo pone el marcador
+    if name:sub(1, 3) == 'bm_' or name:sub(1, 5) == 'take_' or name == 'next_aircraft' or name == 'prev_aircraft' or name == 'rt_play' then H.fovT = nil end   -- el FOV lo pone el marcador (o el recorrido)
     local okF, fov = pcall(DCS.getCurrentFOV)
     fov = okF and tonumber(fov) or 0
     if not (fov > 0 and fov < 180) then fov = 0 end

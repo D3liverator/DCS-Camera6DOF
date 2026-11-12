@@ -166,6 +166,7 @@ local okMods, errMods = pcall(function()
     C.free = module('freecam.lua')(C)
     C.chase = module('chase.lua')(C)
     C.control = module('control.lua')(C)
+    C.route = module('route.lua')(C)              -- recorridos de camara (v0.18.0)
     C.director = module('director.lua')(C)
     C.rec = module('recorder.lua')(C)
 end)
@@ -228,6 +229,7 @@ function Camera6DOF_Reload()
     C.cfg = cfg
     if BM then pcall(BM.reset) end
     if C.control then pcall(C.control.reset) end
+    if C.route then pcall(C.route.reset) end
     if BM and BM.setTrackParams then pcall(BM.setTrackParams, cfg.track.approach, cfg.track.switch_margin / 100, cfg.track.hop_hold) end
     if cfg.debug.record and not REC.active() then
         local okR, errR = pcall(REC.start, 'debug.record al empezar la mision')

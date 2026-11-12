@@ -36,9 +36,12 @@ $VIEW  = @{ 'f2' = 'view_f2'; 'objeto (ctrl der.+f2)' = 'view_object'; 'camara l
 $SEL   = @{ 'avion siguiente' = 'sel_ac_next'; 'avion anterior' = 'sel_ac_prev'; 'vista onboard siguiente' = 'sel_view_next'; 'vista onboard anterior' = 'sel_view_prev'
             'marcador siguiente' = 'sel_bm_next'; 'marcador anterior' = 'sel_bm_prev'; 'tomar orbita' = 'take_orbit'; 'tomar onboard' = 'take_onboard'; 'tomar libre' = 'take_free'; 'tomar orbita libre' = 'take_orbit_free'; 'tomar cabina' = 'take_cockpit' }
 $BM    = @{ 'guardar' = 'bm_save'; 'siguiente' = 'bm_next'; 'anterior' = 'bm_prev'; 'borrar' = 'bm_delete' }
+# v0.18.0: recorridos de camara (keyframes)
+$RT    = @{ 'anadir keyframe' = 'rt_add'; 'borrar ultimo keyframe' = 'rt_del'; 'nuevo recorrido' = 'rt_new'; 'recorrido siguiente' = 'rt_next'; 'recorrido anterior' = 'rt_prev'
+            'reproducir' = 'rt_play'; 'parar' = 'rt_stop'; 'bucle (encender / apagar)' = 'rt_loop' }
 $VIEWNAME = @{ 'free' = 'F11'; 'object' = 'Objeto'; 'external' = 'Externa'; 'orbit_free' = 'Órbita libre'; 'other' = 'Otra'; 'none' = 'Ninguna' }
-$TOGGLES = @('track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit')
-$TEXTKEYS = @('bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw', 'sel_bm', 'sel_ac_prev', 'sel_ac_next', 'sel_vw_prev', 'sel_vw_next', 'sel_bm_prev', 'sel_bm_next')
+$TOGGLES = @('track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'rt_play', 'rt_loop')
+$TEXTKEYS = @('rt', 'bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw', 'sel_bm', 'sel_ac_prev', 'sel_ac_next', 'sel_vw_prev', 'sel_vw_next', 'sel_bm_prev', 'sel_bm_next')
 # colores para «Cambiar aspecto según estado del plug-in»: Touch Portal los quiere como #AARRGGBB
 $Colors = @{ on = '#FF2E9E44'; off = '#FF3A3A3A'; warn = '#FFC98A00'; err = '#FFA62E2E' }
 $colorLower = $false
@@ -295,6 +298,12 @@ function On-Action($m, [string]$kind) {
             $cmd = $SEL[(Fold $d['func'])]; if ($null -eq $cmd) { Log ('elegir / tomar desconocido: ' + $d['func']); return }
             foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p $cmd 'tap' }
         }
+        'route' {
+            # v0.18.0: recorridos de camara (keyframes propios, aparte de los marcadores)
+            if ($kind -eq 'up') { return }
+            $cmd = $RT[(Fold $d['func'])]; if ($null -eq $cmd) { Log ('recorrido: orden desconocida: ' + $d['func']); return }
+            foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p $cmd 'tap' }
+        }
         'bookmark' {
             if ($kind -eq 'up') { return }
             $cmd = $BM[(Fold $d['func'])]; if ($null -eq $cmd) { Log ('marcador desconocido: ' + $d['func']); return }
@@ -435,6 +444,14 @@ function Get-Group([int]$i) {
             $g['sel_' + $p[0] + '_' + $w[0] + '_pos'] = $(if ($n -gt 0) { '[' + [string]$s.kv[$p[1] + $w[1]] + '/' + $n + ']' } else { '' })
         }
     }
+    # v0.18.0: recorrido elegido, su posicion [i/n], keyframes, duracion y keyframe por el que va (2/5)
+    $rn = 0; if ($live) { [void][int]::TryParse([string]$s.kv['rt_n'], [ref]$rn) }
+    $hasR = $rn -gt 0
+    $g['rt_name'] = $(if ($hasR) { [string]$s.kv['rt'] } else { '' })
+    $g['rt_pos'] = $(if ($hasR) { '[' + [string]$s.kv['rt_i'] + '/' + $rn + ']' } else { '' })
+    $g['rt_keys'] = $(if ($hasR) { [string]$s.kv['rt_keys'] } else { '' })
+    $g['rt_len'] = $(if ($hasR) { [string]$s.kv['rt_len'] + ' s' } else { '' })
+    $g['rt_kf'] = $(if ($hasR -and $g['rt_play'] -eq 'On') { $(if ([string]$s.kv['rt_kf'] -eq '0') { 'viaje' } else { [string]$s.kv['rt_kf'] + '/' + [string]$s.kv['rt_keys'] }) } else { '' })
     # colores
     $sc = switch ($status) { 'En misión' { $Colors.on } 'Sin misión' { $Colors.off } 'Sin respuesta' { $Colors.warn } default { $Colors.err } }
     $g['status_color'] = $sc
@@ -477,7 +494,7 @@ function Update-States {
 }
 
 # ---------------------------------------------------------------------------- arranque y bucle principal
-Log ('plugin v21 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
+Log ('plugin v22 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
 $deadline = (Get-Date).AddSeconds(60)
 while ($true) {
     try { $tcp = New-Object System.Net.Sockets.TcpClient; $tcp.Connect($TpHost, $TpPort); break }

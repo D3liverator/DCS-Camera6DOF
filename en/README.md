@@ -1,4 +1,4 @@
-# Camera6DOF v0.17.5
+# Camera6DOF v0.18.0
 
 **Move the DCS World free camera with a SpaceMouse, a gamepad or a joystick.**
 
@@ -168,9 +168,10 @@ only those two options work.
 > When saving, the file is rewritten in full with every value explicit: **comments you wrote by hand are lost**.
 > Options the configurator does not know are kept.
 
-### «Bookmarks» tab (bookmark editor)
+### «Bookmarks and paths» tab
 
-Edits the camera bookmark files (the same ones DCS and the mod use, in `Config\View\Bookmarks`):
+Edits the camera bookmark files (the same ones DCS and the mod use, in `Config\View\Bookmarks`) and, since v0.18.0, the **camera
+paths** (see «Camera paths»):
 
 - **Free camera (F11)**, one file per map: name, **coordinates in metres** (X to the north, altitude above sea level, Z
   to the east), **heading** (degrees from north, 90 = east), **pitch** (negative = looking down) and **FOV**. The field
@@ -710,6 +711,30 @@ the camera over the fuselage or to the sides. Where DCS does not let it go furth
 - **Speeds:** those of the onboard view (`chase.onboard_speed`, `chase.onboard_turn`). **Stops:** DCS keeps the head inside a box
   (A-10C: about 0.1 m up, 0.3 m down, 0.25 m to each side); where the head stops following the axes, the camera stays there. Turning
   the head moves it a little by itself (eyes follow the neck; looking back the body leans aside): the mod accounts for it. **Multiplayer:** only your own aircraft's cockpit.
+
+## Camera paths (v0.18.0)
+
+A **camera path** is a list of **keyframes** (camera positions) the camera flies through on its own along a smooth curve, like a
+crane or a drone. Paths are **fixed on the map** and are **separate from the bookmarks**: building one does not touch your bookmarks.
+
+- **Where they are saved:** one file per map, `Config\View\Bookmarks\Camera6DOF_Recorridos_<Map>.lua` (shared by both instances).
+  Several paths per map.
+- **Each keyframe** stores position, orientation (with roll), zoom and **the seconds to reach it from the previous one** (time per
+  leg). For the **first** one it is the trip from wherever the camera is when you press *Reproducir* and, when looping, also the leg
+  from the last to the first. New keyframes get `bookmarks.route_time` (5 s in the package file); change them in the configurator.
+- **Building one (Touch Portal → *Recorridos de cámara*, plugin v22):** in the free camera (F11), place the camera and press *Añadir
+  keyframe*; repeat. *Borrar último keyframe* removes the last one; *Nuevo recorrido* creates an empty path and selects it;
+  *Recorrido siguiente / anterior* choose which one to use.
+- **Playing:** *Reproducir* takes the camera to the first keyframe and on through the others; without loop it starts and stops
+  smoothly at the last one. **Two presses in a row** = **cut** (starts at the first keyframe with no trip). From another view it
+  enters F11 and starts at the first keyframe. *Bucle* toggles the loop of the selected path.
+- **Leaving whenever you want:** **moving any axis** releases the path and the camera stays free, keeping its speed; *Parar* stops it.
+  A bookmark, a group hop, the aircraft view or leaving F11 also end it.
+- **Tracking:** with target tracking on, the position follows the path and **the camera looks at the tracked aircraft**.
+- **Zoom:** if every keyframe has a zoom, the path drives the zoom too; touching the zoom axis (or auto zoom) gives it back to you.
+- **Configurator** (*Bookmarks and paths* tab → *Camera paths*): edit each path (name, loop, order) and each keyframe (leg seconds,
+  position, heading, pitch, **roll**, zoom); add, duplicate, remove, reorder, import and export. The mod reloads the file when it changes.
+- **Touch Portal states:** selected path and its position (`[1/3]`), keyframes, length, current keyframe (`2/5`), playing and loop.
 
 ## Where the mod runs (v0.14.0)
 

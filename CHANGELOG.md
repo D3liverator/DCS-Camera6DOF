@@ -3,6 +3,21 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.18.0
+**Recorridos de cámara.** Una lista propia de keyframes (posiciones de cámara), **aparte de los marcadores**, por la que la cámara pasa sola con una curva suave, como una grúa o un dron. Son fijos en el mapa y se guardan en `Config\View\Bookmarks\Camera6DOF_Recorridos_<Mapa>.lua` (uno por mapa, compartido por las dos instancias); tu lista de marcadores no se toca.
+- **Montarlo desde Touch Portal** (acción nueva *Recorridos de cámara*): en F11 coloca la cámara y pulsa *Añadir keyframe* (guarda posición, orientación con alabeo y zoom); *Borrar último keyframe*, *Nuevo recorrido*, *Recorrido siguiente / anterior* (puede haber varios por mapa).
+- **Tiempo por tramo:** cada keyframe guarda los segundos que se tarda en llegar a él desde el anterior (al añadirlo, `bookmarks.route_time`, 5 s; se cambia en el configurador). El del primero es el viaje desde donde esté la cámara y, en bucle, el tramo del último al primero.
+- **Reproducir:** la cámara va al primer keyframe y pasa por todos sin pararse (sin tirones en los keyframes); sin bucle arranca y se para suave en el último. Dos pulsaciones seguidas = corte (empieza en el primero sin viaje). Desde otra vista entra en F11 y empieza ya en el primero.
+- **Bucle** (encender / apagar, se guarda con el recorrido): del último vuelve al primero sin tirón.
+- **Salir cuando quieras:** mover cualquier eje suelta el recorrido y la cámara sigue libre con la velocidad que llevaba; *Parar* lo para. Ir a un marcador, un salto de grupo, la vista de avión o salir de F11 también lo acaban.
+- **Seguimiento:** con el seguimiento encendido, la posición va por el recorrido y la cámara mira al avión seguido. Nivelado, cámara en mano y zoom automático, como siempre.
+- **Zoom:** si todos los keyframes tienen zoom, el recorrido lo lleva por la misma curva; si tocas el zoom, te lo devuelve hasta la próxima vez.
+- **Configurador:** la pestaña pasa a llamarse *Marcadores y recorridos* y tiene la sección *Recorridos de cámara*: nombre, bucle y orden de cada recorrido, y de cada keyframe los segundos del tramo, posición, rumbo, cabeceo, alabeo y zoom; añadir, duplicar, quitar, reordenar, importar y exportar. El mod relee el archivo cuando cambia, también con la misión en marcha. Opción nueva *Recorridos: tramo de un keyframe nuevo* (`bookmarks.route_time`) en la sección de marcadores.
+- **Touch Portal (plugin v22):** acción *Recorridos de cámara* y estados *recorrido elegido* (`[1/3]`), *keyframes*, *duración*, *keyframe por el que va*, *recorrido reproduciéndose* y *bucle* (con sus colores).
+- **Arreglado:** encender la vista de avión durante el viaje a un marcador ya no la apaga al momento.
+- **Para instalar:** doble clic en `Actualizar.cmd` (o copia `Scripts` y `Camera6DOF-Configurador.html`). **Reimporta el plugin de Touch Portal** (`TouchPortal\Camera6DOF.tpp`, v22) para tener la acción y los estados nuevos. La configuración solo gana `bookmarks.route_time` (si no está, vale 5 s).
+- **Para probar:** en F11, *Añadir keyframe* en 3-5 sitios (con distintos zooms y algo de alabeo), apártate y *Reproducir*; prueba *Bucle*, mover un eje a mitad, *Parar*, dos pulsaciones de *Reproducir* (corte) y con el seguimiento encendido sobre un avión. En el configurador cambia los segundos de algún tramo, guarda y vuelve a reproducir (sin salir de la misión).
+
 ## v0.17.5
 **Sin textos en pantalla durante la producción.** Con el indicador de depuración apagado (`debug.overlay = false`, lo normal), el mod ya no muestra **ningún** mensaje arriba a la derecha: ni «listo», ni la vista o el avión al cambiar, ni el grabador, ni la velocidad al subirla o bajarla, ni los del modo cabina, ni los avisos (configuración, motor, vigilante de instancia, límite de zoom). Hasta ahora esos se mostraban siempre.
 - **Dónde ver los avisos:** en `Logs\Camera6DOF_Hook.log` (líneas «texto en pantalla (no se muestra: debug.overlay apagado): …») y, el último, en el estado `msg` de Touch Portal, como antes.

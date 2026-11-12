@@ -80,6 +80,16 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
       Desde v0.14.0 un tercer modo, **órbita libre** (`'ofree'`; `take_orbit_free`, `view_orbit_free`, `views.orbit_free`): `CH.step`
       devuelve `'carry'` (lleva la cámara con lo que se movió el avión o el centro del grupo, `freeOrbit`, `CH.fprev`) y el director llama
       después a `FC.step` (los seis ejes, nivelado, seguimiento…); `FC.carry(d)` mueve lo que freecam recuerda de la posición.
+    - `route.lua` — **recorridos de cámara** (v0.18.0, `C.route`): listas propias de keyframes por mapa, aparte de los marcadores
+      (`Config\View\Bookmarks\Camera6DOF_Recorridos_<Mapa>.lua`: `Camera6DOF_Recorridos` = { name, loop } y `Camera6DOF_Keyframes` =
+      { route, pos, dir, up, fov, t }, pos en metros, t = segundos para llegar desde el anterior; el del primero = viaje inicial y, en
+      bucle, el tramo de cierre). Botones `rt_add | rt_del | rt_new | rt_next | rt_prev | rt_loop | rt_play | rt_stop` (control.lua;
+      dos `rt_play` en menos de 1 s = corte; fuera de F11 entra y empieza sin viaje). Curva: Hermite por tramos con tangentes de
+      Catmull-Rom según los tiempos (posición, cuaternión normalizado y FOV). La reproducción es un viaje de bookmarks.lua
+      (`BM.routeStart`, `B.tr.route.pose(now)`): seguimiento, nivelado, cámara en mano y «mover un eje lo suelta» salen solos. El
+      viaje inicial usa `motion.lua` con el recorrido como destino que se mueve (en bucle entra con su velocidad). Zoom: mensaje `rf
+      <n> <fov>` al hook (deja de mandar si se toca el zoom o con zoom automático); estado `rt` para Touch Portal (`rt=…` en el
+      estado remoto). El archivo se relee si cambia (`lfs.attributes` modification): el configurador lo edita (`ui_rt.js`).
     - `recorder.lua` — grabador (desde v0.7.0): con `debug.record` o `Camera6DOF_Rec('on'|'off'|'toggle')` envuelve las API
       `Lo*` y escribe `Logs\Camera6DOF_Rec_*.c6r` (formato en la cabecera del archivo). Herramientas en `dev/grabador/`
       (`resumen.py`, `reproducir.py`). Si Export pasa a leer otra API de DCS, envolverla también en `wrapAll()` y simularla en
