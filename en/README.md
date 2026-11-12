@@ -1,4 +1,4 @@
-# Camera6DOF v0.18.0
+# Camera6DOF v0.19.0
 
 **Move the DCS World free camera with a SpaceMouse, a gamepad or a joystick.**
 
@@ -722,12 +722,16 @@ crane or a drone. Paths are **fixed on the map** and are **separate from the boo
 - **Each keyframe** stores position, orientation (with roll), zoom and **the seconds to reach it from the previous one** (time per
   leg). For the **first** one it is the trip from wherever the camera is when you press *Reproducir* and, when looping, also the leg
   from the last to the first. New keyframes get `bookmarks.route_time` (5 s in the package file); change them in the configurator.
-- **Building one (Touch Portal → *Recorridos de cámara*, plugin v22):** in the free camera (F11), place the camera and press *Añadir
+- **Building one (Touch Portal → *Recorridos de cámara*, plugin v23):** in the free camera (F11), place the camera and press *Añadir
   keyframe*; repeat. *Borrar último keyframe* removes the last one; *Nuevo recorrido* creates an empty path and selects it;
   *Recorrido siguiente / anterior* choose which one to use.
 - **Playing:** *Reproducir* takes the camera to the first keyframe and on through the others; without loop it starts and stops
   smoothly at the last one. **Two presses in a row** = **cut** (starts at the first keyframe with no trip). From another view it
   enters F11 and starts at the first keyframe. *Bucle* toggles the loop of the selected path.
+- **Play path N** (v0.19.0; *Recorridos: reproducir el recorrido N*): selects and plays it in one press (two presses = cut).
+- **Editing keyframes in the game** (v0.19.0): the selected path has a **current keyframe**. *Keyframe siguiente / anterior* and
+  *Recorridos: ir al keyframe N* take the camera to it; then *Sustituir keyframe* replaces it with the camera (keeping its seconds),
+  *Insertar keyframe después* adds a new one after it and *Borrar keyframe actual* deletes it. F11 only.
 - **Leaving whenever you want:** **moving any axis** releases the path and the camera stays free, keeping its speed; *Parar* stops it.
   A bookmark, a group hop, the aircraft view or leaving F11 also end it.
 - **Tracking:** with target tracking on, the position follows the path and **the camera looks at the tracked aircraft**.

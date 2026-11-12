@@ -3,6 +3,15 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.19.0
+**Recorridos: reproducir el recorrido N y retocar keyframes desde el juego.**
+- **Reproducir el recorrido N** (acción nueva de Touch Portal *Recorridos: reproducir el recorrido N*): elige y reproduce ese recorrido en una sola pulsación, sin pasar por siguiente / anterior, como *Ir a marcador N*. Dos pulsaciones seguidas = corte. Desde otra vista entra en F11 y empieza en el primer keyframe. El número es el orden del recorrido en el configurador.
+- **Keyframe actual:** cada recorrido tiene un keyframe actual (el último al que fuiste, que añadiste o que insertaste). *Keyframe siguiente / anterior* (en *Recorridos de cámara*) y la acción nueva *Recorridos: ir al keyframe N* llevan la cámara a él con su zoom, en lo que dura el viaje a un marcador (dos pulsaciones seguidas = sin viaje).
+- **Retocarlo:** colócalo con los ejes y pulsa *Sustituir keyframe* (conserva sus segundos), *Insertar keyframe después* (añade uno nuevo detrás) o *Borrar keyframe actual*. Así se afina un recorrido mirándolo en DCS, sin pasar por el configurador.
+- **Touch Portal (plugin v23):** opciones nuevas en *Recorridos de cámara*, las dos acciones con número y el estado *keyframe actual para editar* (`3/5`).
+- **Para instalar:** doble clic en `Actualizar.cmd` y **reimporta el plugin de Touch Portal** (`TouchPortal\Camera6DOF.tpp`, v23).
+- **Para probar:** un botón *Reproducir el recorrido 1* y otro con el 2; en un recorrido, *Keyframe siguiente* hasta uno, muévelo un poco con los ejes y *Sustituir keyframe*; *Insertar keyframe después* en otro sitio; *Borrar keyframe actual*; y reprodúcelo para ver los cambios.
+
 ## v0.18.0
 **Recorridos de cámara.** Una lista propia de keyframes (posiciones de cámara), **aparte de los marcadores**, por la que la cámara pasa sola con una curva suave, como una grúa o un dron. Son fijos en el mapa y se guardan en `Config\View\Bookmarks\Camera6DOF_Recorridos_<Mapa>.lua` (uno por mapa, compartido por las dos instancias); tu lista de marcadores no se toca.
 - **Montarlo desde Touch Portal** (acción nueva *Recorridos de cámara*): en F11 coloca la cámara y pulsa *Añadir keyframe* (guarda posición, orientación con alabeo y zoom); *Borrar último keyframe*, *Nuevo recorrido*, *Recorrido siguiente / anterior* (puede haber varios por mapa).

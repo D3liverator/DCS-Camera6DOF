@@ -38,7 +38,8 @@ $SEL   = @{ 'avion siguiente' = 'sel_ac_next'; 'avion anterior' = 'sel_ac_prev';
 $BM    = @{ 'guardar' = 'bm_save'; 'siguiente' = 'bm_next'; 'anterior' = 'bm_prev'; 'borrar' = 'bm_delete' }
 # v0.18.0: recorridos de camara (keyframes)
 $RT    = @{ 'anadir keyframe' = 'rt_add'; 'borrar ultimo keyframe' = 'rt_del'; 'nuevo recorrido' = 'rt_new'; 'recorrido siguiente' = 'rt_next'; 'recorrido anterior' = 'rt_prev'
-            'reproducir' = 'rt_play'; 'parar' = 'rt_stop'; 'bucle (encender / apagar)' = 'rt_loop' }
+            'reproducir' = 'rt_play'; 'parar' = 'rt_stop'; 'bucle (encender / apagar)' = 'rt_loop'
+            'keyframe siguiente' = 'rt_kf_next'; 'keyframe anterior' = 'rt_kf_prev'; 'sustituir keyframe' = 'rt_kf_set'; 'insertar keyframe despues' = 'rt_kf_ins'; 'borrar keyframe actual' = 'rt_kf_del' }
 $VIEWNAME = @{ 'free' = 'F11'; 'object' = 'Objeto'; 'external' = 'Externa'; 'orbit_free' = 'Órbita libre'; 'other' = 'Otra'; 'none' = 'Ninguna' }
 $TOGGLES = @('track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'rt_play', 'rt_loop')
 $TEXTKEYS = @('rt', 'bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw', 'sel_bm', 'sel_ac_prev', 'sel_ac_next', 'sel_vw_prev', 'sel_vw_next', 'sel_bm_prev', 'sel_bm_next')
@@ -316,6 +317,20 @@ function On-Action($m, [string]$kind) {
             $n = [int][math]::Floor($x); if (-not $ok -or $n -lt 1) { Log ('ir a marcador: numero no valido: ' + $d['num']); return }
             foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p 'bm_goto' ([string]$n) }
         }
+        'rtgoto' {
+            if ($kind -eq 'up') { return }
+            # v0.19.0: reproducir el recorrido N: el numero va en el lugar de la operacion ('rt_goto 3')
+            $x = 0.0; $ok = [double]::TryParse(([string]$d['num']).Trim().Replace(',', '.'), [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$x)
+            $n = [int][math]::Floor($x); if (-not $ok -or $n -lt 1) { Log ('reproducir el recorrido N: numero no valido: ' + $d['num']); return }
+            foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p 'rt_goto' ([string]$n) }
+        }
+        'rtkfgoto' {
+            if ($kind -eq 'up') { return }
+            # v0.19.0: ir al keyframe N: el numero va en el lugar de la operacion ('rt_kf_goto 3')
+            $x = 0.0; $ok = [double]::TryParse(([string]$d['num']).Trim().Replace(',', '.'), [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$x)
+            $n = [int][math]::Floor($x); if (-not $ok -or $n -lt 1) { Log ('ir al keyframe N: numero no valido: ' + $d['num']); return }
+            foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p 'rt_kf_goto' ([string]$n) }
+        }
         'target' {
             if ($kind -eq 'up') { return }
             switch (Fold $d['choice']) { 'instancia 1' { Set-Target 0 } 'instancia 2' { Set-Target 1 } default { Set-Target (1 - $Target) } }
@@ -451,6 +466,7 @@ function Get-Group([int]$i) {
     $g['rt_pos'] = $(if ($hasR) { '[' + [string]$s.kv['rt_i'] + '/' + $rn + ']' } else { '' })
     $g['rt_keys'] = $(if ($hasR) { [string]$s.kv['rt_keys'] } else { '' })
     $g['rt_len'] = $(if ($hasR) { [string]$s.kv['rt_len'] + ' s' } else { '' })
+    $g['rt_cur'] = $(if ($hasR -and [string]$s.kv['rt_cur'] -ne '' -and [string]$s.kv['rt_cur'] -ne '0') { [string]$s.kv['rt_cur'] + '/' + [string]$s.kv['rt_keys'] } else { '' })
     $g['rt_kf'] = $(if ($hasR -and $g['rt_play'] -eq 'On') { $(if ([string]$s.kv['rt_kf'] -eq '0') { 'viaje' } else { [string]$s.kv['rt_kf'] + '/' + [string]$s.kv['rt_keys'] }) } else { '' })
     # colores
     $sc = switch ($status) { 'En misión' { $Colors.on } 'Sin misión' { $Colors.off } 'Sin respuesta' { $Colors.warn } default { $Colors.err } }
@@ -494,7 +510,7 @@ function Update-States {
 }
 
 # ---------------------------------------------------------------------------- arranque y bucle principal
-Log ('plugin v22 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
+Log ('plugin v23 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
 $deadline = (Get-Date).AddSeconds(60)
 while ($true) {
     try { $tcp = New-Object System.Net.Sockets.TcpClient; $tcp.Connect($TpHost, $TpPort); break }

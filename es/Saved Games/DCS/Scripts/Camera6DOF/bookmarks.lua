@@ -181,6 +181,16 @@ return function(ctx)
         if not cam then return nil end
         return { p = B.shakeOff and B.sub(cam.p, B.shakeOff) or cam.p, q = B.toQuat(F, U) }
     end
+    -- v0.19.0: viaje a una pose del mundo (keyframe de un recorrido, route.lua), como a un marcador de F11 pero sin nivelar
+    function B.M.goPose(p, F, U, dur)
+        local cam, cF, cU = B.readCamera()
+        if not cam then return false end
+        local start = { p = B.shakeOff and B.sub(cam.p, B.shakeOff) or cam.p, F = cF, U = cU }
+        B.tr = { kind = 'free', a = start, b = { p = p, F = F, U = U }, qa = B.toQuat(cF, cU), qb = B.toQuat(F, U), t0 = B.ctx.now(), dur = tonumber(dur) or 0 }
+        B.tr.mo = B.newTravel(B.tr.a, B.tr.qa, B.tr.b, B.tr.qb, B.tr.dur, B.tr.t0, true)
+        B.M.step(B.tr.t0)
+        return true
+    end
     -- v0.18.0: recorrido (route.lua) como viaje: rt.pose(now) -> p, q, terminado. A = segundos del viaje inicial (nivelado)
     function B.M.routeStart(rt, now, A)
         local lc = B.ctx.level and (tonumber(B.ctx.level()) or 0) or 0

@@ -93,6 +93,29 @@ R.trkDot=dot(W.cam.x,{x=d.x/n,y=d.y/n,z=d.z/n}); R.trkOn=W.env.__Camera6DOF_C.BM
 local best=1e9; for i=1,3 do local q=dd(W.cam.p,P[i]); if q<best then best=q end end
 R.trkPath=best
 send('track','off'); W.frame(5)
+-- v0.19.0: editar keyframes desde el juego (el recorrido 1 tiene ahora P1 y P2) y reproducir el recorrido N
+send('rt_stop'); W.frame(5)
+local function sendN(f, n) BUS.send(47713, string.format('C6R1 %d %s %d', os.time()*1000, f, n)) end
+local function kfile() local t=slurp(DIR..'Config/View/Bookmarks/Camera6DOF_Recorridos_Caucasus.lua'); local r={}
+  for blk in t:gmatch('%[%d+%] = {([^{}]-)}') do local ro=blk:match('"route"%] = (%d+)'); local px,py,pz=blk:match('"pos"%] = "(%S+) (%S+) (%S+)"')
+    if ro=='1' then r[#r+1]={x=tonumber(px),y=tonumber(py),z=tonumber(pz)} end end; return r end
+sendN('rt_kf_goto',2); W.frame(1); sendN('rt_kf_goto',2); W.frame(5)
+R.kfGo=dd(W.cam.p,P[2])
+local PN={x=o.x+900,y=o.y+350,z=o.z+600}
+setcam(PN,{x=0,y=0,z=1},{x=0,y=1,z=0}); W.frame(5); send('rt_kf_set'); W.frame(10)
+local k=kfile(); R.kfSet=#k==2 and dd(k[2],PN)<0.01 and dd(k[1],P[1])<0.01
+send('rt_kf_prev'); W.frame(80); R.kfPrev=dd(W.cam.p,P[1])
+local PI={x=o.x+700,y=o.y+250,z=o.z+250}
+setcam(PI,{x=1,y=0,z=0},{x=0,y=1,z=0}); W.frame(5); send('rt_kf_ins'); W.frame(25)
+k=kfile(); R.kfIns=#k==3 and dd(k[2],PI)<0.01 and dd(k[3],PN)<0.01
+R.stCur=BUS.sent(47700)[#BUS.sent(47700)] or ''
+send('rt_kf_del'); W.frame(10)
+k=kfile(); R.kfDel=#k==2 and dd(k[1],P[1])<0.01 and dd(k[2],PN)<0.01
+sendN('rt_goto',2); W.frame(1); sendN('rt_goto',2); W.frame(30)
+R.goto2=dd(W.cam.p,{x=o.x,y=o.y+800,z=o.z}); W.frame(20)
+R.stGoto=BUS.sent(47700)[#BUS.sent(47700)] or ''
+local before={x=W.cam.p.x,y=W.cam.p.y,z=W.cam.p.z}
+sendN('rt_goto',9); W.frame(30); R.goto9=dd(W.cam.p,before)
 R.hl=slurp(DIR..'Logs/Camera6DOF_Hook.log'); R.el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 """)
 R = lua.globals().R
@@ -128,6 +151,13 @@ chk('R14. Recorrido siguiente da la vuelta (2 -> 1)', 'rt=Recorrido%201 ' in R.s
 chk('R15. Borrar ultimo keyframe (del recorrido elegido)', R.file3.count('["route"] = 1') == 2 and R.file3.count('["route"] = 2') == 1, R.file3.count('["route"] = 1'))
 chk('R16. desde otra vista: entra en F11 y empieza en el primer keyframe sin viaje', R.pressedFree and R.cutD < 1, (R.pressedFree, R.cutD))
 chk('R18. con el seguimiento la camara mira al avion mientras recorre (con corte: pasa por el keyframe 2 a los 2 s)', R.trkOn and R.trkDot > 0.995 and R.trkPath < 5, (round(R.trkDot, 4), R.trkOn, round(R.trkPath, 2)))
+chk('R19. ir al keyframe N (dos veces = sin viaje)', R.kfGo < 0.5, R.kfGo)
+chk('R20. Sustituir keyframe: el actual (2) pasa a la camara, el 1 no cambia', R.kfSet)
+chk('R21. Keyframe anterior: viaja al 1 (en la duracion de los marcadores)', R.kfPrev < 0.5, R.kfPrev)
+chk('R22. Insertar keyframe: detras del actual (1) y pasa a ser el actual', R.kfIns and 'rt_cur=2' in R.stCur, R.stCur[-40:])
+chk('R23. Borrar keyframe actual', R.kfDel)
+chk('R24. Reproducir recorrido N: elige el 2 y lo reproduce (corte)', R.goto2 < 0.5 and 'rt=Recorrido%202 ' in R.stGoto and 'rt_i=2 ' in R.stGoto, (R.goto2, R.stGoto[-120:]))
+chk('R25. recorrido N que no existe: no hace nada', R.goto9 < 0.01, R.goto9)
 el, hl = R.el, R.hl
 chk('R17. sin errores', 'ERROR' not in el and 'ERROR' not in hl, (re.findall(r'ERROR[^\n]*', el + hl) or [''])[0])
 shutil.rmtree(DIR, ignore_errors=True)

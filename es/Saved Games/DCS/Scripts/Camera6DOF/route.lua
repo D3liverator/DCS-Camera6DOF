@@ -10,11 +10,12 @@
 -- Reproduccion: curva suave que pasa por todos los keyframes (Hermite con tangentes de Catmull-Rom segun los tiempos: sin tirones en
 -- los keyframes; sin bucle empieza y acaba parada). La lleva bookmarks.lua como un viaje mas (B.tr.route): el seguimiento manda en la
 -- orientacion, la camara en mano se suma, mover un eje la suelta (sale con la velocidad que llevaba) y cualquier otro viaje la quita.
--- Ordenes (control.lua): add | del | new | next | prev | loop | play | play_cut | stop
+-- Ordenes (control.lua): add | del | new | next | prev | loop | play | play_cut | stop; v0.19.0: goto (recorrido N) y edicion con
+-- un keyframe actual: kf_next | kf_prev | kf_goto (ir a el) | kf_set (sustituirlo por la camara) | kf_ins (insertar detras) | kf_del
 return function(C)
 local VEC, MO = C.vec, C.motion
 local dot, sub, add3, scale = VEC.dot, VEC.sub, VEC.add3, VEC.scale
-local RT = { sel = {}, cache = {}, logs = 0, pubT = -1e9, force = true, play = nil, map = nil }
+local RT = { sel = {}, cur = {}, cache = {}, logs = 0, pubT = -1e9, force = true, play = nil, map = nil }
 local lfs = require('lfs')
 
 local function log(m) if RT.logs < 400 then RT.logs = RT.logs + 1; C.log('recorridos: ' .. m) end end
@@ -314,7 +315,28 @@ local function save(path, map, list, what)
     log(what .. ' (' .. path .. ')')
     return true
 end
-function RT.command(op, map, fov)
+-- cursor de keyframe (v0.19.0): el keyframe "actual" de cada recorrido, para ir a el, sustituirlo, insertar detras o borrarlo
+local function curKey(map, i) return tostring(map) .. '#' .. tostring(i) end
+local function cursor(map, i, r)
+    local c = RT.cur[curKey(map, i)]
+    if c and (c < 1 or c > #r.keys) then c = (#r.keys > 0) and #r.keys or nil end
+    RT.cur[curKey(map, i)] = c
+    return c
+end
+local function setCursor(map, i, c) RT.cur[curKey(map, i)] = c end
+-- lleva la camara al keyframe k (viaje de dur s, como un marcador; con su zoom)
+local function goKey(k, dur)
+    local BM = C.BM
+    if not (BM and BM.goPose) then return false end
+    if RT.playing() then BM.cancel(); RT.playing() end
+    if not BM.goPose(k.p, k.F, k.U, dur) then notify('Recorridos: no se puede leer la camara'); return false end
+    if k.fov then
+        RT.goN = (RT.goN or 0) + 1
+        C.hookSend('bm', string.format('rtk-%d\t%.3f\t%.3f\t\t', RT.goN, k.fov, dur))
+    end
+    return true
+end
+function RT.command(op, map, fov, n, cut)
     map = tostring(map or '')
     if map == '' then map = RT.map or 'Mapa' end
     RT.map = map
@@ -331,6 +353,15 @@ function RT.command(op, map, fov)
     if op == 'new' then
         list[#list + 1] = { name = uniqueName(list), loop = false, keys = {} }
         if save(path, map, list, 'nuevo: ' .. list[#list].name) then RT.sel[map] = #list; notify(string.format('%s (%d/%d): nuevo, sin keyframes', list[#list].name, #list, #list)) end
+        return
+    end
+    if op == 'goto' then
+        -- v0.19.0: reproducir el recorrido N directamente (lo elige)
+        n = math.floor(tonumber(n) or 0)
+        if n < 1 or n > #list then notify(string.format('No existe el recorrido %d (hay %d)', n, #list)); log(string.format('no existe el recorrido %d (hay %d)', n, #list)); return end
+        RT.sel[map] = n
+        r = list[n]
+        if start(r, now, cut) then notify(string.format('Recorrido %d/%d: %s', n, #list, r.name)) end
         return
     end
     if op == 'next' or op == 'prev' then
@@ -352,11 +383,67 @@ function RT.command(op, map, fov)
         local t = tonumber(C.cfg.bookmarks.route_time) or 5
         r.keys[#r.keys + 1] = { p = cur.p, F = F, U = U, fov = fov, t = math.max(0.2, t) }
         if save(path, map, list, string.format('keyframe %d anadido a "%s"', #r.keys, r.name)) then
+            setCursor(map, i, #r.keys)
             notify(string.format('%s: keyframe %d anadido (%g s)', r.name, #r.keys, t))
         end
         return
     end
+    -- v0.19.0: editar keyframes desde el juego (el actual = el ultimo al que se fue, se anadio o se inserto)
+    if op == 'kf_next' or op == 'kf_prev' or op == 'kf_goto' then
+        if not r or #r.keys == 0 then notify('Recorridos: el recorrido elegido no tiene keyframes'); return end
+        local c = cursor(map, i, r)
+        local j
+        if op == 'kf_goto' then
+            j = math.floor(tonumber(n) or 0)
+            if j < 1 or j > #r.keys then notify(string.format('%s: no existe el keyframe %d (hay %d)', r.name, j, #r.keys)); return end
+        elseif op == 'kf_next' then j = c and (c % #r.keys + 1) or 1
+        else j = c and ((c - 2) % #r.keys + 1) or #r.keys end
+        setCursor(map, i, j)
+        local dur = cut and 0 or (tonumber(C.cfg.bookmarks.duration) or 1)
+        if goKey(r.keys[j], dur) then
+            log(string.format('"%s": al keyframe %d/%d', r.name, j, #r.keys))
+            notify(string.format('%s: keyframe %d/%d', r.name, j, #r.keys))
+        end
+        return
+    end
+    if op == 'kf_set' or op == 'kf_ins' then
+        local BM = C.BM
+        local cur = BM and BM.readPose and BM.readPose()
+        if not cur then notify('Recorridos: no se puede leer la camara'); return end
+        if not r then notify('No hay recorridos: crea uno con Anadir keyframe'); return end
+        local F, U = VEC.axes(cur.q)
+        fov = tonumber(fov)
+        if not (fov and fov > 1 and fov < 170) then fov = nil end
+        local c = cursor(map, i, r)
+        if op == 'kf_set' then
+            if not c then notify(r.name .. ': no hay keyframe actual (ve a uno con Keyframe siguiente / anterior)'); return end
+            local k = r.keys[c]
+            r.keys[c] = { p = cur.p, F = F, U = U, fov = fov, t = k.t }
+            if save(path, map, list, string.format('keyframe %d de "%s" sustituido', c, r.name)) then
+                notify(string.format('%s: keyframe %d/%d sustituido', r.name, c, #r.keys))
+            end
+        else
+            local t = tonumber(C.cfg.bookmarks.route_time) or 5
+            local at = (c or #r.keys) + 1
+            table.insert(r.keys, at, { p = cur.p, F = F, U = U, fov = fov, t = math.max(0.2, t) })
+            if save(path, map, list, string.format('keyframe insertado en "%s" (%d/%d)', r.name, at, #r.keys)) then
+                setCursor(map, i, at)
+                notify(string.format('%s: keyframe %d/%d insertado (%g s)', r.name, at, #r.keys, t))
+            end
+        end
+        return
+    end
     if not r then notify('No hay recorridos: crea uno con Anadir keyframe'); return end
+    if op == 'kf_del' then
+        local c = cursor(map, i, r)
+        if not c then notify(r.name .. ': no hay keyframe actual (ve a uno con Keyframe siguiente / anterior)'); return end
+        table.remove(r.keys, c)
+        if save(path, map, list, string.format('keyframe %d borrado de "%s" (quedan %d)', c, r.name, #r.keys)) then
+            setCursor(map, i, (#r.keys > 0) and math.max(1, c - 1) or nil)
+            notify(string.format('%s: keyframe %d borrado (quedan %d)', r.name, c, #r.keys))
+        end
+        return
+    end
     if op == 'del' then
         if #r.keys == 0 then notify(r.name .. ': no tiene keyframes'); return end
         table.remove(r.keys)
@@ -379,7 +466,8 @@ function RT.command(op, map, fov)
     log('orden desconocida: ' .. tostring(op))
 end
 
--- estado para el control remoto ('rt'): nombre, i, n, keyframes, reproduciendo, bucle, keyframe actual, duracion (s)
+-- estado para el control remoto ('rt'): nombre, i, n, keyframes, reproduciendo, bucle, keyframe por el que va, duracion (s),
+-- keyframe actual (cursor de edicion, v0.19.0; 0 = ninguno)
 function RT.publish(now, map)
     local p = RT.playing()
     if not (RT.force or now - RT.pubT >= 0.5) then return end
@@ -393,9 +481,9 @@ function RT.publish(now, map)
     local total = 0
     if r then total = RT.curve(r).total end
     C.hookSend('rt', table.concat({ c(r and r.name or ''), i, #list, r and #r.keys or 0, p and 1 or 0, (r and r.loop) and 1 or 0,
-        p and p.kf or 0, string.format('%.1f', total) }, '\t'))
+        p and p.kf or 0, string.format('%.1f', total), r and cursor(map, i, r) or 0 }, '\t'))
 end
-function RT.reset() if RT.play then RT.play = nil end; RT.force = true; RT.cache = {} end
+function RT.reset() if RT.play then RT.play = nil end; RT.force = true; RT.cache = {}; RT.cur = {} end
 
 return RT
 end

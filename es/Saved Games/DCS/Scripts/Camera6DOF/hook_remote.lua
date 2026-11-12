@@ -18,7 +18,9 @@ return function(H)
 --         chase_orbit (orbita de grupo: tap/toggle, on, off),
 --         v0.12.0 (elegir y tomar): sel_ac_next, sel_ac_prev (avion elegido), sel_view_next, sel_view_prev (camara onboard elegida),
 --         sel_bm_next, sel_bm_prev (marcador de F11 elegido), take_orbit, take_onboard, take_free, take_orbit_free (llevar la camara a lo elegido), view_orbit_free (v0.14.0), take_cockpit (modo cabina, v0.17.0),
---         v0.18.0 (recorridos): rt_add (anadir keyframe), rt_del (borrar el ultimo), rt_new (recorrido nuevo), rt_next, rt_prev (elegir recorrido), rt_loop (bucle), rt_play (reproducir; dos veces = corte), rt_stop, o ping
+--         v0.18.0 (recorridos): rt_add (anadir keyframe), rt_del (borrar el ultimo), rt_new (recorrido nuevo), rt_next, rt_prev (elegir recorrido), rt_loop (bucle), rt_play (reproducir; dos veces = corte), rt_stop,
+--         v0.19.0: rt_goto N (reproducir el recorrido N, con el numero en lugar de op), rt_kf_next, rt_kf_prev, rt_kf_goto N (ir a un keyframe),
+--         rt_kf_set (sustituir el actual por la camara), rt_kf_ins (insertar detras del actual), rt_kf_del (borrar el actual), o ping
 --         (pide el estado ya).
 --   op  = tap (pulsar y soltar; en las funciones de interruptor = alternar), toggle, on, off,
 --         down / up (mantener pulsado y soltar). Mientras se mantiene, el remitente repite 'down' (cada 0.5 s);
@@ -37,6 +39,7 @@ return function(H)
 --        elegida, 'sin vistas'> sel_vw_i= sel_vw_n= sel_bm=<marcador elegido> sel_bm_i= sel_bm_n=   (v0.12.0)
 --        sel_<ac|vw|bm>_pi=<anterior> sel_<..>_prev=<nombre> sel_<..>_ni=<siguiente> sel_<..>_next=<nombre>   (v0.12.1; 0 = ninguno)
 --        rt=<recorrido elegido> rt_i= rt_n= rt_keys=<keyframes> rt_play=0/1 rt_loop=0/1 rt_kf=<keyframe por el que va, 0 = viaje inicial> rt_len=<s>   (v0.18.0)
+--        rt_cur=<keyframe actual para editar, 0 = ninguno>   (v0.19.0)
 --        (los textos van codificados: todo lo que no sea letra, numero o - . _ ~ se escribe %XX; i = 0 = ninguno)
 ---------------------------------------------------------------------------
 local REMOTE_FEAT = { boost_move = 'boostMove', boost_turn = 'boostTurn', level = 'level', track = 'track', sticky = 'sticky',
@@ -114,7 +117,8 @@ local VIEWCMD = { view_f2 = true, view_object = true, view_free = true, view_orb
 local SELCMD = { sel_ac_next = true, sel_ac_prev = true, sel_view_next = true, sel_view_prev = true, sel_bm_next = true, sel_bm_prev = true,
     take_orbit = true, take_onboard = true, take_free = true, take_orbit_free = true }
 -- v0.18.0: recorridos (no cuentan como cambio de vista: sin la pausa de 0,35 s entre ordenes)
-local RTCMD = { rt_add = true, rt_del = true, rt_new = true, rt_next = true, rt_prev = true, rt_loop = true, rt_play = true, rt_stop = true }
+local RTCMD = { rt_add = true, rt_del = true, rt_new = true, rt_next = true, rt_prev = true, rt_loop = true, rt_play = true, rt_stop = true,
+    rt_kf_next = true, rt_kf_prev = true, rt_kf_set = true, rt_kf_ins = true, rt_kf_del = true }   -- v0.19.0: editar keyframes
 local VIEW_GAP = 0.35
 local function viewBurst(name, now)
     if not VIEWCMD[name] then return false end
@@ -145,6 +149,20 @@ local function remoteCmd(data, now)
             H.RM.lastState = nil
             if viewBurst('bm_goto', now) then return end
             H.bookmarkGoto(nG)
+            return
+        end
+    end
+    do  -- v0.19.0: 'rt_goto N' (reproducir el recorrido N) y 'rt_kf_goto N' (ir al keyframe N del recorrido elegido)
+        local msR, nameR, nR = data:match('^C6R1%s+(%d+)%s+(rt_[%w_]*goto)%s+(%d+)')
+        if msR and (nameR == 'rt_goto' or nameR == 'rt_kf_goto') then
+            local ageR = os.time() - tonumber(msR) / 1000
+            if ageR > 5 or ageR < -5 then
+                if H.RM.bad < 5 then H.RM.bad = H.RM.bad + 1; H.log(string.format('control remoto: orden %s %s descartada (enviada hace %.1f s)', nameR, nR, ageR)) end
+                return
+            end
+            H.RM.lastState = nil
+            H.log(string.format('boton remoto: %s %s', nameR, nR))
+            H.sendBtn(nameR, nR)
             return
         end
     end
@@ -321,11 +339,11 @@ local function rtRead(now, enc)
     if now - RTI.t < 0.25 then return RTI.s end
     RTI.t = now
     local line = linkLine('rt', now)
-    local nm, i, n, k, pl, lp, kf, len = (line or ''):match('^([^\t]*)\t(%d+)\t(%d+)\t(%d+)\t(%d)\t(%d)\t(%d+)\t([%d%.]+)')
+    local nm, i, n, k, pl, lp, kf, len, cur = (line or ''):match('^([^\t]*)\t(%d+)\t(%d+)\t(%d+)\t(%d)\t(%d)\t(%d+)\t([%d%.]+)\t?(%d*)')
     if nm then
-        RTI.s = string.format(' rt=%s rt_i=%s rt_n=%s rt_keys=%s rt_play=%s rt_loop=%s rt_kf=%s rt_len=%s', enc(nm), i, n, k, pl, lp, kf, len)
+        RTI.s = string.format(' rt=%s rt_i=%s rt_n=%s rt_keys=%s rt_play=%s rt_loop=%s rt_kf=%s rt_len=%s rt_cur=%s', enc(nm), i, n, k, pl, lp, kf, len, (cur ~= '' and cur) or 0)
     else
-        RTI.s = ' rt= rt_i=0 rt_n=0 rt_keys=0 rt_play=0 rt_loop=0 rt_kf=0 rt_len=0'
+        RTI.s = ' rt= rt_i=0 rt_n=0 rt_keys=0 rt_play=0 rt_loop=0 rt_kf=0 rt_len=0 rt_cur=0'
     end
     return RTI.s
 end

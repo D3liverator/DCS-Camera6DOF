@@ -90,6 +90,9 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
       viaje inicial usa `motion.lua` con el recorrido como destino que se mueve (en bucle entra con su velocidad). Zoom: mensaje `rf
       <n> <fov>` al hook (deja de mandar si se toca el zoom o con zoom automático); estado `rt` para Touch Portal (`rt=…` en el
       estado remoto). El archivo se relee si cambia (`lfs.attributes` modification): el configurador lo edita (`ui_rt.js`).
+      v0.19.0: `rt_goto N` (reproducir el recorrido N; en el control remoto `C6R1 <ms> rt_goto N`, como `bm_goto`) y edición con un
+      keyframe actual por recorrido (`RT.cur`): `rt_kf_next | rt_kf_prev | rt_kf_goto N` (viaje con `BM.goPose`, la duración de los
+      marcadores; dos veces = sin viaje), `rt_kf_set` (sustituye, conserva t), `rt_kf_ins` (inserta detrás), `rt_kf_del`; `rt_cur` en el estado.
     - `recorder.lua` — grabador (desde v0.7.0): con `debug.record` o `Camera6DOF_Rec('on'|'off'|'toggle')` envuelve las API
       `Lo*` y escribe `Logs\Camera6DOF_Rec_*.c6r` (formato en la cabecera del archivo). Herramientas en `dev/grabador/`
       (`resumen.py`, `reproducir.py`). Si Export pasa a leer otra API de DCS, envolverla también en `wrapAll()` y simularla en

@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 22,
+  "version": 23,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -280,11 +280,92 @@
                 "Recorrido anterior",
                 "Reproducir",
                 "Parar",
-                "Bucle (encender / apagar)"
+                "Bucle (encender / apagar)",
+                "Keyframe siguiente",
+                "Keyframe anterior",
+                "Sustituir keyframe",
+                "Insertar keyframe después",
+                "Borrar keyframe actual"
               ]
             },
             {
               "id": "camera6dof.act.route.inst",
+              "type": "choice",
+              "default": "Destino actual",
+              "valueChoices": [
+                "Destino actual",
+                "Instancia 1",
+                "Instancia 2",
+                "Ambas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "camera6dof.act.rtgoto",
+          "name": "Recorridos: reproducir el recorrido N",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Camera6DOF: reproducir el recorrido {$camera6dof.act.rtgoto.num$} en {$camera6dof.act.rtgoto.inst$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "camera6dof.act.rtgoto.num",
+              "type": "number",
+              "default": 1,
+              "allowDecimals": false,
+              "minValue": 1,
+              "maxValue": 999
+            },
+            {
+              "id": "camera6dof.act.rtgoto.inst",
+              "type": "choice",
+              "default": "Destino actual",
+              "valueChoices": [
+                "Destino actual",
+                "Instancia 1",
+                "Instancia 2",
+                "Ambas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "camera6dof.act.rtkfgoto",
+          "name": "Recorridos: ir al keyframe N (del recorrido elegido)",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Camera6DOF: ir al keyframe {$camera6dof.act.rtkfgoto.num$} en {$camera6dof.act.rtkfgoto.inst$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "camera6dof.act.rtkfgoto.num",
+              "type": "number",
+              "default": 1,
+              "allowDecimals": false,
+              "minValue": 1,
+              "maxValue": 999
+            },
+            {
+              "id": "camera6dof.act.rtkfgoto.inst",
               "type": "choice",
               "default": "Destino actual",
               "valueChoices": [
@@ -2673,6 +2754,13 @@
           "parentGroup": "Camera6DOF - Destino actual"
         },
         {
+          "id": "camera6dof.cur.rt_cur",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): keyframe actual para editar (3/5; vacío si no hay)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
           "id": "camera6dof.cur.rt_play",
           "type": "choice",
           "desc": "Camera6DOF (Destino actual): recorrido reproduciéndose",
@@ -2828,6 +2916,13 @@
           "parentGroup": "Camera6DOF - Instancia 1"
         },
         {
+          "id": "camera6dof.i1.rt_cur",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): keyframe actual para editar (3/5; vacío si no hay)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
           "id": "camera6dof.i1.rt_play",
           "type": "choice",
           "desc": "Camera6DOF (Instancia 1): recorrido reproduciéndose",
@@ -2979,6 +3074,13 @@
           "id": "camera6dof.i2.rt_kf",
           "type": "text",
           "desc": "Camera6DOF (Instancia 2): keyframe por el que va el recorrido (2/5; vacío si no se reproduce)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.rt_cur",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): keyframe actual para editar (3/5; vacío si no hay)",
           "default": "",
           "parentGroup": "Camera6DOF - Instancia 2"
         },

@@ -14,6 +14,8 @@
 --              take_free (al marcador elegido; con el seguimiento, el objetivo es el avion elegido)
 --              | v0.14.0: take_orbit_free (orbita libre del avion elegido) | view_orbit_free (orbita libre del avion que se mira)
 --              | v0.18.0 (recorridos, route.lua): rt_add | rt_del | rt_new | rt_next | rt_prev | rt_loop | rt_play | rt_stop
+--              | v0.19.0: rt_goto (arg = numero de recorrido) | rt_kf_next | rt_kf_prev | rt_kf_goto (arg = numero) | rt_kf_set |
+--              rt_kf_ins | rt_kf_del
 --     fov = FOV actual (lo lee el hook); mapa = mapa de la mision; codigoF11 = comando de DCS para entrar en F11 (lo resuelve el hook)
 return function(C)
 local V = C.views
@@ -332,9 +334,9 @@ end
 -- cualquier vista (los demas); Reproducir entra en F11 si hace falta (y empieza en el primer keyframe, sin viaje). Dos pulsaciones
 -- seguidas de Reproducir = corte (sin viaje inicial).
 ---------------------------------------------------------------------------
-local function rtCmd(op)
+local function rtCmd(op, n, cut)
     if not C.route then return end
-    local ok, err = pcall(C.route.command, op, curMap(), K.fov)
+    local ok, err = pcall(C.route.command, op, curMap(), K.fov, n, cut)
     if not ok then C.noteError('recorridos: ' .. tostring(err)) end
 end
 ACT.rt_add = function()
@@ -348,6 +350,28 @@ ACT.rt_next = function() rtCmd('next') end
 ACT.rt_prev = function() rtCmd('prev') end
 ACT.rt_loop = function() rtCmd('loop') end
 ACT.rt_stop = function() rtCmd('stop') end
+-- v0.19.0: reproducir el recorrido N (dos veces seguidas = corte) y editar keyframes (ir al siguiente / anterior / N, sustituir,
+-- insertar detras, borrar el actual). Ir a un keyframe dos veces seguidas = sin viaje
+ACT.rt_goto = function(arg)
+    local n = math.floor(tonumber(arg) or 0)
+    if n < 1 then return end
+    local cut = double('rt_goto' .. n)
+    if not inFree() then enterFree({ route = n }, 'recorrido ' .. n); return end
+    if chaseOn() then CH().stop('recorrido') end
+    log('recorrido ' .. n .. ': reproducir' .. (cut and ' [corte]' or ''))
+    rtCmd('goto', n, cut)
+end
+local function rtKey(op, n)
+    if not inFree() then notify('Recorridos: los keyframes se editan en la camara libre (F11)'); return end
+    if chaseOn() then CH().stop('keyframe') end
+    rtCmd(op, n, double('rt_' .. op .. (n or '')))
+end
+ACT.rt_kf_next = function() rtKey('kf_next') end
+ACT.rt_kf_prev = function() rtKey('kf_prev') end
+ACT.rt_kf_goto = function(arg) local n = math.floor(tonumber(arg) or 0); if n >= 1 then rtKey('kf_goto', n) end end
+ACT.rt_kf_set = function() if inFree() and not chaseOn() then rtCmd('kf_set') else notify('Recorridos: los keyframes se editan en la camara libre (F11), sin la vista de avion') end end
+ACT.rt_kf_ins = function() if inFree() and not chaseOn() then rtCmd('kf_ins') else notify('Recorridos: los keyframes se editan en la camara libre (F11), sin la vista de avion') end end
+ACT.rt_kf_del = function() rtCmd('kf_del') end
 ACT.rt_play = function()
     local cut = double('rt_play')
     if not inFree() then enterFree({ route = true }, 'recorrido'); return end
@@ -385,7 +409,10 @@ function K.tick(now)
             if p.what.chase then chaseStart() end
             if p.what.track and C.BM and C.BM.forceTarget then pcall(C.BM.forceTarget, p.what.track) end
             if p.what.go then log('ir a marcador ' .. p.what.go .. ' (al entrar en F11)'); bm('goto', 'free', p.what.go, 0) end
-            if p.what.route then log('recorrido (al entrar en F11)'); rtCmd('play_cut') end
+            if p.what.route then
+                log('recorrido (al entrar en F11)')
+                if type(p.what.route) == 'number' then rtCmd('goto', p.what.route, true) else rtCmd('play_cut') end
+            end
         end
     elseif now - p.t0 > 3 then
         K.pend = nil

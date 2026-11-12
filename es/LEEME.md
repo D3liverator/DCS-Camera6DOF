@@ -1,4 +1,4 @@
-# Camera6DOF v0.18.0
+# Camera6DOF v0.19.0
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -122,7 +122,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y **el mod no muestra ningún texto en pantalla** (desde la v0.17.5, ni siquiera los avisos: así no sale nada durante una producción).
    Los avisos quedan en `Camera6DOF_Hook.log` («texto en pantalla (no se muestra…)») y el último, en el estado `msg` de Touch Portal.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.18.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.19.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -743,13 +743,21 @@ marcadores**: montar un recorrido no toca tu lista de marcadores.
   anterior** (el tiempo es por tramo). El del **primero** es el viaje desde donde esté la cámara al darle a *Reproducir* y, en bucle,
   también el tramo del último al primero. Al añadirlo vale `bookmarks.route_time` (5 s en el archivo del paquete); luego se cambia
   keyframe a keyframe en el configurador.
-- **Montarlo (Touch Portal → *Recorridos de cámara*, plugin v22):** en la cámara libre (F11), coloca la cámara y pulsa
+- **Montarlo (Touch Portal → *Recorridos de cámara*, plugin v23):** en la cámara libre (F11), coloca la cámara y pulsa
   *Añadir keyframe*; repite. *Borrar último keyframe* quita el último del recorrido elegido. *Nuevo recorrido* crea otro vacío y lo
   elige; *Recorrido siguiente / anterior* eligen cuál usar (el primer *Añadir keyframe* sin recorridos crea el 1).
 - **Reproducir:** *Reproducir* lleva la cámara al primer keyframe (en el tiempo de su tramo) y sigue por los demás; sin bucle arranca
   y se para suave en el último y la cámara se queda allí. **Dos pulsaciones seguidas** (menos de 1 s) = **corte**: empieza en el
   primer keyframe sin viaje. Desde otra vista (cabina, F2…) entra en F11 y empieza ya en el primer keyframe. Volver a pulsar
   *Reproducir* lo empieza de nuevo.
+- **Reproducir el recorrido N** (v0.19.0; Touch Portal → *Recorridos: reproducir el recorrido N*): lo elige y lo reproduce en una
+  sola pulsación, sin pasar por siguiente / anterior (como *Ir a marcador N*). Dos pulsaciones seguidas = corte. El número es el
+  orden del recorrido en el archivo (el del configurador).
+- **Retocar keyframes desde el juego** (v0.19.0): el recorrido elegido tiene un **keyframe actual** (el último al que fuiste, que
+  añadiste o que insertaste). *Keyframe siguiente / anterior* y *Recorridos: ir al keyframe N* llevan la cámara a ese keyframe
+  (con su zoom, en lo que dura el viaje a un marcador; dos pulsaciones seguidas = sin viaje). Desde ahí, colócala con los ejes y:
+  *Sustituir keyframe* lo cambia por la cámara (conserva sus segundos); *Insertar keyframe después* añade uno nuevo detrás de él;
+  *Borrar keyframe actual* lo quita. Solo en F11.
 - **Bucle:** *Bucle (encender / apagar)* lo cambia en el recorrido elegido (se guarda en el archivo). En bucle no se para: del
   último vuelve al primero sin tirón.
 - **Salir cuando quieras:** **mover cualquier eje** suelta el recorrido y la cámara sigue libre desde donde está, con la velocidad
@@ -763,7 +771,7 @@ marcadores**: montar un recorrido no toca tu lista de marcadores.
   orden) y cada keyframe (segundos del tramo, posición, rumbo, cabeceo, **alabeo** y zoom), añadir, duplicar, quitar y reordenar,
   importar y exportar. El mod relee el archivo cuando cambia, también con la misión en marcha.
 - **Estados de Touch Portal:** *recorrido elegido*, su posición (`[1/3]`), *keyframes*, *duración* (sin el viaje inicial),
-  *keyframe por el que va* (`2/5`, o *viaje* mientras va al primero), *recorrido reproduciéndose* y *bucle* (*On*/*Off*, con su
+  *keyframe por el que va* (`2/5`, o *viaje* mientras va al primero), *keyframe actual* para editar (`3/5`), *recorrido reproduciéndose* y *bucle* (*On*/*Off*, con su
   color en el subgrupo de colores).
 
 ## Elegir y tomar (producción, v0.12.0)
@@ -963,7 +971,9 @@ la instancia en la que haces clic con el ratón pase a ser el destino de los bot
 | Producción (v0.12.0) | Avión siguiente / anterior, Vista onboard siguiente / anterior, Marcador siguiente / anterior (eligen), Tomar Órbita, Tomar Onboard, Tomar Libre, Tomar Órbita libre (v0.14.0; ver «Elegir y tomar»), Tomar Cabina (v0.17.0; ver «Modo cabina») | — |
 | Vista | F2 (vista de avión: persecución), Objeto (Ctrl der.+F2: vista de avión onboard), Cámara libre (F11), Órbita libre (v0.14.0), Avión siguiente, Avión anterior, Líder del grupo (vista de avión) | — |
 | Marcadores | Guardar, Siguiente, Anterior, Borrar | — |
-| Recorridos de cámara (v0.18.0) | Añadir keyframe, Borrar último keyframe, Nuevo recorrido, Recorrido siguiente / anterior, Reproducir (dos veces = corte), Parar, Bucle (encender / apagar) (ver «Recorridos de cámara») | — |
+| Recorridos de cámara (v0.18.0) | Añadir keyframe, Borrar último keyframe, Nuevo recorrido, Recorrido siguiente / anterior, Reproducir (dos veces = corte), Parar, Bucle (encender / apagar); v0.19.0: Keyframe siguiente / anterior, Sustituir keyframe, Insertar keyframe después, Borrar keyframe actual (ver «Recorridos de cámara») | — |
+| Recorridos: reproducir el recorrido N (v0.19.0) | número del recorrido (1, 2, 3…); dos veces seguidas = corte. Entra en F11 si hace falta | — |
+| Recorridos: ir al keyframe N (v0.19.0) | número del keyframe del recorrido elegido; pasa a ser el keyframe actual | — |
 | Ir a marcador N (cámara libre F11) | número del marcador (1, 2, 3…). Entra en F11 si hace falta | — |
 | Instancia de destino | Instancia 1, Instancia 2, Alternar | — |
 | Pasar el foco a una instancia de DCS | Instancia 1 / Instancia 2: trae al frente esa ventana (si no lo está ya) y la hace destino. Necesita `Camera6DOF-SwitchHelper.cmd` en marcha | — |
@@ -989,7 +999,8 @@ la instancia en la que haces clic con el ratón pase a ser el destino de los bot
 - **en cámara y lo elegido** (v0.12.0): *avión en cámara* (o los números del grupo, `1-2-3-4`), *avión elegido*, *vista onboard
   elegida* (*sin vistas* si el tipo no tiene) y *marcador elegido*, cada uno con su posición (`[2/7]`, vacía si no hay ninguno), y
   el **anterior y el siguiente** de cada lista (lo que elegirían las flechas, v0.12.1);
-- **recorridos** (v0.18.0): *recorrido elegido* y su posición (`[1/3]`), *keyframes*, *duración*, *keyframe por el que va* y
+- **recorridos** (v0.18.0): *recorrido elegido* y su posición (`[1/3]`), *keyframes*, *duración*, *keyframe por el que va*, *keyframe
+  actual para editar* (`3/5`, v0.19.0) y
   *recorrido reproduciéndose* / *bucle* (*On*/*Off*, con su color);
 - **refrescar texto** (eventos *«cuando cambian los datos de la aeronave en vista…»* y *«…del objetivo del seguimiento»*,
   con *Instancia n: A* y *: B*): saltan cada vez que cambian esos datos. Pon en el botón los dos eventos (A y B) y, debajo de
