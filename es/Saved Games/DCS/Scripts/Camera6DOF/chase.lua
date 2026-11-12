@@ -302,6 +302,9 @@ function CH.start(now)
     CH.mode, CH.reqMode = CH.reqMode or 'chase', nil
     CH.az, CH.el, CH.dist = cfg.azimuth, cfg.elevation, cfg.distance
     for k in pairs(CH.cur) do CH.cur[k] = 0 end
+    -- v0.21.3: desde el modo cabina, con los ejes suavizados que traia (la camara sigue con su inercia)
+    if CH.curIn and now - CH.curIn.t < 2 then for k in pairs(CH.cur) do CH.cur[k] = tonumber(CH.curIn.v[k]) or 0 end end
+    CH.curIn = nil
     CH.lastT = now
     follow(e, 'ACTIVADA', now)
     if pend and pend.cut then CH.blend = nil; CH.ofSnap = CH.mode == 'ofree' or nil; log('corte: sin viaje') end
@@ -309,10 +312,15 @@ function CH.start(now)
 end
 -- v0.21.0: modo cabina -> onboard del avion id con la camara en la pose local t = {p, F, U} (ejes del avion), sin viaje. Devuelve
 -- 'start' si la vista de avion esta apagada (la enciende control.lua al llegar a F11) u 'ok'
-function CH.fromCockpit(id, t, now)
+function CH.fromCockpit(id, t, now, cur)
     CH.herePose = t
+    CH.curIn = cur and { v = cur, t = now } or nil
     local r = CH.take(id, 'onboard', nil, now, true)
-    if r == 'ok' and CH.on and CH.id == id then CH.bm, CH.herePose, CH.blend = t, nil, nil end
+    if r == 'ok' and CH.on and CH.id == id then
+        CH.bm, CH.herePose, CH.blend = t, nil, nil
+        if CH.curIn then for k in pairs(CH.cur) do CH.cur[k] = tonumber(CH.curIn.v[k]) or 0 end end
+        CH.curIn = nil
+    end
     return r
 end
 function CH.active() return CH.on end

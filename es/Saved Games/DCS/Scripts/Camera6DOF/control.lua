@@ -319,7 +319,9 @@ ACT.cockpit_out = function(arg)
     for x in tostring(arg or ''):gmatch('[^,]+') do v[#v + 1] = tonumber(x) end
     if #v < 10 or not CH() then log('modo cabina: salida a onboard sin datos (' .. tostring(arg) .. ')'); return end
     local t = { p = { x = v[2], y = v[3], z = v[4] }, F = { x = v[5], y = v[6], z = v[7] }, U = { x = v[8], y = v[9], z = v[10] } }
-    local okT, r = pcall(CH().fromCockpit, v[1], t, C.now())
+    -- v0.21.3: si trae 16 valores, los 6 ultimos son los ejes suavizados de la cabina (adelante, arriba, derecha, giro, cabeceo, alabeo)
+    local cur = (#v >= 16) and { fwd = v[11], up = v[12], right = v[13], pan = v[14], tilt = v[15], roll = v[16] } or nil
+    local okT, r = pcall(CH().fromCockpit, v[1], t, C.now(), cur)
     if not okT then C.noteError('modo cabina: ' .. tostring(r)); return end
     log(string.format('modo cabina: sale a onboard (avion %s, %s)', tostring(v[1]), tostring(r)))
     if r == 'start' then

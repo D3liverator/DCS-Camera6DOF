@@ -3,6 +3,14 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.21.3
+**Modo cabina: la cámara conserva su inercia al salir y al volver.** Tu grabación con el F/A-18C confirma que el salto se ha ido: al salir, la cámara queda donde estaba desde el primer fotograma, y al volver la cabeza aparece a 1-2 cm de la cámara en los cinco cambios.
+- **Inercia:** hasta ahora, en cada cambio la cámara se paraba y arrancaba de cero (el suavizado de los ejes empezaba de nuevo). Ahora el movimiento y el giro suavizados pasan de la cabina a la vista onboard al salir, y de la vista onboard a la cabina al volver: la cámara sigue moviéndose y girando como venía.
+- Sigue habiendo una pequeña parada justo antes de salir: hace falta empujar unos 5 cm contra el tope para salir (para que no salga sola al girar la cabeza), y mientras tanto la cabeza está quieta en el tope.
+- **Pruebas:** `t_cabina_inercia.py` (con suavizado): al salir sigue subiendo a la velocidad del eje sin arrancar de cero; al volver sigue bajando a la misma velocidad.
+- **Para instalar:** doble clic en `Actualizar.cmd`. La configuración y el plugin no cambian (v23).
+- **Para probar:** *Tomar Cabina*, sal y vuelve en pleno movimiento (por ejemplo, de lado y girando a la vez) y mira si el cambio se nota menos.
+
 ## v0.21.2
 **Modo cabina: el salto al salir y al volver, y la misma velocidad dentro y fuera.** Tu grabación con el T-38A explica las dos cosas.
 - **El salto.** Al salir a F11, durante unos 8 fotogramas (0,1 s) DCS no deja mover la cámara: la pone donde estaba la de la cabina **más otra vez** el desplazamiento de la cabeza, a ~1 m y girada. Y al volver, el primer fotograma de la cabina hace lo mismo al revés. Pasa en todas las salidas y vueltas de tus dos grabaciones. Lo que suma DCS son los comandos de cabeza (los de TrackIR) que manda el mod, así que ahora, al salir, el mod los pone **a cero en el mismo fotograma**, los deja a cero mientras estás fuera y solo los vuelve a mandar después de la orden de volver a la cabina. Si mi lectura es correcta, al salir quedará como mucho un fotograma raro y al volver ninguno. Es una deducción a partir de las grabaciones: la próxima grabación lo confirmará (busca las líneas `R` justo después de `a F11 en onboard` y `vuelta: primer fotograma`).

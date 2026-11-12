@@ -329,7 +329,10 @@ local EXIT_PUSH, BACK_IN = 0.05, 0.06
 local function poseArg(fr, cam)
     local L = toL(fr, sub(cam.p, fr.p))
     local F, U = toL(fr, cam.x), toL(fr, cam.y)
-    return string.format('%d,%.4f,%.4f,%.4f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f', CB.id, L.x, L.y, L.z, F.x, F.y, F.z, U.x, U.y, U.z)
+    -- v0.21.3: y los ejes suavizados, para que la vista onboard siga con la misma inercia
+    local c = CB.cur or {}
+    return string.format('%d,%.4f,%.4f,%.4f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f', CB.id, L.x, L.y, L.z, F.x, F.y, F.z, U.x, U.y, U.z,
+        c.fwd or 0, c.up or 0, c.right or 0, c.pan or 0, c.tilt or 0, c.roll or 0)
 end
 local function goOut(now, fr, cam, k, dir)
     CB.phase, CB.outT, CB.outChase = 'out', now, false
@@ -444,8 +447,20 @@ local function otabNear(m)
     end
     return best
 end
+-- v0.21.3: los ejes suavizados de la cabina siguen al dia fuera (mismo suavizado que la vista onboard), para volver con la inercia
+local function smoothAxes(now)
+    local dt = clamp(now - (CB.lastT or now), 0, 0.1)
+    CB.lastT = now
+    local T = H.targets or {}
+    local tgt = { fwd = T.forward or 0, up = T.up or 0, right = T.right or 0, pan = T.pan or 0, tilt = T.tilt or 0, roll = T.roll or 0 }
+    local s = tonumber(H.cfg.smoothing) or 0
+    local a = s > 0 and (1 - math.exp(-dt / s)) or 1
+    for k, v in pairs(tgt) do CB.cur[k] = (CB.cur[k] or 0) + (v - (CB.cur[k] or 0)) * a end
+    return dt
+end
 local function outFrame(now, fr, cam)
     send(zeros())                                    -- v0.21.2: fuera, la cabeza a cero (ver goOut)
+    smoothAxes(now)
     local vk = H.viewKind()
     if vk ~= 'free' then
         if now - CB.outT > 1.5 then
@@ -501,7 +516,7 @@ local function backFrame(now, fr, cam)
     if H.viewKind() == 'none' then
         CB.backSent, CB.fovSet = nil, nil
         CB.hist, CB.mh, CB.lastT, CB.push, CB.wPrev = {}, {}, now, {}, nil
-        for k in pairs(CB.cur) do CB.cur[k] = 0 end
+        -- v0.21.3: CB.cur se conserva (los ejes suavizados de fuera): la cabeza sigue con la misma inercia
         if CB.backFov then pcall(H.fovSet, CB.backFov) end
         CB.phase = 'pit'
     elseif now - CB.backT > 2 then

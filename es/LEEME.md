@@ -1,4 +1,4 @@
-# Camera6DOF v0.21.2
+# Camera6DOF v0.21.3
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -122,7 +122,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y **el mod no muestra ningún texto en pantalla** (desde la v0.17.5, ni siquiera los avisos: así no sale nada durante una producción).
    Los avisos quedan en `Camera6DOF_Hook.log` («texto en pantalla (no se muestra…)») y el último, en el estado `msg` de Touch Portal.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.21.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.21.3 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -733,7 +733,7 @@ queda ahí** (tope) y puedes seguir moviéndote en las demás direcciones.
   que no entre y salga en el borde) y su giro y su zoom caben en la cabina (guiñada menos de 170°, cabeceo menos de 85°, alabeo menos
   de 80°, zoom de 20° a 140°) y ese giro ya lo has hecho dentro de la cabina (v0.21.1: mirando hacia atrás el cuerpo se aparta
   0,2 m o más y el mod solo sabe cuánto en los giros que ha visto; si no, gira la cámara hacia delante y entra), regresa a la cabina con
-  la cabeza en ese sitio. Solo sale con un tope ya medido y empujando contra él:
+  la cabeza en ese sitio. Al salir y al volver la cámara conserva su inercia (v0.21.3): sigue moviéndose y girando como venía. Solo sale con un tope ya medido y empujando contra él:
   girar la cabeza no la saca. Se nota el cambio de modelo (desde fuera se ve el exterior del avión y el piloto) y del sonido. Si F11 no
   entra (un servidor sin vistas externas), se queda en la cabina con el tope. Con `views.cockpit_exit = false`, la cámara se queda
   siempre en el tope. *Tomar Cabina* fuera de la cabina apaga el modo y deja la onboard.
