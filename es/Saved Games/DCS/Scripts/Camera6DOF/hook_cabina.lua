@@ -161,7 +161,7 @@ function CB.stop(why, keepOut)
     if not CB.on then return end
     send(zeros())
     clog('modo cabina: apagado (' .. tostring(why) .. ')')
-    CB.on, CB.phase, CB.pend = false, nil, nil
+    CB.on, CB.phase, CB.pend, CB.req = false, nil, nil, nil
     if not keepOut then msg('Camera6DOF: modo cabina apagado', 2) end
 end
 
@@ -339,7 +339,8 @@ local function goOut(now, fr, cam, k, dir)
     CB.outL = { p = toL(fr, sub(cam.p, fr.p)), x = toL(fr, cam.x), y = toL(fr, cam.y), z = toL(fr, cam.z or cross(cam.x, cam.y)) }
     local okF, fov = pcall(DCS.getCurrentFOV)
     CB.outFov = okF and tonumber(fov) or nil
-    clog(string.format('modo cabina: se empuja contra el tope %s %s: a F11 en onboard', k, dir > 0 and '+' or '-'))
+    if k then clog(string.format('modo cabina: se empuja contra el tope %s %s: a F11 en onboard', k, dir > 0 and '+' or '-'))
+    else clog('modo cabina: salir a mano (control remoto): a F11 en onboard') end
     local id = aid('iCommandViewFreeJump')
     if id then call('LoSetCommand', id) end
     -- v0.21.2: la cabeza a cero al pasar a F11. Grabaciones v0.21.0/1: los primeros ~8 fotogramas de F11 DCS no hace caso de
@@ -365,6 +366,11 @@ local function exitCheck(now, fr, cam, m, w)
 end
 
 local function pitFrame(now, fr, cam)
+    -- v0.22.0: salir a mano (control remoto, cockpit_swap)
+    if CB.req == 'out' then
+        CB.req = nil
+        if not CB.noExit then CB.push, CB.wPrev = {}, nil; goOut(now, fr, cam); return end
+    end
     local dt = clamp(now - (CB.lastT or now), 0, 0.1)
     CB.lastT = now
     local m = measure(fr, cam)
@@ -482,6 +488,24 @@ local function outFrame(now, fr, cam)
     local okF, fov = pcall(DCS.getCurrentFOV)
     fov = okF and tonumber(fov) or 60
     local tb = inBox(m) and math.abs(m.yaw) < 170 and math.abs(m.pitch) < 85 and math.abs(m.roll) < 80 and fov >= 20 and fov <= 140 and otabNear(m)
+    local forced
+    if CB.req == 'in' then
+        -- v0.22.0: volver a mano (control remoto): si la camara esta fuera de la caja, la cabeza va al punto de la caja mas cercano,
+        -- con el giro y el zoom dentro de los limites de la cabina (es un corte: la imagen salta a donde cabe)
+        CB.req = nil
+        if not tb then
+            local Rm = 0.3
+            for _, k in ipairs(PK) do for _, d in ipairs({ -1, 1 }) do local l = CB.lim[k][d]; if l then Rm = math.max(Rm, math.abs(l - CB.zero[k])) end end end
+            local mc = { yaw = clamp(m.yaw, -165, 165), pitch = clamp(m.pitch, -80, 80), roll = clamp(m.roll, -75, 75) }
+            for _, k in ipairs(PK) do
+                local lo, hi = CB.lim[k][-1] or (CB.zero[k] - Rm), CB.lim[k][1] or (CB.zero[k] + Rm)
+                mc[k] = clamp(m[k], lo + BACK_IN, hi - BACK_IN)
+            end
+            m, fov = mc, clamp(fov, 20, 140)
+            tb = otabNear(m) or CB.off
+            forced = true
+        end
+    end
     if tb then
         -- la cabeza: lo medido menos el desfase de los giros. v0.21.1: solo con el desfase de ese giro ya visto en la cabina (su casilla
         -- de 15 grados o una vecina): mirando atras el cuerpo se aparta 0,2 m o mas, y con el desfase de otro giro la cabeza saltaba
@@ -491,7 +515,8 @@ local function outFrame(now, fr, cam)
         -- v0.21.2: la cabeza sigue a cero hasta la orden de volver (backFrame): al entrar en la cabina, el primer fotograma DCS pone la
         -- cabeza en la camara de F11 MAS el desplazamiento de los Normed (grabacion v0.21.1); con ellos a cero, en la camara
         CB.phase, CB.backT, CB.backSent, CB.backFov, CB.backEv = 'back', now, nil, fov, nil
-        clog(string.format('modo cabina: la camara vuelve a la caja (%.2f %.2f %.2f m): a la cabina', m.px - CB.zero.px, m.py - CB.zero.py, m.pz - CB.zero.pz))
+        clog(string.format('modo cabina: %s (%.2f %.2f %.2f m): a la cabina', forced and 'volver a mano, con corte a la caja' or 'la camara vuelve a la caja',
+            m.px - CB.zero.px, m.py - CB.zero.py, m.pz - CB.zero.pz))
     end
 end
 local function backFrame(now, fr, cam)
@@ -550,6 +575,19 @@ function H.cockpitStep()
     if H.viewKind() ~= 'none' or len(sub(cam.p, fr.p)) > 40 then CB.stop('se ha cambiado de vista'); return end
     if CB.phase == 'cal' then calFrame(now, fr, cam); return end
     if CB.phase == 'pit' then pitFrame(now, fr, cam) end
+end
+-- v0.22.0: control remoto. Alternar dentro (cabina) / fuera (onboard) sin tener que empujar contra un tope; estado para Touch Portal
+function H.cockpitSwap()
+    if not CB.on then clog('modo cabina: salir / volver: el modo cabina esta apagado'); return end
+    if CB.phase == 'pit' then CB.req = 'out'
+    elseif CB.phase == 'out' then CB.req = 'in'
+    else clog('modo cabina: salir / volver: ahora no (' .. tostring(CB.phase) .. ')') end
+end
+-- 0 = apagado, 1 = en la cabina (tambien mientras entra o calibra), 2 = fuera, en la vista onboard
+function H.cockpitState()
+    if not CB.on then return 0 end
+    if CB.phase == 'out' then return 2 end
+    return 1
 end
 function H.cockpitReset()
     CB.on, CB.phase, CB.pend, CB.noExit, CB.backSent, CB.fovSet = false, nil, nil, nil, nil, nil

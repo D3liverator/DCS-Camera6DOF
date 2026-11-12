@@ -138,6 +138,16 @@ for i=1,600 do W.frame(1)
 end
 W.axis('JOY_RX',0); W.frame(10)
 R.backF2=backF; R.maxJumpBack2=maxJump
+-- v0.22.0: control remoto. cockpit_swap sale a onboard sin empujar y vuelve aunque la camara este fuera de la caja (corte); estado cockpit=
+local function cstate() local v; for _,m in ipairs(BUS.log) do local x=tostring(m.data):match('^C6S1 .* cockpit=(%d)') if x then v=x end end return v end
+W.frame(30); R.cs1=cstate()
+send('cockpit_swap'); W.frame(30)
+R.swOut=W.stack[1]=='CameraFree' and not W.pit; R.cs2=cstate()
+W.axis('JOY_Z',0.5); W.frame(90); W.axis('JOY_Z',0); W.frame(10)
+R.farUp=W.toLocal(W.cam).p.y
+send('cockpit_swap'); W.frame(30)
+R.swIn=W.pit and W.stack[1]~='CameraFree'; R.cs3=cstate()
+R.inUp=W.toLocal(W.cam).p.y
 R.HL=slurp(DIR..'Logs/Camera6DOF_Hook.log'); R.EL=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 """)
 R = lua.globals().R
@@ -156,3 +166,7 @@ chk('O9. fuera y mirando hacia atras (giro no visto en la cabina) no vuelve a la
 chk('O10. al girar hacia delante vuelve, sin salto', R.backF2 is not None and R.maxJumpBack2 < 0.08, (R.backF2, round(R.maxJumpBack2, 4)))
 chk('O11. fuera, con la velocidad reducida (x0,25) se mueve a un cuarto', abs(R.upSlow / R.upOut - 0.25) < 0.05, (round(R.upSlow, 3), round(R.upOut, 3)))
 chk('O12. fuera, los comandos de la cabeza estan a cero', R.htZero)
+
+chk('O13. control remoto: estado cockpit=1 en la cabina', R.cs1 == '1', R.cs1)
+chk('O14. control remoto: cockpit_swap sale a onboard sin empujar (cockpit=2)', R.swOut and R.cs2 == '2', (R.swOut, R.cs2))
+chk('O15. control remoto: cockpit_swap vuelve aunque la camara este fuera de la caja (corte a la caja, cockpit=1)', R.swIn and R.cs3 == '1' and R.inUp < R.farUp - 0.2, (R.swIn, R.cs3, round(R.farUp, 3), round(R.inUp, 3)))

@@ -34,7 +34,7 @@ $SPEED = @{ 'traslacion +' = 'move_up'; 'traslacion -' = 'move_down'; 'giro +' =
 $VIEW  = @{ 'f2' = 'view_f2'; 'objeto (ctrl der.+f2)' = 'view_object'; 'camara libre (f11)' = 'view_free'; 'orbita libre' = 'view_orbit_free'
             'avion siguiente' = 'aircraft_next'; 'avion anterior' = 'aircraft_prev'; 'lider del grupo (vista de avion)' = 'chase_leader' }
 $SEL   = @{ 'avion siguiente' = 'sel_ac_next'; 'avion anterior' = 'sel_ac_prev'; 'vista onboard siguiente' = 'sel_view_next'; 'vista onboard anterior' = 'sel_view_prev'
-            'marcador siguiente' = 'sel_bm_next'; 'marcador anterior' = 'sel_bm_prev'; 'tomar orbita' = 'take_orbit'; 'tomar onboard' = 'take_onboard'; 'tomar libre' = 'take_free'; 'tomar orbita libre' = 'take_orbit_free'; 'tomar cabina' = 'take_cockpit' }
+            'marcador siguiente' = 'sel_bm_next'; 'marcador anterior' = 'sel_bm_prev'; 'tomar orbita' = 'take_orbit'; 'tomar onboard' = 'take_onboard'; 'tomar libre' = 'take_free'; 'tomar orbita libre' = 'take_orbit_free'; 'tomar cabina' = 'take_cockpit'; 'salir / volver a la cabina' = 'cockpit_swap' }
 $BM    = @{ 'guardar' = 'bm_save'; 'siguiente' = 'bm_next'; 'anterior' = 'bm_prev'; 'borrar' = 'bm_delete' }
 # v0.18.0: recorridos de camara (keyframes)
 $RT    = @{ 'anadir keyframe' = 'rt_add'; 'borrar ultimo keyframe' = 'rt_del'; 'nuevo recorrido' = 'rt_new'; 'recorrido siguiente' = 'rt_next'; 'recorrido anterior' = 'rt_prev'
@@ -468,6 +468,10 @@ function Get-Group([int]$i) {
     $g['rt_len'] = $(if ($hasR) { [string]$s.kv['rt_len'] + ' s' } else { '' })
     $g['rt_cur'] = $(if ($hasR -and [string]$s.kv['rt_cur'] -ne '' -and [string]$s.kv['rt_cur'] -ne '0') { [string]$s.kv['rt_cur'] + '/' + [string]$s.kv['rt_keys'] } else { '' })
     $g['rt_kf'] = $(if ($hasR -and $g['rt_play'] -eq 'On') { $(if ([string]$s.kv['rt_kf'] -eq '0') { 'viaje' } else { [string]$s.kv['rt_kf'] + '/' + [string]$s.kv['rt_keys'] }) } else { '' })
+    # v0.22.0: modo cabina (Apagado / Dentro / Fuera) y su color (verde dentro, ambar fuera)
+    $cp = $(if ($live) { [string]$s.kv['cockpit'] } else { '0' })
+    $g['cockpit'] = $(switch ($cp) { '1' { 'Dentro' } '2' { 'Fuera' } default { 'Apagado' } })
+    $g['cockpit_color'] = $(switch ($cp) { '1' { $Colors.on } '2' { $Colors.warn } default { $Colors.off } })
     # colores
     $sc = switch ($status) { 'En misión' { $Colors.on } 'Sin misión' { $Colors.off } 'Sin respuesta' { $Colors.warn } default { $Colors.err } }
     $g['status_color'] = $sc
@@ -510,7 +514,7 @@ function Update-States {
 }
 
 # ---------------------------------------------------------------------------- arranque y bucle principal
-Log ('plugin v23 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
+Log ('plugin v24 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
 $deadline = (Get-Date).AddSeconds(60)
 while ($true) {
     try { $tcp = New-Object System.Net.Sockets.TcpClient; $tcp.Connect($TpHost, $TpPort); break }

@@ -3,6 +3,16 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.22.0
+**Modo cabina en Touch Portal y LEEME del modo cabina reescrito.**
+- **Salir / volver a la cabina a mano:** acción nueva en *Producción* → *Salir / volver a la cabina*. Con el modo cabina encendido, en la cabina sale a la vista onboard sin tener que empujar contra un tope; fuera, vuelve a la cabina. Si al volver la cámara está fuera de la caja de la cabina (o girada o con un zoom que no caben), es un **corte**: la cabeza va al punto de la caja más cercano, con el giro y el zoom dentro de los límites. Útil para cortar en directo.
+- **Estado nuevo *modo cabina*** (para el destino actual y cada instancia): *Apagado*, *Dentro* (en la cabina, también mientras calibra) o *Fuera* (en la vista onboard), con su color (verde dentro, ámbar fuera, gris apagado). Sirve para que el botón *Tomar Cabina* muestre dónde está la cámara (*Cambiar aspecto según estado del plug-in* → color de modo cabina).
+- **LEEME:** la sección *Modo cabina* está reescrita de una vez, contando cómo funciona hoy (encender, topes, salir y volver, a mano, ampliar la caja) sin las notas de cada versión, que siguen en este historial. También en el `README.md` en inglés.
+- **Control remoto:** orden `cockpit_swap` y campo `cockpit=0/1/2` en el estado (para otros programas).
+- **Pruebas:** `t_cabina_out.py` O13-O15: estado en la cabina, salir a mano sin empujar y volver a mano con la cámara fuera de la caja.
+- **Para instalar:** doble clic en `Actualizar.cmd` y **reimporta el plugin** `TouchPortal\Camera6DOF.tpp` (v24). La configuración no cambia.
+- **Para probar:** en Touch Portal, pon en un botón la acción *Salir / volver a la cabina*, y en el de *Tomar Cabina* el color de *modo cabina*. Con el modo encendido, pulsa el botón nuevo dentro y fuera (también con la cámara lejos del avión, para ver el corte).
+
 ## v0.21.4
 **Modo cabina: sale en cuanto llega al tope, sin pararse.** Hasta ahora había que empujar 5 cm más allá del tope para salir a la vista onboard, y mientras tanto la cabeza se quedaba quieta en el tope: se notaba una parada. Ahora, con el tope ya medido, sale en cuanto lo que pides llega al tope y sigues empujando, sin parar (y con la inercia de la v0.21.3).
 - La primera vez que llegas a un lado todavía hay una parada muy corta: el mod tiene que ver que la cabeza no avanza para saber dónde está el tope (unos 3 fotogramas). Las siguientes veces ya sale sin parar.

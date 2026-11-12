@@ -1,4 +1,4 @@
-# Camera6DOF v0.21.4
+# Camera6DOF v0.22.0
 
 **Move the DCS World free camera with a SpaceMouse, a gamepad or a joystick.**
 
@@ -703,21 +703,35 @@ anything, the camera stays in the same place relative to it (it does not turn wi
 - Orbit, Onboard or Free leave it as usual; an F11 bookmark or leaving F11 turn it off.
 - Touch Portal (plugin v20, v0.14.1): state and event «órbita libre activa» (free orbit active), and the *view* state reads *Órbita libre*.
 
-## Cockpit mode (v0.17.0)
+## Cockpit mode
 
-The camera of **your aircraft's cockpit (F1)** with the six axes, as in the free orbit: you move around the cockpit, turn, and can take
-the camera over the fuselage or to the sides. Where DCS does not let it go further (e.g. the windscreen), the camera **stays there**
-(a stop) and you can keep moving in the other directions.
+The camera of **your aircraft's cockpit (F1)** with the six axes, as in the free orbit: you move around the cockpit and turn your head.
+When you reach the edge of what DCS lets the head move, the camera **switches by itself to the onboard view** of the same aircraft
+(F11, attached to the aircraft) and keeps moving outside; bring it back in and it **returns to the cockpit**. No jumps, and the camera
+keeps its momentum both ways.
 
-- **Turning it on:** Touch Portal → *Producción* → *Tomar Cabina* (plugin v21), or a controller button in `views.cockpit`. Another
-  press turns it off and the head goes back to its place. Another view or take button, or changing view with the DCS keys, also turns
-  it off. Outside F11 the controller buttons do not reach the mod (`cockpit_release`): to turn it on from the cockpit, use Touch Portal.
-- **How it works:** the mod moves the head with the same commands TrackIR uses (all six at once). When turned on, it measures for
-  about 0.3 s how much each command moves in that aircraft (the camera moves a little: it is the calibration). No need to touch
-  `Server.lua` or `View.lua`.
-- **Speeds:** those of the onboard view (`chase.onboard_speed`, `chase.onboard_turn`). **Stops:** DCS keeps the head inside a box
-  (A-10C: about 0.1 m up, 0.3 m down, 0.25 m to each side); where the head stops following the axes, the camera stays there. Turning
-  the head moves it a little by itself (eyes follow the neck; looking back the body leans aside): the mod accounts for it. **Leaving to onboard (v0.21.0, `views.cockpit_exit`):** keep pushing against a stop (since v0.21.4, as soon as you reach it) and the camera switches to F11 in the **onboard view** of the same aircraft, from where it is and without a jump (it keeps moving and turning with the aircraft); bring it back inside the cockpit box (6 cm margin; turn and zoom within the cockpit limits, and a turn already made inside the cockpit: looking back the body leans 0.2 m or more and the mod only knows how much for turns it has seen) and it returns to the cockpit, keeping its momentum both ways (v0.21.3). **Multiplayer:** only your own aircraft's cockpit.
+- **On / off:** Touch Portal → *Producción* → *Tomar Cabina*, or a controller button in `views.cockpit`. Another press turns it off
+  (if you were outside, it stays in the onboard view). Another view or take button, or changing view with the DCS keys, also turns it
+  off. Outside F11 the controller buttons do not reach the mod (`cockpit_release`): from the cockpit, use Touch Portal.
+- **When turned on** it measures for about 0.3 s how much each head command moves in that aircraft (the camera moves a little: the
+  calibration). It moves the head with the same commands TrackIR uses; no need to touch `Server.lua` or `View.lua`.
+- **Speeds:** those of the onboard view (`chase.onboard_speed`, `chase.onboard_turn`), with speed boost, speed adjustment and
+  smoothing, the same inside and outside.
+- **Stops:** DCS keeps the head inside a box (stock A-10C: about 0.1 m up, 0.3 m down, 0.25 m to each side). The first time you reach a
+  side the mod notes the stop. Turning the head moves the eyes a little by themselves (and looking back the body leans aside): the mod
+  accounts for it.
+- **Leaving to the onboard view** (`views.cockpit_exit = true`): as soon as you reach a measured stop and keep pushing, the camera
+  switches to F11 in the onboard view, from where it is and with its motion. The first time on each side there is a very short pause
+  while the mod measures the stop. With `false`, the camera stays at the stop.
+- **Coming back:** when the camera is back **inside the box** (6 cm margin), its turn and zoom fit the cockpit (yaw < 170°, pitch < 85°,
+  roll < 80°, zoom 20°-140°) and that turn has already been made inside the cockpit (looking back the body leans 0.2 m or more and the
+  mod only knows how much for turns it has seen), it returns to the cockpit with the head there.
+- **By hand from Touch Portal (v0.22.0):** *Producción* → *Salir / volver a la cabina* leaves to the onboard view without pushing, or
+  returns even if the camera is outside the box (a cut to the nearest point of the box). The *cockpit mode* state (*Apagado* /
+  *Dentro* / *Fuera*, with its colour) lets the *Tomar Cabina* button show where the camera is.
+- **Enlarging the box:** the aircraft's `limits_6DOF`, in the configurator (*View.lua / Server.lua* tab → `Server.lua` → head limits);
+  restart DCS. With the F/A-18C it reached about 0.6 m to the sides.
+- **Multiplayer:** only your own aircraft's cockpit.
 
 ## Camera paths (v0.18.0)
 

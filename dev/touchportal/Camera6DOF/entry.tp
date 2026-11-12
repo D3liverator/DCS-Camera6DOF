@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 23,
+  "version": 24,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -235,7 +235,8 @@
                 "Tomar Onboard",
                 "Tomar Libre",
                 "Tomar Órbita libre",
-                "Tomar Cabina"
+                "Tomar Cabina",
+                "Salir / volver a la cabina"
               ]
             },
             {
@@ -2797,6 +2798,25 @@
           "parentGroup": "Camera6DOF - Destino actual - colores"
         },
         {
+          "id": "camera6dof.cur.cockpit",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): modo cabina (Apagado, Dentro = en la cabina, Fuera = en la vista onboard)",
+          "default": "Apagado",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "Apagado",
+            "Dentro",
+            "Fuera"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.cockpit_color",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): color del modo cabina (verde dentro, ámbar fuera)",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Destino actual - colores"
+        },
+        {
           "id": "camera6dof.i1.sel_ac_prev_name",
           "type": "text",
           "desc": "Camera6DOF (Instancia 1): avión anterior (lo que elegiría la flecha)",
@@ -2959,6 +2979,25 @@
           "parentGroup": "Camera6DOF - Instancia 1 - colores"
         },
         {
+          "id": "camera6dof.i1.cockpit",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): modo cabina (Apagado, Dentro = en la cabina, Fuera = en la vista onboard)",
+          "default": "Apagado",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "Apagado",
+            "Dentro",
+            "Fuera"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.cockpit_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): color del modo cabina (verde dentro, ámbar fuera)",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 1 - colores"
+        },
+        {
           "id": "camera6dof.i2.sel_ac_prev_name",
           "type": "text",
           "desc": "Camera6DOF (Instancia 2): avión anterior (lo que elegiría la flecha)",
@@ -3117,6 +3156,25 @@
           "id": "camera6dof.i2.rt_loop_color",
           "type": "text",
           "desc": "Camera6DOF (Instancia 2): color de bucle del recorrido",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 2 - colores"
+        },
+        {
+          "id": "camera6dof.i2.cockpit",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): modo cabina (Apagado, Dentro = en la cabina, Fuera = en la vista onboard)",
+          "default": "Apagado",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "Apagado",
+            "Dentro",
+            "Fuera"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.cockpit_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): color del modo cabina (verde dentro, ámbar fuera)",
           "default": "#FF3A3A3A",
           "parentGroup": "Camera6DOF - Instancia 2 - colores"
         }

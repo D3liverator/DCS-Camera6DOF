@@ -1,4 +1,4 @@
-# Camera6DOF v0.21.4
+# Camera6DOF v0.22.0
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -122,7 +122,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y **el mod no muestra ningún texto en pantalla** (desde la v0.17.5, ni siquiera los avisos: así no sale nada durante una producción).
    Los avisos quedan en `Camera6DOF_Hook.log` («texto en pantalla (no se muestra…)») y el último, en el estado `msg` de Touch Portal.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.21.4 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.22.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -703,42 +703,48 @@ nada, la cámara se queda en el mismo sitio respecto a él (no gira con él ni l
   revés) sin mover la cámara.
 - Órbita, Onboard o Libre la dejan como siempre; un marcador de F11 o salir de F11 la apagan.
 
-## Modo cabina (v0.17.0; salida a onboard, v0.21.0)
+## Modo cabina
 
-La cámara de la **cabina (F1) de tu avión** con los seis ejes, como en la órbita libre: te mueves por la cabina, giras, y puedes sacar
-la cámara por encima del fuselaje o por los lados. Donde DCS ya no deja ir más lejos (por ejemplo, el parabrisas), la cámara **se
-queda ahí** (tope) y puedes seguir moviéndote en las demás direcciones.
+La cámara de la **cabina (F1) de tu avión** con los seis ejes, como en la órbita libre: te mueves por la cabina y giras la cabeza. Al
+llegar al borde de lo que DCS deja mover la cabeza, la cámara **sale sola a la vista onboard** del mismo avión (F11, pegada al avión)
+y sigue moviéndose por fuera; al volver a meterla, **regresa a la cabina**. Todo sin saltos y con la inercia de la cámara.
 
-- **Encenderlo:** Touch Portal → *Producción* → *Tomar Cabina* (plugin v21), o un botón del mando en `views.cockpit` (configurador →
-  *Botones* → «Botón Cabina»). Si no estás en la cabina, entra antes. Otra pulsación lo apaga y la cabeza vuelve a su sitio. También
-  se apaga con otro botón de vista o de tomar la cámara, o si cambias de vista con las teclas de DCS. Fuera de F11 los botones del
-  mando no llegan al mod (`cockpit_release`): para encenderlo desde la cabina, usa Touch Portal.
-- **Cómo funciona:** el mod mueve la cabeza con los mismos comandos que usa TrackIR (posición y giro, los seis a la vez). Al encenderlo
-  mide durante unos 0,3 s cuánto mueve cada comando en ese avión (la cámara se mueve un poco: es la calibración); en el log,
-  «modo cabina: escala del avion…». No hace falta tocar `Server.lua` ni `View.lua`.
-- **Velocidades:** las de la vista onboard (`chase.onboard_speed` m/s y `chase.onboard_turn` grados/s) con el aumento de velocidad y el
-  suavizado de siempre. El zoom funciona como siempre.
-- **Topes:** DCS no deja que la cabeza salga de una caja (en el A-10C, unos 0,1 m hacia arriba, 0,3 m hacia abajo, 0,25 m a cada lado
-  y algo más hacia delante). Cuando la cabeza deja de seguir a los ejes en una dirección, el mod lo apunta («modo cabina: tope en …») y
-  no deja pasar de ahí mientras el modo siga encendido. Al girar la cabeza, la cámara se mueve un poco sola (los ojos van con el cuello y,
-  mirando hacia atrás, el cuerpo se aparta hacia un lado, como en DCS con TrackIR): el mod lo tiene en cuenta y los topes siguen siendo
-  los de la cabina, mires hacia donde mires. Giros: guiñada hasta ±179°, cabeceo ±89°, alabeo ±90°.
-- **Ampliar la caja (probado el 12-11 con el F/A-18C):** los límites son los `limits_6DOF` del avión y se cambian en el configurador
-  (pestaña *View.lua / Server.lua* → `Server.lua` → *Límites de la cabeza en cabina*); hay que **reiniciar DCS entero**. Con
-  `x = {-0.6, 0.8}, y = {-0.6, 0.5}, z = {-0.6, 0.6}` el modo cabina llegó a unos 0,6 m a los lados, 0,5 arriba, 0,6 abajo y atrás y
-  0,75 delante, igual con `Server.lua` en Saved Games que en la instalación. El mod mide los topes solo: no hay que decirle nada.
-- **Salir a onboard y volver (v0.21.0, `views.cockpit_exit = true`):** si **sigues empujando contra un tope** (desde la v0.21.4, en cuanto llegas a él; la primera vez,
-  cuando el mod lo mide),
-  la cámara pasa sola a F11 en la **vista onboard** del mismo avión, desde donde está y sin salto: sigue pegada al avión y gira con él,
-  como la cabina, y los ejes la mueven por fuera. Cuando vuelves a meterla **dentro de la caja de la cabina** (con 6 cm de margen para
-  que no entre y salga en el borde) y su giro y su zoom caben en la cabina (guiñada menos de 170°, cabeceo menos de 85°, alabeo menos
-  de 80°, zoom de 20° a 140°) y ese giro ya lo has hecho dentro de la cabina (v0.21.1: mirando hacia atrás el cuerpo se aparta
-  0,2 m o más y el mod solo sabe cuánto en los giros que ha visto; si no, gira la cámara hacia delante y entra), regresa a la cabina con
-  la cabeza en ese sitio. Al salir y al volver la cámara conserva su inercia (v0.21.3): sigue moviéndose y girando como venía. Solo sale con un tope ya medido y empujando contra él. Se nota el cambio de modelo (desde fuera se ve el exterior del avión y el piloto) y del sonido. Si F11 no
-  entra (un servidor sin vistas externas), se queda en la cabina con el tope. Con `views.cockpit_exit = false`, la cámara se queda
-  siempre en el tope. *Tomar Cabina* fuera de la cabina apaga el modo y deja la onboard.
+- **Encenderlo y apagarlo:** Touch Portal → *Producción* → *Tomar Cabina*, o un botón del mando en `views.cockpit` (configurador →
+  *Botones* → «Botón Cabina»). Si no estás en la cabina, entra antes. Otra pulsación lo apaga y la cabeza vuelve a su sitio (si
+  estabas fuera, se queda en la vista onboard). También se apaga con otro botón de vista o de tomar la cámara, o si cambias de vista
+  con las teclas de DCS. Fuera de F11 los botones del mando no llegan al mod (`cockpit_release`): desde la cabina, usa Touch Portal.
+- **Al encenderlo** el mod mide durante unos 0,3 s cuánto mueve la cabeza cada comando en ese avión (la cámara se mueve un poco: es
+  la calibración). Mueve la cabeza con los mismos comandos que TrackIR (posición y giro, los seis a la vez); no hace falta tocar
+  `Server.lua` ni `View.lua`.
+- **Velocidades:** las de la vista onboard (`chase.onboard_speed` m/s y `chase.onboard_turn` grados/s), con la velocidad aumentada, el
+  ajuste de velocidad y el suavizado de siempre, iguales dentro y fuera. El zoom funciona como siempre. Giros: guiñada hasta ±179°,
+  cabeceo ±89°, alabeo ±90°.
+- **Topes:** DCS no deja que la cabeza salga de una caja (en el A-10C de serie, unos 0,1 m hacia arriba, 0,3 m hacia abajo y 0,25 m a
+  cada lado). La primera vez que llegas a un lado, el mod ve que la cabeza ya no avanza y apunta ahí el tope («modo cabina: tope en
+  …» en el log). Al girar la cabeza la cámara se mueve un poco sola (los ojos van con el cuello y, mirando hacia atrás, el cuerpo se
+  aparta hacia un lado, como con TrackIR): el mod lo tiene en cuenta.
+- **Salir a la vista onboard** (`views.cockpit_exit = true`, configurador → *Botones* → «Modo cabina: salir a onboard en los topes»):
+  en cuanto llegas a un tope ya medido y sigues empujando, la cámara pasa a F11 en la vista onboard del mismo avión, desde donde está y
+  con su movimiento. Sigue pegada al avión y gira con él, como la cabina, y los ejes la mueven por fuera. La primera vez por cada lado
+  hay una parada muy corta mientras el mod mide el tope. Con `false`, la cámara se queda en el tope.
+- **Volver a la cabina:** cuando la cámara vuelve a estar **dentro de la caja** (con 6 cm de margen, para que no entre y salga en el
+  borde), su giro y su zoom caben en la cabina (guiñada menos de 170°, cabeceo menos de 85°, alabeo menos de 80°, zoom de 20° a 140°)
+  y ese giro ya lo has hecho dentro de la cabina, regresa a la cabina con la cabeza en ese sitio y con su movimiento. Lo del giro es
+  porque mirando hacia atrás el cuerpo se aparta 0,2 m o más y el mod solo sabe cuánto en los giros que ha visto: si sales mirando
+  hacia atrás sin haber mirado atrás dentro, gira la cámara hacia delante para entrar.
+- **A mano desde Touch Portal:** *Producción* → *Salir / volver a la cabina* sale a la vista onboard sin empujar contra un tope, o
+  vuelve a la cabina aunque la cámara esté fuera de la caja (entonces es un corte: la cabeza va al punto de la caja más cercano, con el
+  giro y el zoom dentro de los límites). El estado *modo cabina* (*Apagado* / *Dentro* / *Fuera*, con su color: verde dentro, ámbar
+  fuera) sirve para que el botón *Tomar Cabina* muestre dónde está la cámara.
+- **Ampliar la caja:** los límites son los `limits_6DOF` de cada avión. Se cambian en el configurador (pestaña *View.lua / Server.lua*
+  → `Server.lua` → *Límites de la cabeza en cabina*) y valen al **reiniciar DCS entero**. Con el F/A-18C y `x = {-0.6, 0.8},
+  y = {-0.6, 0.5}, z = {-0.6, 0.6}` la cabeza llega a unos 0,6 m a los lados, 0,5 arriba, 0,6 abajo y atrás y 0,75 delante, igual con
+  `Server.lua` en Saved Games que en la instalación. El mod mide los topes solo.
+- **Lo que se nota:** al pasar de la cabina a la vista onboard cambia el modelo (desde fuera se ve el exterior del avión y el piloto) y
+  el sonido. Si F11 no entra (un servidor sin vistas externas), la cámara se queda en la cabina con los topes.
 - **Multijugador:** solo la cabina de tu propio avión (DCS no deja ver la de otros).
-- **Si algo va raro:** enciende el grabador (Touch Portal → *Cámara* → *Grabador*) antes de *Tomar Cabina* y mándame el `.c6r`: desde la v0.17.2 guarda, fotograma a fotograma, los ejes, lo que pide el mod, lo que manda a DCS y dónde está de verdad la cabeza.
+- **Si algo va raro:** enciende el grabador (Touch Portal → *Cámara* → *Grabador*) antes de *Tomar Cabina* y mándame el `.c6r`: guarda,
+  fotograma a fotograma, los ejes, lo que pide el mod, lo que manda a DCS y dónde está de verdad la cabeza.
 
 ## Dónde corre el mod (v0.14.0)
 
@@ -766,7 +772,7 @@ marcadores**: montar un recorrido no toca tu lista de marcadores.
   anterior** (el tiempo es por tramo). El del **primero** es el viaje desde donde esté la cámara al darle a *Reproducir* y, en bucle,
   también el tramo del último al primero. Al añadirlo vale `bookmarks.route_time` (5 s en el archivo del paquete); luego se cambia
   keyframe a keyframe en el configurador.
-- **Montarlo (Touch Portal → *Recorridos de cámara*, plugin v23):** en la cámara libre (F11), coloca la cámara y pulsa
+- **Montarlo (Touch Portal → *Recorridos de cámara*, plugin v23 o posterior):** en la cámara libre (F11), coloca la cámara y pulsa
   *Añadir keyframe*; repite. *Borrar último keyframe* quita el último del recorrido elegido. *Nuevo recorrido* crea otro vacío y lo
   elige; *Recorrido siguiente / anterior* eligen cuál usar (el primer *Añadir keyframe* sin recorridos crea el 1).
 - **Reproducir:** *Reproducir* lleva la cámara al primer keyframe (en el tiempo de su tramo) y sigue por los demás; sin bucle arranca
@@ -991,7 +997,7 @@ la instancia en la que haces clic con el ratón pase a ser el destino de los bot
 |---|---|---|
 | Cámara | Seguimiento, Seguimiento fijo, Nivelado, Zoom automático, Encuadre de grupo, Cámara en mano, Boost de traslación, Boost de giro, Grabador, Vista de avión, Órbita de grupo × Alternar / Encender / Apagar | activo solo mientras se pulsa (útil para el boost) |
 | Velocidad base | Traslación + / −, Giro + / −, Restablecer | se repite mientras se pulsa |
-| Producción (v0.12.0) | Avión siguiente / anterior, Vista onboard siguiente / anterior, Marcador siguiente / anterior (eligen), Tomar Órbita, Tomar Onboard, Tomar Libre, Tomar Órbita libre (v0.14.0; ver «Elegir y tomar»), Tomar Cabina (v0.17.0; ver «Modo cabina») | — |
+| Producción (v0.12.0) | Avión siguiente / anterior, Vista onboard siguiente / anterior, Marcador siguiente / anterior (eligen), Tomar Órbita, Tomar Onboard, Tomar Libre, Tomar Órbita libre (v0.14.0; ver «Elegir y tomar»), Tomar Cabina (v0.17.0), Salir / volver a la cabina (v0.22.0; ver «Modo cabina») | — |
 | Vista | F2 (vista de avión: persecución), Objeto (Ctrl der.+F2: vista de avión onboard), Cámara libre (F11), Órbita libre (v0.14.0), Avión siguiente, Avión anterior, Líder del grupo (vista de avión) | — |
 | Marcadores | Guardar, Siguiente, Anterior, Borrar | — |
 | Recorridos de cámara (v0.18.0) | Añadir keyframe, Borrar último keyframe, Nuevo recorrido, Recorrido siguiente / anterior, Reproducir (dos veces = corte), Parar, Bucle (encender / apagar); v0.19.0: Keyframe siguiente / anterior, Sustituir keyframe, Insertar keyframe después, Borrar keyframe actual (ver «Recorridos de cámara») | — |
@@ -1025,6 +1031,7 @@ la instancia en la que haces clic con el ratón pase a ser el destino de los bot
 - **recorridos** (v0.18.0): *recorrido elegido* y su posición (`[1/3]`), *keyframes*, *duración*, *keyframe por el que va*, *keyframe
   actual para editar* (`3/5`, v0.19.0) y
   *recorrido reproduciéndose* / *bucle* (*On*/*Off*, con su color);
+- **modo cabina** (v0.22.0): *Apagado* / *Dentro* / *Fuera*, con su color (verde dentro, ámbar fuera, gris apagado);
 - **refrescar texto** (eventos *«cuando cambian los datos de la aeronave en vista…»* y *«…del objetivo del seguimiento»*,
   con *Instancia n: A* y *: B*): saltan cada vez que cambian esos datos. Pon en el botón los dos eventos (A y B) y, debajo de
   cada uno, *Cambiar aspecto del botón* → *texto* con los valores; así el texto se actualiza solo;
