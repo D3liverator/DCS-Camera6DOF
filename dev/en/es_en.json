@@ -408,7 +408,7 @@
 "Mod activado": "Mod enabled",
 "Modificado": "Modified",
 "Modo": "Mode",
-"Modo cabina (v0.17.0): en la cabina (F1) de tu avión los seis ejes mueven la cámara como en la órbita libre; donde DCS ya no deja mover la cabeza pasa sola a F11 en órbita libre, y vuelve a la cabina al acercarte. Otra pulsación lo apaga. Fuera de F11 los botones del mando no llegan al mod (cockpit_release): para entrar desde la cabina usa Touch Portal.": "Cockpit mode (v0.17.0): in the cockpit (F1) of your aircraft the six axes move the camera as in the free orbit; where DCS no longer lets the head move, it switches by itself to F11 in free orbit, and goes back to the cockpit when you come closer. Another press turns it off. Outside F11 the controller buttons do not reach the mod (cockpit_release): to enter from the cockpit use Touch Portal.",
+"Modo cabina (v0.17.0): en la cabina (F1) de tu avión los seis ejes mueven la cámara como en la órbita libre; donde DCS ya no deja mover la cabeza, la cámara se queda ahí. Otra pulsación lo apaga. Fuera de F11 los botones del mando no llegan al mod (cockpit_release): para entrar desde la cabina usa Touch Portal.": "Cockpit mode (v0.17.0): in the cockpit (F1) of your aircraft the six axes move the camera as in the free orbit; where DCS no longer lets the head move, the camera stays there. Another press turns it off. Outside F11 the controller buttons do not reach the mod (cockpit_release): to enter from the cockpit use Touch Portal.",
 "Mostrar información del objetivo": "Show target information",
 "Mostrar la curva de": "Show the curve of",
 "Movimiento": "Movement",

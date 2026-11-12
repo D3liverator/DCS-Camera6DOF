@@ -3,6 +3,14 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.17.1
+**Modo cabina: solo en la cabina, con topes.** En la v0.17.0 el paso automático a F11 se disparaba sin motivo: al girar la cabeza, los ojos se mueven un poco (la cabeza gira sobre el cuello) y el mod lo tomaba por un tope; pasaba a F11 con la cámara mirando a cualquier sitio. Como pediste, ahora el modo cabina **se queda siempre en la cabina**: donde DCS ya no deja mover la cabeza (en el A-10C, 1,3 m por delante), la cámara se queda ahí y no deja pasar en esa dirección; las demás siguen libres (hacia atrás, arriba y a los lados no hay tope).
+- **Topes más fiables:** solo se buscan mientras mandas mover la cámara (no al girar), por eje del avión y en una ventana de 6 fotogramas, y hacen falta dos seguidas; al encontrar uno se anota en el log («modo cabina: tope en px + a 1,30 m de la cabeza»).
+- **Quitado:** el paso a F11 y la vuelta (y la orden `cockpit_out` del motor).
+- **Pruebas:** `t_cabina.py` simula también los ojos por delante del cuello (al girar se mueven, como en DCS): el tope de delante, la vuelta inmediata al alejarse y que moverse y girar a la vez no pone topes falsos.
+- **Para instalar:** doble clic en `Actualizar.cmd` (o copia la carpeta `Scripts`). El plugin no cambia (v21).
+- **Para probar:** *Tomar Cabina*; moverte y girar a la vez por la cabina (sin saltos a F11); ir hacia delante hasta el parabrisas (debe quedarse ahí y dejarte volver atrás en seguida); que cada eje vaya en la dirección correcta. Si algo no va, mándame `Camera6DOF_Hook.log` (líneas «modo cabina») y un vídeo.
+
 ## v0.17.0
 **Nuevo: modo cabina.** La cámara de la cabina (F1) de tu avión con los seis ejes, como en la órbita libre: por dentro de la cabina, por encima del fuselaje o delante del parabrisas. Donde DCS ya no deja ir más lejos, el mod pasa **solo** a F11 en órbita libre del mismo avión, en el mismo fotograma y con la cámara en el mismo sitio; al volver hacia la cabina, regresa a F1 con la cabeza donde está la cámara. Es lo que encontraron las sondas de la v0.16.3 a la v0.16.9 (gracias por todas las pruebas).
 - **Encenderlo:** Touch Portal → *Producción* → **Tomar Cabina** (plugin **v21**: hay que reimportarlo), o un botón del mando en `views.cockpit` (configurador → *Botones* → «Botón Cabina»). Otra pulsación lo apaga y la cabeza vuelve a su sitio. Fuera de F11 los botones del mando no llegan al mod (`cockpit_release`): para encenderlo desde la cabina, Touch Portal.

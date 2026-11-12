@@ -32,14 +32,14 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
       `DCS.setCurrentFOV` solo existe aquí), el zoom automático, el control remoto y el cambio de instancia.
     - `hook_remote.lua` — control remoto UDP (Touch Portal).
     - `hook_instance.lua` — cambio de instancia (`switchInstance`).
-    - `hook_cabina.lua` — **modo cabina** (v0.17.0; `H.CB`, `H.cockpitTake` = botón «Tomar Cabina» / `take_cockpit` / `views.cockpit`,
-      `H.cockpitStep` en `onSimulationFrame` después del motor): en F1 los ejes del mod mueven la cabeza con los comandos de head tracker
-      `iHeadTracker{PosX,PosY,PosZ,Yaw,Pitch,Roll}Normed` (los de TrackIR; los seis a la vez). Calibra al empezar la escala de cada uno
+    - `hook_cabina.lua` — **modo cabina** (v0.17.0; desde v0.17.1 solo en la cabina; `H.CB`, `H.cockpitTake` = botón «Tomar Cabina» /
+      `take_cockpit` / `views.cockpit`, `H.cockpitStep` en `onSimulationFrame` después del motor): en F1 los ejes del mod mueven la cabeza
+      con `iHeadTracker{PosX,PosY,PosZ,Yaw,Pitch,Roll}Normed` (los de TrackIR; los seis a la vez). Calibra al empezar la escala de cada uno
       (por avión: la de `limits_6DOF`; en el A-10C 0,6/0,3/0,25 m y 178/-120/-90 grados por unidad, X positivo = atrás, sin tope al pasar
-      de 1) y el retraso; si la cabeza deja de seguir lo mandado (4 fotogramas a más de 5 cm) pasa a F11 en órbita libre del avión con
-      `Camera6DOF_Btn('cockpit_out', id)` (control.lua → `CH.take` + `pend.here`: sin viaje ni corte) y lleva la cámara con el avión hasta
-      que el motor la toma; vuelve a F1 (`iCommandViewCockpit`, con la cabeza ya colocada) cuando la cámara está más cerca de la cabeza
-      que donde salió. Con el modo encendido `cockpitTick` no quita la capa del mod y `tick()` calcula los ejes fuera de F11.
+      de 1) y el retraso (2 fotogramas en DCS). Topes (`checkStops`): por eje de posición, ventana de 6 fotogramas, si lo mandado avanza
+      > 3 cm y la cabeza < 30 % dos veces, se fija un tope en ese sentido. La v0.17.0 pasaba a F11 en órbita libre en el tope, pero los
+      giros mueven los ojos (cuello) y saltaba sin motivo: se quitó a petición del usuario (prefiere quedarse en la cabina con topes).
+      Con el modo encendido `cockpitTick` no quita la capa del mod y `tick()` calcula los ejes fuera de F11.
       Lo aprendido con las sondas v0.16.3-v0.16.9 (A-10C II, un jugador): en la cabina `LoSetCameraPosition` no mueve la cabeza de sitio
       (solo la gira) y transpose / `iCommandViewCamera*` / `iCommandView*Abs` no sirven; `iHeadTrackerPosX/Y/Z` (sin Normed) mueven hasta
       20 m o más pero mientras llegan giros Normed (y ~1 s después) DCS los ignora; `iCommandViewFreeJump` pasa a F11 en 1 fotograma con

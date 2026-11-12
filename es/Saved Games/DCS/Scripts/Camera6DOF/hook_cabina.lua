@@ -1,9 +1,8 @@
--- Camera6DOF: modo cabina (v0.17.0). Modulo del hook (lo carga Camera6DOF-hook.lua con hookModule).
+-- Camera6DOF: modo cabina (v0.17.0; v0.17.1 solo en la cabina, con topes). Modulo del hook (lo carga Camera6DOF-hook.lua).
 --
 -- Con el boton "Cabina" (Touch Portal: Produccion -> Tomar Cabina; o views.cockpit) la camara de la cabina (F1) del avion propio se
--- mueve con los seis ejes, como en la orbita libre. Al llegar donde DCS ya no deja mover la cabeza (por ejemplo, delante del
--- parabrisas), pasa sola a F11 en orbita libre del mismo avion con la camara en el mismo sitio; al volver hacia la cabina, regresa a
--- F1 con la cabeza donde estaba la camara.
+-- mueve con los seis ejes, como en la orbita libre. Donde DCS ya no deja mover la cabeza, la camara se queda (tope). (En la v0.17.0
+-- ahi pasaba sola a F11 en orbita libre, pero al girar la cabeza cambia un poco la posicion medida y saltaba a F11 sin motivo: se quito.)
 --
 -- Lo que dijeron las sondas (v0.16.3 a v0.16.9, A-10C II, un jugador; en el CHANGELOG):
 --   - en la cabina LoSetCameraPosition no mueve la cabeza de sitio; los comandos del head tracker "Normed" (los de TrackIR) si:
@@ -141,7 +140,7 @@ end
 
 function CB.stop(why, keepOut)
     if not CB.on then return end
-    if CB.phase ~= 'out' then send(zeros()) end
+    send(zeros())
     H.log('modo cabina: apagado (' .. tostring(why) .. ')')
     CB.on, CB.phase, CB.pend = false, nil, nil
     if not keepOut then msg('Camera6DOF: modo cabina apagado', 2) end
@@ -216,9 +215,9 @@ local function calFrame(now, fr, cam)
             H.log(string.format('modo cabina: escala del avion (por unidad): adelante %.3f m, arriba %.3f m, derecha %.3f m, guinada %.1f, cabeceo %.1f, alabeo %.1f grados; retraso %d fotograma(s)',
                 K.px, K.py, K.pz, K.yaw, K.pitch, K.roll, CB.lag or 1))
             CB.want = { px = CB.zero.px, py = CB.zero.py, pz = CB.zero.pz, yaw = CB.zero.yaw, pitch = CB.zero.pitch, roll = CB.zero.roll }
-            CB.cur, CB.hist, CB.bad, CB.lastT = { fwd = 0, up = 0, right = 0, pan = 0, tilt = 0, roll = 0 }, {}, 0, now
+            CB.cur, CB.hist, CB.mh, CB.sat, CB.stops, CB.lastT = { fwd = 0, up = 0, right = 0, pan = 0, tilt = 0, roll = 0 }, {}, {}, {}, {}, now
             CB.phase = 'pit'
-            msg('Camera6DOF: modo cabina (los ejes mueven la camara; fuera del alcance de la cabeza pasa a la orbita libre)', 3)
+            msg('Camera6DOF: modo cabina (los ejes mueven la camara)', 3)
         else
             C_.step, C_.n = 'go', 0
         end
@@ -234,32 +233,57 @@ local function cmdsFor(w)
     }
 end
 
-local function goOut(now, fr, cam, m)
-    CB.phase, CB.outT = 'out', now
-    CB.outL = { p = toL(fr, sub(cam.p, fr.p)), x = toL(fr, cam.x), y = toL(fr, cam.y), z = toL(fr, cam.z or cross(cam.x, cam.y)) }
-    local z = CB.zero
-    CB.exitD = len({ x = m.px - z.px, y = m.py - z.py, z = m.pz - z.pz })
-    H.log(string.format('modo cabina: la cabeza no pasa de ahi (%.2f m de su sitio): a F11 en orbita libre', CB.exitD))
-    if H.sendBtn then H.sendBtn('cockpit_out', CB.id) end
+-- Topes (v0.17.1): donde DCS ya no deja mover la cabeza (en el A-10C, 1,3 m por delante) la camara se queda ahi. Se mira por eje
+-- de posicion (en el avion) en una ventana de 6 fotogramas: si lo mandado avanza mas de 3 cm y la cabeza no llega ni al 30 %, en
+-- ese eje y en ese sentido hay un tope; se recuerda (mientras el modo siga encendido) y no se deja pasar de el. Los giros cambian un
+-- poco la posicion medida (la cabeza gira sobre el cuello), por eso solo se mira cuando se manda mover, y hacen falta dos ventanas.
+local PK = { 'px', 'py', 'pz' }
+local function checkStops(m)
+    local h, lag, N = CB.hist, CB.lag or 1, 6
+    local i1, i0 = #h - lag + 1, #h - lag + 1 - N         -- lo mandado que ya deberia verse ahora y N fotogramas antes
+    local cur, old = h[i1], h[i0]
+    local mOld = CB.mh[#CB.mh - N + 1]
+    if not (cur and old and mOld) then return end
+    for _, k in ipairs(PK) do
+        local dExp = (cur.w[k] - old.w[k])
+        local dMeas = m[k] - mOld[k]
+        if math.abs(dExp) > 0.03 and dMeas / dExp < 0.3 then
+            CB.sat[k] = (CB.sat[k] or 0) + 1
+            if CB.sat[k] >= 2 then
+                local dir = dExp > 0 and 1 or -1
+                local lim = m[k]                               -- el tope: donde se ha quedado la cabeza
+                CB.stops[k] = CB.stops[k] or {}
+                CB.stops[k][dir] = lim
+                CB.want[k] = lim
+                CB.sat = {}
+                H.log(string.format('modo cabina: tope en %s %s a %.2f m de la cabeza', k, dir > 0 and '+' or '-', math.abs(lim - CB.zero[k])))
+                -- lo mandado antes del tope ya no vale para comparar (si no, la vuelta al tope pareceria otro tope al reves)
+                for i = #CB.hist, 1, -1 do CB.hist[i] = nil end
+                for i = #CB.mh, 1, -1 do CB.mh[i] = nil end
+                return
+            end
+        else
+            CB.sat[k] = 0
+        end
+    end
+end
+local function applyStops(w)
+    for _, k in ipairs(PK) do
+        local s_ = CB.stops[k]
+        if s_ then
+            if s_[1] and w[k] > s_[1] then w[k] = s_[1] end
+            if s_[-1] and w[k] < s_[-1] then w[k] = s_[-1] end
+        end
+    end
 end
 
 local function pitFrame(now, fr, cam)
     local dt = clamp(now - (CB.lastT or now), 0, 0.1)
     CB.lastT = now
     local m = measure(fr, cam)
-    -- sigue la cabeza a lo mandado (posicion; con el retraso medido) Si se queda atras 4 fotogramas: ahi DCS no la deja pasar
-    local lag = CB.lag or 1
-    local h = CB.hist
-    local sent = h[#h - lag + 1]
-    if sent then
-        local e = 0
-        for _, k in ipairs({ 'px', 'py', 'pz' }) do
-            local d = math.abs((m[k] - CB.zero[k]) - sent[k] * CB.K[k])
-            if d > e then e = d end
-        end
-        if e > 0.05 then CB.bad = CB.bad + 1 else CB.bad = 0 end
-        if CB.bad >= 4 then goOut(now, fr, cam, m); return end
-    end
+    CB.mh[#CB.mh + 1] = m
+    if #CB.mh > 12 then table.remove(CB.mh, 1) end
+    checkStops(m)
     -- ejes del mod (suavizados como en F11) -> velocidad de la camara en sus propios ejes
     local T = H.targets
     local tgt = { fwd = T.forward or 0, up = T.up or 0, right = T.right or 0, pan = T.pan or 0, tilt = T.tilt or 0, roll = T.roll or 0 }
@@ -278,54 +302,11 @@ local function pitFrame(now, fr, cam)
     w.px = w.px + (F.x * c.fwd + U.x * c.up + R.x * c.right) * mv
     w.py = w.py + (F.y * c.fwd + U.y * c.up + R.y * c.right) * mv
     w.pz = w.pz + (F.z * c.fwd + U.z * c.up + R.z * c.right) * mv
-    local v = cmdsFor(w)
-    send(v)
-    h[#h + 1] = v
-    if #h > 8 then table.remove(h, 1) end
-end
-
--- en F11 (orbita libre del motor): si la camara vuelve hacia la cabina, de nuevo a F1 con la cabeza donde esta la camara
-local function outFrame(now, fr, cam)
-    if H.viewKind() ~= 'free' then
-        if now - CB.outT > 3 then CB.stop('no se pudo entrar en F11', true) end
-        return
-    end
-    CB.inF11 = true
-    -- hasta que el motor tiene la orbita libre (un fotograma despues de entrar en F11) la camara va con el avion desde aqui: si no, en
-    -- vuelo se quedaria atras un fotograma (100 m/s = 1,7 m a 60 fps)
-    if not (H.CHASE and H.CHASE.on) and now - CB.outT < 1 then
-        if CB.outL then call('LoSetCameraPosition', { p = add(fr.p, toW(fr, CB.outL.p)), x = toW(fr, CB.outL.x), y = toW(fr, CB.outL.y), z = toW(fr, CB.outL.z) }) end
-        return
-    end
-    if now - CB.outT < 0.5 then return end
-    local m = measure(fr, cam)
-    local z = CB.zero
-    local d = len({ x = m.px - z.px, y = m.py - z.py, z = m.pz - z.pz })
-    if d < CB.exitD - 0.1 then
-        CB.want = m
-        send(cmdsFor(m))                       -- la cabeza ya colocada antes de volver a la cabina
-        CB.phase, CB.backT = 'back', now
-        H.log(string.format('modo cabina: la camara vuelve a %.2f m de la cabeza: a la cabina', d))
-    end
-end
-
-local function backFrame(now, fr, cam)
-    send(cmdsFor(CB.want))
-    if not CB.backSent then
-        CB.backSent = true
-        local id = aid('iCommandViewCockpit')
-        if id then call('LoSetCommand', id) end
-        return
-    end
-    if H.viewKind() == 'none' then
-        CB.backSent, CB.inF11 = nil, nil
-        CB.hist, CB.bad, CB.lastT = {}, 0, now
-        for k in pairs(CB.cur) do CB.cur[k] = 0 end
-        CB.phase = 'pit'
-    elseif now - CB.backT > 2 then
-        CB.backSent = nil
-        CB.stop('no se pudo volver a la cabina', true)
-    end
+    applyStops(w)
+    send(cmdsFor(w))
+    local h = CB.hist
+    h[#h + 1] = { w = { px = w.px, py = w.py, pz = w.pz } }
+    if #h > 12 then table.remove(h, 1) end
 end
 
 -- cada fotograma, despues del motor (Camera6DOF-hook.lua, onSimulationFrame)
@@ -347,24 +328,22 @@ function H.cockpitStep()
     end
     local o = objById(CB.id)
     local fr = frameOf(o)
-    if not fr then CB.stop('el avion ya no esta', CB.phase == 'out'); return end
-    if CB.phase == 'out' then outFrame(now, fr, cam); return end
-    if CB.phase == 'back' then backFrame(now, fr, cam); return end
+    if not fr then CB.stop('el avion ya no esta'); return end
     -- en la cabina: si se sale a otra vista (o la camara ya no esta en el avion), se apaga
     if H.viewKind() ~= 'none' or len(sub(cam.p, fr.p)) > 40 then CB.stop('se ha cambiado de vista'); return end
     if CB.phase == 'cal' then calFrame(now, fr, cam); return end
     if CB.phase == 'pit' then pitFrame(now, fr, cam) end
 end
 function H.cockpitReset()
-    CB.on, CB.phase, CB.pend, CB.backSent, CB.inF11 = false, nil, nil, nil, nil
+    CB.on, CB.phase, CB.pend = false, nil, nil
     A = nil
 end
--- otro boton de vista o de tomar la camara apaga el modo (en F11 la orbita libre sigue)
+-- otro boton de vista o de tomar la camara apaga el modo
 function H.cockpitOtherButton(name)
-    if not CB.on or name == 'cockpit_out' then return end
+    if not CB.on then return end
     if name:sub(1, 5) == 'take_' or name:sub(1, 5) == 'view_' or name == 'bm_goto' or name == 'chase'
         or name == 'next_aircraft' or name == 'prev_aircraft' or name == 'bm_next' or name == 'bm_prev' then
-        CB.stop('otro boton: ' .. name, CB.phase == 'out')
+        CB.stop('otro boton: ' .. name)
     end
 end
 H.CB = CB

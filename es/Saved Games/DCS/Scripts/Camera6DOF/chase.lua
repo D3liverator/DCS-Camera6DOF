@@ -299,8 +299,6 @@ function CH.start(now)
     CH.lastT = now
     follow(e, 'ACTIVADA', now)
     if pend and pend.cut then CH.blend = nil; CH.ofSnap = CH.mode == 'ofree' or nil; log('corte: sin viaje') end
-    -- v0.17.0: desde el modo cabina, la orbita libre empieza donde esta la camara (ni viaje ni corte a la pose de la orbita)
-    if pend and pend.here then CH.blend, CH.ofSnap, CH.otr, CH.dTr, CH.otrK, CH.fprev = nil, nil, nil, nil, nil, nil; log('desde el modo cabina: orbita libre con la camara donde esta') end
 end
 function CH.active() return CH.on end
 -- 'next' / 'prev': grupo siguiente / anterior en orden natural de los nombres (a su lider); 'leader': lider del grupo actual

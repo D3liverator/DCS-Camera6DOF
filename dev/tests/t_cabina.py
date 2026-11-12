@@ -1,9 +1,9 @@
-# v0.17.0: modo cabina (hook_cabina.lua). En el arnes la cabina es una cabeza simulada como la de DCS (sondas v0.16.3-v0.16.9): los
+# v0.17.0 / v0.17.1: modo cabina (hook_cabina.lua). En el arnes la cabina es una cabeza simulada como la de DCS (sondas v0.16.3-v0.16.9): los
 # comandos iHeadTracker*Normed mueven y giran la cabeza (escala del A-10C: 0,6 / 0,3 / 0,25 m y 178 / -120 / -90 grados por unidad,
 # X positivo = atras) con un fotograma de retraso y DCS para la cabeza 1,3 m por delante; LoSetCameraPosition no hace nada en la
 # cabina. iCommandViewFreeJump pasa a F11 con la camara en su sitio e iCommandViewCockpit vuelve a la cabina.
 # Se comprueba: el boton de Touch Portal lo enciende y calibra la escala; los ejes mueven y giran la camara en la cabina; al llegar
-# al tope pasa a F11 en orbita libre del avion sin salto; al volver hacia la cabina regresa a F1 sin salto; otra pulsacion lo apaga.
+# al tope la camara se queda ahi (sin pasar a F11) y vuelve en seguida; sin topes falsos al girar; otra pulsacion lo apaga.
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from c6dpaths import *
 import shutil, tempfile, re
 from lupa.lua51 import LuaRuntime
@@ -40,7 +40,9 @@ local function headPose()
   local F={x=math.cos(pitch)*math.cos(yaw), y=math.sin(pitch), z=math.cos(pitch)*math.sin(yaw)}
   local R=cross(F,{x=0,y=1,z=0}); local n=math.sqrt(dot(R,R)); R={x=R.x/n,y=R.y/n,z=R.z/n}
   local U0=cross(R,F); local U={x=U0.x*math.cos(roll)+R.x*math.sin(roll), y=U0.y*math.cos(roll)+R.y*math.sin(roll), z=U0.z*math.cos(roll)+R.z*math.sin(roll)}
-  return W.fromLocal({p={x=NEUTRAL.x+px,y=NEUTRAL.y+py,z=NEUTRAL.z+pz},x=F,y=U})
+  -- los ojos 0,12 m por delante del cuello: al girar la cabeza los ojos se mueven (como en DCS)
+  local E0={x=math.cos(math.rad(-19)),y=math.sin(math.rad(-19)),z=0}
+  return W.fromLocal({p={x=NEUTRAL.x+px+0.12*(F.x-E0.x),y=NEUTRAL.y+py+0.12*(F.y-E0.y),z=NEUTRAL.z+pz+0.12*(F.z-E0.z)},x=F,y=U})
 end
 W.seen=1
 W.onFrame=function()
@@ -69,21 +71,17 @@ local F1=W.toLocal(W.cam).x
 R.yaw=math.deg(math.atan2(F1.z,F1.x))-math.deg(math.atan2(F0.z,F0.x))
 W.axis('JOY_RX',-0.5); W.frame(60); W.axis('JOY_RX',0); W.frame(10)
 R.stillPit = W.stack[1]~='CameraFree'
--- 3) adelante hasta el tope (1,3 m): pasa a F11 en orbita libre sin salto (el avion recto: la orbita libre no gira con el avion)
-W.obj.dh=0
-R.maxJump=0; local prev=W.toLocal(W.cam).p; R.outAt=nil
+-- 3) adelante hasta el tope (1,3 m por delante de la cabeza): la camara se queda ahi, en la cabina
+R.maxX=-1e9
 W.axis('JOY_Y',1)
-for k=1,120 do W.frame(1); local L=W.toLocal(W.cam).p; local j=dd(L,prev); if W.stack[1]=='CameraFree' and not R.outAt then R.outAt=k end; if j>R.maxJump then R.maxJump=j end; prev=L end
-W.axis('JOY_Y',0); W.frame(30)
-R.inF11 = W.stack[1]=='CameraFree'
-R.outL = W.toLocal(W.cam).p
--- 4) hacia atras: vuelve a la cabina sin salto
-R.maxJump2=0; prev=W.toLocal(W.cam).p; R.backAt=nil
-W.axis('JOY_Y',-0.5)
-for k=1,600 do W.frame(1); local L=W.toLocal(W.cam).p; local j=dd(L,prev); if W.stack[1]~='CameraFree' and not R.backAt then R.backAt=k end; if j>R.maxJump2 then R.maxJump2=j end; prev=L end
-W.axis('JOY_Y',0); W.frame(30)
-R.backPit = W.stack[1]~='CameraFree'
-R.backL = W.toLocal(W.cam).p
+for k=1,240 do W.frame(1); local L=W.toLocal(W.cam).p; if L.x>R.maxX then R.maxX=L.x end end
+R.atStop = W.toLocal(W.cam).p.x
+R.stopPit = W.stack[1]~='CameraFree'
+-- 4) hacia atras: se aleja del tope en seguida (no se acumulo nada mas alla)
+W.axis('JOY_Y',-1); W.frame(20); W.axis('JOY_Y',0); W.frame(10)
+R.back = R.atStop - W.toLocal(W.cam).p.x
+-- 4b) giro con traslacion a la vez: sin topes falsos
+W.axis('JOY_X',0.5); W.axis('JOY_RX',0.7); W.axis('JOY_RZ',0.5); W.frame(90); W.axis('JOY_X',0); W.axis('JOY_RX',0); W.axis('JOY_RZ',0); W.frame(10)
 -- 5) otra pulsacion: se apaga y la cabeza vuelve a su sitio
 send('take_cockpit'); W.frame(30)
 R.offL = W.toLocal(W.cam).p
@@ -97,10 +95,8 @@ chk('K1. Tomar Cabina: se enciende y mide la escala del avion (-0,6 / 0,3 / 0,25
 f = R.fwd
 chk('K2. el eje adelante mueve la cabeza 0,25 m hacia donde mira (19 grados hacia abajo)', abs((f[1]**2 + f[2]**2) ** 0.5 - 0.25) < 0.03 and abs(f[2] / f[1] + 0.344) < 0.05 and abs(f[3]) < 0.03, (round(f[1], 3), round(f[2], 3), round(f[3], 3)))
 chk('K3. la guinada gira la cabeza a la derecha (20 grados) sin salir de la cabina', abs(R['yaw'] - 20) < 2 and R.stillPit, round(R['yaw'], 2))
-chk('K4. al llegar al tope (1,3 m delante) pasa a F11 en orbita libre del avion', R.inF11 and R.outAt is not None and 'desde el modo cabina' in EL, (R.outAt, R.inF11))
-chk('K5. el paso a F11 sin salto respecto al avion (< 0,05 m por fotograma)', R.maxJump < 0.05, round(R.maxJump, 3))
-chk('K6. en F11 la orbita libre sigue al avion y los ejes la mueven (sigue delante del avion)', R.outL.x > 5.8, round(R.outL.x, 2))
-chk('K7. hacia atras vuelve a la cabina, sin salto', R.backPit and R.backAt is not None and R.maxJump2 < 0.05, (R.backAt, round(R.maxJump2, 3)))
-chk('K8. de vuelta en la cabina la cabeza sigue con los ejes (hacia atras, sin tope)', R.backPit and R.backL.x < 4, round(R.backL.x, 2))
+chk('K4. al llegar al tope (1,3 m delante) la camara se queda ahi, en la cabina (sin F11)', R.stopPit and abs(R.maxX - 5.75) < 0.05 and 'tope en px +' in HL, (round(R.maxX, 3), R.stopPit))
+chk('K5. hacia atras se aleja del tope en seguida (0,33 s a 1 m/s: ~0,3 m)', R.back > 0.2, round(R.back, 3))
+chk('K6. moverse y girar a la vez no pone topes falsos (un solo tope: el de delante)', HL.count('modo cabina: tope') == 1, HL.count('modo cabina: tope'))
 chk('K9. otra pulsacion lo apaga: la cabeza vuelve a su sitio', 'modo cabina: apagado (boton)' in HL and abs(R.offL.x - 4.45) < 0.05, round(R.offL.x, 3))
 chk('K10. sin errores', 'ERROR' not in HL and 'ERROR' not in EL, [l for l in (HL + EL).splitlines() if 'ERROR' in l][:3])
