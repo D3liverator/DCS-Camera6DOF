@@ -48,7 +48,7 @@ t_onboard_real.py pass=3 fail=0 err=0
 t_onboard_shake.py pass=5 fail=0 err=0
 t_onboard_travel.py pass=4 fail=0 err=0
 t_orbit_smooth.py pass=6 fail=0 err=0
-t_overlay.py pass=5 fail=0 err=0
+t_overlay.py pass=6 fail=0 err=0
 t_rec_keep.py pass=4 fail=0 err=0
 t_rec_real.py pass=3 fail=0 err=0
 t_schema.py pass=7 fail=0 err=0
@@ -75,4 +75,4 @@ test_bm2.py pass=24 fail=0 err=0
 test_fovzoom.py pass=12 fail=0 err=0
 test_level2.py pass=31 fail=0 err=0
 test_robust.py pass=15 fail=0 err=0
-test_speedstep.py pass=16 fail=0 err=0
+test_speedstep.py pass=17 fail=0 err=0

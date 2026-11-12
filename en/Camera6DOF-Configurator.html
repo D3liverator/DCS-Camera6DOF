@@ -1577,7 +1577,7 @@ function stepGroup(title, base, kids){
 function stepFields(k, unit, minSl, maxSl, minStep, maxStep){
   const P = 'speed_step.' + k + '.';
   return [
-    btnAssign('speed_step.' + k, '«Up» button', 'Each press multiplies the base speed by «Step»; holding it repeats. The speed is shown on screen even if the debug overlay is off.', '.up'),
+    btnAssign('speed_step.' + k, '«Up» button', 'Each press multiplies the base speed by “Step”; hold to repeat. The speed is shown on screen only when the debug overlay is on.', '.up'),
     btnAssign('speed_step.' + k, '«Down» button', 'Each press divides the base speed by «Step».', '.down'),
     numField(P + 'step', 'Step', 1.05, 2, 0.05, '1.25 = 25 % more (or less) per press. The slider goes from 1.05 to 2; the box accepts 1.01 to 4.', { unit:'×', hard:[1.01, 4] }),
     numField(P + 'min', 'Minimum speed', 0, minSl, minStep, 'It does not go below this value. The setting resets at the start of every mission.', { unit, hard:[0.01, 100000] }),
@@ -1703,7 +1703,7 @@ function renderAvanzado(){
   const extra = Object.keys(state).filter(k => !KNOWN_KEYS.includes(k));
   return sec('avanzado', 'Advanced and debugging', 'Only needs touching if there is stutter or you want to diagnose.',
     boolField('enabled', 'Mod enabled', 'Unticking disables the control without uninstalling anything.'),
-    boolField('debug.overlay', 'On-screen overlay (debug)', 'Mod messages over the game, useful to see the axis readings. Off by default.', { on:'Visible', off:'Hidden' }),
+    boolField('debug.overlay', 'On-screen overlay (debug)', 'Mod messages over the game (axis readings, warnings, speed, view…). When off, the mod shows no text on screen at all (for production); warnings go to the log. Off by default.', { on:'Visible', off:'Hidden' }),
     boolField('debug.record', 'Recorder: record every mission', 'Records, frame by frame, what the mod reads from DCS and what it does, in Logs\\Camera6DOF_Rec_<date>.c6r (useful to diagnose bugs: send it along with the logs). Can also be turned on and off from Touch Portal (Camera → Recorder action). About 5-20 MB per minute.', { on:'Yes', off:'No' }),
     numField('debug.record_minutes', 'Recorder: maximum minutes', 1, 60, 1, 'Each recording stops by itself when it reaches this time.', { unit:'min', hard:[1, 120] }),
     numField('debug.record_radius', 'Recorder: aircraft radius', 1000, 50000, 500, 'Aircraft closer than this distance to the camera are recorded (other objects, within 3 km).', { unit:'m', hard:[1000, 100000] }),
@@ -2722,8 +2722,8 @@ function renderMain(focusId){
   }
   if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'When saving a bookmark file, the first time one that was not from Camera6DOF is rewritten, a copy is kept as .c6d_backup. Without a connected folder, «Save» downloads the file: copy it to Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11) or \\CameraObject (onboard). ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves everything.')));
   else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'When saving, the file is rewritten in full with every value explicit; '), h('b', {}, 'comments are lost'), ' that you had written by hand. Options this configurator does not know are kept. Made for Camera6DOF v0.17.4 (negative curves and buttons need recent versions of the mod). ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]
-    : ['Here the text of your copy is kept as is (comments, functions and unknown parameters): only the values you change are replaced. The installation file is only modified if you choose «Save to: DCS installation» (the original is saved first as .c6d_original). Changes to View.lua and Server.lua belong to the game, not the mod, and apply when DCS restarts. Made for Camera6DOF v0.17.4. ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]));
+    ? [h('span', {}, 'When saving, the file is rewritten in full with every value explicit; '), h('b', {}, 'comments are lost'), ' that you had written by hand. Options this configurator does not know are kept. Made for Camera6DOF v0.17.5 (negative curves and buttons need recent versions of the mod). ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]
+    : ['Here the text of your copy is kept as is (comments, functions and unknown parameters): only the values you change are replaced. The installation file is only modified if you choose «Save to: DCS installation» (the original is saved first as .c6d_original). Changes to View.lua and Server.lua belong to the game, not the mod, and apply when DCS restarts. Made for Camera6DOF v0.17.5. ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF by Deliverator. May be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });

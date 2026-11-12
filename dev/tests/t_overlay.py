@@ -20,11 +20,13 @@ SC=r'''
 '''
 res=[]
 def chk(n,ok,i=''): res.append(ok); print(('PASS ' if ok else 'FAIL ')+n+(' | '+str(i) if i!='' else ''))
-m,e=session(SC,None); chk('sin Camera6DOF.lua (v0.3.45+): solo el aviso de que falta', m==1 and e==1, (m,e))
+SCL=SC.replace("return M,err", "local f=io.open(DIR..'Logs/Camera6DOF_Hook.log','rb'); local h=f and f:read('*a') or ''; if f then f:close() end\n  return M,err,h")
+m,e,h=session(SCL,None); chk('sin Camera6DOF.lua (v0.17.5): nada en pantalla; el aviso de que falta va al log', m==0 and 'AVISO de configuracion' in h, (m,e))
 m,e=session(SC,"return { }"); chk('por defecto: ningun mensaje en pantalla', m==0, m)
 m,e=session(SC,"return { debug = { overlay = true } }"); chk('overlay = true: se muestra', m>5, m)
 m,e=session(SC,"return { debug = { overlay = 'yes' } }"); chk("valor no booleano -> desactivado", m==0, m)
-m,e=session(SC,"return { speed = ")  ; chk('config invalida: el aviso SI se muestra aunque el overlay este apagado', e>=1 and m>=1, (m,e))
+m,e,h=session(SCL,"return { speed = ")  ; chk('config invalida (v0.17.5): con el indicador apagado no sale en pantalla, va al log', m==0 and 'AVISO de configuracion' in h, (m,e))
+m,e,h=session(SCL,"return { debug = { overlay = false } }"); chk('produccion (debug.overlay = false): ningun texto en pantalla en toda la sesion', m==0, m)
 # la plantilla creada al primer arranque
 D=None
 print(sum(res),'/',len(res))

@@ -160,7 +160,7 @@ function stepGroup(title, base, kids){
 function stepFields(k, unit, minSl, maxSl, minStep, maxStep){
   const P = 'speed_step.' + k + '.';
   return [
-    btnAssign('speed_step.' + k, 'Botón «subir»', 'Cada pulsación multiplica la velocidad base por «Paso»; manteniéndolo se repite. Se muestra la velocidad en pantalla aunque el indicador de depuración esté apagado.', '.up'),
+    btnAssign('speed_step.' + k, 'Botón «subir»', 'Cada pulsación multiplica la velocidad base por «Paso»; manteniéndolo se repite. La velocidad se muestra en pantalla solo con el indicador de depuración encendido.', '.up'),
     btnAssign('speed_step.' + k, 'Botón «bajar»', 'Cada pulsación divide la velocidad base por «Paso».', '.down'),
     numField(P + 'step', 'Paso', 1.05, 2, 0.05, '1.25 = un 25 % más (o menos) por pulsación. El deslizador va de 1.05 a 2; el cuadro admite de 1.01 a 4.', { unit:'×', hard:[1.01, 4] }),
     numField(P + 'min', 'Velocidad mínima', 0, minSl, minStep, 'Por debajo de este valor no baja más. El ajuste se restablece al empezar cada misión.', { unit, hard:[0.01, 100000] }),
@@ -286,7 +286,7 @@ function renderAvanzado(){
   const extra = Object.keys(state).filter(k => !KNOWN_KEYS.includes(k));
   return sec('avanzado', 'Avanzado y depuración', 'Solo hace falta tocarlo si hay tirones o quieres diagnosticar.',
     boolField('enabled', 'Mod activado', 'Desmarcar desactiva el control sin desinstalar nada.'),
-    boolField('debug.overlay', 'Indicador en pantalla (depuración)', 'Mensajes del mod sobre el juego, útiles para ver las lecturas de los ejes. Desactivado por defecto.', { on:'Visible', off:'Oculto' }),
+    boolField('debug.overlay', 'Indicador en pantalla (depuración)', 'Mensajes del mod sobre el juego (lecturas de los ejes, avisos, velocidad, vista…). Apagado, el mod no muestra ningún texto en pantalla (para producción); los avisos quedan en el log. Desactivado por defecto.', { on:'Visible', off:'Oculto' }),
     boolField('debug.record', 'Grabador: grabar cada misión', 'Graba, fotograma a fotograma, lo que el mod lee de DCS y lo que hace, en Logs\\Camera6DOF_Rec_<fecha>.c6r (sirve para diagnosticar fallos: mándalo junto con los logs). También se enciende y apaga desde Touch Portal (acción Cámara → Grabador). Unos 5-20 MB por minuto.', { on:'Sí', off:'No' }),
     numField('debug.record_minutes', 'Grabador: minutos máximos', 1, 60, 1, 'Cada grabación se para sola al llegar a este tiempo.', { unit:'min', hard:[1, 120] }),
     numField('debug.record_radius', 'Grabador: radio de las aeronaves', 1000, 50000, 500, 'Se graban las aeronaves a menos de esta distancia de la cámara (los demás objetos, a 3 km).', { unit:'m', hard:[1000, 100000] }),

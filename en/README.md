@@ -1,4 +1,4 @@
-# Camera6DOF v0.17.4
+# Camera6DOF v0.17.5
 
 **Move the DCS World free camera with a SpaceMouse, a gamepad or a joystick.**
 
@@ -112,7 +112,7 @@ The script's messages are in Spanish: it asks «¿Instalar en todas? (S/n)» (in
 3. **Start DCS.** The configuration is read again at the start of each mission: no need to restart DCS to change it.
 
 Since v0.3.45 the mod **has no default values in its code**: the whole configuration is in `Config\Camera6DOF.lua`.
-If that file does not exist, the mod no longer creates it: it warns on screen and in the log («falta Config\Camera6DOF.lua», i.e.
+If that file does not exist, the mod no longer creates it: it warns in the log (and on screen with `debug.overlay`) («falta Config\Camera6DOF.lua», i.e.
 Config\Camera6DOF.lua is missing) and the camera does not move, because it has no axes assigned. Just copy the package one or save one
 from the configurator. If the file lacks an option, the mod uses a safe value for it (without axes or buttons, though).
 
@@ -127,7 +127,8 @@ immediate).
 
 1. To see what the mod is doing, turn on the debug overlay: `debug = { overlay = true }` in `Camera6DOF.lua`
    (or in the «Advanced and debugging» section of the configurator). It is **off** by default; without it, movement works the same
-   and the screen only warns if the configuration is not valid. The rest goes to the logs.
+   and **the mod shows no text on screen at all** (since v0.17.5, not even warnings, so nothing appears during a production).
+   Warnings go to `Camera6DOF_Hook.log` and the last one to the Touch Portal `msg` state.
 2. Load a mission. After 3 s it shows: *«Camera6DOF v0.16.1 listo (entrada OK)»* (ready, input OK). If it says **SIN DATOS** (no data),
    the mod does not see any device: check `device_patterns` and look at `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Press **F11**: *«camara libre ACTIVA»* (free camera ACTIVE) appears. Move the device **one movement at a time** and check:
@@ -225,7 +226,7 @@ You can go back to the original per parameter or restore everything. Changes app
 | `enabled` | true | Disables the mod without uninstalling it |
 
 The «Default» column is the value in the package `Camera6DOF.lua` (and of the configurator's *Defaults* button).
-If `Camera6DOF.lua` is missing or has a syntax error, the mod shows it on screen (12 s after the mission starts) with the
+If `Camera6DOF.lua` is missing or has a syntax error, the mod reports it in the log (and on screen with `debug.overlay`, 12 s after the mission starts) with the
 reason and works without axes or buttons until it is fixed.
 
 ### Options reference
@@ -429,7 +430,7 @@ level = { button = { src = 'JOY_BTN4', device = 'gamepad' }, toggle = true, roll
 - **`speed_step`:** a pair of `up` / `down` buttons that raise and lower the **base** translation (m/s) or rotation (°/s) speed
   while flying. Each press multiplies or divides by `step`; holding the button repeats after `repeat_delay`
   (0.4 s) at `repeat_rate` times per second (8; 0 = no repeat). It stays between `min` and `max`, combines with `boost`,
-  is shown on screen at every press and resets at the start of each mission.
+  is shown on screen at every press (with `debug.overlay`) and resets at the start of each mission.
 - **`level`:** levels with the horizon. By default it brings roll to 0 (`roll`); `pitch = true` also forces
   pitch. `rate` is the maximum °/s and `smoothing` the smoothing seconds at the start and at the end.
 
@@ -507,7 +508,7 @@ aircraft view (the aircraft's cameras).
   the roll they introduce is removed in the same frame (whatever needs straightening when levelling is turned on is straightened smoothly).
 - To read the aircraft it uses `LoGetObjectById` (much cheaper than asking for every object in the world) when it checks that it returns
   the same data; otherwise it falls back to the full list. The log says which one it uses: `LoGetObjectById VALIDO …` or `NO valido …`.
-- The on-screen text («Marcador 2/5: …») only shows in single player; in multiplayer it goes to `Camera6DOF_Engine.log`
+- The on-screen text («Marcador 2/5: …») only shows with `debug.overlay` and in single player; in multiplayer it goes to `Camera6DOF_Engine.log`
   (`marcadores:` lines). If the aircraft orientation does not match, the log shows `AVISO marcadores`.
 
 ## Target tracking
@@ -798,7 +799,7 @@ and the engine (which moves the camera). **Since v0.16.0 they talk directly, in 
 - The only UDP port the mod opens is the **remote control** one (Touch Portal): `udp_port` + 100 (47713 by default), on
   `127.0.0.1` only. The state for the plugin goes out to 47700.
 - How to check it in `Logs\`: `Camera6DOF_Hook.log` says «motor (hook): arrancado» at the start of the mission and
-  `Camera6DOF_Engine.log`, «engine.lua v… cargado en el hook». If the engine does not start, the hook warns on screen and in its log
+  `Camera6DOF_Engine.log`, «engine.lua v… cargado en el hook». If the engine does not start, the hook warns in its log (and on screen with `debug.overlay`)
   («el motor del mod no ha arrancado»).
 - If the camera still does not move on a server, the server would be blocking `LoSetCameraPosition`; send the logs.
 
@@ -824,7 +825,7 @@ next DCS window to the front (in process order, wrapping around) and leaves it *
 mouse go to the chosen instance, it is not just drawn on top. If the mouse pointer is outside that window (another screen), it
 moves it to its centre. If DCS runs as administrator, the watcher must also run as administrator (otherwise Windows does not
 let it activate the window; it logs it). That way DCS launches no program and does not freeze. If you press the
-button without the watcher running, the mod warns on screen and in the log. With `instance = { autostart = true, ... }` DCS
+button without the watcher running, the mod warns in the log (and on screen with `debug.overlay`). With `instance = { autostart = true, ... }` DCS
 can launch it (not recommended: DCS launches it with `os.execute`, which freezes DCS for about 6 s and on some installations does not
 work because another mod replaces it; on an installation with two instances it is enough for one to manage it). With a single
 instance it does nothing; with a window in exclusive full screen it may fail (use «borderless window»).

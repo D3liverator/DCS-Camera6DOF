@@ -12,6 +12,7 @@ B="{ src = 'JOY_BTN%d', device = 'spacemouse' }"
 def cfg(extra=''):
     return ("return { smoothing = 0, deadzone = 0, expo = 0, speed = { move = 20, turn = 40 }, speed_step = { move = { up = "+B%4+", down = "+B%5+extra+" }, turn = { up = "+B%6+", down = "+B%7+" } } }")
 lua.globals().CFG=cfg()
+lua.globals().CFGD=cfg().replace("return { ", "return { debug = { overlay = true }, ")
 lua.globals().CFG2=cfg(", max = 30")
 lua.globals().CFG3=cfg(", repeat_rate = 0")
 lua.globals().CFG4=cfg(", repeat_delay = 0.4, repeat_rate = 8")
@@ -20,7 +21,7 @@ lua.execute(r'''
 local function press(W,e,frames) W.button(true,e); W.frame(frames or 2); W.button(false,e); W.frame(2) end
 local function setup(c) writeFile(DIR..'Config/Camera6DOF.lua',c); local W=newWorld(); W.freecam(); W.axis('JOY_Y',1); W.frame(3); return W end
 print('\n== botones de velocidad base')
-local W=setup(CFG)
+local W=setup(CFGD)
 check('1. sin pulsar: mul 1/1', math.abs(W.mm-1)<1e-3 and math.abs(W.tm-1)<1e-3, W.mm..' '..W.tm)
 press(W,5004)
 check('2. subir traslacion: x1.25 (25 m/s)', math.abs(W.mm-1.25)<1e-3 and math.abs(W.tm-1)<1e-3, W.mm..' '..W.tm)
@@ -31,7 +32,10 @@ check('4. subir giro independiente', math.abs(W.tm-1.25)<1e-3 and math.abs(W.mm-
 press(W,5007); press(W,5007)
 check('5. bajar giro', math.abs(W.tm-0.8)<1e-3, W.tm)
 local ok=false; for _,m in ipairs(W.msgs or {}) do if m:find('Velocidad de traslacion: 25.0 m/s',1,true) then ok=true end end
-check('6. mensaje en pantalla con la velocidad resultante', ok, W.msgs and W.msgs[1])
+check('6. mensaje en pantalla con la velocidad resultante (con debug.overlay)', ok, W.msgs and W.msgs[1])
+W=setup(CFG); press(W,5004)
+local f=io.open(DIR..'Logs/Camera6DOF_Hook.log','rb'); local hl=f and f:read('*a') or ''; if f then f:close() end
+check('6b. sin debug.overlay (v0.17.5): nada en pantalla; va al log', #(W.msgs or {})==0 and hl:find('no se muestra: debug.overlay apagado): Velocidad de traslacion: 25.0 m/s',1,true)~=nil, #(W.msgs or {}))
 -- mantener: repeticion
 W=setup(CFG4); W.button(true,5004); W.frame(60); W.button(false,5004); W.frame(2)
 local steps=math.log(W.mm)/math.log(1.25)

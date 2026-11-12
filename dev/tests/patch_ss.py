@@ -58,7 +58,7 @@ ES=dict(cm="-- subir / bajar la velocidad base mientras vuelas (cada pulsacion m
  gMove='Velocidad base de traslación: subir / bajar',gTurn='Velocidad base de giro: subir / bajar',lvl='Nivelar con el horizonte')
 EN=dict(cm="-- raise / lower the base speed while flying (each press multiplies or divides by step)",
  tag2='Up and down assigned',tag1='Only one button assigned',tag0='No buttons: disabled',
- upL='“Increase” button',upH='Each press multiplies the base speed by “Step”; hold to repeat. The speed is shown on screen even when the debug overlay is off.',
+ upL='“Increase” button',upH='Each press multiplies the base speed by “Step”; hold to repeat. The speed is shown on screen only when the debug overlay is on.',
  dnL='“Decrease” button',dnH='Each press divides the base speed by “Step”.',
  stepL='Step',stepH='1.25 = 25 % more (or less) per press. The slider goes from 1.05 to 2; the number box accepts 1.01 to 4.',
  minL='Minimum speed',minH='It will not go lower than this. The adjustment resets at the start of every mission.',

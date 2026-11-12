@@ -3,6 +3,14 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.17.5
+**Sin textos en pantalla durante la producción.** Con el indicador de depuración apagado (`debug.overlay = false`, lo normal), el mod ya no muestra **ningún** mensaje arriba a la derecha: ni «listo», ni la vista o el avión al cambiar, ni el grabador, ni la velocidad al subirla o bajarla, ni los del modo cabina, ni los avisos (configuración, motor, vigilante de instancia, límite de zoom). Hasta ahora esos se mostraban siempre.
+- **Dónde ver los avisos:** en `Logs\Camera6DOF_Hook.log` (líneas «texto en pantalla (no se muestra: debug.overlay apagado): …») y, el último, en el estado `msg` de Touch Portal, como antes.
+- Para volver a verlos en pantalla (pruebas, depuración): `debug = { overlay = true }` o, en el configurador, *Avanzado y depuración → Indicador en pantalla*.
+- **Pruebas:** `t_overlay.py` comprueba que, con el indicador apagado, no sale ningún texto en toda la sesión (ni con la configuración rota) y que los avisos van al log.
+- **Para instalar:** doble clic en `Actualizar.cmd` (o copia la carpeta `Scripts`). El plugin no cambia (v21). El configurador solo cambia en los textos de ayuda.
+- **Para probar:** con `debug.overlay = false`, carga una misión, cambia de vistas, enciende el grabador, sube la velocidad y usa *Tomar Cabina*: no debe salir nada en pantalla.
+
 ## v0.17.4
 **Modo cabina: topes bien también mirando hacia atrás.** Tu última grabación (v0.17.3) mostró los topes buenos (abajo 0,31 m, arriba 0,12, lados 0,25, atrás 0,22 y delante 0,41) y, después, cuatro falsos casi en el centro de la cabeza (a 2 y 3 cm) al mirar hacia atrás. El motivo: al girar la cabeza, DCS la mueve un poco por su cuenta (los ojos van con el cuello y, mirando hacia atrás, el cuerpo se aparta: a 180°, 0,25 m hacia un lado y 0,15 m hacia delante) y **limita la cabeza después de sumar eso**. El mod guardaba los topes en «lo que pide» y no en «dónde está la cabeza», así que, mirando atrás, el lateral de la cabina aparecía 25 cm antes y luego te bloqueaba en el centro.
 - **Ahora los topes van en la posición real de la cabeza** (fijos en la cabina, mires hacia donde mires) y el mod sigue cuánto desplaza el giro la cabeza (y lo recuerda por ángulos de 15°) para no pedir más allá del tope.

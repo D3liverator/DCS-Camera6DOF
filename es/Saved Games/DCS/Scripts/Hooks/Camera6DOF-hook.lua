@@ -104,7 +104,8 @@ function H.eventName(event)
     return 'EVENTO' .. tostring(event)
 end
 
--- force = true: aviso importante que se muestra aunque el indicador de depuracion este desactivado
+-- Texto en pantalla (arriba a la derecha). Desde v0.17.5 SOLO con el indicador de depuracion encendido (debug.overlay): en produccion
+-- no sale nada en pantalla. force = true: aviso (configuracion, motor, botones...) que, con el indicador apagado, se anota en el log.
 -- (v0.16.6) El texto en pantalla se manda al entorno de la mision con a_do_script, como hacen otros mods: en ese entorno no hay
 -- trigger.action y la llamada directa no daba error pero no salia nada (net.dostring_in devuelve el error como texto, no lo lanza).
 -- Se prueba la forma con a_do_script y, si DCS dice que falla, la directa; la que funcione se queda para toda la sesion.
@@ -116,7 +117,11 @@ local function ovCode(mode, text, seconds)
     return 'return ' .. call
 end
 function H.overlay(text, seconds, force)
-    if not (H.cfg.debug.overlay or force) or overlayFail >= 5 then return end
+    if not (H.cfg and H.cfg.debug and H.cfg.debug.overlay == true) then
+        if force then H.log('texto en pantalla (no se muestra: debug.overlay apagado): ' .. tostring(text):gsub('\n', ' / ')) end
+        return
+    end
+    if overlayFail >= 5 then return end
     local modes = OV.mode and { OV.mode } or { 'a_do_script', 'directo' }
     local why = {}
     for _, mode in ipairs(modes) do
@@ -409,7 +414,7 @@ local function tick()
             H.overlay('Camera6DOF: AVISO de configuracion (Config\\Camera6DOF.lua).\n' ..
                 tostring(H.S.lastError):sub(1, 200), 12, true)
         end
-        if H.engineFail then             -- v0.16.2: se ve aunque el indicador de depuracion este apagado (antes solo salia en el log)
+        if H.engineFail then             -- v0.16.2; desde v0.17.5 en pantalla solo con debug.overlay (si no, en el log)
             H.overlay('Camera6DOF: el motor del mod no ha arrancado: la camara no se movera.\nMira Logs\\Camera6DOF_Hook.log (lineas "motor (hook)").', 15, true)
         end
         H.overlay(string.format('Camera6DOF v%s listo (entrada %s). Pulsa F11 para la camara libre.',
