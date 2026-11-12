@@ -1,4 +1,4 @@
-# Camera6DOF v0.20.0
+# Camera6DOF v0.21.0
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -122,7 +122,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y **el mod no muestra ningún texto en pantalla** (desde la v0.17.5, ni siquiera los avisos: así no sale nada durante una producción).
    Los avisos quedan en `Camera6DOF_Hook.log` («texto en pantalla (no se muestra…)») y el último, en el estado `msg` de Touch Portal.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.20.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.21.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -343,6 +343,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `views.free` | botón | — | sin botón | Botón de la cámara libre (F11; en F11 apaga la vista de avión) |
 | `views.orbit_free` | botón | — | sin botón | Botón de la órbita libre (v0.14.0): la cámara va con el avión o el grupo y los ejes la mueven libremente |
 | `views.cockpit` | botón | — | sin botón | Botón del modo cabina (v0.17.0): la cámara de la cabina (F1) del avión propio con los seis ejes (con topes donde DCS no deja mover la cabeza) |
+| `views.cockpit_exit` | `true` / `false` | `true` | `true` | Modo cabina (v0.21.0): al empujar contra un tope de la cabina, pasa a la vista onboard de F11 (con la cámara donde está) y vuelve a la cabina al entrar de nuevo en la caja; `false` = la cámara se queda en el tope |
 | `views.next_aircraft` | botón | `JOY_BTN2` | sin botón | Botón de avión siguiente |
 | `views.prev_aircraft` | botón | `JOY_BTN1` | sin botón | Botón de avión anterior |
 | `views.codes` | ver texto | — | — | Código de comando de DCS forzado para entrar en F11: `{ free = n }` (si no se encuentra solo) |
@@ -702,7 +703,7 @@ nada, la cámara se queda en el mismo sitio respecto a él (no gira con él ni l
   revés) sin mover la cámara.
 - Órbita, Onboard o Libre la dejan como siempre; un marcador de F11 o salir de F11 la apagan.
 
-## Modo cabina (v0.17.0)
+## Modo cabina (v0.17.0; salida a onboard, v0.21.0)
 
 La cámara de la **cabina (F1) de tu avión** con los seis ejes, como en la órbita libre: te mueves por la cabina, giras, y puedes sacar
 la cámara por encima del fuselaje o por los lados. Donde DCS ya no deja ir más lejos (por ejemplo, el parabrisas), la cámara **se
@@ -726,6 +727,14 @@ queda ahí** (tope) y puedes seguir moviéndote en las demás direcciones.
   (pestaña *View.lua / Server.lua* → `Server.lua` → *Límites de la cabeza en cabina*); hay que **reiniciar DCS entero**. Con
   `x = {-0.6, 0.8}, y = {-0.6, 0.5}, z = {-0.6, 0.6}` el modo cabina llegó a unos 0,6 m a los lados, 0,5 arriba, 0,6 abajo y atrás y
   0,75 delante, igual con `Server.lua` en Saved Games que en la instalación. El mod mide los topes solo: no hay que decirle nada.
+- **Salir a onboard y volver (v0.21.0, `views.cockpit_exit = true`):** si **sigues empujando contra un tope** (unos 5 cm más allá),
+  la cámara pasa sola a F11 en la **vista onboard** del mismo avión, desde donde está y sin salto: sigue pegada al avión y gira con él,
+  como la cabina, y los ejes la mueven por fuera. Cuando vuelves a meterla **dentro de la caja de la cabina** (con 6 cm de margen para
+  que no entre y salga en el borde) y su giro y su zoom caben en la cabina (guiñada menos de 170°, cabeceo menos de 85°, alabeo menos
+  de 80°, zoom de 20° a 140°), regresa a la cabina con la cabeza en ese sitio. Solo sale con un tope ya medido y empujando contra él:
+  girar la cabeza no la saca. Se nota el cambio de modelo (desde fuera se ve el exterior del avión y el piloto) y del sonido. Si F11 no
+  entra (un servidor sin vistas externas), se queda en la cabina con el tope. Con `views.cockpit_exit = false`, la cámara se queda
+  siempre en el tope. *Tomar Cabina* fuera de la cabina apaga el modo y deja la onboard.
 - **Multijugador:** solo la cabina de tu propio avión (DCS no deja ver la de otros).
 - **Si algo va raro:** enciende el grabador (Touch Portal → *Cámara* → *Grabador*) antes de *Tomar Cabina* y mándame el `.c6r`: desde la v0.17.2 guarda, fotograma a fotograma, los ejes, lo que pide el mod, lo que manda a DCS y dónde está de verdad la cabeza.
 

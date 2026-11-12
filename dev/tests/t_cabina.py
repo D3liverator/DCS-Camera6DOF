@@ -18,7 +18,7 @@ lua = LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR = DIR
 lua.globals().PYMK = lambda p: (os.makedirs(p, exist_ok=True), True)[1]
 lua.execute(open(T + '/harness_net.lua').read()); lua.execute(open(T + '/harness_bm.lua').read())
 lua.execute(r"""
-cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, cockpit_release=true, views={ buttons='select' }, "..
+cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, cockpit_release=true, views={ buttons='select', cockpit_exit=false }, "..
   "axes={ forward={src='JOY_Y', invert=false}, pan={src='JOY_RX', invert=false}, tilt={src='JOY_RZ', invert=false}, roll={src='JOY_RY', invert=false}, up={src='JOY_Z', invert=false}, right={src='JOY_X', invert=false} }, "..
   "speed={move=2, turn=40}, chase={ onboard_speed=1, onboard_turn=40, distance=60 } }")
 STALE_READ=false

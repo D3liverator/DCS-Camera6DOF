@@ -16,6 +16,7 @@
 --              | v0.18.0 (recorridos, route.lua): rt_add | rt_del | rt_new | rt_next | rt_prev | rt_loop | rt_play | rt_stop
 --              | v0.19.0: rt_goto (arg = numero de recorrido) | rt_kf_next | rt_kf_prev | rt_kf_goto (arg = numero) | rt_kf_set |
 --              rt_kf_ins | rt_kf_del
+--              | v0.21.0: cockpit_out (arg = 'id,px,py,pz,Fx,Fy,Fz,Ux,Uy,Uz': del modo cabina a onboard con la camara en esa pose)
 --     fov = FOV actual (lo lee el hook); mapa = mapa de la mision; codigoF11 = comando de DCS para entrar en F11 (lo resuelve el hook)
 return function(C)
 local V = C.views
@@ -310,6 +311,22 @@ end
 ACT.take_orbit = function() take('chase') end
 ACT.take_onboard = function() take('onboard') end
 ACT.take_orbit_free = function() take('ofree') end
+-- v0.21.0: modo cabina (hook_cabina.lua): la cabeza ha llegado a un tope y se empuja contra el; el hook ya ha pasado a F11
+-- (iCommandViewFreeJump, la camara se queda donde esta) y aqui se enciende la vista de avion en onboard sobre el avion propio con la
+-- camara en la pose de la cabeza. arg = 'id,px,py,pz,Fx,Fy,Fz,Ux,Uy,Uz' (pose en los ejes del avion, metros)
+ACT.cockpit_out = function(arg)
+    local v = {}
+    for x in tostring(arg or ''):gmatch('[^,]+') do v[#v + 1] = tonumber(x) end
+    if #v < 10 or not CH() then log('modo cabina: salida a onboard sin datos (' .. tostring(arg) .. ')'); return end
+    local t = { p = { x = v[2], y = v[3], z = v[4] }, F = { x = v[5], y = v[6], z = v[7] }, U = { x = v[8], y = v[9], z = v[10] } }
+    local okT, r = pcall(CH().fromCockpit, v[1], t, C.now())
+    if not okT then C.noteError('modo cabina: ' .. tostring(r)); return end
+    log(string.format('modo cabina: sale a onboard (avion %s, %s)', tostring(v[1]), tostring(r)))
+    if r == 'start' then
+        if inFree() then chaseStart()
+        else K.pend = { what = { chase = true }, t0 = C.now() } end      -- F11 ya pedido por el hook: sin volver a pulsarlo
+    end
+end
 -- Libre: al marcador de F11 elegido (sin marcadores, solo la camara libre); con el seguimiento (o el fijo), objetivo = avion elegido
 ACT.take_free = function()
     local cut = double('free')

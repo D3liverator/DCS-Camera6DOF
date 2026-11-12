@@ -260,7 +260,11 @@ local function follow(e, why, now)
         CH.blend = nil
         log(string.format('%s: %s (%s)', why, tostring(CH.group), tostring(CH.unit)))
     end
-    if CH.mode == 'onboard' then onboardPick(e.o, CH.blend and CH.blend.dur or 0) else CH.bm = nil end
+    if CH.mode == 'onboard' then
+        -- v0.21.0: desde el modo cabina (hook_cabina.lua) la camara onboard es la de la cabeza en ese momento (sin marcador ni su zoom)
+        if CH.herePose then CH.bm, CH.herePose, CH.blend = CH.herePose, nil, nil
+        else onboardPick(e.o, CH.blend and CH.blend.dur or 0) end
+    else CH.bm = nil end
     -- orbita libre sin viaje (duracion 0): primero a la pose de la orbita, y desde ahi libre
     if CH.mode == 'ofree' and not CH.blend then CH.ofSnap = true end
     notify()
@@ -301,6 +305,15 @@ function CH.start(now)
     CH.lastT = now
     follow(e, 'ACTIVADA', now)
     if pend and pend.cut then CH.blend = nil; CH.ofSnap = CH.mode == 'ofree' or nil; log('corte: sin viaje') end
+    CH.herePose = nil
+end
+-- v0.21.0: modo cabina -> onboard del avion id con la camara en la pose local t = {p, F, U} (ejes del avion), sin viaje. Devuelve
+-- 'start' si la vista de avion esta apagada (la enciende control.lua al llegar a F11) u 'ok'
+function CH.fromCockpit(id, t, now)
+    CH.herePose = t
+    local r = CH.take(id, 'onboard', nil, now, true)
+    if r == 'ok' and CH.on and CH.id == id then CH.bm, CH.herePose, CH.blend = t, nil, nil end
+    return r
 end
 function CH.active() return CH.on end
 -- 'next' / 'prev': grupo siguiente / anterior en orden natural de los nombres (a su lider); 'leader': lider del grupo actual

@@ -3,6 +3,17 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.21.0
+**Modo cabina: sale a la vista onboard al empujar contra un tope y vuelve a la cabina al entrar en la caja.**
+- **Salir:** con el modo cabina encendido, si **sigues empujando contra un tope** ya medido (unos 5 cm más allá), la cámara pasa sola a F11 en la **vista onboard** del mismo avión, desde donde está y sin salto. Sigue pegada al avión y gira con él, como la cabina, y los ejes la mueven por fuera con las velocidades de siempre. El zoom se mantiene. Girar la cabeza no la saca: hace falta un tope medido y empujar contra él.
+- **Volver:** cuando la vuelves a meter **dentro de la caja de la cabina** (con 6 cm de margen, para que no entre y salga en el borde) y su giro y su zoom caben en la cabina (guiñada < 170°, cabeceo < 85°, alabeo < 80°, zoom de 20° a 140°), regresa a la cabina con la cabeza en ese sitio y el modo sigue encendido.
+- **Si F11 no entra** (p. ej. un servidor sin vistas externas), se queda en la cabina con el tope y no lo vuelve a intentar.
+- **Opción nueva** `views.cockpit_exit` (configurador → *Botones* → «Modo cabina: salir a onboard en los topes»), encendida en el archivo del paquete. Apagada, la cámara se queda en el tope como en la v0.20.0.
+- En el cambio se nota el modelo exterior del avión (y el piloto) y el sonido de fuera.
+- **Pruebas:** `t_cabina_out.py`: no sale girando ni moviéndose dentro de la caja; sale empujando contra el tope de arriba sin salto; fuera va pegada al avión en vuelo; vuelve al entrar en la caja sin salto y los ejes siguen moviendo la cabeza.
+- **Para instalar:** doble clic en `Actualizar.cmd`. Si tu `Camera6DOF.lua` no tiene `cockpit_exit`, vale `true`. El plugin no cambia (v23).
+- **Para probar:** con el grabador encendido, *Tomar Cabina*; empuja contra un tope (por ejemplo, hacia delante contra el parabrisas o hacia arriba), sal, muévete por fuera, también con el avión alabeando, y vuelve a meter la cámara en la cabina. Mándame el `.c6r` si algo va raro.
+
 ## v0.20.0
 **Configurador: límites de la cabeza en cabina.** Tus dos pruebas con el F/A-18C confirman que ampliar los `limits_6DOF` en `Server.lua` funciona, tanto en la copia de Saved Games como en la instalación: el modo cabina llegó a unos 0,6 m a los lados, 0,5 m arriba, 0,6 m abajo y atrás y 0,75 m delante (de serie, 0,18 / 0,065 / 0,3 / 0,13 / 0,3 m). Ahora se hace desde el configurador.
 - **Dónde:** pestaña *View.lua / Server.lua de DCS* → `Server.lua` → sección nueva *Límites de la cabeza en cabina*.

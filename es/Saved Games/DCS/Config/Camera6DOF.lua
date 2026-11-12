@@ -1,4 +1,4 @@
--- Camera6DOF v0.20.0 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua; la del usuario, generada por el configurador)
+-- Camera6DOF v0.21.0 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua; la del usuario, generada por el configurador)
 -- Se vuelve a leer al iniciar cada mision (no hace falta reiniciar DCS).
 return {
     enabled = true,
@@ -49,7 +49,7 @@ return {
     bookmarks = { duration = 10, route_time = 5 },
     -- botones de vista: f2 = vista de avion en persecucion, object = onboard, free = F11 (apaga la vista de avion), avion siguiente / anterior;
     -- codes = { free = n } fuerza el codigo de comando de DCS para entrar en F11
-    views = { next_aircraft = { src = 'JOY_BTN2' }, prev_aircraft = { src = 'JOY_BTN1' } },
+    views = { next_aircraft = { src = 'JOY_BTN2' }, prev_aircraft = { src = 'JOY_BTN1' }, cockpit_exit = true },
     -- viaje al encender la vista de avion o cambiar de avion (duration 0 = salto instantaneo; max_distance = metros;
     -- duration_long = segundos en max_distance: los viajes de mas de 1 km tardan mas, hasta ese valor)
     view_transition = { duration = 10, duration_long = 15, max_distance = 20000 },

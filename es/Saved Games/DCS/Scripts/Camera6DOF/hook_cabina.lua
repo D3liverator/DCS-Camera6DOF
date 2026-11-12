@@ -1,8 +1,12 @@
--- Camera6DOF: modo cabina (v0.17.0; v0.17.1 solo en la cabina, con topes; v0.17.3 topes por distancia; v0.17.4 topes en lo medido). Modulo del hook (lo carga Camera6DOF-hook.lua).
+-- Camera6DOF: modo cabina (v0.17.0; v0.17.1 solo en la cabina, con topes; v0.17.3 topes por distancia; v0.17.4 topes en lo medido;
+-- v0.21.0 salida a onboard). Modulo del hook (lo carga Camera6DOF-hook.lua).
 --
 -- Con el boton "Cabina" (Touch Portal: Produccion -> Tomar Cabina; o views.cockpit) la camara de la cabina (F1) del avion propio se
--- mueve con los seis ejes, como en la orbita libre. Donde DCS ya no deja mover la cabeza, la camara se queda (tope). (En la v0.17.0
--- ahi pasaba sola a F11 en orbita libre, pero al girar la cabeza cambia un poco la posicion medida y saltaba a F11 sin motivo: se quito.)
+-- mueve con los seis ejes, como en la orbita libre. Donde DCS ya no deja mover la cabeza hay un tope. Con views.cockpit_exit (v0.21.0),
+-- si se sigue empujando contra el tope, pasa a F11 en la vista onboard del mismo avion con la camara donde esta (gira con el avion,
+-- como la cabina) y, cuando la camara vuelve a estar dentro de la caja de la cabina (con margen) y su giro y su zoom caben en la cabina,
+-- vuelve a la cabina con la cabeza en ese sitio. (En la v0.17.0 pasaba a la orbita libre en cuanto la cabeza se quedaba atras, y al
+-- girar la cabeza saltaba sin motivo: ahora solo con un tope ya medido y empujando contra el.)
 --
 -- Lo que dijeron las sondas (v0.16.3 a v0.16.9, A-10C II, un jugador; en el CHANGELOG):
 --   - en la cabina LoSetCameraPosition no mueve la cabeza de sitio; los comandos del head tracker "Normed" (los de TrackIR) si:
@@ -319,6 +323,41 @@ local function applyStops(w)
     end
 end
 
+-- v0.21.0: salida a onboard. Se suma lo que se empuja hacia fuera de un tope ya medido (lo pedido mas alla del tope, fotograma a
+-- fotograma); al pasar de EXIT_PUSH (5 cm) se sale. Sin empujar, la cuenta vuelve a cero.
+local EXIT_PUSH, BACK_IN = 0.05, 0.06
+local function poseArg(fr, cam)
+    local L = toL(fr, sub(cam.p, fr.p))
+    local F, U = toL(fr, cam.x), toL(fr, cam.y)
+    return string.format('%d,%.4f,%.4f,%.4f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f', CB.id, L.x, L.y, L.z, F.x, F.y, F.z, U.x, U.y, U.z)
+end
+local function goOut(now, fr, cam, k, dir)
+    CB.phase, CB.outT, CB.outChase = 'out', now, false
+    CB.outL = { p = toL(fr, sub(cam.p, fr.p)), x = toL(fr, cam.x), y = toL(fr, cam.y), z = toL(fr, cam.z or cross(cam.x, cam.y)) }
+    local okF, fov = pcall(DCS.getCurrentFOV)
+    CB.outFov = okF and tonumber(fov) or nil
+    clog(string.format('modo cabina: se empuja contra el tope %s %s: a F11 en onboard', k, dir > 0 and '+' or '-'))
+    local id = aid('iCommandViewFreeJump')
+    if id then call('LoSetCommand', id) end
+    if H.sendBtn then H.sendBtn('cockpit_out', poseArg(fr, cam)) end
+end
+local function exitCheck(now, fr, cam, m, w)
+    if not (H.cfg.views and H.cfg.views.cockpit_exit) or CB.noExit then return false end
+    CB.push = CB.push or {}
+    for _, k in ipairs(PK) do
+        for _, dir in ipairs({ 1, -1 }) do
+            local lim, key = CB.lim[k][dir], k .. dir
+            local over = lim and ((w[k] + CB.off[k]) - lim) * dir or -1
+            local prev = CB.wPrev and CB.wPrev[k]
+            local step = prev and (w[k] - prev) * dir or 0
+            if over > GROW - 0.005 and step > 0 then CB.push[key] = (CB.push[key] or 0) + step
+            elseif step <= 0 then CB.push[key] = 0 end
+            if (CB.push[key] or 0) > EXIT_PUSH then CB.push = {}; CB.wPrev = nil; goOut(now, fr, cam, k, dir); return true end
+        end
+    end
+    return false
+end
+
 local function pitFrame(now, fr, cam)
     local dt = clamp(now - (CB.lastT or now), 0, 0.1)
     CB.lastT = now
@@ -342,6 +381,7 @@ local function pitFrame(now, fr, cam)
     w.px = w.px + (F.x * c.fwd + U.x * c.up + R.x * c.right) * mv
     w.py = w.py + (F.y * c.fwd + U.y * c.up + R.y * c.right) * mv
     w.pz = w.pz + (F.z * c.fwd + U.z * c.up + R.z * c.right) * mv
+    if exitCheck(now, fr, cam, m, w) then return end
     applyStops(w)
     local cv = cmdsFor(w)
     send(cv)
@@ -362,9 +402,76 @@ local function pitFrame(now, fr, cam)
     else
         CB.recInfo = nil
     end
+    CB.wPrev = { px = w.px, py = w.py, pz = w.pz }
     local h = CB.hist
     h[#h + 1] = { w = { px = w.px, py = w.py, pz = w.pz } }
     if #h > 12 then table.remove(h, 1) end
+end
+
+-- v0.21.0: fuera (F11, vista onboard del motor). Hasta que el motor tiene la onboard (un par de fotogramas) la camara va con el avion
+-- desde aqui (si no, en vuelo se quedaria atras). Vuelve a la cabina cuando la camara esta dentro de la caja (topes medidos, con 6 cm
+-- de margen) y su giro y su zoom caben en la cabina.
+local function inBox(m)
+    -- los lados que aun no tienen tope medido: a la mayor distancia medida de cualquier tope (0,3 m si no hay ninguno)
+    local Rm = 0.3
+    for _, k in ipairs(PK) do for _, d in ipairs({ -1, 1 }) do local l = CB.lim[k][d]; if l then Rm = math.max(Rm, math.abs(l - CB.zero[k])) end end end
+    for _, k in ipairs(PK) do
+        local lo, hi = CB.lim[k][-1] or (CB.zero[k] - Rm), CB.lim[k][1] or (CB.zero[k] + Rm)
+        if m[k] < lo + BACK_IN or m[k] > hi - BACK_IN then return false end
+    end
+    return true
+end
+local function outFrame(now, fr, cam)
+    local vk = H.viewKind()
+    if vk ~= 'free' then
+        if now - CB.outT > 1.5 then
+            -- F11 no ha entrado (p. ej. un servidor sin vistas externas): se queda en la cabina con el tope y sin volver a intentarlo
+            CB.noExit = true
+            clog('modo cabina: no se pudo pasar a F11; la camara se queda en los topes de la cabina')
+            CB.phase, CB.hist, CB.lastT = 'pit', {}, now
+        end
+        return
+    end
+    if H.CHASE and H.CHASE.on then CB.outChase = true
+    elseif CB.outChase then CB.stop('se apago la vista de avion', true); return
+    elseif now - CB.outT < 1.5 then
+        if CB.outL then call('LoSetCameraPosition', { p = add(fr.p, toW(fr, CB.outL.p)), x = toW(fr, CB.outL.x), y = toW(fr, CB.outL.y), z = toW(fr, CB.outL.z) }) end
+        if CB.outFov and not CB.fovSet then CB.fovSet = true; pcall(H.fovSet, CB.outFov) end
+        return
+    else CB.stop('la vista onboard no empezo', true); return end
+    if now - CB.outT < 0.5 then return end
+    local m = measure(fr, cam)
+    local okF, fov = pcall(DCS.getCurrentFOV)
+    fov = okF and tonumber(fov) or 60
+    if inBox(m) and math.abs(m.yaw) < 170 and math.abs(m.pitch) < 85 and math.abs(m.roll) < 80 and fov >= 20 and fov <= 140 then
+        -- la cabeza: lo medido menos el desfase de los giros (el guardado para ese giro, si lo hay)
+        local tb = CB.otab[abin(m)]
+        local o = { px = (tb and tb.px) or CB.off.px, py = (tb and tb.py) or CB.off.py, pz = (tb and tb.pz) or CB.off.pz }
+        CB.want = { px = m.px - o.px, py = m.py - o.py, pz = m.pz - o.pz, yaw = m.yaw, pitch = m.pitch, roll = m.roll }
+        CB.off = o
+        send(cmdsFor(CB.want))                       -- la cabeza ya colocada antes de volver a la cabina
+        CB.phase, CB.backT, CB.backSent, CB.backFov = 'back', now, nil, fov
+        clog(string.format('modo cabina: la camara vuelve a la caja (%.2f %.2f %.2f m): a la cabina', m.px - CB.zero.px, m.py - CB.zero.py, m.pz - CB.zero.pz))
+    end
+end
+local function backFrame(now, fr, cam)
+    send(cmdsFor(CB.want))
+    if not CB.backSent then
+        CB.backSent = true
+        local id = aid('iCommandViewCockpit')
+        if id then call('LoSetCommand', id) end
+        return
+    end
+    if H.viewKind() == 'none' then
+        CB.backSent, CB.fovSet = nil, nil
+        CB.hist, CB.mh, CB.lastT, CB.push, CB.wPrev = {}, {}, now, {}, nil
+        for k in pairs(CB.cur) do CB.cur[k] = 0 end
+        if CB.backFov then pcall(H.fovSet, CB.backFov) end
+        CB.phase = 'pit'
+    elseif now - CB.backT > 2 then
+        CB.backSent = nil
+        CB.stop('no se pudo volver a la cabina', true)
+    end
 end
 
 -- cada fotograma, despues del motor (Camera6DOF-hook.lua, onSimulationFrame)
@@ -386,22 +493,24 @@ function H.cockpitStep()
     end
     local o = objById(CB.id)
     local fr = frameOf(o)
-    if not fr then CB.stop('el avion ya no esta'); return end
+    if not fr then CB.stop('el avion ya no esta', CB.phase == 'out'); return end
+    if CB.phase == 'out' then outFrame(now, fr, cam); return end
+    if CB.phase == 'back' then backFrame(now, fr, cam); return end
     -- en la cabina: si se sale a otra vista (o la camara ya no esta en el avion), se apaga
     if H.viewKind() ~= 'none' or len(sub(cam.p, fr.p)) > 40 then CB.stop('se ha cambiado de vista'); return end
     if CB.phase == 'cal' then calFrame(now, fr, cam); return end
     if CB.phase == 'pit' then pitFrame(now, fr, cam) end
 end
 function H.cockpitReset()
-    CB.on, CB.phase, CB.pend = false, nil, nil
+    CB.on, CB.phase, CB.pend, CB.noExit, CB.backSent, CB.fovSet = false, nil, nil, nil, nil, nil
     A = nil
 end
 -- otro boton de vista o de tomar la camara apaga el modo
 function H.cockpitOtherButton(name)
-    if not CB.on then return end
+    if not CB.on or name == 'cockpit_out' then return end
     if name:sub(1, 5) == 'take_' or name:sub(1, 5) == 'view_' or name == 'bm_goto' or name == 'chase'
         or name == 'next_aircraft' or name == 'prev_aircraft' or name == 'bm_next' or name == 'bm_prev' or name == 'rt_play' or name == 'rt_goto' then
-        CB.stop('otro boton: ' .. name)
+        CB.stop('otro boton: ' .. name, CB.phase == 'out')
     end
 end
 H.CB = CB
