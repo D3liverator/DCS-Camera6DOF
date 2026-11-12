@@ -287,7 +287,10 @@ local function checkStops(m)
         if math.abs(e) > 0.03 and old and m3 then
             local dir = e > 0 and 1 or -1
             local dW, dM = (cur.w[k] - old.w[k]) * dir, (mk - m3[k]) * dir
-            if dW > 0.002 and dM < 0.3 * dW then
+            -- v0.19.1: un tope esta siempre a su lado de la cabeza neutra (la caja de DCS la contiene) y a 5 cm como poco: con giros
+            -- grandes (cabeceo -60 y guinada 120, grabacion del F/A-18C) salian topes al otro lado y la caja se cerraba (arriba y abajo
+            -- a 6 mm: la cabeza no se podia mover en vertical)
+            if dW > 0.002 and dM < 0.3 * dW and (mk - CB.zero[k]) * dir >= 0.05 then
                 if not (lim[dir] and math.abs(lim[dir] - mk) < 0.01) then
                     clog(string.format('modo cabina: tope en %s %s a %.2f m de la cabeza neutra', k, dir > 0 and '+' or '-', math.abs(mk - CB.zero[k])))
                 end

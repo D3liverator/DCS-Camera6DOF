@@ -41,7 +41,7 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
       cuello y, mirando atrás, el cuerpo se aparta: a 180°, 0,25 m a un lado y 0,15 m adelante), así que los topes (`CB.lim`) van en lo
       medido y lo pedido se limita a tope − desfase (+2 cm, para que un tope falso se corrija solo). El desfase (`CB.off`, medido − pedido)
       se sigue fuera de los topes a 6 mm/° girado (0,5 mm/fotograma sin girar) y por casillas de giro de 15° (`CB.otab`) para cuando
-      está en el tope; tope = pedido + desfase − medido > 3 cm mientras lo pedido va hacia allí y la cabeza avanza < 30 % (3 fotogramas). La v0.17.0 pasaba a F11 en órbita libre en el tope, pero los
+      está en el tope; tope = pedido + desfase − medido > 3 cm mientras lo pedido va hacia allí y la cabeza avanza < 30 % (3 fotogramas), y (v0.19.1) solo si queda a su lado de la cabeza neutra, a 5 cm como poco (con giros grandes salían al otro lado y cerraban la caja). Ampliar `limits_6DOF` en `Config\View\Server.lua` (bloque `ViewSettings["FA-18C_hornet"]`, DCS reiniciado) funciona: probado el 12-11 en la instalación (topes ~0,6 m); la escala por unidad Normed NO cambia con los límites. La v0.17.0 pasaba a F11 en órbita libre en el tope, pero los
       giros mueven los ojos (cuello) y saltaba sin motivo: se quitó a petición del usuario (prefiere quedarse en la cabina con topes).
       Con el modo encendido `cockpitTick` no quita la capa del mod y `tick()` calcula los ejes fuera de F11.
       Desde v0.17.2 escribe en la grabación (si el motor graba: `__Camera6DOF_C.rec.note`) líneas `H ev <suceso>` y, cada fotograma,

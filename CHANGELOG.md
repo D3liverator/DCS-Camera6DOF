@@ -3,6 +3,14 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.19.1
+**Modo cabina: la caja de topes ya no se cierra con giros grandes.** Tu grabación con el F/A-18C y los límites ampliados en `Server.lua` confirma que el método funciona: el modo cabina llegó a unos 0,6 m a los lados, 0,5 m arriba y 0,6 m abajo y atrás (antes, 0,1-0,3 m). Pero mirando muy de lado y hacia abajo (guiñada 120°, cabeceo −60°) y moviéndote a la vez, el mod apuntó tres topes al lado equivocado de la cabeza neutra; el de abajo quedó 6 mm por debajo del de arriba y ya no se podía mover la cabeza en vertical.
+- **Arreglado:** un tope solo cuenta si está a su lado de la cabeza neutra y a 5 cm como poco (la caja de DCS siempre la contiene).
+- **Pruebas:** `t_cabina.py` repite ese caso (giros grandes y movimiento en diagonal a la vez) y comprueba que la caja sigue abierta y que se puede subir y bajar.
+- **LEEME:** cómo ampliar los límites de la cabeza (bloque `ViewSettings` en `Config\View\Server.lua`, nombre interno del avión, reiniciar DCS).
+- **Para instalar:** doble clic en `Actualizar.cmd`. El plugin no cambia (v23).
+- **Para probar:** con el F/A-18C y los límites ampliados, *Tomar Cabina*, mira muy de lado y hacia abajo y muévete; luego sube y baja la cabeza: debe moverse.
+
 ## v0.19.0
 **Recorridos: reproducir el recorrido N y retocar keyframes desde el juego.**
 - **Reproducir el recorrido N** (acción nueva de Touch Portal *Recorridos: reproducir el recorrido N*): elige y reproduce ese recorrido en una sola pulsación, sin pasar por siguiente / anterior, como *Ir a marcador N*. Dos pulsaciones seguidas = corte. Desde otra vista entra en F11 y empieza en el primer keyframe. El número es el orden del recorrido en el configurador.

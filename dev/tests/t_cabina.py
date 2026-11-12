@@ -112,6 +112,16 @@ W.axis('JOY_X',0.5); W.frame(15); W.axis('JOY_X',0); W.frame(5)
 R.sideBack=math.abs(W.toLocal(W.cam).p.z-z0)
 W.axis('JOY_Z',0.5); W.frame(60); W.axis('JOY_Z',-0.5); W.frame(120); W.axis('JOY_Z',0); W.frame(5)
 W.axis('JOY_RX',1); W.frame(320); W.axis('JOY_RX',0); W.frame(10)
+-- 4e) v0.19.1: giros grandes (guinada ~120, cabeceo ~-60) moviendose en diagonal a la vez, de un lado a otro: los topes siguen a su
+-- lado de la cabeza neutra y luego se puede subir y bajar
+W.axis('JOY_RX',1); W.axis('JOY_RZ',-1); W.frame(150); W.axis('JOY_RX',0); W.axis('JOY_RZ',0); W.frame(5)
+for _,v in ipairs({1,-1,1,-1}) do W.axis('JOY_X',0.6*v); W.axis('JOY_Z',-0.6*v); W.axis('JOY_Y',0.4*v); W.axis('JOY_RX',0.3*v); W.frame(90) end
+W.axis('JOY_X',0); W.axis('JOY_Z',0); W.axis('JOY_Y',0); W.axis('JOY_RX',0); W.frame(5)
+W.axis('JOY_RX',-1); W.axis('JOY_RZ',1); W.frame(150); W.axis('JOY_RX',0); W.axis('JOY_RZ',0); W.frame(10)
+local yA=W.toLocal(W.cam).p.y
+W.axis('JOY_Z',-0.5); W.frame(40); W.axis('JOY_Z',0); W.frame(5)
+R.vertAfter=math.abs(W.toLocal(W.cam).p.y-yA)
+W.axis('JOY_Z',0.5); W.frame(40); W.axis('JOY_Z',0); W.frame(5)
 -- 5) otra pulsacion: se apaga y la cabeza vuelve a su sitio
 send('take_cockpit'); W.frame(30)
 R.offL = W.toLocal(W.cam).p
@@ -137,5 +147,16 @@ chk('K7. tope de arriba a poca velocidad (0,1 m/s): al bajar, la camara baja en 
 chk('K9. otra pulsacion lo apaga: la cabeza vuelve a su sitio', 'modo cabina: apagado (boton)' in HL and abs(R.offL.x - 4.45) < 0.05, round(R.offL.x, 3))
 REC = ''.join(open(DIR + 'Logs/' + f, encoding='utf-8', errors='replace').read() for f in os.listdir(DIR + 'Logs') if f.endswith('.c6r'))
 open(os.environ.get("RECOUT","/dev/null"),"w").write(REC)
+neu = re.search(r'cabeza neutra (\S+) (\S+) (\S+)', REC)
+lims = re.findall(r'\| lim (\S+) (\S+) (\S+) (\S+) (\S+) (\S+)', REC)
+bad = []
+if neu and lims:
+    z = [float(neu.group(i)) for i in (1, 2, 3)]
+    for L in lims:
+        for k in range(3):
+            lo, hi = L[2 * k], L[2 * k + 1]
+            if lo != '-' and float(lo) > z[k] - 0.04: bad.append(('lo', k, lo))
+            if hi != '-' and float(hi) < z[k] + 0.04: bad.append(('hi', k, hi))
+chk('K14. con giros grandes y movimiento a la vez, los topes quedan a su lado de la cabeza neutra (la caja no se cierra) y se sigue subiendo y bajando', bool(neu and lims) and not bad and R.vertAfter > 0.05, (bad[:3], round(R.vertAfter, 3)))
 chk('K11. grabador: el modo cabina queda en la grabacion (sucesos, estado y cada fotograma)', 'H ev modo cabina: escala del avion' in REC and 'H ev estado: escala' in REC and REC.count('\nH c ') > 300 and 'H ev modo cabina: tope en px +' in REC and ' cal | paso' in REC, REC.count('\nH c '))
 chk('K10. sin errores', 'ERROR' not in HL and 'ERROR' not in EL, [l for l in (HL + EL).splitlines() if 'ERROR' in l][:3])
