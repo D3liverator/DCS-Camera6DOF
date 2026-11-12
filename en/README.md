@@ -1,4 +1,4 @@
-# Camera6DOF v0.21.1
+# Camera6DOF v0.21.2
 
 **Move the DCS World free camera with a SpaceMouse, a gamepad or a joystick.**
 
@@ -658,7 +658,7 @@ the others).
     Touch Portal are the names of the aircraft's cameras, v0.9.6), «save» saves the current camera
     and «delete» the one you are at. The camera moves in the aircraft's axes, with its roll and pitch, glued to the aircraft
     of the frame being drawn (it does not lag behind even when the aircraft rolls fast). **The axes move it relative to the aircraft**: forward /
-    right / up in the camera's own axes (`chase.onboard_speed` m/s at full) and yaw, pitch and roll
+    right / up in the camera's own axes (`chase.onboard_speed` m/s at full) and yaw, pitch and roll, with the speed boost and speed adjustment (since v0.21.2)
     (`chase.onboard_turn` degrees/s); save the camera to keep it. If the type has no cameras, it starts behind and above.
     When moving to another aircraft it stays in onboard, at the last camera used on that aircraft. The DCS format does not save the camera roll.
     With **level with the horizon** (v0.11.4) the camera stays at its place on the aircraft but with the horizon straight while the aircraft rolls

@@ -16,7 +16,7 @@ lua.execute(open(T + '/harness_net.lua').read()); lua.execute(open(T + '/harness
 lua.execute(r"""
 cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, cockpit_release=true, views={ buttons='select', cockpit_exit=true }, "..
   "axes={ forward={src='JOY_Y', invert=false}, pan={src='JOY_RX', invert=false}, tilt={src='JOY_RZ', invert=false}, roll={src='JOY_RY', invert=false}, up={src='JOY_Z', invert=false}, right={src='JOY_X', invert=false} }, "..
-  "speed={move=2, turn=40}, chase={ onboard_speed=1, onboard_turn=40, distance=60 } }")
+  "speed={move=2, turn=40}, chase={ onboard_speed=1, onboard_turn=40, distance=60 }, boost={ move={ button={src='JOY_BTN5'}, factor=0.25, toggle=true, ramp=0 } } }")
 STALE_READ=false
 W=newWorld(); W.FPS=60
 W.obj.dh=0.1
@@ -88,6 +88,15 @@ R.carry=dd(A,B)
 -- y sube mas con los ejes (fuera de la caja de la cabina)
 W.axis('JOY_Z',0.5); W.frame(60); W.axis('JOY_Z',0); W.frame(10)
 R.upOut=W.toLocal(W.cam).p.y-B.y
+-- v0.21.2: fuera, la velocidad aumentada / reducida tambien cuenta (como en la cabina y en la camara libre)
+W.button(true,5005); W.frame(2); W.button(false,5005); W.frame(10)
+local B2=W.toLocal(W.cam).p
+W.axis('JOY_Z',0.5); W.frame(60); W.axis('JOY_Z',0); W.frame(10)
+R.upSlow=W.toLocal(W.cam).p.y-B2.y
+W.button(true,5005); W.frame(2); W.button(false,5005); W.frame(10)
+W.axis('JOY_Z',-0.5); W.frame(60); W.axis('JOY_Z',0); W.frame(10)
+-- y fuera la cabeza esta a cero (DCS la suma a la camara de F11 al salir y al volver)
+R.htZero=(HT[2601] or 0)==0 and (HT[2602] or 0)==0 and (HT[2603] or 0)==0 and (HT[2144] or 0)==0
 -- bajar: al entrar de nuevo en la caja vuelve a la cabina, sin salto
 maxJump, prevL = 0, nil
 local backF
@@ -145,3 +154,5 @@ chk('O8. sin errores', 'ERROR' not in HL and 'ERROR' not in EL, (re.findall(r'ER
 shutil.rmtree(DIR, ignore_errors=True)
 chk('O9. fuera y mirando hacia atras (giro no visto en la cabina) no vuelve a la cabina', R.noBackRear, round(R.backYaw, 1))
 chk('O10. al girar hacia delante vuelve, sin salto', R.backF2 is not None and R.maxJumpBack2 < 0.08, (R.backF2, round(R.maxJumpBack2, 4)))
+chk('O11. fuera, con la velocidad reducida (x0,25) se mueve a un cuarto', abs(R.upSlow / R.upOut - 0.25) < 0.05, (round(R.upSlow, 3), round(R.upOut, 3)))
+chk('O12. fuera, los comandos de la cabeza estan a cero', R.htZero)

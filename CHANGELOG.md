@@ -3,6 +3,14 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.21.2
+**Modo cabina: el salto al salir y al volver, y la misma velocidad dentro y fuera.** Tu grabación con el T-38A explica las dos cosas.
+- **El salto.** Al salir a F11, durante unos 8 fotogramas (0,1 s) DCS no deja mover la cámara: la pone donde estaba la de la cabina **más otra vez** el desplazamiento de la cabeza, a ~1 m y girada. Y al volver, el primer fotograma de la cabina hace lo mismo al revés. Pasa en todas las salidas y vueltas de tus dos grabaciones. Lo que suma DCS son los comandos de cabeza (los de TrackIR) que manda el mod, así que ahora, al salir, el mod los pone **a cero en el mismo fotograma**, los deja a cero mientras estás fuera y solo los vuelve a mandar después de la orden de volver a la cabina. Si mi lectura es correcta, al salir quedará como mucho un fotograma raro y al volver ninguno. Es una deducción a partir de las grabaciones: la próxima grabación lo confirmará (busca las líneas `R` justo después de `a F11 en onboard` y `vuelta: primer fotograma`).
+- **La velocidad.** Dentro de la cabina contaban la velocidad aumentada y el ajuste de velocidad (en tu grabación lo tenías a ×0,26 casi la mitad del tiempo), pero en la vista onboard no: fuera iba casi 4 veces más rápido. Ahora **la vista onboard también los usa** (los mismos que la cámara libre). Esto vale también para la vista onboard normal, no solo al salir de la cabina.
+- **Pruebas:** `t_cabina_out.py` O11-O12: fuera, con la velocidad reducida (×0,25) se mueve a un cuarto; fuera, los comandos de la cabeza están a cero.
+- **Para instalar:** doble clic en `Actualizar.cmd`. La configuración y el plugin no cambian (v23).
+- **Para probar:** con el grabador encendido, *Tomar Cabina*; sal y vuelve varias veces con la cabeza bien desplazada y girada (que es cuando más se notaba el salto); prueba también la velocidad reducida dentro y fuera. Mándame el `.c6r`.
+
 ## v0.21.1
 **Modo cabina: la vuelta a la cabina, sin salto mirando hacia atrás y sin el fotograma con la cabeza neutra.** Tu grabación con el T-38A confirma que salir funciona bien: siete salidas a onboard (a los lados, contra topes a 0,8 m) sin ningún salto y con la cámara pegada al avión, y seis vueltas a la cabina. Dos cosas a corregir al volver:
 - **Mirando hacia atrás, la cabeza aparecía 0,2 m a un lado.** En la última vuelta (guiñada −170°) la cabeza quedó 22 cm a un lado de donde estaba la cámara: mirando atrás el cuerpo se aparta, y como dentro de la cabina no habías girado tanto, el mod no sabía cuánto. Ahora **solo vuelve con un giro que ya has hecho dentro de la cabina** (el mismo, o a menos de 15°); si no, sigue fuera hasta que giras la cámara hacia un giro conocido (hacia delante, normalmente).

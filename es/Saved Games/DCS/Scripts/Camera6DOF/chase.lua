@@ -545,8 +545,11 @@ local function readAxes(ax, dt, cfg)
     for k in pairs(CH.cur) do CH.cur[k] = CH.cur[k] + ((ax and tonumber(ax[k]) or 0) - CH.cur[k]) * a end
     local c = CH.cur
     if CH.mode == 'onboard' and CH.bm then
-        local mv = (tonumber(cfg.onboard_speed) or 5) * dt
-        local tr = math.rad(tonumber(cfg.onboard_turn) or 45) * dt
+        -- v0.21.2: con los multiplicadores de velocidad (velocidad aumentada y ajuste), como la camara libre y el modo cabina
+        local mm, tm = 1, 1
+        if C.free and C.free.mul then mm, tm = C.free.mul() end
+        local mv = (tonumber(cfg.onboard_speed) or 5) * (tonumber(mm) or 1) * dt
+        local tr = math.rad(tonumber(cfg.onboard_turn) or 45) * (tonumber(tm) or 1) * dt
         local bF, bU = CH.bm.F, CH.bm.U
         local bR = cross(bF, bU)
         if math.abs(c.fwd) + math.abs(c.right) + math.abs(c.up) + math.abs(c.pan) + math.abs(c.tilt) + math.abs(c.roll) > 0.002 then

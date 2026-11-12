@@ -1,4 +1,4 @@
-# Camera6DOF v0.21.1
+# Camera6DOF v0.21.2
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -122,7 +122,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y **el mod no muestra ningún texto en pantalla** (desde la v0.17.5, ni siquiera los avisos: así no sale nada durante una producción).
    Los avisos quedan en `Camera6DOF_Hook.log` («texto en pantalla (no se muestra…)») y el último, en el estado `msg` de Touch Portal.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.21.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.21.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -660,7 +660,7 @@ los demás).
     y «borrar» la que tienes delante. La cámara va en los ejes del avión, con su alabeo y su cabeceo, pegada al avión
     del fotograma que se dibuja (no se queda atrás aunque el avión alabee deprisa). **Los ejes la mueven respecto al avión**: adelante /
     derecha / arriba en los ejes de la propia cámara (`chase.onboard_speed` m/s a fondo) y giro, cabeceo y alabeo
-    (`chase.onboard_turn` grados/s); guarda la cámara para quedártela. Si el tipo no tiene cámaras, empieza detrás y encima.
+    (`chase.onboard_turn` grados/s), con la velocidad aumentada y el ajuste de velocidad (desde la v0.21.2, como en la cámara libre); guarda la cámara para quedártela. Si el tipo no tiene cámaras, empieza detrás y encima.
     Al pasar a otro avión sigue en onboard, en la última cámara usada en ese avión. El formato de DCS no guarda el alabeo de la cámara.
     Con **nivelar con el horizonte** (v0.11.4) la cámara sigue en su sitio del avión pero con el horizonte recto mientras el avión alabea
     (y con `level.pitch`, también sin cabeceo); entra y sale suavizado (`level.smoothing`). Si guardas una cámara así, se guarda tal como se ve.

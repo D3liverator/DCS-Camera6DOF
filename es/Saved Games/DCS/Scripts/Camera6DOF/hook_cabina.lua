@@ -339,6 +339,10 @@ local function goOut(now, fr, cam, k, dir)
     clog(string.format('modo cabina: se empuja contra el tope %s %s: a F11 en onboard', k, dir > 0 and '+' or '-'))
     local id = aid('iCommandViewFreeJump')
     if id then call('LoSetCommand', id) end
+    -- v0.21.2: la cabeza a cero al pasar a F11. Grabaciones v0.21.0/1: los primeros ~8 fotogramas de F11 DCS no hace caso de
+    -- LoSetCameraPosition y pone la camara en la de la cabina MAS otra vez el desplazamiento de la cabeza (a ~1 m): con los Normed a
+    -- cero (2 fotogramas de retraso) se queda en la de la cabina, que es donde la queremos
+    send(zeros())
     if H.sendBtn then H.sendBtn('cockpit_out', poseArg(fr, cam)) end
 end
 local function exitCheck(now, fr, cam, m, w)
@@ -441,6 +445,7 @@ local function otabNear(m)
     return best
 end
 local function outFrame(now, fr, cam)
+    send(zeros())                                    -- v0.21.2: fuera, la cabeza a cero (ver goOut)
     local vk = H.viewKind()
     if vk ~= 'free' then
         if now - CB.outT > 1.5 then
@@ -469,7 +474,8 @@ local function outFrame(now, fr, cam)
         local o = { px = tb.px or CB.off.px, py = tb.py or CB.off.py, pz = tb.pz or CB.off.pz }
         CB.want = { px = m.px - o.px, py = m.py - o.py, pz = m.pz - o.pz, yaw = m.yaw, pitch = m.pitch, roll = m.roll }
         CB.off = o
-        send(cmdsFor(CB.want))                       -- la cabeza ya colocada antes de volver a la cabina
+        -- v0.21.2: la cabeza sigue a cero hasta la orden de volver (backFrame): al entrar en la cabina, el primer fotograma DCS pone la
+        -- cabeza en la camara de F11 MAS el desplazamiento de los Normed (grabacion v0.21.1); con ellos a cero, en la camara
         CB.phase, CB.backT, CB.backSent, CB.backFov, CB.backEv = 'back', now, nil, fov, nil
         clog(string.format('modo cabina: la camara vuelve a la caja (%.2f %.2f %.2f m): a la cabina', m.px - CB.zero.px, m.py - CB.zero.py, m.pz - CB.zero.pz))
     end
