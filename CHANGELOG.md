@@ -3,6 +3,22 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.17.0
+**Nuevo: modo cabina.** La cámara de la cabina (F1) de tu avión con los seis ejes, como en la órbita libre: por dentro de la cabina, por encima del fuselaje o delante del parabrisas. Donde DCS ya no deja ir más lejos, el mod pasa **solo** a F11 en órbita libre del mismo avión, en el mismo fotograma y con la cámara en el mismo sitio; al volver hacia la cabina, regresa a F1 con la cabeza donde está la cámara. Es lo que encontraron las sondas de la v0.16.3 a la v0.16.9 (gracias por todas las pruebas).
+- **Encenderlo:** Touch Portal → *Producción* → **Tomar Cabina** (plugin **v21**: hay que reimportarlo), o un botón del mando en `views.cockpit` (configurador → *Botones* → «Botón Cabina»). Otra pulsación lo apaga y la cabeza vuelve a su sitio. Fuera de F11 los botones del mando no llegan al mod (`cockpit_release`): para encenderlo desde la cabina, Touch Portal.
+- **Cómo funciona:** mueve la cabeza con los mismos comandos que usa TrackIR (los seis a la vez). Al encenderlo mide en unos 0,3 s cuánto mueve cada comando en ese avión (la cámara se mueve un poco: es la calibración). **No hace falta tocar `Server.lua`**: el bloque del A-10C II que añadiste para la prueba no se aplicaba y puedes borrarlo.
+- **Velocidades:** en la cabina, las de la vista onboard (`chase.onboard_speed`, 5 m/s, y `chase.onboard_turn`, 45°/s, en tu configuración), con el aumento de velocidad, el suavizado y el zoom de siempre; en F11, las de la cámara libre.
+- **Quitado:** la sonda de cabina (`Camera6DOF_Cabina.log` ya no se escribe).
+- **Pruebas:** `t_cabina.py` prueba el modo con una cabeza simulada como la de DCS (escala del A-10C, retraso de un fotograma, tope 1,3 m por delante): calibración, ejes, paso a F11 sin salto con el avión en vuelo, vuelta a la cabina sin salto y apagado.
+- **Para instalar:** doble clic en `Actualizar.cmd` (o copia la carpeta `Scripts`) y **reimporta el plugin de Touch Portal** (`Camera6DOF.tpp`, v21). Para tener el botón en tu página, añade la acción *Producción* con *Tomar Cabina*.
+- **Para probar** (en un jugador, con el A-10C II u otro avión):
+- *Tomar Cabina* desde la cabina y desde F11; la calibración al empezar (un movimiento pequeño de 0,3 s);
+- moverte por la cabina con los seis ejes: que la cámara vaya hacia donde mira y gire bien (izquierda / derecha, arriba / abajo, alabeo);
+- ir hacia delante hasta el parabrisas: debe pasar a F11 sin salto (prueba también en vuelo) y seguir en órbita libre; volver hacia atrás: debe volver a la cabina sin salto;
+- apagarlo (otra pulsación), y que *Tomar Órbita* / *Libre* / *Onboard* lo apaguen;
+- en multijugador, en tu propio avión.
+- Mándame `Logs\Camera6DOF_Hook.log` (líneas «modo cabina») y, si algo no va, un vídeo.
+
 ## v0.16.9
 Sexta sonda de la vista de cabina (F1), para el **modo cabina con transición automática a órbita libre** que propusiste: dentro de la cabina y sus inmediaciones, la cámara se mueve con los seis ejes como en la órbita libre; más allá, el mod pasa solo a F11 (órbita libre) con la cámara en el mismo sitio, y al volver, a la cabina. La quinta sonda vio que con la posición «en bruto» (`PosX/Y/Z`) la cámara sale y rodea el avión pero no gira, y que los giros solo funcionan con los comandos «Normed» (los de TrackIR), que van con sus propias posiciones.
 - **Qué prueba ahora** (una vez por misión tras 3 s en la cabina, unos 40 s; en `Logs\Camera6DOF_Cabina.log`):

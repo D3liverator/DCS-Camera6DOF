@@ -1,7 +1,9 @@
-# v0.16.3 a v0.16.9: sonda de la vista de cabina (F1), hook_cabina.lua. En el arnes la cabina es la camara pegada al avion con W.att y
-# W.reject (DCS vuelve a poner la cabeza en cada fotograma). Un eje absoluto de vista simulado gira la cabeza para ver que la sonda
-# lo mide. Se comprueba: arranca sola tras 3 s en la cabina (no en F11), pasa por todas las fases, LoSetCameraPosition en las B,
-# los ejes van y vuelven a 0, el FOV vuelve a como estaba, una sola vez por mision y otra vez en la siguiente, y sin errores.
+# v0.17.0: modo cabina (hook_cabina.lua). En el arnes la cabina es una cabeza simulada como la de DCS (sondas v0.16.3-v0.16.9): los
+# comandos iHeadTracker*Normed mueven y giran la cabeza (escala del A-10C: 0,6 / 0,3 / 0,25 m y 178 / -120 / -90 grados por unidad,
+# X positivo = atras) con un fotograma de retraso y DCS para la cabeza 1,3 m por delante; LoSetCameraPosition no hace nada en la
+# cabina. iCommandViewFreeJump pasa a F11 con la camara en su sitio e iCommandViewCockpit vuelve a la cabina.
+# Se comprueba: el boton de Touch Portal lo enciende y calibra la escala; los ejes mueven y giran la camara en la cabina; al llegar
+# al tope pasa a F11 en orbita libre del avion sin salto; al volver hacia la cabina regresa a F1 sin salto; otra pulsacion lo apaga.
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from c6dpaths import *
 import shutil, tempfile, re
 from lupa.lua51 import LuaRuntime
@@ -16,60 +18,89 @@ lua = LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR = DIR
 lua.globals().PYMK = lambda p: (os.makedirs(p, exist_ok=True), True)[1]
 lua.execute(open(T + '/harness_net.lua').read()); lua.execute(open(T + '/harness_bm.lua').read())
 lua.execute(r"""
-cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, cockpit_release=true, "..
-  "axes={ forward={src='JOY_Y', invert=false}, pan={src='JOY_RX', invert=false} }, speed={move=20, turn=40} }")
+cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, cockpit_release=true, views={ buttons='select' }, "..
+  "axes={ forward={src='JOY_Y', invert=false}, pan={src='JOY_RX', invert=false}, tilt={src='JOY_RZ', invert=false}, roll={src='JOY_RY', invert=false}, up={src='JOY_Z', invert=false}, right={src='JOY_X', invert=false} }, "..
+  "speed={move=2, turn=40}, chase={ onboard_speed=1, onboard_turn=40, distance=60 } }")
 STALE_READ=false
 W=newWorld(); W.FPS=60
-W.obj.dh=0.2
+W.obj.dh=0.1
+W.ACT={iHeadTrackerPosXNormed=2601,iHeadTrackerPosYNormed=2602,iHeadTrackerPosZNormed=2603,iHeadTrackerYawNormed=2144,iHeadTrackerPitchNormed=2145,
+  iHeadTrackerRollNormed=2146,iCommandViewCockpit=7,iCommandViewFreeJump=1999,iCommandPlaneRoll=2002}
 package.loaded['Input'].getEnvTable=function() return {Actions=W.ACT} end
--- acciones de DCS: dos ejes absolutos de vista (el 3001 gira la cabeza en el arnes) y uno que no es de vista
-W.ACT={iHeadTrackerPosXNormed=2601,iHeadTrackerPosYNormed=2602,iHeadTrackerPosZNormed=2603,iCommandViewCockpit=7,iHeadTrackerPosX=2147,iHeadTrackerPosY=2148,iHeadTrackerPosZ=2149,iHeadTrackerYawNormed=3001,iHeadTrackerPitchNormed=3002,iHeadTrackerRollNormed=2146,iCommandPlaneRoll=2002,iCommandViewFreeJump=1999}
-W.headYaw=0
-FOV=60; DCS.getCurrentFOV=function() return FOV end; DCS.setCurrentFOV=function(f) FOV=f end
+do local orig=W.env.LoGetWorldObjects; W.env.LoGetWorldObjects=function() local r=orig(); r[16777999]=nil; return r end end   -- un solo avion
 function slurp(p) local f=io.open(p,'rb'); if not f then return '' end local s=f:read('*a'); f:close(); return s end
-W.frame(20)
--- cabina: la cabeza a 4 m delante del centro del avion y 1 m arriba, mirando al frente; DCS la vuelve a poner en cada fotograma
-local function cockpit() local fr=W.objFrame()
-  W.cam={p={x=fr.p.x+fr.x.x*4+fr.y.x,y=fr.p.y+fr.x.y*4+fr.y.y,z=fr.p.z+fr.x.z*4+fr.y.z},x=fr.x,y=fr.y,z=fr.z}; W.attach(); W.reject=true end
-W.obj.pos={x=W.cam.p.x+300,y=W.cam.p.y,z=W.cam.p.z}
-cockpit()
--- head tracker simulado como el de DCS (tercera sonda; guarda el ultimo valor de cada comando): PosX = adelante, PosY = arriba,
--- PosZ = lado, 1 m por unidad (PosZ con tope de 25 m), YawNormed (3001) 160 grados por unidad; PitchNormed (3002) no hace nada
-local base=W.att
-HT={}
+function send(f, op) BUS.send(47713, string.format('C6R1 %d %s %s', os.time()*1000, f, op or 'tap')) end
+local function dd(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2+(a.z-b.z)^2) end
+-- cabeza simulada: comandos del fotograma anterior (retraso de 1), como DCS
+HT={}; W.pit=true
+local NEUTRAL={x=4.45,y=1.28,z=0}
+local function headPose()
+  local px=math.min(1.3, -0.6*(HT[2601] or 0)); local py=0.3*(HT[2602] or 0); local pz=-0.25*(HT[2603] or 0)
+  local yaw=math.rad(178*(HT[2144] or 0)); local pitch=math.rad(-19-120*(HT[2145] or 0)); local roll=math.rad(-90*(HT[2146] or 0))
+  local F={x=math.cos(pitch)*math.cos(yaw), y=math.sin(pitch), z=math.cos(pitch)*math.sin(yaw)}
+  local R=cross(F,{x=0,y=1,z=0}); local n=math.sqrt(dot(R,R)); R={x=R.x/n,y=R.y/n,z=R.z/n}
+  local U0=cross(R,F); local U={x=U0.x*math.cos(roll)+R.x*math.sin(roll), y=U0.y*math.cos(roll)+R.y*math.sin(roll), z=U0.z*math.cos(roll)+R.z*math.sin(roll)}
+  return W.fromLocal({p={x=NEUTRAL.x+px,y=NEUTRAL.y+py,z=NEUTRAL.z+pz},x=F,y=U})
+end
+W.seen=1
 W.onFrame=function()
-  for i=W.seen or 1,#W.cmds do local c=W.cmds[i]; HT[c.c]=c.v end; W.seen=#W.cmds+1
-  local px,py,pz=(HT[2147] or 0),(HT[2148] or 0),math.max(-25,math.min(25,HT[2149] or 0))
-  local a=math.rad(160*(HT[3001] or 0)); local function ry(q) return {x=q.x*math.cos(a)-q.z*math.sin(a), y=q.y, z=q.x*math.sin(a)+q.z*math.cos(a)} end
-  W.att={p={x=base.p.x+px, y=base.p.y+py, z=base.p.z+pz},x=ry(base.x),y=ry(base.y)} end
+  for i=W.seen,#W.cmds do local c=W.cmds[i]
+    if c.c==7 then W.pit=true; while W.stack[1]=='CameraFree' do table.remove(W.stack,1) end
+    elseif c.c==1999 then if W.stack[1]~='CameraFree' then W.pit=false; W.freecam() end
+    elseif c.v then HT[c.c]=c.v end end
+  W.seen=#W.cmds+1
+  if W.pit then W.att=nil; W.cam=headPose() end
+end
+-- empieza en la cabina
+W.att=nil; W.cam=headPose()
+W.frame(40)
 R={}
-W.frame(60); R.early = slurp(DIR..'Logs/Camera6DOF_Cabina.log')
-W.frame(60*70); R.sets0=W.sets
-R.log1 = slurp(DIR..'Logs/Camera6DOF_Cabina.log')
-R.last3001 = nil; R.last3002=nil; for _,c in ipairs(W.cmds) do if c.c==3001 then R.last3001=c.v elseif c.c==3002 then R.last3002=c.v end end
-R.n2002=0; for _,c in ipairs(W.cmds) do if c.c==2002 then R.n2002=R.n2002+1 end end
-R.fov=FOV
-R.texts=table.concat(W.texts, '\n')
--- otra mision: otra vez; en F11 no arranca
-W.cb.onSimulationStop(); W.frame(5); W.cb.onSimulationStart(); W.frame(30)
-W.att=nil; W.reject=nil; W.freecam(); W.frame(300)
-R.f11 = select(2, string.gsub(slurp(DIR..'Logs/Camera6DOF_Cabina.log'), '== sonda de cabina', ''))
-W.leave(); W.frame(30); cockpit(); base=W.att; W.frame(60*70)
-R.log2 = slurp(DIR..'Logs/Camera6DOF_Cabina.log')
-HL=slurp(DIR..'Logs/Camera6DOF_Hook.log')
+send('take_cockpit'); W.frame(60)
+R.inPit = W.stack[1]~='CameraFree'
+-- 1) adelante 0,5 durante 0,5 s (1 m/s): 0,25 m; derecha y arriba igual
+local L0=W.toLocal(W.cam).p
+W.axis('JOY_Y',0.5); W.frame(30); W.axis('JOY_Y',0); W.frame(10)
+local L1=W.toLocal(W.cam).p
+R.fwd={L1.x-L0.x, L1.y-L0.y, L1.z-L0.z}
+-- 2) guinada a la derecha 0,5 durante 1 s (40 grados/s): 20 grados
+local F0=W.toLocal(W.cam).x
+W.axis('JOY_RX',0.5); W.frame(60); W.axis('JOY_RX',0); W.frame(10)
+local F1=W.toLocal(W.cam).x
+R.yaw=math.deg(math.atan2(F1.z,F1.x))-math.deg(math.atan2(F0.z,F0.x))
+W.axis('JOY_RX',-0.5); W.frame(60); W.axis('JOY_RX',0); W.frame(10)
+R.stillPit = W.stack[1]~='CameraFree'
+-- 3) adelante hasta el tope (1,3 m): pasa a F11 en orbita libre sin salto (el avion recto: la orbita libre no gira con el avion)
+W.obj.dh=0
+R.maxJump=0; local prev=W.toLocal(W.cam).p; R.outAt=nil
+W.axis('JOY_Y',1)
+for k=1,120 do W.frame(1); local L=W.toLocal(W.cam).p; local j=dd(L,prev); if W.stack[1]=='CameraFree' and not R.outAt then R.outAt=k end; if j>R.maxJump then R.maxJump=j end; prev=L end
+W.axis('JOY_Y',0); W.frame(30)
+R.inF11 = W.stack[1]=='CameraFree'
+R.outL = W.toLocal(W.cam).p
+-- 4) hacia atras: vuelve a la cabina sin salto
+R.maxJump2=0; prev=W.toLocal(W.cam).p; R.backAt=nil
+W.axis('JOY_Y',-0.5)
+for k=1,600 do W.frame(1); local L=W.toLocal(W.cam).p; local j=dd(L,prev); if W.stack[1]~='CameraFree' and not R.backAt then R.backAt=k end; if j>R.maxJump2 then R.maxJump2=j end; prev=L end
+W.axis('JOY_Y',0); W.frame(30)
+R.backPit = W.stack[1]~='CameraFree'
+R.backL = W.toLocal(W.cam).p
+-- 5) otra pulsacion: se apaga y la cabeza vuelve a su sitio
+send('take_cockpit'); W.frame(30)
+R.offL = W.toLocal(W.cam).p
+HL=slurp(DIR..'Logs/Camera6DOF_Hook.log'); EL=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 """)
 G = lua.globals(); R = G.R
-L1 = R.log1
-starts = L1.count('== sonda de cabina')
-chk('K1. no arranca antes de 3 s en la cabina', '== sonda de cabina' not in R.early)
-chk('K2. arranca sola en la cabina, una vez por mision, y termina', starts == 1 and '== sonda terminada' in L1, starts)
-chk('K3. inventario y datos en bruto', 'iHeadTrackerYawNormed=3001' in L1 and 'iCommandPlaneRoll' not in L1 and 'F PositionAsMatrix' in L1)
-chk('K4. P: PosX/Y/ZNormed con 0,5 / 1 / 2 / 5 / -1 / -2', all(('iHeadTrackerPos%sNormed = %s:' % (a, v)) in L1 for a in 'XYZ' for v in ('0.5', '2', '5', '-2')))
-chk('K5. M y M2: los seis a la vez (FINAL de M)', 'FINAL M los seis' in L1 and '== fase M2' in L1)
-chk('K6. T1 / T2: paso a F11 y vuelta con su registro por fotograma', 'iCommandViewFreeJump = 1999' in L1 and 'T f=1 vista' in L1 and '== fase T2' in L1)
-chk('K7. termina despues de T2', L1.index('== fase T2') < L1.index('== sonda terminada'))
-chk('K8. los comandos del head tracker acaban en 0 y no se tocan los del avion', R.last3001 == 0 and R.n2002 == 0, (R.last3001, R.n2002))
-chk('K9. avisos en pantalla de cada fase', 'fase 1/' in R.texts and 'terminada' in R.texts)
-chk('K10. en F11 no arranca; en la mision siguiente, otra vez en la cabina', R.f11 == 1 and R.log2.count('== sonda terminada') == 2, (R.f11, R.log2.count('== sonda terminada')))
-chk('K11. sin errores', 'ERROR sonda' not in G.HL and 'ERROR' not in L1)
-chk('K12. texto en pantalla por a_do_script (en el entorno de la mision no hay trigger.action)', 'texto en pantalla: se manda con a_do_script' in G.HL and 'terminada' in R.texts)
+HL, EL = G.HL, G.EL
+m = re.search(r'escala del avion \(por unidad\): adelante ([-\d.]+) m, arriba ([-\d.]+) m, derecha ([-\d.]+) m, guinada ([-\d.]+), cabeceo ([-\d.]+), alabeo ([-\d.]+)', HL)
+k = m and [float(x) for x in m.groups()]
+chk('K1. Tomar Cabina: se enciende y mide la escala del avion (-0,6 / 0,3 / 0,25 / 178 / -120 / -90)', k and abs(k[0] + 0.6) < 0.02 and abs(k[1] - 0.3) < 0.02 and abs(abs(k[2]) - 0.25) < 0.02 and abs(k[3] - 178) < 3 and abs(k[4] + 120) < 3 and abs(k[5] + 90) < 3 and R.inPit, k)
+f = R.fwd
+chk('K2. el eje adelante mueve la cabeza 0,25 m hacia donde mira (19 grados hacia abajo)', abs((f[1]**2 + f[2]**2) ** 0.5 - 0.25) < 0.03 and abs(f[2] / f[1] + 0.344) < 0.05 and abs(f[3]) < 0.03, (round(f[1], 3), round(f[2], 3), round(f[3], 3)))
+chk('K3. la guinada gira la cabeza a la derecha (20 grados) sin salir de la cabina', abs(R['yaw'] - 20) < 2 and R.stillPit, round(R['yaw'], 2))
+chk('K4. al llegar al tope (1,3 m delante) pasa a F11 en orbita libre del avion', R.inF11 and R.outAt is not None and 'desde el modo cabina' in EL, (R.outAt, R.inF11))
+chk('K5. el paso a F11 sin salto respecto al avion (< 0,05 m por fotograma)', R.maxJump < 0.05, round(R.maxJump, 3))
+chk('K6. en F11 la orbita libre sigue al avion y los ejes la mueven (sigue delante del avion)', R.outL.x > 5.8, round(R.outL.x, 2))
+chk('K7. hacia atras vuelve a la cabina, sin salto', R.backPit and R.backAt is not None and R.maxJump2 < 0.05, (R.backAt, round(R.maxJump2, 3)))
+chk('K8. de vuelta en la cabina la cabeza sigue con los ejes (hacia atras, sin tope)', R.backPit and R.backL.x < 4, round(R.backL.x, 2))
+chk('K9. otra pulsacion lo apaga: la cabeza vuelve a su sitio', 'modo cabina: apagado (boton)' in HL and abs(R.offL.x - 4.45) < 0.05, round(R.offL.x, 3))
+chk('K10. sin errores', 'ERROR' not in HL and 'ERROR' not in EL, [l for l in (HL + EL).splitlines() if 'ERROR' in l][:3])

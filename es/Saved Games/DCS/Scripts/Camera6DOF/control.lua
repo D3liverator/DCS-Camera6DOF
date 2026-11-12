@@ -306,6 +306,19 @@ end
 ACT.take_orbit = function() take('chase') end
 ACT.take_onboard = function() take('onboard') end
 ACT.take_orbit_free = function() take('ofree') end
+-- v0.17.0: modo cabina (hook_cabina.lua): la camara ha llegado donde DCS ya no deja mover la cabeza; se pasa a F11 en orbita libre
+-- del avion propio (arg = su id) con la camara donde esta (sin viaje ni corte a la pose de la orbita)
+ACT.cockpit_out = function(arg)
+    local id = tonumber(arg)
+    if not id or not CH() then return end
+    local okT, r = pcall(CH().take, id, 'ofree', nil, C.now())
+    if not okT then C.noteError('modo cabina: ' .. tostring(r)); return end
+    log('modo cabina: sale a F11 en orbita libre (avion ' .. tostring(id) .. ', ' .. tostring(r) .. ')')
+    if r == 'start' then
+        if CH().pend then CH().pend.here = true end
+        if inFree() then chaseStart() else enterFree({ chase = true }, 'modo cabina: orbita libre') end
+    end
+end
 -- Libre: al marcador de F11 elegido (sin marcadores, solo la camara libre); con el seguimiento (o el fijo), objetivo = avion elegido
 ACT.take_free = function()
     local cut = double('free')

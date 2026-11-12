@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 20,
+  "version": 21,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -234,7 +234,8 @@
                 "Tomar Órbita",
                 "Tomar Onboard",
                 "Tomar Libre",
-                "Tomar Órbita libre"
+                "Tomar Órbita libre",
+                "Tomar Cabina"
               ]
             },
             {

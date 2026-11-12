@@ -34,7 +34,7 @@ $SPEED = @{ 'traslacion +' = 'move_up'; 'traslacion -' = 'move_down'; 'giro +' =
 $VIEW  = @{ 'f2' = 'view_f2'; 'objeto (ctrl der.+f2)' = 'view_object'; 'camara libre (f11)' = 'view_free'; 'orbita libre' = 'view_orbit_free'
             'avion siguiente' = 'aircraft_next'; 'avion anterior' = 'aircraft_prev'; 'lider del grupo (vista de avion)' = 'chase_leader' }
 $SEL   = @{ 'avion siguiente' = 'sel_ac_next'; 'avion anterior' = 'sel_ac_prev'; 'vista onboard siguiente' = 'sel_view_next'; 'vista onboard anterior' = 'sel_view_prev'
-            'marcador siguiente' = 'sel_bm_next'; 'marcador anterior' = 'sel_bm_prev'; 'tomar orbita' = 'take_orbit'; 'tomar onboard' = 'take_onboard'; 'tomar libre' = 'take_free'; 'tomar orbita libre' = 'take_orbit_free' }
+            'marcador siguiente' = 'sel_bm_next'; 'marcador anterior' = 'sel_bm_prev'; 'tomar orbita' = 'take_orbit'; 'tomar onboard' = 'take_onboard'; 'tomar libre' = 'take_free'; 'tomar orbita libre' = 'take_orbit_free'; 'tomar cabina' = 'take_cockpit' }
 $BM    = @{ 'guardar' = 'bm_save'; 'siguiente' = 'bm_next'; 'anterior' = 'bm_prev'; 'borrar' = 'bm_delete' }
 $VIEWNAME = @{ 'free' = 'F11'; 'object' = 'Objeto'; 'external' = 'Externa'; 'orbit_free' = 'Órbita libre'; 'other' = 'Otra'; 'none' = 'Ninguna' }
 $TOGGLES = @('track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit')
@@ -477,7 +477,7 @@ function Update-States {
 }
 
 # ---------------------------------------------------------------------------- arranque y bucle principal
-Log ('plugin v20 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
+Log ('plugin v21 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
 $deadline = (Get-Date).AddSeconds(60)
 while ($true) {
     try { $tcp = New-Object System.Net.Sockets.TcpClient; $tcp.Connect($TpHost, $TpPort); break }

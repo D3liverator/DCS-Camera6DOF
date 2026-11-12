@@ -5,7 +5,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.16.9'
+M.VERSION = '0.17.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -144,6 +144,7 @@ local RULES = {
     { 'views.object', 'button' },
     { 'views.free', 'button' },
     { 'views.orbit_free', 'button' },
+    { 'views.cockpit', 'button' },
     { 'views.next_aircraft', 'button' },
     { 'views.prev_aircraft', 'button' },
     { 'views.aircraft_gap', 'removed' },

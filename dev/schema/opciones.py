@@ -162,6 +162,7 @@ OPCIONES = [
     dict(p='views.object', t='button', txt='Botón de la vista de avión onboard (el de Ctrl der.+F2)'),
     dict(p='views.free', t='button', txt='Botón de la cámara libre (F11; en F11 apaga la vista de avión)'),
     dict(p='views.orbit_free', t='button', txt='Botón de la órbita libre (v0.14.0): la cámara va con el avión o el grupo y los ejes la mueven libremente'),
+    dict(p='views.cockpit', t='button', txt='Botón del modo cabina (v0.17.0): la cámara de la cabina (F1) del avión propio con los seis ejes, que pasa sola a la órbita libre fuera del alcance de la cabeza'),
     dict(p='views.next_aircraft', t='button', txt='Botón de avión siguiente'),
     dict(p='views.prev_aircraft', t='button', txt='Botón de avión anterior'),
     dict(p='views.aircraft_gap', t='removed', txt='Opción de las vistas de DCS (F2, vista de objeto), que el mod ya no usa desde la v0.10.0'),

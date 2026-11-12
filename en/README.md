@@ -1,4 +1,4 @@
-# Camera6DOF v0.16.9
+# Camera6DOF v0.17.0
 
 **Move the DCS World free camera with a SpaceMouse, a gamepad or a joystick.**
 
@@ -694,6 +694,26 @@ anything, the camera stays in the same place relative to it (it does not turn wi
 - Orbit, Onboard or Free leave it as usual; an F11 bookmark or leaving F11 turn it off.
 - Touch Portal (plugin v20, v0.14.1): state and event «órbita libre activa» (free orbit active), and the *view* state reads *Órbita libre*.
 
+## Cockpit mode (v0.17.0)
+
+The camera of **your aircraft's cockpit (F1)** with the six axes, as in the free orbit: you move around the cockpit, take the camera
+over the fuselage or in front of the windscreen and, when DCS does not let it go further, the mod switches **by itself** to F11 in
+**free orbit** of the same aircraft with the camera in the same place. Coming back towards the cockpit, it returns to F1 with the head
+where the camera is. Meant for video: a single move from the cockpit to the outside and back.
+
+- **Turning it on:** Touch Portal → *Producción* → *Tomar Cabina* (plugin v21), or a controller button in `views.cockpit`. If you are
+  not in the cockpit, it enters it first. Another press turns it off and the head goes back to its place (in F11, the free orbit goes
+  on). Another view or take button, or changing view with the DCS keys, also turns it off. Outside F11 the controller buttons do not
+  reach the mod (`cockpit_release`): to turn it on from the cockpit, use Touch Portal.
+- **How it works:** the mod moves the head with the same commands TrackIR uses (position and rotation, all six at once). When turned
+  on, it measures for about 0.3 s how much each command moves in that aircraft (the camera moves a little: it is the calibration).
+  No need to touch `Server.lua` or `View.lua`.
+- **Speeds:** in the cockpit, those of the onboard view (`chase.onboard_speed`, `chase.onboard_turn`); in F11, those of the free camera.
+- **Switch to F11:** when the head stops following the axes (in the A-10C, e.g., 1.3 m ahead of the head; backwards, up and sideways
+  there is no limit) the mod switches to F11 in the same frame, with the camera in place. The return to the cockpit happens when the
+  camera is closer to the head than where it left.
+- **Multiplayer:** only your own aircraft's cockpit.
+
 ## Where the mod runs (v0.14.0)
 
 The whole mod (axes, aircraft view, bookmarks, tracking, buttons, recorder) runs in the DCS **hook**
@@ -767,7 +787,7 @@ What follows is what they do with `views.buttons = 'direct'`; with `'select'`, s
 
 - **Shared input:** the mod adds its own input layer that takes the axes of the configured devices.
   If you used those axes (or the assigned buttons) for something else in the aircraft, they may stop responding while the mod is installed.
-- **Cockpit (F1):** it cannot be moved; DCS repositions the camera every frame.
+- **Cockpit (F1):** outside the cockpit mode the mod does not move it (DCS repositions the camera every frame); with the cockpit mode (v0.17.0) it does: see «Cockpit mode». In multiplayer DCS only lets you see the cockpit of your own aircraft.
 - **Pause:** since v0.16.2 the camera also works with the game paused: the axes move it, the aircraft view (orbit,
   onboard, free orbit) stays with the stopped aircraft and tracking keeps looking at it without «guessing» that it moves.
 - **Multiplayer:** see the next section (under testing: it depends on what the server allows).

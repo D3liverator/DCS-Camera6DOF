@@ -50,6 +50,7 @@ H.mapName = mapName
 local VIEWBTN = { view_f2 = true, view_object = true, view_free = true, next_aircraft = true, prev_aircraft = true, bm_goto = true, chase_orbit = true,
     take_orbit = true, take_onboard = true, take_free = true, take_orbit_free = true, view_orbit_free = true }
 function H.sendBtn(name, arg)
+    if H.cockpitOtherButton then pcall(H.cockpitOtherButton, name) end   -- v0.17.0: otro boton de vista apaga el modo cabina
     if VIEWBTN[name] then pcall(H.zoomViewRequested) end   -- puede cambiar de vista: sin aprender limites de FOV mientras tanto
     if name:sub(1, 3) == 'bm_' or name:sub(1, 5) == 'take_' or name == 'next_aircraft' or name == 'prev_aircraft' then H.fovT = nil end   -- el FOV lo pone el marcador
     local okF, fov = pcall(DCS.getCurrentFOV)
@@ -66,6 +67,7 @@ local VIEWSEL = { f2 = 'take_orbit', object = 'take_onboard', free = 'take_free'
 local VIEWDIR = { f2 = 'view_f2', object = 'view_object', free = 'view_free', orbit_free = 'view_orbit_free', next_aircraft = 'next_aircraft', prev_aircraft = 'prev_aircraft' }
 function H.selectModel() return H.cfg.views.buttons == 'select' end
 H.viewCmd = function(key)
+    if key == 'cockpit' then if H.cockpitTake then H.cockpitTake() end; return end   -- v0.17.0: modo cabina (hook_cabina.lua)
     local name = (H.selectModel() and VIEWSEL or VIEWDIR)[key]
     if name then H.sendBtn(name) end
 end

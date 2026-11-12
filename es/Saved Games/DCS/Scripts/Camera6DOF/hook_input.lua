@@ -13,7 +13,7 @@ H.FEAT_LABEL = { boostMove = 'velocidad de traslacion aumentada', boostTurn = 'v
     bmSave = 'guardar marcador de camara', bmNext = 'marcador siguiente', bmPrev = 'marcador anterior', bmDelete = 'borrar marcador',
     instSwitch = 'pasar a la otra instancia de DCS', shift = 'shift',
     track = 'seguimiento de objetivo',
-    vw_f2 = 'vista de avion: persecucion (boton F2)', vw_object = 'vista de avion: onboard (boton Ctrl der.+F2)', vw_free = 'vista camara libre (F11)', vw_orbit_free = 'vista de avion: orbita libre',
+    vw_f2 = 'vista de avion: persecucion (boton F2)', vw_object = 'vista de avion: onboard (boton Ctrl der.+F2)', vw_free = 'vista camara libre (F11)', vw_orbit_free = 'vista de avion: orbita libre', vw_cockpit = 'modo cabina',
     autozoom = 'zoom automatico', groupFit = 'encuadre de grupo', shake = 'camara en mano', sticky = 'seguimiento fijo', chase = 'vista de avion',
     vw_next_aircraft = 'avion siguiente', vw_prev_aircraft = 'avion anterior' }
 H.bookmarkCmd = nil  -- (se define tras la cola hook -> motor)
@@ -69,7 +69,7 @@ local function setupFeats()
         local b = H.cfg.bookmarks[key]
         if b or all then H.FEATS[name] = { name = name, spec = b, toggle = false, on = false, held = false, bm = key } end
     end
-    for _, key in ipairs({ 'f2', 'object', 'free', 'orbit_free', 'next_aircraft', 'prev_aircraft' }) do
+    for _, key in ipairs({ 'f2', 'object', 'free', 'orbit_free', 'cockpit', 'next_aircraft', 'prev_aircraft' }) do
         local b = H.cfg.views[key]
         if b or all then H.FEATS['vw_' .. key] = { name = 'vw_' .. key, spec = b, toggle = false, on = false, held = false, vw = key } end
     end

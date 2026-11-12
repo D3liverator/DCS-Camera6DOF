@@ -17,7 +17,7 @@ return function(H)
 --         chase (vista de avion: tap/toggle, on, off), chase_leader (vista de avion: al lider del grupo),
 --         chase_orbit (orbita de grupo: tap/toggle, on, off),
 --         v0.12.0 (elegir y tomar): sel_ac_next, sel_ac_prev (avion elegido), sel_view_next, sel_view_prev (camara onboard elegida),
---         sel_bm_next, sel_bm_prev (marcador de F11 elegido), take_orbit, take_onboard, take_free, take_orbit_free (llevar la camara a lo elegido), view_orbit_free (v0.14.0) o ping
+--         sel_bm_next, sel_bm_prev (marcador de F11 elegido), take_orbit, take_onboard, take_free, take_orbit_free (llevar la camara a lo elegido), view_orbit_free (v0.14.0), take_cockpit (modo cabina, v0.17.0) o ping
 --         (pide el estado ya).
 --   op  = tap (pulsar y soltar; en las funciones de interruptor = alternar), toggle, on, off,
 --         down / up (mantener pulsado y soltar). Mientras se mantiene, el remitente repite 'down' (cada 0.5 s);
@@ -184,6 +184,13 @@ local function remoteCmd(data, now)
         local o = (op == 'on' or op == 'off') and op or 'toggle'
         H.log('boton remoto: vista de avion (' .. o .. ')')
         H.sendBtn('chase', o)
+        return
+    end
+    if name == 'take_cockpit' then
+        -- modo cabina (v0.17.0, hook_cabina.lua): alterna
+        if op == 'up' or op == 'off' then return end
+        H.log('boton remoto: modo cabina')
+        if H.cockpitTake then H.cockpitTake() end
         return
     end
     if SELCMD[name] then

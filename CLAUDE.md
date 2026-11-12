@@ -32,21 +32,18 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
       `DCS.setCurrentFOV` solo existe aquí), el zoom automático, el control remoto y el cambio de instancia.
     - `hook_remote.lua` — control remoto UDP (Touch Portal).
     - `hook_instance.lua` — cambio de instancia (`switchInstance`).
-    - `hook_cabina.lua` — sonda de la vista de cabina (v0.16.3; segunda en la v0.16.4, tercera en la v0.16.5, cuarta en la v0.16.7, quinta en la v0.16.8, sexta en la v0.16.9; temporal): una vez por misión tras 3 s en
-      la cabina prueba `LoSetCameraPosition`, el modo transpose, los comandos de head tracker / cámara de DCS (`LoSetCommand`), y lo apunta en `Logs\Camera6DOF_Cabina.log`
-      (para decidir el modo «órbita libre en cabina»). La llama `onSimulationFrame` después del motor. Primera sonda (A-10C, un jugador):
-      en la cabina `LoSetCameraPosition` SÍ mueve la cabeza y DCS la deja allí (posición limitada a ~0,25 m), y la lectura justo después
-      de ponerla ya da lo que DCS ha hecho. Segunda sonda: en realidad Set solo GIRA la cabeza (no la cambia de sitio); transpose y
-      `iCommandViewCamera*` no hacen nada; **los del head tracker sí**: `iHeadTrackerPosX/Y/Z` (2147-2149) ~0,9-1 m por unidad (salen
-      de la cabina), `iHeadTrackerYaw/Pitch/RollNormed` (2144-2146) giran; las Pos*Normed y `iCommandView*Abs` se quedan en los límites
-      de la cabeza. Tercera sonda (v0.16.5/6): `PosX` = adelante, `PosY` = arriba, `PosZ` = lado (cross(F,U)), 1 m por unidad sin tope
-      hasta 20 m (adelante/arriba/lado), relativos a la cabeza neutra; Yaw 178, Pitch -120, Roll -90 grados por unidad (absolutos: 0 = al
-      frente); DCS guarda el último valor. Cuarta sonda (v0.16.7): hacia atrás también hasta 20 m (vídeo: cámara 15 m detrás del avión);
-      **mientras llegan giros `*Normed` (y ~1 s después) DCS ignora `PosX/Y/Z`**; con solo posición los giros quedan a 0 (al frente).
-      Quinta sonda (v0.16.8): con `PosX/Y/Z` la cámara rodea el avión a 15-20 m (O3/O4) pero NO gira: ni Set, ni YawAdd/PitchAdd, ni
-      `iCommandView*Abs`; solo los `*Normed`, que bloquean `PosX/Y/Z` ~1 s (el último giro Normed se queda). Sexta sonda (v0.16.9): alcance de
-      `Pos*Normed` > 1 (seis Normed a la vez = TrackIR) y paso cabina → F11 → cabina con la cámara en el mismo sitio (idea del usuario:
-      modo cabina con transición automática a órbita libre fuera del alcance de la cabeza).
+    - `hook_cabina.lua` — **modo cabina** (v0.17.0; `H.CB`, `H.cockpitTake` = botón «Tomar Cabina» / `take_cockpit` / `views.cockpit`,
+      `H.cockpitStep` en `onSimulationFrame` después del motor): en F1 los ejes del mod mueven la cabeza con los comandos de head tracker
+      `iHeadTracker{PosX,PosY,PosZ,Yaw,Pitch,Roll}Normed` (los de TrackIR; los seis a la vez). Calibra al empezar la escala de cada uno
+      (por avión: la de `limits_6DOF`; en el A-10C 0,6/0,3/0,25 m y 178/-120/-90 grados por unidad, X positivo = atrás, sin tope al pasar
+      de 1) y el retraso; si la cabeza deja de seguir lo mandado (4 fotogramas a más de 5 cm) pasa a F11 en órbita libre del avión con
+      `Camera6DOF_Btn('cockpit_out', id)` (control.lua → `CH.take` + `pend.here`: sin viaje ni corte) y lleva la cámara con el avión hasta
+      que el motor la toma; vuelve a F1 (`iCommandViewCockpit`, con la cabeza ya colocada) cuando la cámara está más cerca de la cabeza
+      que donde salió. Con el modo encendido `cockpitTick` no quita la capa del mod y `tick()` calcula los ejes fuera de F11.
+      Lo aprendido con las sondas v0.16.3-v0.16.9 (A-10C II, un jugador): en la cabina `LoSetCameraPosition` no mueve la cabeza de sitio
+      (solo la gira) y transpose / `iCommandViewCamera*` / `iCommandView*Abs` no sirven; `iHeadTrackerPosX/Y/Z` (sin Normed) mueven hasta
+      20 m o más pero mientras llegan giros Normed (y ~1 s después) DCS los ignora; `iCommandViewFreeJump` pasa a F11 en 1 fotograma con
+      la cámara en su sitio e `iCommandViewCockpit` vuelve en 1; en F11 se ve el modelo exterior (dentro de la cabina se nota el cambio).
     - `hook_engine.lua` — **arranca el motor en el hook** (v0.14.0; desde la v0.15.0 el motor solo corre ahí): carga `engine.lua` en un
       entorno propio cuyas funciones `Lo*` se buscan en la tabla `Export` del hook (o en `_G` si hay una suelta: solo en las pruebas),
       y con las colas `__Camera6DOF_bus`; lo arranca en `onSimulationStart` (`H.engineStart`), lo para en `onSimulationStop`
