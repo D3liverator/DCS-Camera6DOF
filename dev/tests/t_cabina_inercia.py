@@ -83,9 +83,18 @@ W.axis('JOY_Z',0); W.frame(30)
 R.outF=outF; R.backF=backF
 if backF then R.vBefore=(hist[backF-3]+hist[backF-4]+hist[backF-5])/3; R.vAfter=(hist[backF+4]+hist[backF+5]+hist[backF+6])/3 end
 R.full=0.3*1/60
+-- v0.21.4: con el tope ya medido, sale en cuanto llega a el (sin pararse en el tope antes de salir)
+W.frame(60)
+W.axis('JOY_Z',0.3)
+local vs, out2 = {}, nil
+for i=1,400 do local a=vy(); W.frame(1); vs[#vs+1]=vy()-a; if W.stack[1]=='CameraFree' then out2=#vs; break end end
+W.axis('JOY_Z',0); W.frame(30)
+R.out2=out2; R.vs=table.concat((function() local t={} for i=math.max(1,(out2 or 1)-15),(out2 or 1) do t[#t+1]=string.format("%.4f",vs[i]) end return t end)()," ")
+if out2 then local mn=1; for i=math.max(1,out2-12),out2-1 do if vs[i]<mn then mn=vs[i] end end; R.minV=mn end
 """)
 R = lua.globals().R
 chk('I1. sale a onboard', R.outF is not None, R.outF)
 chk('I2. al salir sigue subiendo con la velocidad del eje (no arranca de cero)', R.vOut > 0.8 * R.full, (round(R.vOut, 5), round(R.full, 5)))
 chk('I3. vuelve a la cabina', R.backF is not None, R.backF)
 chk('I4. al volver sigue bajando a la misma velocidad', R.vBefore is not None and R.vBefore < 0 and abs(R.vAfter / R.vBefore - 1) < 0.25, (R.vBefore and round(R.vBefore, 5), R.vAfter and round(R.vAfter, 5)))
+chk('I5. con el tope medido, sale sin pararse antes en el tope', R.out2 is not None and R.minV > 0.6 * R.full, (R.out2, R.minV and round(R.minV, 5), R.vs))

@@ -3,6 +3,15 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.21.4
+**Modo cabina: sale en cuanto llega al tope, sin pararse.** Hasta ahora había que empujar 5 cm más allá del tope para salir a la vista onboard, y mientras tanto la cabeza se quedaba quieta en el tope: se notaba una parada. Ahora, con el tope ya medido, sale en cuanto lo que pides llega al tope y sigues empujando, sin parar (y con la inercia de la v0.21.3).
+- La primera vez que llegas a un lado todavía hay una parada muy corta: el mod tiene que ver que la cabeza no avanza para saber dónde está el tope (unos 3 fotogramas). Las siguientes veces ya sale sin parar.
+- Ahora es más fácil salir sin querer (por ejemplo, con un giro grande cerca de un tope), como habíamos hablado.
+- Tu grabación de la v0.21.3: dos salidas y dos vueltas sin salto (la cabeza a 1-2 cm de la cámara al volver).
+- **Pruebas:** `t_cabina_inercia.py` I5: con el tope medido, sale sin pararse antes en el tope.
+- **Para instalar:** doble clic en `Actualizar.cmd`. La configuración y el plugin no cambian (v23).
+- **Para probar:** *Tomar Cabina*, llega a un tope una vez (para que lo mida), vuelve a dentro y sal otra vez por ese lado: no debería notarse la parada.
+
 ## v0.21.3
 **Modo cabina: la cámara conserva su inercia al salir y al volver.** Tu grabación con el F/A-18C confirma que el salto se ha ido: al salir, la cámara queda donde estaba desde el primer fotograma, y al volver la cabeza aparece a 1-2 cm de la cámara en los cinco cambios.
 - **Inercia:** hasta ahora, en cada cambio la cámara se paraba y arrancaba de cero (el suavizado de los ejes empezaba de nuevo). Ahora el movimiento y el giro suavizados pasan de la cabina a la vista onboard al salir, y de la vista onboard a la cabina al volver: la cámara sigue moviéndose y girando como venía.

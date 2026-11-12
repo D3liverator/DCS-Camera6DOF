@@ -43,7 +43,7 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
       se sigue fuera de los topes a 6 mm/° girado (0,5 mm/fotograma sin girar) y por casillas de giro de 15° (`CB.otab`) para cuando
       está en el tope; tope = pedido + desfase − medido > 3 cm mientras lo pedido va hacia allí y la cabeza avanza < 30 % (3 fotogramas), y (v0.19.1) solo si queda a su lado de la cabeza neutra, a 5 cm como poco (con giros grandes salían al otro lado y cerraban la caja). Ampliar `limits_6DOF` en `Config\View\Server.lua` (bloque `ViewSettings["FA-18C_hornet"]`, DCS reiniciado) funciona: probado el 12-11 en la instalación (topes ~0,6 m); la escala por unidad Normed NO cambia con los límites. La v0.17.0 pasaba a F11 en órbita libre en el tope, pero los
       giros mueven los ojos (cuello) y saltaba sin motivo: se quitó en la v0.17.1. **v0.21.0** (`views.cockpit_exit`, a petición del usuario):
-      salida a **onboard** (no órbita libre: gira con el avión): `exitCheck` suma lo que se empuja más allá de un tope ya medido (`CB.push`, >5 cm) →
+      salida a **onboard** (no órbita libre: gira con el avión): `exitCheck`: sale en cuanto lo pedido (+ desfase) llega a un tope ya medido y se sigue empujando (`EXIT_PUSH` = 0 desde la v0.21.4, a petición del usuario; antes 5 cm más allá y se notaba la parada) →
       `goOut`: `iCommandViewFreeJump` + `Btn('cockpit_out', 'id,px,py,pz,Fx,Fy,Fz,Ux,Uy,Uz')` (pose en ejes del avión) → control.lua
       `CH.fromCockpit` (onboard con `CH.bm` = esa pose, sin viaje ni marcador); hasta que llega `ch` el hook pone la cámara (`CB.outL`).
       `outFrame`: vuelve si la cámara está en la caja (topes medidos − 6 cm; lados sin medir al mayor tope medido, ≥ 0,3 m), guiñada < 170,

@@ -324,8 +324,8 @@ local function applyStops(w)
 end
 
 -- v0.21.0: salida a onboard. Se suma lo que se empuja hacia fuera de un tope ya medido (lo pedido mas alla del tope, fotograma a
--- fotograma); al pasar de EXIT_PUSH (5 cm) se sale. Sin empujar, la cuenta vuelve a cero.
-local EXIT_PUSH, BACK_IN = 0.05, 0.06
+-- fotograma); desde la v0.21.4 se sale en cuanto llega al tope (EXIT_PUSH = 0).
+local EXIT_PUSH, BACK_IN = 0, 0.06
 local function poseArg(fr, cam)
     local L = toL(fr, sub(cam.p, fr.p))
     local F, U = toL(fr, cam.x), toL(fr, cam.y)
@@ -357,9 +357,8 @@ local function exitCheck(now, fr, cam, m, w)
             local over = lim and ((w[k] + CB.off[k]) - lim) * dir or -1
             local prev = CB.wPrev and CB.wPrev[k]
             local step = prev and (w[k] - prev) * dir or 0
-            if over > GROW - 0.005 and step > 0 then CB.push[key] = (CB.push[key] or 0) + step
-            elseif step <= 0 then CB.push[key] = 0 end
-            if (CB.push[key] or 0) > EXIT_PUSH then CB.push = {}; CB.wPrev = nil; goOut(now, fr, cam, k, dir); return true end
+            -- v0.21.4: sale en cuanto lo pedido llega al tope y se sigue empujando (antes, 5 cm mas alla: se notaba la parada)
+            if over >= EXIT_PUSH and step > 0 then CB.push = {}; CB.wPrev = nil; goOut(now, fr, cam, k, dir); return true end
         end
     end
     return false
