@@ -75,6 +75,14 @@ input.sw:focus-visible{outline-offset:3px}
 .bmform select{max-width:300px}
 .bmform input{max-width:280px}
 .bmmodinfo .btn{margin-left:4px}
+/* limites de la cabeza (v0.20.0) */
+.hdb .bme-h{grid-template-columns:2.2em minmax(0,1fr) auto}
+.hdb .hdname{font:600 14px var(--fm)}
+.bme-f.hdf{grid-template-columns:repeat(7,minmax(0,1fr))}
+.hdadd{border-top:2px solid var(--line);margin-top:12px;padding-top:8px}
+.hdh{margin:4px 0 6px;font-size:15px}
+@media (max-width:1100px){.bme-f.hdf{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:560px){.bme-f.hdf{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* recorridos (v0.18.0) */
 .rtr{border-top:2px solid var(--line);padding:10px 0 6px;margin-top:6px}
 .rtr:first-of-type{border-top:0}

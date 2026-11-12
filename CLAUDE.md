@@ -111,7 +111,12 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
     publica la ventana activa (`%TEMP%\Camera6DOF_focus.txt`).
   - `Config/Camera6DOF.lua` — configuración COMPLETA del paquete (desde v0.3.45 el mod no lleva valores por defecto).
     Es la configuración real del usuario; el configurador tiene los mismos valores en `DEFAULTS` (generados en `schema_gen.js`).
-  - `Camera6DOF-Configurador.html` — **generado** desde `dev/configurador/src/` (no editar a mano).
+  - `Camera6DOF-Configurador.html` — **generado** desde `dev/configurador/src/` (no editar a mano). `ui_hd.js` (v0.20.0): en la pestaña
+    View.lua / Server.lua, sección «Límites de la cabeza en cabina» de `Server.lua`: bloques `ViewSettings["NOMBRE"] = …` (`hdBlocks`,
+    `hdLimits`, `hdSetLimits`; si el bloque no tiene `limits_6DOF` parte de los de `default_fighter_player`), añadir un avión copiando la
+    tabla `ViewSettings = {…}` de su `Views.lua` (`Mods\aircraft\<carpeta>` de la instalación, o importado) con el nombre de
+    `make_flyable("…")` de su `entry.lua` (no si usa funciones, p. ej. Mi-24P); los bloques cuentan como cambios al guardar
+    (`hdChanges`) y se conservan al reconstruir (`hdCarry`). Probado el 12-11: F/A-18C con el bloque en Saved Games y en la instalación.
   - `TouchPortal/Camera6DOF.tpp` — **generado** desde `dev/touchportal/Camera6DOF/`. `Camera6DOF-Airshow.tpz2` = página del
     usuario (exportada de Touch Portal; ver `dev/README.md`).
 - `dev/` — fuentes, pruebas y scripts (ver `dev/README.md`).

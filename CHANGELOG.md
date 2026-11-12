@@ -3,6 +3,15 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.20.0
+**Configurador: límites de la cabeza en cabina.** Tus dos pruebas con el F/A-18C confirman que ampliar los `limits_6DOF` en `Server.lua` funciona, tanto en la copia de Saved Games como en la instalación: el modo cabina llegó a unos 0,6 m a los lados, 0,5 m arriba, 0,6 m abajo y atrás y 0,75 m delante (de serie, 0,18 / 0,065 / 0,3 / 0,13 / 0,3 m). Ahora se hace desde el configurador.
+- **Dónde:** pestaña *View.lua / Server.lua de DCS* → `Server.lua` → sección nueva *Límites de la cabeza en cabina*.
+- **Aviones que ya tienen bloque** (los de serie de `Server.lua`, como el A-10A o el F-15C, y los que añadas): sus límites en metros (x atrás / delante, y abajo / arriba, z derecha / izquierda) y el alabeo, para cambiarlos. Si el bloque no los lleva, parte de los de serie (`default_fighter_player`).
+- **Añadir un avión:** elígelo de `Mods\aircraft` de la instalación; el configurador copia el bloque de vistas de su `Views.lua` con el nombre interno de su `entry.lua` (el F/A-18C es `FA-18C_hornet`). Para un avión de la comunidad, elige su `Views.lua` y su `entry.lua` de `Saved Games\DCS\Mods\aircraft\<avión>`. Los que usan funciones propias en `Views.lua` (como el Mi-24P) no se pueden añadir y lo dice.
+- Se guarda con el resto de `Server.lua` (en Saved Games o en la instalación, como elijas), cuenta como cambio en la lista de *Cambios* (con *Volver al original* / *Quitar*) y se conserva al reconstruir la copia tras una actualización de DCS. Vale al **reiniciar DCS entero**.
+- **Para instalar:** copia el nuevo `Camera6DOF-Configurador.html` (o `Actualizar.cmd`). El mod no cambia respecto a la v0.19.1; el plugin tampoco (v23).
+- **Para probar:** quita tu bloque a mano del `Server.lua` (o elimina la copia de Saved Games), conecta la instalación en el configurador, añade el FA-18C, pon los límites que quieras, guarda, reinicia DCS y comprueba con *Tomar Cabina*.
+
 ## v0.19.1
 **Modo cabina: la caja de topes ya no se cierra con giros grandes.** Tu grabación con el F/A-18C y los límites ampliados en `Server.lua` confirma que el método funciona: el modo cabina llegó a unos 0,6 m a los lados, 0,5 m arriba y 0,6 m abajo y atrás (antes, 0,1-0,3 m). Pero mirando muy de lado y hacia abajo (guiñada 120°, cabeceo −60°) y moviéndote a la vez, el mod apuntó tres topes al lado equivocado de la cabeza neutra; el de abajo quedó 6 mm por debajo del de arriba y ya no se podía mover la cabeza en vertical.
 - **Arreglado:** un tope solo cuenta si está a su lado de la cabeza neutra y a 5 cm como poco (la caja de DCS siempre la contiene).

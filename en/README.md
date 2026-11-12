@@ -1,4 +1,4 @@
-# Camera6DOF v0.19.1
+# Camera6DOF v0.20.0
 
 **Move the DCS World free camera with a SpaceMouse, a gamepad or a joystick.**
 
@@ -167,6 +167,13 @@ only those two options work.
 
 > When saving, the file is rewritten in full with every value explicit: **comments you wrote by hand are lost**.
 > Options the configurator does not know are kept.
+
+### Cockpit head limits (v0.20.0)
+
+In the *View.lua / Server.lua* tab, `Server.lua` has a *Cockpit head limits* section: how far DCS lets the head move in each
+aircraft's cockpit (TrackIR and the cockpit mode). Aircraft already in `Server.lua` are listed with their `limits_6DOF`; *Add an
+aircraft* copies the view block from its `Views.lua` (`Mods\aircraft`, or a community mod's `Views.lua` + `entry.lua`) with the
+internal name from `entry.lua` (the F/A-18C is `FA-18C_hornet`). Restart DCS completely. Tested with the F/A-18C.
 
 ### «Bookmarks and paths» tab
 

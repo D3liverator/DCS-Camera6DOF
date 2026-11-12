@@ -303,7 +303,7 @@ async function vwSaveInst(kind){
   const F = VW[kind], file = VW_FILES[kind]; if(F.cur == null) return;
   if(!F.base){ vwMsg('err', 'No encuentro el ' + file + ' original en la instalación (Config\\View\\' + file + '): no se puede guardar ahí.'); return; }
   if(!await vwInstWritable()) return;
-  if(!vwChangeList(kind).length && !vwCustom(kind).length){
+  if(!vwChangeList(kind).length && !vwCustom(kind).length && !hdChanges(kind).length){
     if(F.instMod) return vwRestoreInst(kind, 'Sin diferencias con el original: se ha restaurado el original de la instalación');
     toast('Sin cambios respecto al original: no hay nada que guardar'); return;
   }
@@ -338,7 +338,7 @@ async function vwSave(kind){
   if(vwDest === 'inst') return vwSaveInst(kind);
   const F = VW[kind], file = VW_FILES[kind]; if(F.cur == null) return;
   if(!cfgDir){ vwMsg('err', 'Conecta primero la carpeta Config de Saved Games (botón «Conectar carpeta Config»).'); return; }
-  if(F.base && !vwChangeList(kind).length && !vwCustom(kind).length){
+  if(F.base && !vwChangeList(kind).length && !vwCustom(kind).length && !hdChanges(kind).length){
     if(F.savedText != null) return vwDelCopy(kind, 'Sin diferencias con el original: la copia ya no hace falta y se ha eliminado (DCS usará el original)');
     toast('Sin cambios respecto al original: no hay nada que guardar'); return;
   }

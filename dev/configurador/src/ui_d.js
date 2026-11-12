@@ -91,10 +91,11 @@ function renderDcs(){
     h('section', { class:'sec', id:'sec-parametros', 'aria-labelledby':'h-parametros' }, h('div', { class:'sec-h' }, h('h2', { id:'h-parametros' }, 'Parámetros'),
       h('p', {}, kind === 'View' ? 'Cómo se mueve y se ve la cámara en DCS.' : 'Qué vistas permite el servidor (en multijugador manda el servidor).')),
       h('div', { class:'findrow' }, find, F.a ? tools : null), noRes, host),
+    kind === 'Server' ? hdSection() : null,
     h('section', { class:'sec', id:'sec-cambios', 'aria-labelledby':'h-cambios' }, h('div', { class:'sec-h' }, h('h2', { id:'h-cambios' }, 'Cambios respecto al original'),
       h('p', {}, 'Lo que difiere de la instalación. Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS.')),
       h('div', { id:'vwChanges' }), btns, prev)
-  ];
+  ].filter(Boolean);
 }
 function applyFilter(){
   const q = ui.q.trim().toLowerCase(); let any = false;
@@ -138,7 +139,7 @@ function updateDcsMeta(){
   if(ui.tab !== 'view') return;
   const kind = vwKind, F = VW[kind], file = VW_FILES[kind];
   for(const b of $$('#vwSeg button')){ const k = b.dataset.k; b.setAttribute('aria-pressed', String(k === kind)); b.textContent = VW_FILES[k] + (VW[k].dirty ? ' ●' : ''); }
-  const ch = vwChangeList(kind), cu = vwCustom(kind), n = ch.length + cu.length;
+  const ch = vwChangeList(kind), cu = vwCustom(kind), hc = hdChanges(kind), n = ch.length + cu.length + hc.length;
   const f = $('#facts');
   if(f) f.replaceChildren(
     h('div', { class:'fact' }, h('b', {}, !F.base ? (instDir ? 'No encontrado' : 'Sin leer') : F.instMod ? 'Modificado' : 'Original'), h('span', {}, F.base ? 'Archivo de la instalación' : 'Conecta la instalación')),
@@ -161,6 +162,9 @@ function updateDcsMeta(){
           canRev ? h('button', { type:'button', class:'btn sm', 'aria-label':'Volver al original: ' + (m ? m[1] : c.name), onclick: () => vwSet(kind, c.name, bi.expr) }, 'Volver al original')
                  : h('span', { class:'hint' }, 'calculado')));
       }
+      for(const c of hc) rows.push(h('div', { class:'chg' }, h('div', {}, h('b', {}, 'Límites de la cabeza'), h('code', {}, c.name)),
+        h('div', { class:'vals' }, c.added ? 'bloque añadido' : 'cambiado', c.lim ? ' · x ' + c.lim.x.map(hdF).join('/') + ' y ' + c.lim.y.map(hdF).join('/') + ' z ' + c.lim.z.map(hdF).join('/') : ''),
+        h('button', { type:'button', class:'btn sm', onclick: () => hdRevert(c.name) }, c.added ? 'Quitar' : 'Volver al original')));
       for(const fn of cu) rows.push(h('div', { class:'chg' }, h('div', {}, h('b', {}, 'Función propia'), h('code', {}, fn + '()')), h('div', { class:'vals' }, 'se conserva'), h('span', {})));
     }
     const other = kind === 'View' ? 'Server' : 'View';

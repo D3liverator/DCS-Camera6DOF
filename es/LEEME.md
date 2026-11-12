@@ -1,4 +1,4 @@
-# Camera6DOF v0.19.1
+# Camera6DOF v0.20.0
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -122,7 +122,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y **el mod no muestra ningún texto en pantalla** (desde la v0.17.5, ni siquiera los avisos: así no sale nada durante una producción).
    Los avisos quedan en `Camera6DOF_Hook.log` («texto en pantalla (no se muestra…)») y el último, en el estado `msg` de Touch Portal.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.19.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.20.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -197,6 +197,14 @@ cambia solo los valores que tocas y lo guarda donde elijas en **«Guardar en:»*
   hay que volver a guardar), que los servidores con comprobación de integridad podrían rechazar el archivo cambiado y que,
   si además tienes una copia en Saved Games, DCS usa la copia. Si DCS está en *Archivos de programa*, Windows no deja
   escribir ahí sin permisos de administrador: usa Saved Games.
+- **Límites de la cabeza en cabina** (v0.20.0, solo en `Server.lua`): hasta dónde deja DCS mover la cabeza en la cabina de cada avión
+  (con TrackIR y con el modo cabina del mod), en metros respecto a la posición normal (x: atrás / delante, y: abajo / arriba, z:
+  derecha / izquierda) y el alabeo máximo. Muestra los aviones que ya tienen bloque en `Server.lua` (los de serie, como el A-10A o el
+  F-15C, y los que añadas) con sus límites para cambiarlos. **Añadir un avión:** elígelo de `Mods\aircraft` de la instalación (o, si
+  es de la comunidad, elige su `Views.lua` y su `entry.lua` de `Saved Games\DCS\Mods\aircraft\<avión>`); copia su bloque de vistas
+  con el **nombre interno** del `entry.lua` (el F/A-18C es `FA-18C_hornet`). Los aviones cuyo `Views.lua` usa funciones propias
+  (como el Mi-24P) no se pueden añadir. Se guarda con el resto de `Server.lua` y vale **al reiniciar DCS entero**. Probado con el
+  F/A-18C en Saved Games y en la instalación.
 
 Puedes volver al original por parámetro o restaurarlo todo. Los cambios se aplican al reiniciar DCS.
 
@@ -714,11 +722,10 @@ queda ahí** (tope) y puedes seguir moviéndote en las demás direcciones.
   no deja pasar de ahí mientras el modo siga encendido. Al girar la cabeza, la cámara se mueve un poco sola (los ojos van con el cuello y,
   mirando hacia atrás, el cuerpo se aparta hacia un lado, como en DCS con TrackIR): el mod lo tiene en cuenta y los topes siguen siendo
   los de la cabina, mires hacia donde mires. Giros: guiñada hasta ±179°, cabeceo ±89°, alabeo ±90°.
-- **Ampliar la caja (probado el 12-11 con el F/A-18C):** los límites son los `limits_6DOF` del avión. Se amplían con un bloque
-  `ViewSettings["<nombre interno>"] = { Cockpit = { [1] = { … limits_6DOF = { x = {…}, y = {…}, z = {…}, roll = … } } }, … }` al final
-  de `Config\View\Server.lua` (copiado del `Views.lua` del avión, `Mods\aircraft\<avión>\Views.lua`, con los límites cambiados) y
-  **reiniciando DCS entero**. El nombre es el interno (el F/A-18C es `FA-18C_hornet`). Con `x = {-0.6, 0.8}, y = {-0.6, 0.5}, z = {-0.6, 0.6}`
-  el modo cabina llegó a unos 0,6 m a los lados, 0,5 arriba y 0,6 abajo y atrás. El mod mide los topes solo: no hay que decirle nada.
+- **Ampliar la caja (probado el 12-11 con el F/A-18C):** los límites son los `limits_6DOF` del avión y se cambian en el configurador
+  (pestaña *View.lua / Server.lua* → `Server.lua` → *Límites de la cabeza en cabina*); hay que **reiniciar DCS entero**. Con
+  `x = {-0.6, 0.8}, y = {-0.6, 0.5}, z = {-0.6, 0.6}` el modo cabina llegó a unos 0,6 m a los lados, 0,5 arriba, 0,6 abajo y atrás y
+  0,75 delante, igual con `Server.lua` en Saved Games que en la instalación. El mod mide los topes solo: no hay que decirle nada.
 - **Multijugador:** solo la cabina de tu propio avión (DCS no deja ver la de otros).
 - **Si algo va raro:** enciende el grabador (Touch Portal → *Cámara* → *Grabador*) antes de *Tomar Cabina* y mándame el `.c6r`: desde la v0.17.2 guarda, fotograma a fotograma, los ejes, lo que pide el mod, lo que manda a DCS y dónde está de verdad la cabeza.
 

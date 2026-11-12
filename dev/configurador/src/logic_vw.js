@@ -228,6 +228,7 @@ function vwRebuildText(kind){
     if(!bi || bi.value === undefined){ lost.push(it.name); continue; }
     if(!valEq(bi.value, it.value)){ t = luaPatch(t, it.name, it.expr); kept.push(it.name); }
   }
+  if(kind === 'Server') t = hdCarry(t, F.cur, F.baseText);      /* v0.20.0: bloques de limites de la cabeza */
   const blocks = [];
   for(const n of vwCustom(kind)){ const b = funcBlock(F.cur, F.a, n); if(b) blocks.push(b); else lost.push(n + '()'); }
   if(blocks.length){ const eol = t.includes('\r\n') ? '\r\n' : '\n'; t = t.replace(/\s*$/, '') + eol + eol + '-- [Camera6DOF] funciones personalizadas conservadas de tu copia anterior' + eol + blocks.join(eol) + eol; }
