@@ -126,6 +126,21 @@ local function send(vals)
 end
 local function zeros() return { px = 0, py = 0, pz = 0, yaw = 0, pitch = 0, roll = 0 } end
 local function msg(text, sec) pcall(H.overlay, text, sec or 3, true) end
+-- grabador (v0.17.2): si el motor esta grabando, el modo cabina apunta lo suyo en la grabacion (lineas H, recorder.lua):
+--   H ev <texto>   sucesos (encendido, calibracion, topes, apagado)
+--   H c t ph | ax fwd up right pan tilt roll | w px py pz yaw pitch roll | c (comandos, mismo orden) | m (medido) | bm bt | v
+--     t = DCS.getRealTime, ph = fase, ax = ejes del mod (-1..1, ya suavizados), w = pose pedida de la camara en el avion (m, grados),
+--     c = valores mandados (iHeadTracker*Normed), m = pose medida, bm / bt = multiplicadores de velocidad, v = vista
+local function rec()
+    local C_ = H.EN and H.EN.env and rawget(H.EN.env, '__Camera6DOF_C')
+    local R_ = C_ and C_.rec
+    if R_ and R_.active and R_.active() and R_.note then return R_ end
+    return nil
+end
+local function recEv(text) local R_ = rec(); if R_ then pcall(R_.note, 'ev ' .. text) end end
+local function clog(text) H.log(text); recEv(text) end
+local function f6(t) if not t then return '- - - - - -' end
+    return string.format('%.4f %.4f %.4f %.3f %.3f %.3f', t.px or t.fwd or 0, t.py or t.up or 0, t.pz or t.right or 0, t.yaw or t.pan or 0, t.pitch or t.tilt or 0, t.roll or 0) end
 
 -- pose medida de la cabeza en el avion: posicion y giros
 local function measure(fr, cam)
@@ -141,7 +156,7 @@ end
 function CB.stop(why, keepOut)
     if not CB.on then return end
     send(zeros())
-    H.log('modo cabina: apagado (' .. tostring(why) .. ')')
+    clog('modo cabina: apagado (' .. tostring(why) .. ')')
     CB.on, CB.phase, CB.pend = false, nil, nil
     if not keepOut then msg('Camera6DOF: modo cabina apagado', 2) end
 end
@@ -151,7 +166,7 @@ function H.cockpitTake()
     local now = DCS.getRealTime()
     if CB.on then CB.stop('boton'); return end
     if not (aid('iHeadTrackerPosXNormed') and aid('iHeadTrackerYawNormed')) then
-        H.log('modo cabina: DCS no tiene los comandos del head tracker (iHeadTracker*Normed)')
+        clog('modo cabina: DCS no tiene los comandos del head tracker (iHeadTracker*Normed)')
         msg('Camera6DOF: modo cabina no disponible (faltan los comandos del head tracker)', 5)
         return
     end
@@ -159,9 +174,9 @@ function H.cockpitTake()
     if H.viewKind() ~= 'none' then
         local id = aid('iCommandViewCockpit')
         if id then call('LoSetCommand', id) end
-        H.log('modo cabina: se entra en la cabina (iCommandViewCockpit)')
+        clog('modo cabina: se entra en la cabina (iCommandViewCockpit)')
     end
-    H.log('modo cabina: encendido')
+    clog('modo cabina: encendido')
 end
 
 -- cabina: el avion mas cercano a la camara a menos de 12 m
@@ -182,6 +197,7 @@ end
 local function calFrame(now, fr, cam)
     local C_ = CB.cal
     C_.n = C_.n + 1
+    do local R_ = rec(); if R_ then pcall(R_.note, string.format('c %.3f cal | paso %s eje %s n %d | m %s', now, C_.step, tostring(C_.i), C_.n, f6(measure(fr, cam)))) end end
     if C_.step == 'zero' then
         send(zeros())
         if C_.n >= 3 then
@@ -200,7 +216,7 @@ local function calFrame(now, fr, cam)
                 CB.lag = math.max(CB.lag or 1, C_.n - 1)
             else
                 CB.K[a.key] = a.k0
-                H.log('modo cabina: el eje ' .. a.cmd .. ' no se mueve al medirlo; se usa ' .. a.k0)
+                clog('modo cabina: el eje ' .. a.cmd .. ' no se mueve al medirlo; se usa ' .. a.k0)
             end
             send(zeros())
             C_.step, C_.n = 'back', 0
@@ -212,7 +228,7 @@ local function calFrame(now, fr, cam)
         C_.i = C_.i + 1
         if C_.i > #AX then
             local K = CB.K
-            H.log(string.format('modo cabina: escala del avion (por unidad): adelante %.3f m, arriba %.3f m, derecha %.3f m, guinada %.1f, cabeceo %.1f, alabeo %.1f grados; retraso %d fotograma(s)',
+            clog(string.format('modo cabina: escala del avion (por unidad): adelante %.3f m, arriba %.3f m, derecha %.3f m, guinada %.1f, cabeceo %.1f, alabeo %.1f grados; retraso %d fotograma(s)',
                 K.px, K.py, K.pz, K.yaw, K.pitch, K.roll, CB.lag or 1))
             CB.want = { px = CB.zero.px, py = CB.zero.py, pz = CB.zero.pz, yaw = CB.zero.yaw, pitch = CB.zero.pitch, roll = CB.zero.roll }
             CB.cur, CB.hist, CB.mh, CB.sat, CB.stops, CB.lastT = { fwd = 0, up = 0, right = 0, pan = 0, tilt = 0, roll = 0 }, {}, {}, {}, {}, now
@@ -256,7 +272,7 @@ local function checkStops(m)
                 CB.stops[k][dir] = lim
                 CB.want[k] = lim
                 CB.sat = {}
-                H.log(string.format('modo cabina: tope en %s %s a %.2f m de la cabeza', k, dir > 0 and '+' or '-', math.abs(lim - CB.zero[k])))
+                clog(string.format('modo cabina: tope en %s %s a %.2f m de la cabeza', k, dir > 0 and '+' or '-', math.abs(lim - CB.zero[k])))
                 -- lo mandado antes del tope ya no vale para comparar (si no, la vuelta al tope pareceria otro tope al reves)
                 for i = #CB.hist, 1, -1 do CB.hist[i] = nil end
                 for i = #CB.mh, 1, -1 do CB.mh[i] = nil end
@@ -303,7 +319,22 @@ local function pitFrame(now, fr, cam)
     w.py = w.py + (F.y * c.fwd + U.y * c.up + R.y * c.right) * mv
     w.pz = w.pz + (F.z * c.fwd + U.z * c.up + R.z * c.right) * mv
     applyStops(w)
-    send(cmdsFor(w))
+    local cv = cmdsFor(w)
+    send(cv)
+    local R_ = rec()
+    if R_ then
+        if not CB.recInfo then
+            CB.recInfo = true
+            local K = CB.K
+            pcall(R_.note, string.format('ev estado: escala %s | cabeza neutra %s | retraso %d | velocidad %.3f m/s %.1f grados/s',
+                f6({ px = K.px, py = K.py, pz = K.pz, yaw = K.yaw, pitch = K.pitch, roll = K.roll }), f6(CB.zero), CB.lag or 1,
+                tonumber(ch.onboard_speed) or 1, tonumber(ch.onboard_turn) or 45))
+        end
+        pcall(R_.note, string.format('c %.3f %s | ax %s | w %s | c %s | m %s | %.2f %.2f | %s', now, tostring(CB.phase), f6(c), f6(w), f6(cv), f6(m),
+            (H.BOOST and H.BOOST.move or 1) * (H.ADJ and H.ADJ.move or 1), (H.BOOST and H.BOOST.turn or 1) * (H.ADJ and H.ADJ.turn or 1), tostring(H.viewKind())))
+    else
+        CB.recInfo = nil
+    end
     local h = CB.hist
     h[#h + 1] = { w = { px = w.px, py = w.py, pz = w.pz } }
     if #h > 12 then table.remove(h, 1) end
@@ -318,7 +349,7 @@ function H.cockpitStep()
     if CB.phase == 'enter' then
         if H.viewKind() == 'none' then
             local o, id = cockpitObj(cam)
-            if o then startCal(now, id, frameOf(o), cam); H.log('modo cabina: cabina de ' .. tostring(o.Name) .. ' (id ' .. tostring(id) .. ')'); return end
+            if o then startCal(now, id, frameOf(o), cam); clog('modo cabina: cabina de ' .. tostring(o.Name) .. ' (id ' .. tostring(id) .. ')'); return end
         end
         if now - CB.t0 > 3 then
             CB.stop('no se encontro la cabina de un avion')

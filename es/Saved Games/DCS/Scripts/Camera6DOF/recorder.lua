@@ -26,6 +26,8 @@
 --   M <tipo> <datos>                         mensaje del hook por el canal (\ y saltos de linea escapados)
 --   E <vista> <capa> <quien>                 fin del fotograma: vista (V.kind), capa y quien lleva la camara
 --   Q <motivo>                               fin de la grabacion
+--   H <datos>                                modo cabina del hook (hook_cabina.lua, v0.17.2): 'H ev <texto>' sucesos y
+--                                            'H c ...' cada fotograma (ejes, pose pedida, comandos, pose medida; ver alli)
 return function(C)
 local S = C.S
 local lfs = require('lfs')
@@ -302,6 +304,10 @@ function R.frameEnd(kind, layer, owner)
     local now = os.clock()
     flush(now - flushT >= 1)
     if now - flushT >= 1 then flushT = now end
+end
+-- linea del modo cabina (lo escribe el hook despues del motor: va tras la E del fotograma)
+function R.note(data)
+    if R.on then put('H ' .. txt(data)) end
 end
 function R.msg(kind, data)
     -- tambien antes del primer fotograma (lo que llega en el mismo fotograma en que se empieza a grabar): la reproduccion lo

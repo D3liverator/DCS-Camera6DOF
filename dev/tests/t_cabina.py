@@ -57,6 +57,7 @@ end
 W.att=nil; W.cam=headPose()
 W.frame(40)
 R={}
+send('record','on'); W.frame(5)
 send('take_cockpit'); W.frame(60)
 R.inPit = W.stack[1]~='CameraFree'
 -- 1) adelante 0,5 durante 0,5 s (1 m/s): 0,25 m; derecha y arriba igual
@@ -85,6 +86,7 @@ W.axis('JOY_X',0.5); W.axis('JOY_RX',0.7); W.axis('JOY_RZ',0.5); W.frame(90); W.
 -- 5) otra pulsacion: se apaga y la cabeza vuelve a su sitio
 send('take_cockpit'); W.frame(30)
 R.offL = W.toLocal(W.cam).p
+send('record','off'); W.frame(5)
 HL=slurp(DIR..'Logs/Camera6DOF_Hook.log'); EL=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 """)
 G = lua.globals(); R = G.R
@@ -99,4 +101,6 @@ chk('K4. al llegar al tope (1,3 m delante) la camara se queda ahi, en la cabina 
 chk('K5. hacia atras se aleja del tope en seguida (0,33 s a 1 m/s: ~0,3 m)', R.back > 0.2, round(R.back, 3))
 chk('K6. moverse y girar a la vez no pone topes falsos (un solo tope: el de delante)', HL.count('modo cabina: tope') == 1, HL.count('modo cabina: tope'))
 chk('K9. otra pulsacion lo apaga: la cabeza vuelve a su sitio', 'modo cabina: apagado (boton)' in HL and abs(R.offL.x - 4.45) < 0.05, round(R.offL.x, 3))
+REC = ''.join(open(DIR + 'Logs/' + f, encoding='utf-8', errors='replace').read() for f in os.listdir(DIR + 'Logs') if f.endswith('.c6r'))
+chk('K11. grabador: el modo cabina queda en la grabacion (sucesos, estado y cada fotograma)', 'H ev modo cabina: escala del avion' in REC and 'H ev estado: escala' in REC and REC.count('\nH c ') > 300 and 'H ev modo cabina: tope en px +' in REC and ' cal | paso' in REC, REC.count('\nH c '))
 chk('K10. sin errores', 'ERROR' not in HL and 'ERROR' not in EL, [l for l in (HL + EL).splitlines() if 'ERROR' in l][:3])

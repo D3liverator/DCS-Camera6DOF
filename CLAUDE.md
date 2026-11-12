@@ -40,6 +40,8 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
       > 3 cm y la cabeza < 30 % dos veces, se fija un tope en ese sentido. La v0.17.0 pasaba a F11 en órbita libre en el tope, pero los
       giros mueven los ojos (cuello) y saltaba sin motivo: se quitó a petición del usuario (prefiere quedarse en la cabina con topes).
       Con el modo encendido `cockpitTick` no quita la capa del mod y `tick()` calcula los ejes fuera de F11.
+      Desde v0.17.2 escribe en la grabación (si el motor graba: `__Camera6DOF_C.rec.note`) líneas `H ev <suceso>` y, cada fotograma,
+      `H c <t> <fase> | ax … | w … | c … | m … | <vel. mov.> <vel. giro> | <vista>` (ejes, pose pedida, comandos Normed, pose medida).
       Lo aprendido con las sondas v0.16.3-v0.16.9 (A-10C II, un jugador): en la cabina `LoSetCameraPosition` no mueve la cabeza de sitio
       (solo la gira) y transpose / `iCommandViewCamera*` / `iCommandView*Abs` no sirven; `iHeadTrackerPosX/Y/Z` (sin Normed) mueven hasta
       20 m o más pero mientras llegan giros Normed (y ~1 s después) DCS los ignora; `iCommandViewFreeJump` pasa a F11 en 1 fotograma con

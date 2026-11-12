@@ -3,6 +3,12 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.17.2
+- **Grabador: también el modo cabina.** Con el grabador encendido (Touch Portal → *Cámara* → *Grabador*, o `debug.record = true`), el `.c6r` guarda ahora, en cada fotograma del modo cabina: tus seis ejes (ya suavizados), la posición y el giro que pide el mod, los comandos que manda a DCS, la posición y el giro reales de la cabeza, la velocidad (con el aumento) y la vista; y los sucesos: encendido, la calibración paso a paso, la escala medida, los topes y el apagado. Así se ve exactamente qué hace la cabeza frente a lo que se le pide, sin depender de un vídeo. (Antes el grabador solo veía el motor de la cámara de F11, y el modo cabina va aparte.)
+- `dev/grabador/resumen.py` lista los sucesos del modo cabina.
+- **Para instalar:** doble clic en `Actualizar.cmd` (o copia la carpeta `Scripts`). El plugin no cambia (v21).
+- **Para probar:** en un jugador, enciende el grabador, pulsa *Tomar Cabina* y haz los movimientos que se comportan raro (a ser posible de uno en uno: adelante, atrás, a los lados, arriba, giros…, y luego combinados); apaga el modo y el grabador. Mándame el `Logs\Camera6DOF_Rec_<fecha>_<hora>.c6r` y `Camera6DOF_Hook.log`, y dime en qué momento (más o menos, en segundos desde que encendiste el grabador) notaste cada cosa rara.
+
 ## v0.17.1
 **Modo cabina: solo en la cabina, con topes.** En la v0.17.0 el paso automático a F11 se disparaba sin motivo: al girar la cabeza, los ojos se mueven un poco (la cabeza gira sobre el cuello) y el mod lo tomaba por un tope; pasaba a F11 con la cámara mirando a cualquier sitio. Como pediste, ahora el modo cabina **se queda siempre en la cabina**: donde DCS ya no deja mover la cabeza (en el A-10C, 1,3 m por delante), la cámara se queda ahí y no deja pasar en esa dirección; las demás siguen libres (hacia atrás, arriba y a los lados no hay tope).
 - **Topes más fiables:** solo se buscan mientras mandas mover la cámara (no al girar), por eje del avión y en una ventana de 6 fotogramas, y hacen falta dos seguidas; al encontrar uno se anota en el log («modo cabina: tope en px + a 1,30 m de la cabeza»).

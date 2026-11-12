@@ -1,4 +1,4 @@
-# Camera6DOF v0.17.1
+# Camera6DOF v0.17.2
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -119,7 +119,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.17.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.17.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -708,6 +708,7 @@ queda ahí** (tope) y puedes seguir moviéndote en las demás direcciones.
   lados no hay tope), el mod lo apunta («modo cabina: tope en …») y no deja pasar de ahí mientras el modo siga encendido. Giros: guiñada
   hasta ±179°, cabeceo ±89°, alabeo ±90°.
 - **Multijugador:** solo la cabina de tu propio avión (DCS no deja ver la de otros).
+- **Si algo va raro:** enciende el grabador (Touch Portal → *Cámara* → *Grabador*) antes de *Tomar Cabina* y mándame el `.c6r`: desde la v0.17.2 guarda, fotograma a fotograma, los ejes, lo que pide el mod, lo que manda a DCS y dónde está de verdad la cabeza.
 
 ## Dónde corre el mod (v0.14.0)
 

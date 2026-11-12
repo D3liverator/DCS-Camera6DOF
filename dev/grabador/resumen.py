@@ -65,6 +65,8 @@ def main():
                         print('%8.2f s  orden: %s(%s)' % (rel, fn.replace('Camera6DOF_', ''), args[:90]))
             elif k == 'C':
                 print('%8.2f s  comando de DCS: %s' % (rel, l[2:]))
+            elif k == 'H' and l.startswith('H ev '):
+                print('%8.2f s  %s' % (rel, l[5:]))           # modo cabina (v0.17.2)
             elif k == 'E':
                 parts = l.split(' ', 3) + ['?'] * 4
                 _, kind, layer, owner = parts[:4]
