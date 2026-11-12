@@ -35,14 +35,22 @@ local function dd(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2+(a.z-b.z)^2) end
 HT={}; W.pit=true
 local NEUTRAL={x=4.45,y=1.28,z=0}
 local function headPose()
-  local px=math.min(1.3, -0.6*(HT[2601] or 0)); local py=math.max(-0.3, math.min(0.1, 0.3*(HT[2602] or 0))); local pz=-0.25*(HT[2603] or 0)
-  local yaw=math.rad(178*(HT[2144] or 0)); local pitch=math.rad(-19-120*(HT[2145] or 0)); local roll=math.rad(-90*(HT[2146] or 0))
+  local px=-0.6*(HT[2601] or 0); local py=0.3*(HT[2602] or 0); local pz=-0.25*(HT[2603] or 0)
+  local yd=178*(HT[2144] or 0)
+  local yaw=math.rad(yd); local pitch=math.rad(-19-120*(HT[2145] or 0)); local roll=math.rad(-90*(HT[2146] or 0))
   local F={x=math.cos(pitch)*math.cos(yaw), y=math.sin(pitch), z=math.cos(pitch)*math.sin(yaw)}
   local R=cross(F,{x=0,y=1,z=0}); local n=math.sqrt(dot(R,R)); R={x=R.x/n,y=R.y/n,z=R.z/n}
   local U0=cross(R,F); local U={x=U0.x*math.cos(roll)+R.x*math.sin(roll), y=U0.y*math.cos(roll)+R.y*math.sin(roll), z=U0.z*math.cos(roll)+R.z*math.sin(roll)}
-  -- los ojos 0,12 m por delante del cuello: al girar la cabeza los ojos se mueven (como en DCS)
+  -- los ojos 0,12 m por delante del cuello: al girar la cabeza los ojos se mueven (como en DCS); mirando hacia atras (mas de 90
+  -- grados) el cuerpo se aparta a un lado (hasta 0,25 m) y adelante (0,15 m), como en DCS (grabacion v0.17.3)
   local E0={x=math.cos(math.rad(-19)),y=math.sin(math.rad(-19)),z=0}
-  return W.fromLocal({p={x=NEUTRAL.x+px+0.12*(F.x-E0.x),y=NEUTRAL.y+py+0.12*(F.y-E0.y),z=NEUTRAL.z+pz+0.12*(F.z-E0.z)},x=F,y=U})
+  local q=math.max(0,(math.abs(yd)-90)/90)^1.5
+  local sz=(yd<0 and -1 or 1)*0.25*q; local sx=0.15*q
+  -- DCS limita la cabeza (limits_6DOF) despues de sumar lo que la mueven los giros
+  local ex=math.max(-0.25, math.min(1.3, px+sx+0.12*(F.x-E0.x)))
+  local ey=math.max(-0.3, math.min(0.1, py+0.12*(F.y-E0.y)))
+  local ez=math.max(-0.25, math.min(0.25, pz+sz+0.12*(F.z-E0.z)))
+  return W.fromLocal({p={x=NEUTRAL.x+ex,y=NEUTRAL.y+ey,z=NEUTRAL.z+ez},x=F,y=U})
 end
 W.seen=1
 W.onFrame=function()
@@ -90,6 +98,20 @@ R.upMax = W.toLocal(W.cam).p.y - y0
 local y1=W.toLocal(W.cam).p.y
 W.axis('JOY_Z',-0.5); W.frame(15); W.axis('JOY_Z',0); W.frame(5)
 R.downNow = y1 - W.toLocal(W.cam).p.y
+-- 4d) mirando hacia atras (unos 170 grados: el cuerpo se aparta a un lado): de lado a lado y arriba y abajo, sin topes falsos
+HL6=slurp(DIR..'Logs/Camera6DOF_Hook.log')
+W.axis('JOY_RX',-1); W.frame(320); W.axis('JOY_RX',0); W.frame(10)
+R.backYaw=math.deg(math.atan2(W.toLocal(W.cam).x.z, W.toLocal(W.cam).x.x))
+R.zMin, R.zMax = 1e9, -1e9
+local function zs() local z=W.toLocal(W.cam).p.z; if z<R.zMin then R.zMin=z end; if z>R.zMax then R.zMax=z end end
+for _,v in ipairs({{0.5,60},{-0.5,120},{0.5,120},{-0.5,120}}) do W.axis('JOY_X',v[1]); for i=1,v[2] do W.frame(1); zs() end end
+W.axis('JOY_X',0); W.frame(5)
+-- desde el tope de un lado, al volver se mueve en seguida
+local z0=W.toLocal(W.cam).p.z
+W.axis('JOY_X',0.5); W.frame(15); W.axis('JOY_X',0); W.frame(5)
+R.sideBack=math.abs(W.toLocal(W.cam).p.z-z0)
+W.axis('JOY_Z',0.5); W.frame(60); W.axis('JOY_Z',-0.5); W.frame(120); W.axis('JOY_Z',0); W.frame(5)
+W.axis('JOY_RX',1); W.frame(320); W.axis('JOY_RX',0); W.frame(10)
 -- 5) otra pulsacion: se apaga y la cabeza vuelve a su sitio
 send('take_cockpit'); W.frame(30)
 R.offL = W.toLocal(W.cam).p
@@ -97,7 +119,7 @@ send('record','off'); W.frame(5)
 HL=slurp(DIR..'Logs/Camera6DOF_Hook.log'); EL=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 """)
 G = lua.globals(); R = G.R
-HL, EL = G.HL, G.EL
+HL, EL, HL6 = G.HL, G.EL, G.HL6
 m = re.search(r'escala del avion \(por unidad\): adelante ([-\d.]+) m, arriba ([-\d.]+) m, derecha ([-\d.]+) m, guinada ([-\d.]+), cabeceo ([-\d.]+), alabeo ([-\d.]+)', HL)
 k = m and [float(x) for x in m.groups()]
 chk('K1. Tomar Cabina: se enciende y mide la escala del avion (-0,6 / 0,3 / 0,25 / 178 / -120 / -90)', k and abs(k[0] + 0.6) < 0.02 and abs(k[1] - 0.3) < 0.02 and abs(abs(k[2]) - 0.25) < 0.02 and abs(k[3] - 178) < 3 and abs(k[4] + 120) < 3 and abs(k[5] + 90) < 3 and R.inPit, k)
@@ -106,9 +128,14 @@ chk('K2. el eje adelante mueve la cabeza 0,25 m hacia donde mira (19 grados haci
 chk('K3. la guinada gira la cabeza a la derecha (20 grados) sin salir de la cabina', abs(R['yaw'] - 20) < 2 and R.stillPit, round(R['yaw'], 2))
 chk('K4. al llegar al tope (1,3 m delante) la camara se queda ahi, en la cabina (sin F11)', R.stopPit and abs(R.maxX - 5.75) < 0.05 and 'tope en px +' in HL, (round(R.maxX, 3), R.stopPit))
 chk('K5. hacia atras se aleja del tope en seguida (0,33 s a 1 m/s: ~0,3 m)', R.back > 0.2, round(R.back, 3))
-chk('K6. topes solo donde los hay (delante; abajo, porque adelante con la camara inclinada baja; arriba) y ninguno al girar', HL.count('modo cabina: tope') == 3 and 'tope en py +' in HL and 'tope en py -' in HL and 'tope en px +' in HL, HL.count('modo cabina: tope'))
+T6 = re.findall(r'tope en (p[xyz] [+-])', HL6)
+chk('K6. topes solo donde los hay (delante; abajo, porque adelante con la camara inclinada baja; derecha al moverse girando; arriba)', sorted(T6) == ['px +', 'py +', 'py -', 'pz +'], T6)
+TOPES = [(mm.group(1), mm.group(2), float(mm.group(3))) for mm in re.finditer(r'tope en (p[xyz]) ([+-]) a ([\d.]+) m', HL)]
+chk('K12. mirando hacia atras (el cuerpo se aparta a un lado): ningun tope falso cerca de la cabeza neutra', all(d > 0.08 for _, _, d in TOPES) and abs(R.backYaw) > 150, (round(R.backYaw, 1), TOPES))
+chk('K13. mirando hacia atras se llega de un lado al otro (0,5 m: de -0,25 a 0,25) y desde el tope se vuelve en seguida', R.zMax - R.zMin > 0.45 and R.sideBack > 0.1, (round(R.zMin, 3), round(R.zMax, 3), round(R.sideBack, 3)))
 chk('K7. tope de arriba a poca velocidad (0,1 m/s): al bajar, la camara baja en seguida', R.downNow > 0.05, (round(R.upMax, 3), round(R.downNow, 3)))
 chk('K9. otra pulsacion lo apaga: la cabeza vuelve a su sitio', 'modo cabina: apagado (boton)' in HL and abs(R.offL.x - 4.45) < 0.05, round(R.offL.x, 3))
 REC = ''.join(open(DIR + 'Logs/' + f, encoding='utf-8', errors='replace').read() for f in os.listdir(DIR + 'Logs') if f.endswith('.c6r'))
+open(os.environ.get("RECOUT","/dev/null"),"w").write(REC)
 chk('K11. grabador: el modo cabina queda en la grabacion (sucesos, estado y cada fotograma)', 'H ev modo cabina: escala del avion' in REC and 'H ev estado: escala' in REC and REC.count('\nH c ') > 300 and 'H ev modo cabina: tope en px +' in REC and ' cal | paso' in REC, REC.count('\nH c '))
 chk('K10. sin errores', 'ERROR' not in HL and 'ERROR' not in EL, [l for l in (HL + EL).splitlines() if 'ERROR' in l][:3])

@@ -1,4 +1,4 @@
-# Camera6DOF v0.17.3
+# Camera6DOF v0.17.4
 
 **Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
 
@@ -119,7 +119,7 @@ botonera **VKB** (sus botones de marcadores ya no están asignados en el archivo
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` en `Camera6DOF.lua`
    (o en la sección «Avanzado y depuración» del configurador). Por defecto está **desactivado**; sin él, el movimiento funciona igual
    y solo se avisa en pantalla si la configuración no es válida. El resto queda en los logs.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.17.3 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.17.4 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve
    ningún dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11**: aparece *«camara libre ACTIVA»*. Mueve el dispositivo **un movimiento cada vez** y comprueba:
 
@@ -704,9 +704,11 @@ queda ahí** (tope) y puedes seguir moviéndote en las demás direcciones.
   «modo cabina: escala del avion…». No hace falta tocar `Server.lua` ni `View.lua`.
 - **Velocidades:** las de la vista onboard (`chase.onboard_speed` m/s y `chase.onboard_turn` grados/s) con el aumento de velocidad y el
   suavizado de siempre. El zoom funciona como siempre.
-- **Topes:** cuando la cabeza deja de seguir a los ejes en una dirección (en el A-10C, 1,3 m por delante; hacia atrás, arriba y a los
-  lados no hay tope), el mod lo apunta («modo cabina: tope en …») y no deja pasar de ahí mientras el modo siga encendido. Giros: guiñada
-  hasta ±179°, cabeceo ±89°, alabeo ±90°.
+- **Topes:** DCS no deja que la cabeza salga de una caja (en el A-10C, unos 0,1 m hacia arriba, 0,3 m hacia abajo, 0,25 m a cada lado
+  y algo más hacia delante). Cuando la cabeza deja de seguir a los ejes en una dirección, el mod lo apunta («modo cabina: tope en …») y
+  no deja pasar de ahí mientras el modo siga encendido. Al girar la cabeza, la cámara se mueve un poco sola (los ojos van con el cuello y,
+  mirando hacia atrás, el cuerpo se aparta hacia un lado, como en DCS con TrackIR): el mod lo tiene en cuenta y los topes siguen siendo
+  los de la cabina, mires hacia donde mires. Giros: guiñada hasta ±179°, cabeceo ±89°, alabeo ±90°.
 - **Multijugador:** solo la cabina de tu propio avión (DCS no deja ver la de otros).
 - **Si algo va raro:** enciende el grabador (Touch Portal → *Cámara* → *Grabador*) antes de *Tomar Cabina* y mándame el `.c6r`: desde la v0.17.2 guarda, fotograma a fotograma, los ejes, lo que pide el mod, lo que manda a DCS y dónde está de verdad la cabeza.
 

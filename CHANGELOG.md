@@ -3,6 +3,16 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.17.4
+**Modo cabina: topes bien también mirando hacia atrás.** Tu última grabación (v0.17.3) mostró los topes buenos (abajo 0,31 m, arriba 0,12, lados 0,25, atrás 0,22 y delante 0,41) y, después, cuatro falsos casi en el centro de la cabeza (a 2 y 3 cm) al mirar hacia atrás. El motivo: al girar la cabeza, DCS la mueve un poco por su cuenta (los ojos van con el cuello y, mirando hacia atrás, el cuerpo se aparta: a 180°, 0,25 m hacia un lado y 0,15 m hacia delante) y **limita la cabeza después de sumar eso**. El mod guardaba los topes en «lo que pide» y no en «dónde está la cabeza», así que, mirando atrás, el lateral de la cabina aparecía 25 cm antes y luego te bloqueaba en el centro.
+- **Ahora los topes van en la posición real de la cabeza** (fijos en la cabina, mires hacia donde mires) y el mod sigue cuánto desplaza el giro la cabeza (y lo recuerda por ángulos de 15°) para no pedir más allá del tope.
+- **El desplazamiento no puede «comerse» un tope:** solo se acepta tan deprisa como lo puede mover el giro; si la cabeza no llega a donde se pide, se nota en seguida (también moviéndote y girando a la vez).
+- **Un tope falso se corrige solo:** el mod deja pedir 2 cm más allá del tope; si la cabeza pasa de él, el tope se mueve con ella.
+- **Grabador:** cada fotograma lleva también el desplazamiento por el giro y los topes conocidos (`o …` y `lim …`).
+- **Pruebas:** la cabeza simulada de `t_cabina.py` imita ahora a DCS (el cuerpo se aparta al mirar atrás y los límites se aplican después); se prueba mirar hacia atrás y moverse de lado a lado (sin topes falsos y llegando a los dos lados) y moverse girando hasta el lateral.
+- **Para instalar:** doble clic en `Actualizar.cmd` (o copia la carpeta `Scripts`). El plugin no cambia (v21).
+- **Para probar:** con el grabador encendido, *Tomar Cabina*, gira hasta mirar hacia atrás (por los dos lados) y muévete de lado a lado, arriba y abajo hasta los límites; luego lo mismo mirando de lado y combinando giros y movimientos. Mándame el `.c6r` si algo sigue raro.
+
 ## v0.17.3
 **Modo cabina: topes también a poca velocidad (el de arriba y abajo).** Tu grabación lo ha dejado claro: DCS limita la cabeza a los límites del avión (en el A-10C, 0,1 m hacia arriba y 0,3 m hacia abajo, 0,25 m a los lados), pero el mod solo detectaba un tope si te movías deprisa: miraba 6 fotogramas y, despacio, la cabeza avanzaba menos de 3 cm en ese tiempo. Por eso al subir o bajar despacio el mod seguía «subiendo» aunque la cámara ya no se movía (en tu grabación, hasta 12 cm por encima del techo y 13 por debajo del suelo de la cabeza) y al moverte después se mezclaba todo: había que deshacer ese camino antes de que la cámara respondiera.
 - **Ahora los topes se miran por distancia, no por tiempo:** en cada eje, cuando lo pedido avanza 3 cm y la cabeza no ha avanzado ni el 30 %, ahí hay un tope (a cualquier velocidad). Pasado por tu grabación, encuentra los cuatro que hay: abajo (0,98 m), arriba (1,37 m) y a los dos lados (±0,25 m).

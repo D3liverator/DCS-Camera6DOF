@@ -10,7 +10,7 @@ t_az.py pass=10 fail=0 err=0
 t_bm_cfg.py pass=31 fail=0 err=0
 t_bmgoto.py pass=7 fail=0 err=0
 t_bmnames.py pass=4 fail=0 err=0
-t_cabina.py pass=10 fail=0 err=0
+t_cabina.py pass=12 fail=0 err=0
 t_canal.py pass=9 fail=0 err=0
 t_cfg38.py pass=12 fail=0 err=0
 t_cfgdef.py pass=2 fail=0 err=0

@@ -1,4 +1,4 @@
-# Camera6DOF v0.17.3
+# Camera6DOF v0.17.4
 
 **Move the DCS World free camera with a SpaceMouse, a gamepad or a joystick.**
 
@@ -706,8 +706,9 @@ the camera over the fuselage or to the sides. Where DCS does not let it go furth
 - **How it works:** the mod moves the head with the same commands TrackIR uses (all six at once). When turned on, it measures for
   about 0.3 s how much each command moves in that aircraft (the camera moves a little: it is the calibration). No need to touch
   `Server.lua` or `View.lua`.
-- **Speeds:** those of the onboard view (`chase.onboard_speed`, `chase.onboard_turn`). **Stops:** where the head stops following the
-  axes (A-10C: 1.3 m ahead), the camera stays there. **Multiplayer:** only your own aircraft's cockpit.
+- **Speeds:** those of the onboard view (`chase.onboard_speed`, `chase.onboard_turn`). **Stops:** DCS keeps the head inside a box
+  (A-10C: about 0.1 m up, 0.3 m down, 0.25 m to each side); where the head stops following the axes, the camera stays there. Turning
+  the head moves it a little by itself (eyes follow the neck; looking back the body leans aside): the mod accounts for it. **Multiplayer:** only your own aircraft's cockpit.
 
 ## Where the mod runs (v0.14.0)
 

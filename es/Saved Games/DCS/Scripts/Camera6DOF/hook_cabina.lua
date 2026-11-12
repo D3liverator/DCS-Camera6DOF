@@ -1,4 +1,4 @@
--- Camera6DOF: modo cabina (v0.17.0; v0.17.1 solo en la cabina, con topes; v0.17.3 topes por distancia). Modulo del hook (lo carga Camera6DOF-hook.lua).
+-- Camera6DOF: modo cabina (v0.17.0; v0.17.1 solo en la cabina, con topes; v0.17.3 topes por distancia; v0.17.4 topes en lo medido). Modulo del hook (lo carga Camera6DOF-hook.lua).
 --
 -- Con el boton "Cabina" (Touch Portal: Produccion -> Tomar Cabina; o views.cockpit) la camara de la cabina (F1) del avion propio se
 -- mueve con los seis ejes, como en la orbita libre. Donde DCS ya no deja mover la cabeza, la camara se queda (tope). (En la v0.17.0
@@ -231,7 +231,8 @@ local function calFrame(now, fr, cam)
             clog(string.format('modo cabina: escala del avion (por unidad): adelante %.3f m, arriba %.3f m, derecha %.3f m, guinada %.1f, cabeceo %.1f, alabeo %.1f grados; retraso %d fotograma(s)',
                 K.px, K.py, K.pz, K.yaw, K.pitch, K.roll, CB.lag or 1))
             CB.want = { px = CB.zero.px, py = CB.zero.py, pz = CB.zero.pz, yaw = CB.zero.yaw, pitch = CB.zero.pitch, roll = CB.zero.roll }
-            CB.cur, CB.hist, CB.anc, CB.stops, CB.lastT, CB.mPrev = { fwd = 0, up = 0, right = 0, pan = 0, tilt = 0, roll = 0 }, {}, {}, {}, now, nil
+            CB.cur, CB.hist, CB.anc, CB.lastT = { fwd = 0, up = 0, right = 0, pan = 0, tilt = 0, roll = 0 }, {}, {}, now
+            CB.lim, CB.off, CB.otab, CB.mh = { px = {}, py = {}, pz = {} }, { px = 0, py = 0, pz = 0 }, {}, {}
             CB.phase = 'pit'
             msg('Camera6DOF: modo cabina (los ejes mueven la camara)', 3)
         else
@@ -249,51 +250,69 @@ local function cmdsFor(w)
     }
 end
 
--- Topes (v0.17.1; v0.17.3 por distancia): donde DCS ya no deja mover la cabeza la camara se queda ahi. En la practica DCS limita la
--- cabeza a los limits_6DOF del avion (A-10C: arriba 0,1 m y abajo 0,3 m; delante y atras unos 0,25-0,6 m; a los lados 0,25 m).
--- Por eje de posicion (en el avion) se guarda un ancla (lo pedido y lo medido); cuando lo pedido se aleja 3 cm del ancla, si la
--- cabeza ha avanzado menos del 30 % de eso hay un tope en ese sentido (en lo pedido: ancla + lo que si avanzo) y se recuerda
--- mientras el modo siga encendido; si avanza, el ancla pasa a donde esta. Asi vale tambien para movimientos lentos (la v0.17.1
--- miraba 6 fotogramas y a poca velocidad no veia el tope de arriba / abajo). Mientras se gira deprisa (mas de ~30 grados/s) no se
--- mira: al girar la cabeza los ojos se mueven (cuello) y la posicion medida cambia sin haberla pedido.
+-- Topes (v0.17.1; v0.17.3 por distancia; v0.17.4 en lo medido y con el desfase de los giros): donde DCS ya no deja mover la cabeza
+-- la camara se queda ahi. DCS limita la cabeza a los limits_6DOF del avion (A-10C: arriba 0,1 m y abajo 0,3 m; delante y atras unos
+-- 0,25-0,4 m; a los lados 0,25 m) DESPUES de sumar lo que la mueve el giro (los ojos van con el cuello y, mirando hacia atras, el
+-- cuerpo se aparta: a 180 grados, 0,25 m a un lado y 0,15 m adelante). Por eso los topes se guardan en lo medido (fijos en la cabina)
+-- y lo pedido se limita a tope - desfase (medido = pedido + desfase).
+-- El desfase (CB.off) se sigue fuera de los topes, pero solo tan deprisa como lo puede mover el giro (6 mm por grado girado, y
+-- 0,5 mm por fotograma sin girar); en un tope se toma el guardado para ese giro (casillas de 15 grados). Asi, si la cabeza no llega a
+-- donde se pide, el desfase no se lo "come": la diferencia (pedido + desfase - medido) crece y, si pasa de 3 cm mientras lo pedido va
+-- hacia alli y la cabeza avanza menos del 30 % de eso (3 fotogramas), hay un tope en ese sentido (en lo medido).
+-- Un tope que no era se corrige solo: lo pedido puede pasar 2 cm del tope y, si la cabeza pasa de el, el tope se mueve con ella.
 local PK = { 'px', 'py', 'pz' }
+local GROW = 0.02
+local function abin(m) return math.floor((m.yaw + 187.5) / 15) * 100 + math.floor((m.pitch + 97.5) / 15) end
+local function rateTo(v, t, step) local d = t - v; if d > step then d = step elseif d < -step then d = -step end; return v + d end
 local function checkStops(m)
     local h, lag = CB.hist, CB.lag or 1
     local cur = h[#h - lag + 1]                       -- lo pedido que ya deberia verse ahora
-    local mp = CB.mPrev
-    CB.mPrev = m
+    local mh = CB.mh
+    mh[#mh + 1] = m
+    if #mh > 4 then table.remove(mh, 1) end
+    local mp = mh[#mh - 1]
+    local dang = mp and (math.abs(adiff(m.yaw, mp.yaw)) + math.abs(m.pitch - mp.pitch) + math.abs(adiff(m.roll, mp.roll))) or 0
     if not cur then return end
-    local rot = mp and (math.abs(adiff(m.yaw, mp.yaw)) + math.abs(m.pitch - mp.pitch) + math.abs(adiff(m.roll, mp.roll))) or 0
+    local old = h[#h - lag - 2]                       -- lo pedido 3 fotogramas antes
+    local m3 = (#mh >= 4) and mh[1] or nil
+    local L, O = CB.lim, CB.off
+    local b = abin(m)
+    local tb = CB.otab[b]
+    local step = 0.0005 + 0.006 * dang
     for _, k in ipairs(PK) do
-        local a = CB.anc[k]
-        if not a or rot > 0.4 then
-            CB.anc[k] = { w = cur.w[k], m = m[k] }
-        else
-            local dW, dM = cur.w[k] - a.w, m[k] - a.m
-            if math.abs(dW) >= 0.03 then
-                if dM / dW < 0.3 then
-                    local dir = dW > 0 and 1 or -1
-                    local lim = a.w + dM                      -- en lo pedido: hasta donde si llego la cabeza
-                    CB.stops[k] = CB.stops[k] or {}
-                    CB.stops[k][dir] = lim
-                    CB.want[k] = lim
-                    clog(string.format('modo cabina: tope en %s %s a %.2f m de la cabeza', k, dir > 0 and '+' or '-', math.abs(lim - CB.zero[k])))
-                    for i = #CB.hist, 1, -1 do CB.hist[i] = nil end   -- lo pedido antes del tope ya no vale para comparar
-                    CB.anc = {}
-                    return
+        local lim, mk = L[k], m[k]
+        if lim[1] and mk > lim[1] + 0.01 then lim[1] = mk end      -- la cabeza paso del tope: no era (o se movio con el giro)
+        if lim[-1] and mk < lim[-1] - 0.01 then lim[-1] = mk end
+        local e = cur.w[k] + O[k] - mk                             -- lo que la cabeza no ha llegado a hacer
+        if math.abs(e) > 0.03 and old and m3 then
+            local dir = e > 0 and 1 or -1
+            local dW, dM = (cur.w[k] - old.w[k]) * dir, (mk - m3[k]) * dir
+            if dW > 0.002 and dM < 0.3 * dW then
+                if not (lim[dir] and math.abs(lim[dir] - mk) < 0.01) then
+                    clog(string.format('modo cabina: tope en %s %s a %.2f m de la cabeza neutra', k, dir > 0 and '+' or '-', math.abs(mk - CB.zero[k])))
                 end
-                CB.anc[k] = { w = cur.w[k], m = m[k] }
+                lim[dir] = mk
             end
+        end
+        -- desfase (medido - pedido): fuera de los topes, a la velocidad que lo puede mover el giro; en el tope, el guardado para este giro
+        local atHi = lim[1] and mk >= lim[1] - 0.015
+        local atLo = lim[-1] and mk <= lim[-1] + 0.015
+        if not atHi and not atLo then
+            local o = mk - cur.w[k]
+            O[k] = rateTo(O[k], O[k] + (o - O[k]) * 0.3, step)
+            if not tb then tb = {}; CB.otab[b] = tb end
+            tb[k] = tb[k] and (tb[k] + (O[k] - tb[k]) * 0.3) or O[k]
+        elseif tb and tb[k] then
+            O[k] = rateTo(O[k], tb[k], step)
         end
     end
 end
+-- lo pedido, dentro de los topes (en lo medido, menos el desfase; con 2 cm de margen para ver si el tope se ha movido)
 local function applyStops(w)
     for _, k in ipairs(PK) do
-        local s_ = CB.stops[k]
-        if s_ then
-            if s_[1] and w[k] > s_[1] then w[k] = s_[1] end
-            if s_[-1] and w[k] < s_[-1] then w[k] = s_[-1] end
-        end
+        local lim, o = CB.lim[k], CB.off[k]
+        if lim[1] and w[k] > lim[1] - o + GROW then w[k] = lim[1] - o + GROW end
+        if lim[-1] and w[k] < lim[-1] - o - GROW then w[k] = lim[-1] - o - GROW end
     end
 end
 
@@ -332,8 +351,11 @@ local function pitFrame(now, fr, cam)
                 f6({ px = K.px, py = K.py, pz = K.pz, yaw = K.yaw, pitch = K.pitch, roll = K.roll }), f6(CB.zero), CB.lag or 1,
                 tonumber(ch.onboard_speed) or 1, tonumber(ch.onboard_turn) or 45))
         end
-        pcall(R_.note, string.format('c %.3f %s | ax %s | w %s | c %s | m %s | %.2f %.2f | %s', now, tostring(CB.phase), f6(c), f6(w), f6(cv), f6(m),
-            (H.BOOST and H.BOOST.move or 1) * (H.ADJ and H.ADJ.move or 1), (H.BOOST and H.BOOST.turn or 1) * (H.ADJ and H.ADJ.turn or 1), tostring(H.viewKind())))
+        local Lm, O = CB.lim, CB.off
+        local function lv(v) return v and string.format('%.3f', v) or '-' end
+        pcall(R_.note, string.format('c %.3f %s | ax %s | w %s | c %s | m %s | %.2f %.2f | %s | o %.3f %.3f %.3f | lim %s %s %s %s %s %s', now, tostring(CB.phase), f6(c), f6(w), f6(cv), f6(m),
+            (H.BOOST and H.BOOST.move or 1) * (H.ADJ and H.ADJ.move or 1), (H.BOOST and H.BOOST.turn or 1) * (H.ADJ and H.ADJ.turn or 1), tostring(H.viewKind()),
+            O.px, O.py, O.pz, lv(Lm.px[-1]), lv(Lm.px[1]), lv(Lm.py[-1]), lv(Lm.py[1]), lv(Lm.pz[-1]), lv(Lm.pz[1])))
     else
         CB.recInfo = nil
     end
