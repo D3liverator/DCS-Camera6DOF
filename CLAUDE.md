@@ -47,7 +47,7 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
       `goOut`: `iCommandViewFreeJump` + `Btn('cockpit_out', 'id,px,py,pz,Fx,Fy,Fz,Ux,Uy,Uz')` (pose en ejes del avión) → control.lua
       `CH.fromCockpit` (onboard con `CH.bm` = esa pose, sin viaje ni marcador); hasta que llega `ch` el hook pone la cámara (`CB.outL`).
       `outFrame`: vuelve si la cámara está en la caja (topes medidos − 6 cm; lados sin medir al mayor tope medido, ≥ 0,3 m), guiñada < 170,
-      cabeceo < 85, alabeo < 80, FOV 20-140 → cabeza = medido − desfase (`CB.otab`), `iCommandViewCockpit` (`backFrame`). Si F11 no entra en
+      cabeceo < 85, alabeo < 80, FOV 20-140 y (v0.21.1) un giro ya visto en la cabina (`otabNear`: su casilla o una vecina; mirando atrás el cuerpo se aparta 0,2 m) → cabeza = medido − desfase (`CB.otab`), `backFrame`: `iCommandViewCockpit` y DESPUÉS los Normed (v0.21.1: con los Normed antes, el primer fotograma de la cabina salía con la cabeza neutra; sin confirmar en DCS, evento `H ev vuelta: primer fotograma…`). Si F11 no entra en
       1,5 s, `CB.noExit` (se queda con topes). Pruebas: `t_cabina_out.py` (`t_cabina.py` va con `cockpit_exit=false`).
       Con el modo encendido `cockpitTick` no quita la capa del mod y `tick()` calcula los ejes fuera de F11.
       Desde v0.17.2 escribe en la grabación (si el motor graba: `__Camera6DOF_C.rec.note`) líneas `H ev <suceso>` y, cada fotograma,

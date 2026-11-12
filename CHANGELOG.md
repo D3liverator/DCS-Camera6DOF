@@ -3,6 +3,14 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.21.1
+**Modo cabina: la vuelta a la cabina, sin salto mirando hacia atrás y sin el fotograma con la cabeza neutra.** Tu grabación con el T-38A confirma que salir funciona bien: siete salidas a onboard (a los lados, contra topes a 0,8 m) sin ningún salto y con la cámara pegada al avión, y seis vueltas a la cabina. Dos cosas a corregir al volver:
+- **Mirando hacia atrás, la cabeza aparecía 0,2 m a un lado.** En la última vuelta (guiñada −170°) la cabeza quedó 22 cm a un lado de donde estaba la cámara: mirando atrás el cuerpo se aparta, y como dentro de la cabina no habías girado tanto, el mod no sabía cuánto. Ahora **solo vuelve con un giro que ya has hecho dentro de la cabina** (el mismo, o a menos de 15°); si no, sigue fuera hasta que giras la cámara hacia un giro conocido (hacia delante, normalmente).
+- **Un fotograma con la cabeza en su sitio de serie.** Al volver, el primer fotograma de la cabina salía con la cabeza neutra (en tu grabación, ~0,8 m y ~50° fuera de sitio, durante 1/90 s: un parpadeo) y el siguiente ya bien. Ahora el mod manda la posición de la cabeza **después** de la orden de pasar a la cabina, y no antes. No lo puedo probar fuera de DCS: la grabación lo dirá (línea nueva `H ev vuelta: primer fotograma en la cabina…`, con la cabeza medida y la pedida).
+- **Pruebas:** `t_cabina_out.py` O9-O10: fuera y mirando hacia atrás no vuelve; al girar hacia delante vuelve sin salto.
+- **Para instalar:** doble clic en `Actualizar.cmd`. La configuración y el plugin no cambian (v23).
+- **Para probar:** con el grabador encendido, *Tomar Cabina*, sal por un tope, vuelve unas cuantas veces (mirando hacia delante y, una vez, hacia atrás sin haber mirado atrás antes en la cabina) y mira si aún se ve el parpadeo al volver. Mándame el `.c6r`.
+
 ## v0.21.0
 **Modo cabina: sale a la vista onboard al empujar contra un tope y vuelve a la cabina al entrar en la caja.**
 - **Salir:** con el modo cabina encendido, si **sigues empujando contra un tope** ya medido (unos 5 cm más allá), la cámara pasa sola a F11 en la **vista onboard** del mismo avión, desde donde está y sin salto. Sigue pegada al avión y gira con él, como la cabina, y los ejes la mueven por fuera con las velocidades de siempre. El zoom se mantiene. Girar la cabeza no la saca: hace falta un tope medido y empujar contra él.

@@ -1,4 +1,4 @@
-# Camera6DOF v0.21.0
+# Camera6DOF v0.21.1
 
 **Move the DCS World free camera with a SpaceMouse, a gamepad or a joystick.**
 
@@ -717,7 +717,7 @@ the camera over the fuselage or to the sides. Where DCS does not let it go furth
   `Server.lua` or `View.lua`.
 - **Speeds:** those of the onboard view (`chase.onboard_speed`, `chase.onboard_turn`). **Stops:** DCS keeps the head inside a box
   (A-10C: about 0.1 m up, 0.3 m down, 0.25 m to each side); where the head stops following the axes, the camera stays there. Turning
-  the head moves it a little by itself (eyes follow the neck; looking back the body leans aside): the mod accounts for it. **Leaving to onboard (v0.21.0, `views.cockpit_exit`):** keep pushing against a stop and the camera switches to F11 in the **onboard view** of the same aircraft, from where it is and without a jump (it keeps moving and turning with the aircraft); bring it back inside the cockpit box (6 cm margin; turn and zoom within the cockpit limits) and it returns to the cockpit. **Multiplayer:** only your own aircraft's cockpit.
+  the head moves it a little by itself (eyes follow the neck; looking back the body leans aside): the mod accounts for it. **Leaving to onboard (v0.21.0, `views.cockpit_exit`):** keep pushing against a stop and the camera switches to F11 in the **onboard view** of the same aircraft, from where it is and without a jump (it keeps moving and turning with the aircraft); bring it back inside the cockpit box (6 cm margin; turn and zoom within the cockpit limits, and a turn already made inside the cockpit: looking back the body leans 0.2 m or more and the mod only knows how much for turns it has seen) and it returns to the cockpit. **Multiplayer:** only your own aircraft's cockpit.
 
 ## Camera paths (v0.18.0)
 

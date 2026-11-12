@@ -421,6 +421,25 @@ local function inBox(m)
     end
     return true
 end
+-- el desfase guardado para el giro de m: su casilla o, si no la hay, la vecina mas cercana (giros a menos de 15 grados mas)
+local function otabNear(m)
+    local b = abin(m)
+    local tb = CB.otab[b]
+    if tb and tb.px and tb.py and tb.pz then return tb end
+    local cy, cp = (m.yaw + 187.5) / 15, (m.pitch + 97.5) / 15
+    local best, bd
+    for dy = -1, 1 do
+        for dp = -1, 1 do
+            local yb, pb = math.floor(cy) + dy, math.floor(cp) + dp
+            local t = CB.otab[yb * 100 + pb]
+            if t and t.px and t.py and t.pz then
+                local d = (yb + 0.5 - cy) ^ 2 + (pb + 0.5 - cp) ^ 2
+                if not bd or d < bd then best, bd = t, d end
+            end
+        end
+    end
+    return best
+end
 local function outFrame(now, fr, cam)
     local vk = H.viewKind()
     if vk ~= 'free' then
@@ -443,24 +462,35 @@ local function outFrame(now, fr, cam)
     local m = measure(fr, cam)
     local okF, fov = pcall(DCS.getCurrentFOV)
     fov = okF and tonumber(fov) or 60
-    if inBox(m) and math.abs(m.yaw) < 170 and math.abs(m.pitch) < 85 and math.abs(m.roll) < 80 and fov >= 20 and fov <= 140 then
-        -- la cabeza: lo medido menos el desfase de los giros (el guardado para ese giro, si lo hay)
-        local tb = CB.otab[abin(m)]
-        local o = { px = (tb and tb.px) or CB.off.px, py = (tb and tb.py) or CB.off.py, pz = (tb and tb.pz) or CB.off.pz }
+    local tb = inBox(m) and math.abs(m.yaw) < 170 and math.abs(m.pitch) < 85 and math.abs(m.roll) < 80 and fov >= 20 and fov <= 140 and otabNear(m)
+    if tb then
+        -- la cabeza: lo medido menos el desfase de los giros. v0.21.1: solo con el desfase de ese giro ya visto en la cabina (su casilla
+        -- de 15 grados o una vecina): mirando atras el cuerpo se aparta 0,2 m o mas, y con el desfase de otro giro la cabeza saltaba
+        local o = { px = tb.px or CB.off.px, py = tb.py or CB.off.py, pz = tb.pz or CB.off.pz }
         CB.want = { px = m.px - o.px, py = m.py - o.py, pz = m.pz - o.pz, yaw = m.yaw, pitch = m.pitch, roll = m.roll }
         CB.off = o
         send(cmdsFor(CB.want))                       -- la cabeza ya colocada antes de volver a la cabina
-        CB.phase, CB.backT, CB.backSent, CB.backFov = 'back', now, nil, fov
+        CB.phase, CB.backT, CB.backSent, CB.backFov, CB.backEv = 'back', now, nil, fov, nil
         clog(string.format('modo cabina: la camara vuelve a la caja (%.2f %.2f %.2f m): a la cabina', m.px - CB.zero.px, m.py - CB.zero.py, m.pz - CB.zero.pz))
     end
 end
 local function backFrame(now, fr, cam)
-    send(cmdsFor(CB.want))
     if not CB.backSent then
+        -- v0.21.1: primero el paso a la cabina y despues la cabeza (al entrar en la cabina DCS pone la cabeza en su sitio: con la
+        -- cabeza mandada antes, el primer fotograma de la cabina salia con la cabeza neutra)
         CB.backSent = true
         local id = aid('iCommandViewCockpit')
         if id then call('LoSetCommand', id) end
+        send(cmdsFor(CB.want))
         return
+    end
+    send(cmdsFor(CB.want))
+    if not CB.backEv and H.viewKind() == 'none' then
+        CB.backEv = true
+        local m = measure(fr, cam)
+        local o = CB.off
+        recEv(string.format('vuelta: primer fotograma en la cabina, cabeza %.3f %.3f %.3f (pedida %.3f %.3f %.3f) giro %.1f %.1f (pedido %.1f %.1f)',
+            m.px, m.py, m.pz, CB.want.px + o.px, CB.want.py + o.py, CB.want.pz + o.pz, m.yaw, m.pitch, CB.want.yaw, CB.want.pitch))
     end
     if H.viewKind() == 'none' then
         CB.backSent, CB.fovSet = nil, nil

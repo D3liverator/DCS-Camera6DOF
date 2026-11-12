@@ -106,6 +106,29 @@ R.stillOn=W.eng and true
 -- en la cabina los ejes siguen moviendo la cabeza
 local P0=W.toLocal(W.cam).p; W.axis('JOY_X',0.5); W.frame(20); W.axis('JOY_X',0); W.frame(10)
 R.moveAfter=dd(W.toLocal(W.cam).p,P0)
+-- v0.21.1: fuera, mirando hacia atras (un giro que no se ha visto en la cabina: no se sabe cuanto se aparta el cuerpo) no vuelve;
+-- al girar hacia delante, vuelve sin salto
+W.axis('JOY_Z',0.3)
+for i=1,300 do W.frame(1); if W.stack[1]=='CameraFree' then break end end
+W.axis('JOY_Z',0); W.frame(30)
+local function yawL() local F=W.toLocal(W.cam).x; return math.deg(math.atan2(F.z,F.x)) end
+W.axis('JOY_RX',1)
+for i=1,600 do W.frame(1); if math.abs(yawL())>160 then break end end
+W.axis('JOY_RX',0); W.frame(5)
+R.backYaw=yawL()
+W.axis('JOY_Z',-0.4); W.frame(30); W.axis('JOY_Z',0); W.frame(60)
+R.noBackRear=W.stack[1]=='CameraFree' and not W.pit
+maxJump, prevL, backF = 0, nil, nil
+W.axis('JOY_RX',-1)
+for i=1,600 do W.frame(1)
+  local L=W.toLocal(W.cam).p
+  if prevL then local j=dd(L,prevL); if j>maxJump then maxJump=j end end
+  prevL=L
+  if not backF and W.pit then backF=i; W.axis('JOY_RX',0) end
+  if backF and i>backF+30 then break end
+end
+W.axis('JOY_RX',0); W.frame(10)
+R.backF2=backF; R.maxJumpBack2=maxJump
 R.HL=slurp(DIR..'Logs/Camera6DOF_Hook.log'); R.EL=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 """)
 R = lua.globals().R
@@ -120,3 +143,5 @@ chk('O6. en la cabina otra vez los ejes mueven la cabeza', R.moveAfter > 0.05, r
 chk('O7. el log lo cuenta', 'a F11 en onboard' in HL and 'vuelve a la caja' in HL and 'modo cabina: sale a onboard' in EL, '')
 chk('O8. sin errores', 'ERROR' not in HL and 'ERROR' not in EL, (re.findall(r'ERROR[^\n]*', HL + EL) or [''])[0])
 shutil.rmtree(DIR, ignore_errors=True)
+chk('O9. fuera y mirando hacia atras (giro no visto en la cabina) no vuelve a la cabina', R.noBackRear, round(R.backYaw, 1))
+chk('O10. al girar hacia delante vuelve, sin salto', R.backF2 is not None and R.maxJumpBack2 < 0.08, (R.backF2, round(R.maxJumpBack2, 4)))
