@@ -36,8 +36,9 @@ ya no existe (v0.16.1): la línea antigua de `Scripts\Export.lua` hay que quitar
       `take_cockpit` / `views.cockpit`, `H.cockpitStep` en `onSimulationFrame` después del motor): en F1 los ejes del mod mueven la cabeza
       con `iHeadTracker{PosX,PosY,PosZ,Yaw,Pitch,Roll}Normed` (los de TrackIR; los seis a la vez). Calibra al empezar la escala de cada uno
       (por avión: la de `limits_6DOF`; en el A-10C 0,6/0,3/0,25 m y 178/-120/-90 grados por unidad, X positivo = atrás, sin tope al pasar
-      de 1) y el retraso (2 fotogramas en DCS). Topes (`checkStops`): por eje de posición, ventana de 6 fotogramas, si lo mandado avanza
-      > 3 cm y la cabeza < 30 % dos veces, se fija un tope en ese sentido. La v0.17.0 pasaba a F11 en órbita libre en el tope, pero los
+      de 1 con un solo eje; en uso real DCS limita la cabeza a `limits_6DOF`: A-10C arriba 0,1, abajo 0,3, lados 0,25 m) y el retraso (2 fotogramas
+      en DCS). Topes (`checkStops`, v0.17.3 por distancia): por eje de posición un ancla (pedido, medido); si lo pedido se aleja 3 cm y la
+      cabeza avanza < 30 %, tope en ese sentido (en lo pedido); no se mira girando a más de ~30°/s (los ojos se mueven con el cuello). La v0.17.0 pasaba a F11 en órbita libre en el tope, pero los
       giros mueven los ojos (cuello) y saltaba sin motivo: se quitó a petición del usuario (prefiere quedarse en la cabina con topes).
       Con el modo encendido `cockpitTick` no quita la capa del mod y `tick()` calcula los ejes fuera de F11.
       Desde v0.17.2 escribe en la grabación (si el motor graba: `__Camera6DOF_C.rec.note`) líneas `H ev <suceso>` y, cada fotograma,

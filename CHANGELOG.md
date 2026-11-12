@@ -3,6 +3,14 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.17.3
+**Modo cabina: topes también a poca velocidad (el de arriba y abajo).** Tu grabación lo ha dejado claro: DCS limita la cabeza a los límites del avión (en el A-10C, 0,1 m hacia arriba y 0,3 m hacia abajo, 0,25 m a los lados), pero el mod solo detectaba un tope si te movías deprisa: miraba 6 fotogramas y, despacio, la cabeza avanzaba menos de 3 cm en ese tiempo. Por eso al subir o bajar despacio el mod seguía «subiendo» aunque la cámara ya no se movía (en tu grabación, hasta 12 cm por encima del techo y 13 por debajo del suelo de la cabeza) y al moverte después se mezclaba todo: había que deshacer ese camino antes de que la cámara respondiera.
+- **Ahora los topes se miran por distancia, no por tiempo:** en cada eje, cuando lo pedido avanza 3 cm y la cabeza no ha avanzado ni el 30 %, ahí hay un tope (a cualquier velocidad). Pasado por tu grabación, encuentra los cuatro que hay: abajo (0,98 m), arriba (1,37 m) y a los dos lados (±0,25 m).
+- Mientras giras deprisa no se buscan topes (al girar, los ojos se mueven con el cuello y parecería que la cabeza no avanza).
+- **Pruebas:** la cabeza simulada de `t_cabina.py` tiene ahora también el tope de arriba y abajo del A-10C; se prueba subir despacio (0,1 m/s) hasta el tope y que al bajar la cámara responda en seguida.
+- **Para instalar:** doble clic en `Actualizar.cmd` (o copia la carpeta `Scripts`). El plugin no cambia (v21).
+- **Para probar:** con el grabador encendido, *Tomar Cabina* y moverte despacio hacia arriba, abajo, a los lados, adelante y atrás hasta los límites, y volver; luego movimientos combinados con giros. Mándame el `.c6r` si algo sigue raro.
+
 ## v0.17.2
 - **Grabador: también el modo cabina.** Con el grabador encendido (Touch Portal → *Cámara* → *Grabador*, o `debug.record = true`), el `.c6r` guarda ahora, en cada fotograma del modo cabina: tus seis ejes (ya suavizados), la posición y el giro que pide el mod, los comandos que manda a DCS, la posición y el giro reales de la cabeza, la velocidad (con el aumento) y la vista; y los sucesos: encendido, la calibración paso a paso, la escala medida, los topes y el apagado. Así se ve exactamente qué hace la cabeza frente a lo que se le pide, sin depender de un vídeo. (Antes el grabador solo veía el motor de la cámara de F11, y el modo cabina va aparte.)
 - `dev/grabador/resumen.py` lista los sucesos del modo cabina.

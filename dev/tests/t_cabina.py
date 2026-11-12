@@ -35,7 +35,7 @@ local function dd(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2+(a.z-b.z)^2) end
 HT={}; W.pit=true
 local NEUTRAL={x=4.45,y=1.28,z=0}
 local function headPose()
-  local px=math.min(1.3, -0.6*(HT[2601] or 0)); local py=0.3*(HT[2602] or 0); local pz=-0.25*(HT[2603] or 0)
+  local px=math.min(1.3, -0.6*(HT[2601] or 0)); local py=math.max(-0.3, math.min(0.1, 0.3*(HT[2602] or 0))); local pz=-0.25*(HT[2603] or 0)
   local yaw=math.rad(178*(HT[2144] or 0)); local pitch=math.rad(-19-120*(HT[2145] or 0)); local roll=math.rad(-90*(HT[2146] or 0))
   local F={x=math.cos(pitch)*math.cos(yaw), y=math.sin(pitch), z=math.cos(pitch)*math.sin(yaw)}
   local R=cross(F,{x=0,y=1,z=0}); local n=math.sqrt(dot(R,R)); R={x=R.x/n,y=R.y/n,z=R.z/n}
@@ -83,6 +83,13 @@ W.axis('JOY_Y',-1); W.frame(20); W.axis('JOY_Y',0); W.frame(10)
 R.back = R.atStop - W.toLocal(W.cam).p.x
 -- 4b) giro con traslacion a la vez: sin topes falsos
 W.axis('JOY_X',0.5); W.axis('JOY_RX',0.7); W.axis('JOY_RZ',0.5); W.frame(90); W.axis('JOY_X',0); W.axis('JOY_RX',0); W.axis('JOY_RZ',0); W.frame(10)
+-- 4c) arriba despacio (0,1: 0,5 m/s... con onboard_speed 1, 0,1 m/s) hasta el tope de arriba (0,1 m) y mas alla 3 s; luego abajo: baja en seguida
+local y0=W.toLocal(W.cam).p.y
+W.axis('JOY_Z',0.1); W.frame(240); W.axis('JOY_Z',0); W.frame(10)
+R.upMax = W.toLocal(W.cam).p.y - y0
+local y1=W.toLocal(W.cam).p.y
+W.axis('JOY_Z',-0.5); W.frame(15); W.axis('JOY_Z',0); W.frame(5)
+R.downNow = y1 - W.toLocal(W.cam).p.y
 -- 5) otra pulsacion: se apaga y la cabeza vuelve a su sitio
 send('take_cockpit'); W.frame(30)
 R.offL = W.toLocal(W.cam).p
@@ -99,7 +106,8 @@ chk('K2. el eje adelante mueve la cabeza 0,25 m hacia donde mira (19 grados haci
 chk('K3. la guinada gira la cabeza a la derecha (20 grados) sin salir de la cabina', abs(R['yaw'] - 20) < 2 and R.stillPit, round(R['yaw'], 2))
 chk('K4. al llegar al tope (1,3 m delante) la camara se queda ahi, en la cabina (sin F11)', R.stopPit and abs(R.maxX - 5.75) < 0.05 and 'tope en px +' in HL, (round(R.maxX, 3), R.stopPit))
 chk('K5. hacia atras se aleja del tope en seguida (0,33 s a 1 m/s: ~0,3 m)', R.back > 0.2, round(R.back, 3))
-chk('K6. moverse y girar a la vez no pone topes falsos (un solo tope: el de delante)', HL.count('modo cabina: tope') == 1, HL.count('modo cabina: tope'))
+chk('K6. topes solo donde los hay (delante; abajo, porque adelante con la camara inclinada baja; arriba) y ninguno al girar', HL.count('modo cabina: tope') == 3 and 'tope en py +' in HL and 'tope en py -' in HL and 'tope en px +' in HL, HL.count('modo cabina: tope'))
+chk('K7. tope de arriba a poca velocidad (0,1 m/s): al bajar, la camara baja en seguida', R.downNow > 0.05, (round(R.upMax, 3), round(R.downNow, 3)))
 chk('K9. otra pulsacion lo apaga: la cabeza vuelve a su sitio', 'modo cabina: apagado (boton)' in HL and abs(R.offL.x - 4.45) < 0.05, round(R.offL.x, 3))
 REC = ''.join(open(DIR + 'Logs/' + f, encoding='utf-8', errors='replace').read() for f in os.listdir(DIR + 'Logs') if f.endswith('.c6r'))
 chk('K11. grabador: el modo cabina queda en la grabacion (sucesos, estado y cada fotograma)', 'H ev modo cabina: escala del avion' in REC and 'H ev estado: escala' in REC and REC.count('\nH c ') > 300 and 'H ev modo cabina: tope en px +' in REC and ' cal | paso' in REC, REC.count('\nH c '))
