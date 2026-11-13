@@ -13,6 +13,7 @@ t_bmnames.py pass=4 fail=0 err=0
 t_cabina.py pass=13 fail=0 err=0
 t_cabina_inercia.py pass=5 fail=0 err=0
 t_cabina_out.py pass=16 fail=0 err=0
+t_cabinas.py pass=8 fail=0 err=0
 t_canal.py pass=9 fail=0 err=0
 t_cfg38.py pass=12 fail=0 err=0
 t_cfgdef.py pass=2 fail=0 err=0
@@ -35,6 +36,7 @@ t_fuzz.py pass=1 fail=0 err=0
 t_grabador.py pass=12 fail=0 err=0
 t_groupfit.py pass=4 fail=0 err=0
 t_groupfit2.py pass=2 fail=0 err=0
+t_hd_cab.py pass=8 fail=0 err=0
 t_hd_cfg.py pass=13 fail=0 err=0
 t_hop.py pass=10 fail=0 err=0
 t_hoplr.py pass=4 fail=0 err=0

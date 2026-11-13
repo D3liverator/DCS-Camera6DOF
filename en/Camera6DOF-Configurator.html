@@ -2312,6 +2312,40 @@ function vwRenderAll(){ if(ui.tab === 'view') renderMain(); else derived(); }
    instalación. Hay que reiniciar DCS entero.
    ===================================================================== */
 let hdMods = null, hdModsErr = '', hdBusy = false, hdPick = null;
+/* v0.23.0: cabinas medidas por el modo cabina del mod (Saved Games\DCS\Config\Camera6DOF_Cabinas.lua; las escribe el mod) */
+let hdCab = undefined, hdCabErr = '';
+const HD_CABFILE = 'Camera6DOF_Cabinas.lua';
+const HD_SIDES = { x:['atras', 'delante'], y:['abajo', 'arriba'], z:['derecha', 'izquierda'] };
+async function hdCabLoad(){
+  hdCab = null; hdCabErr = '';
+  try{
+    const t = await (await (await cfgDir.getFileHandle(HD_CABFILE)).getFile()).text();
+    const d = parseLua(t);
+    hdCab = (d && typeof d === 'object') ? d : {};
+  }catch(e){ hdCab = {}; if(e && e.name !== 'NotFoundError') hdCabErr = 'No se pudo leer ' + HD_CABFILE + ': ' + e.message; }
+  renderMain();
+}
+function hdCabOf(name){ const c = hdCab && hdCab[name]; return c && typeof c === 'object' ? c : null; }
+/* lo medido de un lado (o null) */
+function hdMeas(c, k, i){ const t = c && c.topes; const v = t && t[HD_SIDES[k][i]]; return typeof v === 'number' && Number.isFinite(v) ? v : null; }
+function hdMeasText(c){
+  const parts = [];
+  for(const [k] of HD_AX) for(const i of [0, 1]){ const v = hdMeas(c, k, i); parts.push(HD_SIDES[k][i].replace('atras', 'back') + ' ' + (v == null ? '—' : hdF(v))); }
+  return parts.join(' · ');
+}
+/* añade a Server.lua el bloque de un avión medido con la copia de su Views.lua que guardó el mod */
+function hdAddMeasured(name){
+  const c = hdCabOf(name); if(!c || !c.views) return;
+  const r = hdFromViews(c.views);
+  if(r.err){ toast('Cannot add ' + name + ': ' + r.err); return; }
+  const F = VW.Server; if(F.cur == null){ toast('Load Server.lua first (connect the DCS installation)'); return; }
+  vwUndoable('Server', () => {
+    F.cur = hdAddBlock(F.cur, name, r.table);
+    if(!r.lim) F.cur = hdSetLimits(F.cur, name, hdDefault(F.cur));
+    vwReeval('Server'); F.dirty = true;
+    return 'Added ' + name + ' a Server.lua: cambia su caja abajo (falta guardar y reiniciar DCS)';
+  });
+}
 const HD_AX = [['x', 'Forward / back (x)', 'min = back, max = forward'], ['and', 'Abajo / arriba (y)', 'min = down, max = up'], ['z', 'Izquierda / derecha (z)', 'min and max = each side']];
 
 /* ---------- texto ---------- */
@@ -2490,9 +2524,11 @@ function hdBlockView(b, base){
   const orig = (k, i) => bl ? ' (original ' + hdF(i == null ? bl[k] : bl[k][i]) + ')' : '';
   const flds = [];
   const LAB = { x:['x · back', 'x · delante'], y:['y · abajo', 'y · arriba'], z:['z · derecha', 'z · izquierda'] };
+  const c = hdCabOf(b.name);
+  const ml = (k, i) => { const v = hdMeas(c, k, i); return v == null ? '' : ' (measured ' + hdF(v) + ')'; };
   for(const [k] of HD_AX){
-    flds.push(bmNum(LAB[k][0], hdF(l[k][0]), 0.01, set(k, 0), { unit:'m', min:-3, max:3 }));
-    flds.push(bmNum(LAB[k][1], hdF(l[k][1]), 0.01, set(k, 1), { unit:'m', min:-3, max:3 }));
+    flds.push(bmNum(LAB[k][0] + ml(k, 0), hdF(l[k][0]), 0.01, set(k, 0), { unit:'m', min:-3, max:3 }));
+    flds.push(bmNum(LAB[k][1] + ml(k, 1), hdF(l[k][1]), 0.01, set(k, 1), { unit:'m', min:-3, max:3 }));
   }
   flds.push(bmNum('Roll', l.roll == null ? '' : hdF(l.roll), 1, set('roll'), { unit:'°', min:0, max:180 }));
   const changed = !base || base.text !== b.text;
@@ -2502,7 +2538,32 @@ function hdBlockView(b, base){
         changed ? h('button', { type:'button', class:'btn sm', onclick: () => hdRevert(b.name) }, base ? 'Back to the original' : 'Remove') : null)),
     b.lim ? null : h('p', { class:'hint bmsum' }, 'This block has no limits_6DOF: it uses the stock ones from default_fighter_player (the ones shown). If you change a value they are added to the block.'),
     h('div', { class:'bme-f hdf' }, ...flds),
+ c ? h('p', { class:'hint bmsum' }, 'Measured by cockpit mode' + (c.fecha ? ' (' + c.fecha + ')' : '') + ': ' + hdMeasText(c) + '. Measured = how far the head got with the limits at that time; «—» = that side has not been measured.') : null,
     bl ? h('p', { class:'hint bmsum' }, 'Original: x ' + bl.x.map(hdF).join(' / ') + ' · y ' + bl.y.map(hdF).join(' / ') + ' · z ' + bl.z.map(hdF).join(' / ') + (bl.roll != null ? ' · alabeo ' + hdF(bl.roll) : '')) : null);
+}
+/* v0.23.0: aviones que ha medido el modo cabina y no tienen bloque en Server.lua */
+function hdCabSection(inServer){
+  const kids = [h('h3', { class:'hdh' }, 'Cockpits measured by cockpit mode')];
+  if(!cfgDir){ kids.push(h('p', { class:'hint' }, 'Open the Config folder (above, with the configuration) to see the cockpits the mod has measured.')); return h('div', { class:'hdadd' }, ...kids); }
+  if(hdCab === undefined){ setTimeout(hdCabLoad, 0); kids.push(h('p', { class:'hint' }, 'Reading ' + HD_CABFILE + '…')); return h('div', { class:'hdadd' }, ...kids); }
+  if(hdCabErr) kids.push(note('warn', 'warn', hdCabErr));
+  const names = Object.keys(hdCab || {}).filter(n => hdCabOf(n)).sort((a, b) => a.localeCompare(b));
+  if(!names.length){ kids.push(h('p', { class:'hint' }, 'None yet: each time you use cockpit mode in an aircraft, the mod saves its box in Config\\' + HD_CABFILE + '.')); }
+  for(const n of names){
+    const c = hdCabOf(n);
+    if(inServer.has(n)){ kids.push(h('p', { class:'hint' }, h('b', {}, n), ': its box is above (Server.lua).')); continue; }
+    const r = c.views ? hdFromViews(c.views) : null;
+    const lim = r && !r.err ? r.lim : null;
+    kids.push(h('div', { class:'bme hdb' },
+      h('div', { class:'bme-h' }, h('span', { class:'bmn', title:'Aircraft' }, '✈'), h('b', { class:'hdname' }, n),
+        h('span', { class:'bme-b' }, h('span', { class:'tag ok' }, 'stock'),
+          r && !r.err ? h('button', { type:'button', class:'btn sm', onclick: () => hdAddMeasured(n) }, 'Change its box (add to Server.lua)') : null)),
+      h('p', { class:'hint bmsum' }, 'Measured' + (c.fecha ? ' (' + c.fecha + ')' : '') + ': ' + hdMeasText(c) + '.'),
+      lim ? h('p', { class:'hint bmsum' }, 'Stock limits (' + (c.carpeta || 'Views.lua') + '): x ' + lim.x.map(hdF).join(' / ') + ' · y ' + lim.y.map(hdF).join(' / ') + ' · z ' + lim.z.map(hdF).join(' / ') + (lim.roll != null ? ' · alabeo ' + hdF(lim.roll) : '')) : null,
+      !c.views ? h('p', { class:'hint bmsum' }, 'The mod did not find its Views.lua: add it with «Add an aircraft» (below).') : (r && r.err ? h('p', { class:'hint bmsum' }, 'No se puede copiar su Views.lua: ' + r.err + '.') : null)));
+  }
+  kids.push(h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn sm', onclick: () => { hdCab = undefined; renderMain(); } }, 'Read again ' + HD_CABFILE)));
+  return h('div', { class:'hdadd' }, ...kids);
 }
 function hdSection(){
   const F = VW.Server;
@@ -2511,9 +2572,10 @@ function hdSection(){
   else {
     const base = new Map(hdBlocks(F.baseText).map(b => [b.name, b]));
     const blocks = hdBlocks(F.cur).filter(b => b.editable);
-    kids.push(note('', 'info', h('b', {}, 'How it works. '), 'DCS keeps the head inside a box in the cockpit (with TrackIR and with the mod's cockpit mode). That box is each aircraft's «limits_6DOF», in metres from the normal head position (negatives: back, down and right). To enlarge it, the aircraft needs its block here (copied from its Views.lua) with the limits you want. It applies after  ', h('b', {}, 'reiniciar DCS entero'), '. Tested with the F/A-18C, in Saved Games and in the installation. With large limits the head can go through the seat or the fuselage: adjust them by eye; the mod's cockpit mode measures the new stops by itself.'));
+    kids.push(note('', 'info', h('b', {}, 'How it works. '), 'The mod's cockpit mode measures the box of each aircraft you use and saves it (below, «Measured cockpits»). DCS keeps the head inside a box in the cockpit (with TrackIR and with the mod's cockpit mode). That box is each aircraft's «limits_6DOF», in metres from the normal head position (negatives: back, down and right). To enlarge it, the aircraft needs its block here (copied from its Views.lua) with the limits you want. It applies after  ', h('b', {}, 'reiniciar DCS entero'), '. Tested with the F/A-18C, in Saved Games and in the installation. With large limits the head can go through the seat or the fuselage: adjust them by eye; the mod's cockpit mode measures the new stops by itself.'));
     if(blocks.length) kids.push(...blocks.map(b => hdBlockView(b, base.get(b.name))));
     else kids.push(h('p', { class:'hint' }, 'Server.lua has no aircraft block yet.'));
+    kids.push(hdCabSection(new Set(blocks.map(b => b.name))));
     // añadir un avión
     const add = [h('h3', { class:'hdh' }, 'Add an aircraft')];
     if(!instDir) add.push(h('p', { class:'hint' }, 'Connect the DCS installation to choose the aircraft from Mods\\aircraft.'));
@@ -3251,8 +3313,8 @@ function renderMain(focusId){
   }
   if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'When saving a bookmark file, the first time one that was not from Camera6DOF is rewritten, a copy is kept as .c6d_backup. Without a connected folder, «Save» downloads the file: copy it to Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11), \\CameraObject (onboard) or, for camera paths, to Bookmarks. ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves everything.')));
   else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'When saving, the file is rewritten in full with every value explicit; '), h('b', {}, 'comments are lost'), ' that you had written by hand. Options this configurator does not know are kept. Made for Camera6DOF v0.22.0 (negative curves and buttons need recent versions of the mod). ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]
-    : ['Here the text of your copy is kept as is (comments, functions and unknown parameters): only the values you change are replaced. The installation file is only modified if you choose «Save to: DCS installation» (the original is saved first as .c6d_original). Changes to View.lua and Server.lua belong to the game, not the mod, and apply when DCS restarts. Made for Camera6DOF v0.22.0. ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]));
+    ? [h('span', {}, 'When saving, the file is rewritten in full with every value explicit; '), h('b', {}, 'comments are lost'), ' that you had written by hand. Options this configurator does not know are kept. Made for Camera6DOF v0.23.0 (negative curves and buttons need recent versions of the mod). ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]
+    : ['Here the text of your copy is kept as is (comments, functions and unknown parameters): only the values you change are replaced. The installation file is only modified if you choose «Save to: DCS installation» (the original is saved first as .c6d_original). Changes to View.lua and Server.lua belong to the game, not the mod, and apply when DCS restarts. Made for Camera6DOF v0.23.0. ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF by Deliverator. May be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });

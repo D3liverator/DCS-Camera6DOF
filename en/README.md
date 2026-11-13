@@ -1,4 +1,7 @@
-# Camera6DOF v0.22.0
+# Camera6DOF v0.23.0
+
+> **Note:** this English translation is provisional and lags behind the Spanish `LEEME.md` (rewritten in v0.23.0). It will be redone
+> after the configurator's UX/UI pass.
 
 **Move the DCS World free camera with a SpaceMouse, a gamepad or a joystick.**
 

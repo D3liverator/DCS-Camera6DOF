@@ -279,6 +279,7 @@ if not hookModule('hook_zoom.lua') then return end   -- Zoom: campo de vision (D
 if not hookModule('hook_viewcmd.lua') then return end   -- Vistas (F2, Ctrl der.+F2, F11) y cambio de avion: busqueda de los comandos de DCS y orden a Export.
 if not hookModule('hook_remote.lua') then return end   -- Control remoto (plugin de Touch Portal u otro programa): ordenes y estado por UDP local.
 if not hookModule('hook_engine.lua') then return end   -- Motor del mod (v0.14.0; desde la v0.15.0 solo en el hook): engine.lua y sus modulos corren aqui.
+hookModule('hook_cabinas.lua')    -- Cabinas conocidas (v0.23.0): lo que mide el modo cabina de cada avion, en Config\Camera6DOF_Cabinas.lua.
 hookModule('hook_cabina.lua')     -- Modo cabina (v0.17.0): la camara de F1 con los seis ejes y paso a la orbita libre. Si falta o falla, el mod sigue igual.
 local function overlayText()
     local zoomTxt = ''

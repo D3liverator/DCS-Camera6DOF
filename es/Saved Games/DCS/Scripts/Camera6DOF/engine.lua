@@ -9,7 +9,7 @@
 --   vec.lua         vectores y cuaterniones
 --   views.lua       vista en la que esta la camara (F11 u otra)
 --   motion.lua      modelo de movimiento de los viajes
---   chase.lua       vista de avion (persecucion, onboard, orbita libre)
+--   chase.lua       vista de avion (persecucion, onboard, orbita libre); partes: chase_avion.lua, chase_soporte.lua, chase_pose.lua
 --   control.lua     botones
 --   freecam.lua     movimiento con los ejes, seguimiento, nivelado, camara en mano
 --   director.lua    quien mueve la camara en cada fotograma
@@ -153,6 +153,7 @@ local function module(name)
     if setfenv then setfenv(f, ENV) end
     return f()
 end
+C.module = module            -- v0.23.0: para que un modulo cargue sus partes (chase.lua)
 local okMods, errMods = pcall(function()
     C.vec = module('vec.lua')
     do      -- modelo de movimiento (motion.lua; recibe vec.lua)

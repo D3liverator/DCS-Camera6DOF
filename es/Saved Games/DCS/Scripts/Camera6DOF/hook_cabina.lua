@@ -159,6 +159,7 @@ end
 
 function CB.stop(why, keepOut)
     if not CB.on then return end
+    if CB.memDirty and CB.memSave then CB.memSave(DCS.getRealTime(), 'al apagar') end
     send(zeros())
     clog('modo cabina: apagado (' .. tostring(why) .. ')')
     CB.on, CB.phase, CB.pend, CB.req = false, nil, nil, nil
@@ -190,11 +191,76 @@ local function cockpitObj(cam)
     return nil
 end
 
+local toPit
 local function startCal(now, id, fr, cam)
     CB.id = id
+    local o = objById(id)
+    CB.type = o and type(o.Name) == 'string' and o.Name ~= '' and o.Name or nil
+    CB.memDirty, CB.memT = false, now
     CB.phase, CB.cal = 'cal', { i = 0, step = 'zero', n = 0, t = now }
     CB.K = {}
     send(zeros())
+end
+
+-- v0.23.0: cabinas conocidas (hook_cabinas.lua). La caja se guarda en el convenio de limits_6DOF (respecto a la cabeza neutra; atras,
+-- abajo y derecha negativos): x = adelante (px), y = arriba (py), z = izquierda (-pz)
+local PK = { 'px', 'py', 'pz' }
+local TOPE = { { 'atras', 'px', -1, 1 }, { 'delante', 'px', 1, 1 }, { 'abajo', 'py', -1, 1 }, { 'arriba', 'py', 1, 1 },
+    { 'derecha', 'pz', 1, -1 }, { 'izquierda', 'pz', -1, -1 } }   -- nombre, eje, lado en lo medido, signo
+local function scaleOk(e)
+    if type(e) ~= 'table' then return false end
+    for _, a in ipairs(AX) do local v = tonumber(e[a.key]); if not v or v ~= v or math.abs(v) < 1e-3 or math.abs(v) > 1e4 then return false end end
+    return true
+end
+local function memSave(now, why)
+    if not (CB.type and H.CBM and CB.K and CB.zero and CB.lim) then return end
+    local z = CB.zero
+    local e = { fecha = os.date('%Y-%m-%d %H:%M'), firma = H.CBM.sig(CB.type), escala = {}, retraso = CB.lag or 1,
+        neutra = { px = z.px, py = z.py, pz = z.pz, yaw = z.yaw, pitch = z.pitch, roll = z.roll }, topes = {}, desfases = {} }
+    for _, a in ipairs(AX) do e.escala[a.key] = CB.K[a.key] end
+    for _, t in ipairs(TOPE) do local l = CB.lim[t[2]][t[3]]; if l then e.topes[t[1]] = (l - z[t[2]]) * t[4] end end
+    for b, tb in pairs(CB.otab or {}) do
+        if tb.px and tb.py and tb.pz then e.desfases[#e.desfases + 1] = { b, tb.px, tb.py, tb.pz } end
+    end
+    table.sort(e.desfases, function(a, b) return a[1] < b[1] end)
+    local v = H.CBM.views(CB.type)
+    if v then e.carpeta, e.views = v.label, v.text end
+    if H.CBM.put(CB.type, e) then
+        CB.memDirty, CB.memT = false, now
+        H.log('cabinas: guardado ' .. CB.type .. ' (' .. tostring(why) .. ')')
+    end
+end
+CB.memSave = memSave
+-- a la cabina: estado inicial; con lo guardado del avion (st), los desfases y, si los limites no han cambiado desde que se midieron,
+-- los topes (si no, se miden de nuevo)
+function toPit(now, st)
+    CB.want = { px = CB.zero.px, py = CB.zero.py, pz = CB.zero.pz, yaw = CB.zero.yaw, pitch = CB.zero.pitch, roll = CB.zero.roll }
+    CB.cur, CB.hist, CB.anc, CB.lastT = { fwd = 0, up = 0, right = 0, pan = 0, tilt = 0, roll = 0 }, {}, {}, now
+    CB.lim, CB.off, CB.otab, CB.mh = { px = {}, py = {}, pz = {} }, { px = 0, py = 0, pz = 0 }, {}, {}
+    CB.phase = 'pit'
+    if st then
+        local n = 0
+        for _, d in ipairs(type(st.desfases) == 'table' and st.desfases or {}) do
+            local b, x, y, zz = tonumber(d[1]), tonumber(d[2]), tonumber(d[3]), tonumber(d[4])
+            if b and x and y and zz then CB.otab[b] = { px = x, py = y, pz = zz }; n = n + 1 end
+        end
+        local N, z = type(st.neutra) == 'table' and st.neutra or {}, CB.zero
+        local dn = math.sqrt(((tonumber(N.px) or 1e9) - z.px) ^ 2 + ((tonumber(N.py) or 1e9) - z.py) ^ 2 + ((tonumber(N.pz) or 1e9) - z.pz) ^ 2)
+        local sig = H.CBM.sig(CB.type)
+        local why
+        if st.firma ~= sig then why = 'han cambiado Server.lua o el Views.lua del avion desde que se midieron'
+        elseif dn > 0.03 then why = string.format('la cabeza neutra esta a %.2f m de la guardada', dn) end
+        local nt = 0
+        if not why and type(st.topes) == 'table' then
+            for _, t in ipairs(TOPE) do
+                local v = tonumber(st.topes[t[1]])
+                if v then CB.lim[t[2]][t[3]] = z[t[2]] + v * t[4]; nt = nt + 1 end
+            end
+        end
+        clog(string.format('modo cabina: %s: %d desfases de giro y %d topes guardados%s', CB.type, n, nt, why and (' (los topes se miden de nuevo: ' .. why .. ')') or ''))
+    end
+    memSave(now, st and 'al entrar' or 'calibrado')
+    msg('Camera6DOF: modo cabina (los ejes mueven la camara)', 3)
 end
 
 -- calibracion: para cada eje, comando pequeno y se mide cuanto se mueve (con el retraso que tenga); despues a 0
@@ -207,6 +273,15 @@ local function calFrame(now, fr, cam)
         if C_.n >= 3 then
             CB.zero = measure(fr, cam)
             C_.step, C_.i, C_.n = 'go', 1, 0
+            -- v0.23.0: avion conocido: la escala guardada (no hace falta calibrar)
+            local st = CB.type and H.CBM and H.CBM.get(CB.type)
+            if st and scaleOk(st.escala) then
+                CB.K = {}
+                for _, a in ipairs(AX) do CB.K[a.key] = tonumber(st.escala[a.key]) end
+                CB.lag = math.max(1, math.min(6, math.floor(tonumber(st.retraso) or 2)))
+                clog('modo cabina: ' .. CB.type .. ' ya es conocido (Config\\Camera6DOF_Cabinas.lua): sin calibrar')
+                toPit(now, st)
+            end
         end
         return
     end
@@ -234,11 +309,7 @@ local function calFrame(now, fr, cam)
             local K = CB.K
             clog(string.format('modo cabina: escala del avion (por unidad): adelante %.3f m, arriba %.3f m, derecha %.3f m, guinada %.1f, cabeceo %.1f, alabeo %.1f grados; retraso %d fotograma(s)',
                 K.px, K.py, K.pz, K.yaw, K.pitch, K.roll, CB.lag or 1))
-            CB.want = { px = CB.zero.px, py = CB.zero.py, pz = CB.zero.pz, yaw = CB.zero.yaw, pitch = CB.zero.pitch, roll = CB.zero.roll }
-            CB.cur, CB.hist, CB.anc, CB.lastT = { fwd = 0, up = 0, right = 0, pan = 0, tilt = 0, roll = 0 }, {}, {}, now
-            CB.lim, CB.off, CB.otab, CB.mh = { px = {}, py = {}, pz = {} }, { px = 0, py = 0, pz = 0 }, {}, {}
-            CB.phase = 'pit'
-            msg('Camera6DOF: modo cabina (los ejes mueven la camara)', 3)
+            toPit(now, CB.type and H.CBM and H.CBM.get(CB.type))
         else
             C_.step, C_.n = 'go', 0
         end
@@ -264,7 +335,6 @@ end
 -- donde se pide, el desfase no se lo "come": la diferencia (pedido + desfase - medido) crece y, si pasa de 3 cm mientras lo pedido va
 -- hacia alli y la cabeza avanza menos del 30 % de eso (3 fotogramas), hay un tope en ese sentido (en lo medido).
 -- Un tope que no era se corrige solo: lo pedido puede pasar 2 cm del tope y, si la cabeza pasa de el, el tope se mueve con ella.
-local PK = { 'px', 'py', 'pz' }
 local GROW = 0.02
 local function abin(m) return math.floor((m.yaw + 187.5) / 15) * 100 + math.floor((m.pitch + 97.5) / 15) end
 local function rateTo(v, t, step) local d = t - v; if d > step then d = step elseif d < -step then d = -step end; return v + d end
@@ -285,8 +355,8 @@ local function checkStops(m)
     local step = 0.0005 + 0.006 * dang
     for _, k in ipairs(PK) do
         local lim, mk = L[k], m[k]
-        if lim[1] and mk > lim[1] + 0.01 then lim[1] = mk end      -- la cabeza paso del tope: no era (o se movio con el giro)
-        if lim[-1] and mk < lim[-1] - 0.01 then lim[-1] = mk end
+        if lim[1] and mk > lim[1] + 0.01 then lim[1] = mk; CB.memDirty = true end      -- la cabeza paso del tope: no era (o se movio con el giro)
+        if lim[-1] and mk < lim[-1] - 0.01 then lim[-1] = mk; CB.memDirty = true end
         local e = cur.w[k] + O[k] - mk                             -- lo que la cabeza no ha llegado a hacer
         if math.abs(e) > 0.03 and old and m3 then
             local dir = e > 0 and 1 or -1
@@ -299,6 +369,7 @@ local function checkStops(m)
                     clog(string.format('modo cabina: tope en %s %s a %.2f m de la cabeza neutra', k, dir > 0 and '+' or '-', math.abs(mk - CB.zero[k])))
                 end
                 lim[dir] = mk
+                CB.memDirty = true
             end
         end
         -- desfase (medido - pedido): fuera de los topes, a la velocidad que lo puede mover el giro; en el tope, el guardado para este giro
@@ -307,7 +378,7 @@ local function checkStops(m)
         if not atHi and not atLo then
             local o = mk - cur.w[k]
             O[k] = rateTo(O[k], O[k] + (o - O[k]) * 0.3, step)
-            if not tb then tb = {}; CB.otab[b] = tb end
+            if not tb then tb = {}; CB.otab[b] = tb; CB.memDirty = true end
             tb[k] = tb[k] and (tb[k] + (O[k] - tb[k]) * 0.3) or O[k]
         elseif tb and tb[k] then
             O[k] = rateTo(O[k], tb[k], step)
@@ -335,6 +406,7 @@ local function poseArg(fr, cam)
         c.fwd or 0, c.up or 0, c.right or 0, c.pan or 0, c.tilt or 0, c.roll or 0)
 end
 local function goOut(now, fr, cam, k, dir)
+    if CB.memDirty then memSave(now, 'al salir') end
     CB.phase, CB.outT, CB.outChase = 'out', now, false
     CB.outL = { p = toL(fr, sub(cam.p, fr.p)), x = toL(fr, cam.x), y = toL(fr, cam.y), z = toL(fr, cam.z or cross(cam.x, cam.y)) }
     local okF, fov = pcall(DCS.getCurrentFOV)
@@ -575,6 +647,8 @@ function H.cockpitStep()
     if H.viewKind() ~= 'none' or len(sub(cam.p, fr.p)) > 40 then CB.stop('se ha cambiado de vista'); return end
     if CB.phase == 'cal' then calFrame(now, fr, cam); return end
     if CB.phase == 'pit' then pitFrame(now, fr, cam) end
+    -- v0.23.0: lo medido se guarda (como mucho cada 10 s)
+    if CB.memDirty and now - (CB.memT or 0) > 10 then memSave(now, 'topes o giros nuevos') end
 end
 -- v0.22.0: control remoto. Alternar dentro (cabina) / fuera (onboard) sin tener que empujar contra un tope; estado para Touch Portal
 function H.cockpitSwap()
