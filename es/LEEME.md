@@ -1,4 +1,4 @@
-# Camera6DOF v0.26.1
+# Camera6DOF v0.26.2
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -79,7 +79,7 @@ configurador es inmediato).
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` (configurador → *Avanzado y
    depuración*). Sin él, el movimiento funciona igual y **el mod no muestra ningún texto en pantalla**, ni los avisos (así no sale
    nada durante una producción); los avisos quedan en `Camera6DOF_Hook.log` y el último en el estado *último aviso* de Touch Portal.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.26.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.26.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
    dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11** y mueve el dispositivo **un movimiento cada vez**:
 
@@ -601,9 +601,10 @@ Con `views.buttons = 'direct'`, los botones de `views` (configurador → *Botone
 Si tienes instalado el mod aparte **DCS-Depth-of-Field** (v0.7.0 o posterior: profundidad de campo de cámara de verdad, también en
 F11, con perfiles de lente), Camera6DOF lo maneja sin configurar nada.
 
-**Enfoque automático.** En la vista de avión enfoca el avión seguido; con el seguimiento, el avión del grupo más próximo al centro de
-la imagen. Se manda cada fotograma la distancia de su plano de enfoque (a lo largo del eje de la cámara). Sin avión (o fuera de F11),
-DCS-Depth-of-Field usa su propio enfoque automático.
+**Enfoque automático.** Solo con el **seguimiento** encendido: en la vista de avión (persecución, onboard u órbita) enfoca el avión
+de la vista; en la cámara libre, el avión del grupo seguido más próximo al centro de la imagen. Se manda cada fotograma la distancia de
+su plano de enfoque (a lo largo del eje de la cámara). Sin seguimiento y sin foco tomado (o fuera de F11), DCS-Depth-of-Field usa su
+propio enfoque automático.
 
 **Cambio de foco de cine (Touch Portal, acción *Profundidad de campo*).** Elegir no cambia nada; *tomar* lo aplica con la transición
 de DCS-Depth-of-Field (`transition` en su `LensDOF.cfg`, 2 s):

@@ -64,9 +64,9 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     `chase_soporte.lua` (`mountShake`: soporte de la cámara en mano onboard) y `chase_pose.lua` (cada fotograma: punto que se sigue,
     ejes, poses, viajes, nivelado, órbita libre). En onboard la traslación va en los ejes de la cámara que se ve (`CH.dispL`: tras el
     nivelado y sin el soporte, en ejes del avión; lo guarda `CH.step`), a petición del usuario; el giro, en los de `CH.bm`. Una función nueva de una parte que use el núcleo: exportarla en `X` e importarla.
-  - `dof.lua` — enfoque para DCS-Depth-of-Field: al final de cada fotograma (`director.lua`) manda `LensDOF.focus(d)`. Automático:
-    distancia del plano del avión de la vista de avión o del seguimiento (sin avión no manda nada y LensDOF usa su autofoco; el
-    externo caduca a los 0,5 s). Foco tomado (`M.phase` = `pull` / `hold` / `follow`): lista propia de aviones (`acList`, la entrada
+  - `dof.lua` — enfoque para DCS-Depth-of-Field: al final de cada fotograma (`director.lua`) manda `LensDOF.focus(d)`. Automático,
+    solo con el seguimiento encendido (`FC.tracking()`): distancia del plano del avión de la vista de avión o, en la cámara libre, del
+    grupo seguido (si no, no manda nada y LensDOF usa su autofoco; el externo caduca a los 0,5 s). Foco tomado (`M.phase` = `pull` / `hold` / `follow`): lista propia de aviones (`acList`, la entrada
     0 = Automático), `dof_ac_next|prev`, `dof_focus_take` (transición en escala logarítmica con la duración `transition` de LensDOF,
     hacia el avión aunque se mueva), `dof_follow`, `dof_auto`; las órdenes `dof_*` llegan por `Camera6DOF_Btn` (control.lua las
     pasa a `C.dof.command`). Estado al hook: mensaje `dof` (elegido, i, n, distancia, fase, seguir, tomado). Prueba `t_dof.py`.

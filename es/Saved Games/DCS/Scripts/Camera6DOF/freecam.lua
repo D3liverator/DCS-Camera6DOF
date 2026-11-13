@@ -537,6 +537,7 @@ function FC.axes()
     if C.now() - lastSet > WATCHDOG then return { fwd = 0, pan = 0, tilt = 0, right = 0, up = 0, roll = 0 } end
     return { fwd = target.fwd, pan = target.pan, tilt = target.tilt, right = target.right, up = target.up, roll = target.roll }
 end
+function FC.tracking() return trackOn end      -- v0.26.2: seguimiento pedido (enfoque automatico de dof.lua)
 function FC.mul() return moveMul, turnMul end   -- v0.21.2: multiplicadores de velocidad (aumentada / ajuste), tambien en onboard
 function FC.shakeOn() return SH.on end      -- camara en mano pedida (en onboard la hace chase.lua, v0.11.7)
 function FC.level() return levelCode end      -- nivelado pedido (0 nada, 1 cabeceo, 2 alabeo, 3 ambos): tambien en onboard (chase.lua)

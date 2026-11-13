@@ -9,8 +9,8 @@
 --     con 'Automatico' elegido, vuelve el enfoque automatico;
 --   - dof_follow (on / off / toggle): seguir al objetivo; dof_auto: vuelve al enfoque automatico;
 --   - dof_focus_toggle: tomar el foco o, si ya esta tomado, volver al automatico (un solo boton).
---   Automatico: el de LensDOF; en F11, con la vista de avion o el seguimiento de Camera6DOF, el avion que lleva la camara (como
---   antes de la v0.24.0, si LensDOF acepta el enfoque externo).
+--   Automatico: el de LensDOF; en F11 con el seguimiento de Camera6DOF encendido, el avion de la vista de avion o, en la camara
+--   libre, el del grupo seguido mas proximo al centro de la imagen (si LensDOF acepta el enfoque externo).
 -- La distancia es la del plano de enfoque (a lo largo del eje de la camara), no la recta. El enfoque externo de LensDOF caduca a
 -- los 0,5 s: aqui se manda cada fotograma. Estado para el hook: mensaje 'dof'. Sin LensDOF no hace nada.
 return function(C)
@@ -99,13 +99,15 @@ local function readCam()
     return cam, F
 end
 
--- automatico: a que distancia enfocar en este fotograma y por que (nil si nada)
+-- automatico: a que distancia enfocar en este fotograma y por que (nil si nada). Solo con el seguimiento de Camera6DOF encendido
+-- (v0.26.2, a peticion del usuario: en la vista de avion sin seguimiento se queda el enfoque automatico de LensDOF)
 local function autoTarget(cam, F)
     if not (C.views and C.views.layer == 'free') then return nil end
+    local FC = C.free
+    if not (FC and FC.tracking and FC.tracking()) then return nil end
     local CH = C.chase
-    if CH and CH.active and CH.active() then
-        local id = CH.ref()
-        local d = planeDist(cam, F, objPos(id))
+    if CH and CH.active and CH.active() then                -- vista de avion (con seguimiento): el avion que lleva la camara
+        local d = planeDist(cam, F, objPos(CH.ref()))
         if d then return d, 'vista de avion' end
         return nil
     end

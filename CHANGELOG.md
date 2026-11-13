@@ -3,6 +3,19 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.26.2
+
+**Profundidad de campo: el enfoque automático de Camera6DOF, solo con el seguimiento.** En la vista de avión (persecución, onboard,
+órbita y órbita libre) el mod ya no enfoca siempre el centro del avión: si el **seguimiento** no está encendido y no hay foco tomado
+(*ENFOCAR AVIÓN*), deja el enfoque automático propio de DCS-Depth-of-Field. Con el seguimiento encendido enfoca, como antes, el avión
+de la vista de avión o, en la cámara libre, el del grupo seguido más próximo al centro.
+
+**Qué instalar:** `Actualizar.cmd`. El plugin de Touch Portal y la página no cambian.
+
+**Qué probar:** con DCS-Depth-of-Field, en onboard y en órbita sin seguimiento el enfoque lo hace LensDOF (el aviso de su estado dice
+*modelo* o *centro*, no *Camera6DOF*); enciende el seguimiento y pasa a enfocar el avión; *ENFOCAR AVIÓN* sigue mandando en los dos
+casos.
+
 ## v0.26.1
 **Las flechas de profundidad de campo de la página muestran a qué pasarían.**
 - En las filas *ENFOCAR AVIÓN*, *APERTURA* y *LENTE*, las flechas ahora muestran lo que elegirían, como las de vista: el avión anterior / siguiente para el foco (o *Automático*), el número f un paso más abierto / cerrado y el perfil de lente anterior / siguiente. Se actualizan al elegir y al tomar.

@@ -62,18 +62,22 @@ do local cp={x=p1.x-800,y=p1.y+50,z=p1.z-300}; local d={x=p1.x-cp.x,y=p1.y-cp.y,
 W.frame(30)
 check('D1. camara libre sin seguimiento ni vista de avion: no manda enfoque (LensDOF usa el suyo)', #LD.calls==0, #LD.calls)
 
--- vista de avion
+-- vista de avion sin seguimiento: enfoque de LensDOF (v0.26.2)
 send('chase'); W.frame(200)
 local n0=#LD.calls; W.frame(30)
+check('D2. vista de avion sin seguimiento: no manda enfoque (LensDOF usa el suyo)', #LD.calls==n0, #LD.calls-n0)
+-- vista de avion con seguimiento: el avion del grupo seguido
+W.button(true,5006); W.frame(2); W.button(false,5006); W.frame(300)
+n0=#LD.calls; W.frame(30)
 local last=LD.calls[#LD.calls]
-check('D2. vista de avion: manda el enfoque cada fotograma', #LD.calls-n0>=29, #LD.calls-n0)
-local e3=math.min(math.abs(last.d-planeTo(U[1])), math.abs(last.d-planeTo(U[2])))
-check("D3. ... a la distancia del plano del avion seguido (~60 m; el avion vuela a 100 m/s)", last and e3<2.5 and math.abs(last.d-60)<3, last and string.format("%.2f (error %.2f)", last.d, e3))
+local e3=last and math.min(math.abs(last.d-planeTo(U[1])), math.abs(last.d-planeTo(U[2])))
+check("D3. vista de avion con seguimiento: enfoca cada fotograma al plano del avion seguido (~60 m)", #LD.calls-n0>=29 and e3 and e3<2.5 and math.abs(last.d-60)<3, last and string.format("%d %.2f (error %.2f)", #LD.calls-n0, last.d, e3))
+W.button(true,5006); W.frame(2); W.button(false,5006); W.frame(30)
 
 -- salir de la vista de avion y seguimiento: el avion del grupo mas proximo al centro
 send('chase', 'off'); W.frame(30)
 local n1=#LD.calls; W.frame(30)
-check('D4. sin vista de avion: deja de mandar enfoque', #LD.calls==n1, #LD.calls-n1)
+check('D4. camara libre sin seguimiento: deja de mandar enfoque', #LD.calls==n1, #LD.calls-n1)
 W.button(true,5006); W.frame(2); W.button(false,5006); W.frame(300)
 local n2=#LD.calls; W.frame(30); last=LD.calls[#LD.calls]
 local d1, d2 = planeTo(U[1]), planeTo(U[2])
