@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 27,
+  "version": 28,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -3486,6 +3486,48 @@
           "parentGroup": "Camera6DOF - Destino actual"
         },
         {
+          "id": "camera6dof.cur.dof_sel_prev",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): profundidad de campo, avión anterior para el foco (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.dof_sel_next",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): profundidad de campo, avión siguiente para el foco (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.dof_f_prev",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): profundidad de campo, diafragma un paso más abierto (lo que elegiría la flecha, f/2.0)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.dof_f_next",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): profundidad de campo, diafragma un paso más cerrado (lo que elegiría la flecha, f/4.0)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.dof_profile_prev",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): profundidad de campo, perfil de lente anterior (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.dof_profile_next",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): profundidad de campo, perfil de lente siguiente (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
           "id": "camera6dof.cur.dof_trans",
           "type": "text",
           "desc": "Camera6DOF (Destino actual): profundidad de campo, duración de la transición",
@@ -3642,6 +3684,48 @@
           "parentGroup": "Camera6DOF - Instancia 1"
         },
         {
+          "id": "camera6dof.i1.dof_sel_prev",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): profundidad de campo, avión anterior para el foco (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.dof_sel_next",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): profundidad de campo, avión siguiente para el foco (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.dof_f_prev",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): profundidad de campo, diafragma un paso más abierto (lo que elegiría la flecha, f/2.0)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.dof_f_next",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): profundidad de campo, diafragma un paso más cerrado (lo que elegiría la flecha, f/4.0)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.dof_profile_prev",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): profundidad de campo, perfil de lente anterior (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.dof_profile_next",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): profundidad de campo, perfil de lente siguiente (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
           "id": "camera6dof.i1.dof_trans",
           "type": "text",
           "desc": "Camera6DOF (Instancia 1): profundidad de campo, duración de la transición",
@@ -3794,6 +3878,48 @@
           "id": "camera6dof.i2.dof_f_sel",
           "type": "text",
           "desc": "Camera6DOF (Instancia 2): profundidad de campo, número f elegido (se aplica con «Diafragma: tomar»)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.dof_sel_prev",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): profundidad de campo, avión anterior para el foco (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.dof_sel_next",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): profundidad de campo, avión siguiente para el foco (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.dof_f_prev",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): profundidad de campo, diafragma un paso más abierto (lo que elegiría la flecha, f/2.0)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.dof_f_next",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): profundidad de campo, diafragma un paso más cerrado (lo que elegiría la flecha, f/4.0)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.dof_profile_prev",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): profundidad de campo, perfil de lente anterior (lo que elegiría la flecha)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.dof_profile_next",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): profundidad de campo, perfil de lente siguiente (lo que elegiría la flecha)",
           "default": "",
           "parentGroup": "Camera6DOF - Instancia 2"
         },

@@ -57,7 +57,7 @@ $DOFKEY = @{ 'perfil de lente (nombre)' = 'profile'; 'numero f (0 = plena apertu
              'umbral de los destellos' = 'flare_threshold'; 'respiracion de foco' = 'breathing'; 'modo de depuracion (0-4)' = 'debug' }
 $VIEWNAME = @{ 'free' = 'F11'; 'object' = 'Objeto'; 'external' = 'Externa'; 'orbit_free' = 'Órbita libre'; 'other' = 'Otra'; 'none' = 'Ninguna' }
 $TOGGLES = @('track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'rt_play', 'rt_loop', 'dof_follow', 'dof_osd', 'dof_focus_on')
-$TEXTKEYS = @('rt', 'bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw', 'sel_bm', 'sel_ac_prev', 'sel_ac_next', 'sel_vw_prev', 'sel_vw_next', 'sel_bm_prev', 'sel_bm_next', 'dof_prof', 'dof_src', 'dof_prof_sel', 'dof_sel', 'dof_tgt')
+$TEXTKEYS = @('rt', 'bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw', 'sel_bm', 'sel_ac_prev', 'sel_ac_next', 'sel_vw_prev', 'sel_vw_next', 'sel_bm_prev', 'sel_bm_next', 'dof_prof', 'dof_src', 'dof_prof_sel', 'dof_sel', 'dof_tgt', 'dof_sel_prev', 'dof_sel_next', 'dof_prof_prev', 'dof_prof_next')
 # colores para «Cambiar aspecto según estado del plug-in»: Touch Portal los quiere como #AARRGGBB
 $Colors = @{ on = '#FF2E9E44'; off = '#FF3A3A3A'; warn = '#FFC98A00'; err = '#FFA62E2E' }
 $colorLower = $false
@@ -523,6 +523,13 @@ function Get-Group([int]$i) {
     $g['dof_focus_on'] = $(if ($g['dof_phase'] -ne 'Automático') { 'On' } else { 'Off' })
     $g['dof_profile_sel'] = $(if ($hasD) { [string]$s.kv['dof_prof_sel'] } else { '' })
     $g['dof_f_sel'] = $(if ($hasD) { 'f/' + [string]$s.kv['dof_f_sel'] } else { '' })
+    # v28: lo que elegirian las flechas (avion del foco, diafragma y lente anterior / siguiente)
+    $g['dof_sel_prev'] = $(if ($hasD) { $(if ([string]$s.kv['dof_sel_prev'] -eq 'Automatico') { 'Automático' } else { [string]$s.kv['dof_sel_prev'] }) } else { '' })
+    $g['dof_sel_next'] = $(if ($hasD) { $(if ([string]$s.kv['dof_sel_next'] -eq 'Automatico') { 'Automático' } else { [string]$s.kv['dof_sel_next'] }) } else { '' })
+    $g['dof_f_prev'] = $(if ($hasD) { 'f/' + [string]$s.kv['dof_f_prev'] } else { '' })
+    $g['dof_f_next'] = $(if ($hasD) { 'f/' + [string]$s.kv['dof_f_next'] } else { '' })
+    $g['dof_profile_prev'] = $(if ($hasD) { [string]$s.kv['dof_prof_prev'] } else { '' })
+    $g['dof_profile_next'] = $(if ($hasD) { [string]$s.kv['dof_prof_next'] } else { '' })
     $g['dof_trans'] = $(if ($hasD) { [string]$s.kv['dof_trans'] + ' s' } else { '' })
     # colores
     $sc = switch ($status) { 'En misión' { $Colors.on } 'Sin misión' { $Colors.off } 'Sin respuesta' { $Colors.warn } default { $Colors.err } }
@@ -540,7 +547,8 @@ $VKEYS = @('veh_group', 'veh_unit', 'veh_type', 'veh_n', 'next_name', 'next_n', 
            'sel_ac_prev_name', 'sel_ac_prev_pos', 'sel_ac_next_name', 'sel_ac_next_pos', 'sel_view_prev_name', 'sel_view_prev_pos',
            'sel_view_next_name', 'sel_view_next_pos', 'sel_bm_prev_name', 'sel_bm_prev_pos', 'sel_bm_next_name', 'sel_bm_next_pos')
 # v27: datos de la profundidad de campo (foco elegido y tomado, diafragma y lente elegidos y actuales)
-$DKEYS = @('dof_sel', 'dof_sel_dist', 'dof_tgt', 'dof_phase', 'dof_f', 'dof_f_sel', 'dof_profile', 'dof_profile_sel', 'dof_focus')
+$DKEYS = @('dof_sel', 'dof_sel_dist', 'dof_tgt', 'dof_phase', 'dof_f', 'dof_f_sel', 'dof_profile', 'dof_profile_sel', 'dof_focus',
+           'dof_sel_prev', 'dof_sel_next', 'dof_f_prev', 'dof_f_next', 'dof_profile_prev', 'dof_profile_next')
 $TKEYS = @('tgt_name', 'tgt_type', 'tgt_n', 'tgt_dist', 'tgt_alt', 'tgt_agl', 'tgt_spd')
 $tick = @{}
 function Tick-Info([string]$g, [string]$kind, $data, $keys, [bool]$only) {
@@ -570,7 +578,7 @@ function Update-States {
 }
 
 # ---------------------------------------------------------------------------- arranque y bucle principal
-Log ('plugin v27 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
+Log ('plugin v28 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
 $deadline = (Get-Date).AddSeconds(60)
 while ($true) {
     try { $tcp = New-Object System.Net.Sockets.TcpClient; $tcp.Connect($TpHost, $TpPort); break }

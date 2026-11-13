@@ -35,8 +35,9 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     neutra), desfases = { {casilla, px, py, pz} }, carpeta, views = [[texto del Views.lua]] } }`). `M.views(tipo)` busca la carpeta
     del avión por `make_flyable("<tipo>")` en `entry.lua` (instalación `Mods`/`CoreMods\aircraft` y Saved Games `Mods\aircraft`);
     `M.sig(tipo)` = fecha:tamaño de `Server.lua` de Saved Games, el de la instalación y ese `Views.lua`. Lo lee el configurador.
-  - `hook_dof.lua` (`dof_focus_toggle` = tomar / automático en un botón; plugin v27: estado `dof_focus_on`, eventos `ev.dof_focus_on` y
-    `ev.dofinfo`; la página `Camera6DOF-Airshow.tpz2` lo usa en sus filas 6-8) — **profundidad de campo** con el mod aparte DCS-Depth-of-Field (tabla global `LensDOF` que crea su DLL en el
+  - `hook_dof.lua` (`dof_focus_toggle` = tomar / automático en un botón; plugin v28: estado `dof_focus_on`, anterior / siguiente de cada lista
+    (`dof_sel_prev|next`, `dof_f_prev|next`, `dof_profile_prev|next`), eventos `ev.dof_focus_on` y `ev.dofinfo`; la página
+    `Camera6DOF-Airshow.tpz2` lo usa en sus filas 6-8, cableadas con `dev/touchportal/pagina_dof.py`) — **profundidad de campo** con el mod aparte DCS-Depth-of-Field (tabla global `LensDOF` que crea su DLL en el
     entorno de los hooks): botones remotos `dof_*` (`H.dofCmd`; los del foco van al motor), diafragma y lente elegidos (`H.DOFSEL`)
     y tomados con la transición, `dof_set <0|1> <clave> <valor>` (`H.dofSet`, lo analiza `hook_remote.lua`) y estado `dof=…`
     (`H.dofState`, con el mensaje `dof` del motor). Avisos con `LensDOF.osd`. Sin `LensDOF`, no hace nada.

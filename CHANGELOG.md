@@ -3,6 +3,16 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.26.1
+**Las flechas de profundidad de campo de la página muestran a qué pasarían.**
+- En las filas *ENFOCAR AVIÓN*, *APERTURA* y *LENTE*, las flechas ahora muestran lo que elegirían, como las de vista: el avión anterior / siguiente para el foco (o *Automático*), el número f un paso más abierto / cerrado y el perfil de lente anterior / siguiente. Se actualizan al elegir y al tomar.
+- **Plugin v28:** estados nuevos *avión anterior / siguiente para el foco*, *diafragma un paso más abierto / cerrado* y *perfil de lente anterior / siguiente* (en los tres grupos); entran en el evento *Refrescar texto* de la profundidad de campo.
+- **Mod:** el estado del control remoto lleva `dof_sel_prev`, `dof_sel_next`, `dof_f_prev`, `dof_f_next`, `dof_prof_prev` y `dof_prof_next`.
+- La página se genera ahora con `dev/touchportal/pagina_dof.py` desde la que exportaste.
+- **Pruebas:** `t_dof.py` D30-D31.
+- **Para instalar:** `Actualizar.cmd`, **reimporta el plugin** `TouchPortal\Camera6DOF.tpp` (v28) e **importa la página** `TouchPortal\Camera6DOF-Airshow.tpz2`.
+- **Para probar:** con DCS-Depth-of-Field, pulsa las flechas de cada fila: el texto de las flechas y del botón central debe cambiar a lo que eligen.
+
 ## v0.26.0
 **Profundidad de campo en la página de Touch Portal: elegir y tomar el foco, la apertura y la lente.**
 - **Página «Camera6DOF Airshow»** (`TouchPortal\Camera6DOF-Airshow.tpz2`): es la tuya (13 × 8) con las tres filas de profundidad de campo ya conectadas en las dos instancias (izquierda = instancia 2, derecha = instancia 1):

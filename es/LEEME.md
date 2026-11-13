@@ -1,4 +1,4 @@
-# Camera6DOF v0.26.0
+# Camera6DOF v0.26.1
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -79,7 +79,7 @@ configurador es inmediato).
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` (configurador → *Avanzado y
    depuración*). Sin él, el movimiento funciona igual y **el mod no muestra ningún texto en pantalla**, ni los avisos (así no sale
    nada durante una producción); los avisos quedan en `Camera6DOF_Hook.log` y el último en el estado *último aviso* de Touch Portal.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.26.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.26.1 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
    dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11** y mueve el dispositivo **un movimiento cada vez**:
 
@@ -668,7 +668,7 @@ otra vez.
 último aviso, objetivo del seguimiento (grupo, tipo, aviones, distancia, altitud, altura y velocidad), aeronave en vista y grupos
 siguiente / anterior, marcador siguiente / anterior, lo elegido y lo que está en cámara (con el anterior y el siguiente de cada lista),
 recorridos (elegido, keyframes, duración, por cuál va, keyframe actual, reproduciéndose, bucle), modo cabina y profundidad de campo
-(ver «Profundidad de campo (DCS-Depth-of-Field)»; eventos *foco tomado* y *refrescar texto* de la profundidad de campo). Los nombres son los
+(con lo que elegirían las flechas: avión del foco, número f y lente anterior / siguiente; ver «Profundidad de campo (DCS-Depth-of-Field)»; eventos *foco tomado* y *refrescar texto* de la profundidad de campo). Los nombres son los
 del editor de misiones. Cada interruptor tiene además un estado de **color** (subgrupo *… - colores*), con los colores de los ajustes
 del plugin.
 
@@ -700,7 +700,7 @@ después del plugin.
 | 7 | profundidad de campo: ◀ abrir un paso · **APERTURA** · cerrar un paso ▶ |
 | 8 | profundidad de campo: ◀ perfil de lente · **LENTE** · perfil de lente ▶ |
 
-Las flechas **eligen** (las de vista muestran a cuál pasarían) y los botones del centro **toman**: los de vista se ponen verdes
+Las flechas **eligen** y muestran a qué pasarían (avión, vista, marcador, avión del foco, número f o lente); los botones del centro **toman**: los de vista se ponen verdes
 cuando esa es la vista de la instancia. En la profundidad de campo (con DCS-Depth-of-Field), el centro muestra lo elegido:
 *ENFOCAR AVIÓN* lleva el foco al avión elegido (se pone verde) y, pulsado otra vez, vuelve al enfoque automático; *APERTURA* y
 *LENTE* pasan al número f y al perfil elegidos con la transición.

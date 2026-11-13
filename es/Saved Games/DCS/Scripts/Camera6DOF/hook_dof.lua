@@ -127,7 +127,8 @@ end
 -- estado para el control remoto (cada 0,25 s como mucho). dof=-1 sin LensDOF, 0 apagado, 1 encendido; dof_prof=<perfil>
 -- dof_prof_sel=<elegido> dof_f=<numero f> dof_f_sel=<elegido> dof_focus=<m enfocados> dof_src=<centro|modelo|externo|fijo>
 -- dof_mode=0/1/2 dof_osd=0/1 dof_trans=<s> dof_sel=<avion elegido para el foco> dof_sel_i= dof_sel_n= dof_sel_dist=<m, -1>
--- dof_phase=auto|transicion|fijo|siguiendo dof_follow=0/1 (seguir al objetivo) dof_tgt=<avion tomado>
+-- dof_phase=auto|transicion|fijo|siguiendo dof_follow=0/1 (seguir al objetivo) dof_tgt=<avion tomado> dof_sel_prev= dof_sel_next=
+-- (lo que elegirian las flechas del foco) dof_f_prev= dof_f_next= (diafragma: un paso mas abierto / cerrado) dof_prof_prev= dof_prof_next=
 local DS = { t = -1e9, s = '' }
 function H.dofState(now, enc)
     if now - DS.t < 0.25 then return DS.s end
@@ -137,12 +138,28 @@ function H.dofState(now, enc)
     if L then okI, i = pcall(L.info) end
     local line = H.LK and H.LK.last and H.LK.last['dof'] or nil
     if line and H.LK.lastT and now - (H.LK.lastT['dof'] or -1e9) > 3 then line = nil end
-    local sn, si, sc, sd, ph, fo, tg = (line or ''):match('^([^\t]*)\t(%d+)\t(%d+)\t([%-%d%.]+)\t([^\t]*)\t(%d)\t?(.*)$')
-    local foc = string.format(' dof_sel=%s dof_sel_i=%s dof_sel_n=%s dof_sel_dist=%s dof_phase=%s dof_follow=%s dof_tgt=%s',
-        enc(sn or 'Automatico'), si or 0, sc or 0, sd or -1, enc(ph or 'auto'), fo or 0, enc(tg or ''))
+    local F = {}
+    if line then for x in (line .. '\t'):gmatch('([^\t]*)\t') do F[#F + 1] = x end end
+    local sn, si, sc, sd, ph, fo, tg = F[1], tonumber(F[2]), tonumber(F[3]), tonumber(F[4]), F[5], tonumber(F[6]), F[7]
+    if #F < 6 then sn, si, sc, sd, ph, fo, tg = nil, nil, nil, nil, nil, nil, nil end
+    -- v0.26.1: lo que elegirian las flechas (avion del foco, diafragma y lente anterior / siguiente)
+    local foc = string.format(' dof_sel=%s dof_sel_i=%s dof_sel_n=%s dof_sel_dist=%.0f dof_phase=%s dof_follow=%d dof_tgt=%s dof_sel_prev=%s dof_sel_next=%s',
+        enc(sn or 'Automatico'), si or 0, sc or 0, sd or -1, enc(ph or 'auto'), fo or 0, enc(tg or ''), enc(F[8] or ''), enc(F[9] or ''))
     if not okI or type(i) ~= 'table' then
         DS.s = ' dof=-1 dof_prof= dof_prof_sel= dof_f=0 dof_f_sel=0 dof_focus=0 dof_src= dof_mode=0 dof_osd=0 dof_trans=0' .. foc
+            .. ' dof_f_prev=0 dof_f_next=0 dof_prof_prev= dof_prof_next='
     else
+        local fs = tonumber(SELD.f or i.fnumber) or 2
+        local fo2 = tonumber(i.fopen) or 1
+        local pl, pp, pn = {}, '', ''
+        local okP, lst = pcall(L.profiles)
+        if okP and type(lst) == 'table' then pl = lst end
+        if #pl > 0 then
+            local cur, k = SELD.prof or i.profile, 1
+            for j, nm in ipairs(pl) do if nm == cur then k = j end end
+            pp, pn = tostring(pl[(k - 2) % #pl + 1]), tostring(pl[k % #pl + 1])
+        end
+        foc = foc .. string.format(' dof_f_prev=%.1f dof_f_next=%.1f dof_prof_prev=%s dof_prof_next=%s', fStep(fs, fo2, -1), fStep(fs, fo2, 1), enc(pp), enc(pn))
         DS.s = string.format(' dof=%d dof_prof=%s dof_prof_sel=%s dof_f=%.1f dof_f_sel=%.1f dof_focus=%.0f dof_src=%s dof_mode=%d dof_osd=%d dof_trans=%.1f',
             i.enabled and 1 or 0, enc(i.profile), enc(SELD.prof or i.profile), tonumber(i.fnumber) or 0, tonumber(SELD.f or i.fnumber) or 0,
             tonumber(i.focus) or 0, enc(i.source or ''), tonumber(i.focus_mode) or 0, i.osd and 1 or 0, tonumber(i.transition) or 0) .. foc

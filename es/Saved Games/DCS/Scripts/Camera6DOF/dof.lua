@@ -183,7 +183,8 @@ function M.command(name, arg)
     return 'ok'
 end
 
--- estado para el hook (cada 0,25 s y tras una orden): elegido, su n y total, su distancia, fase, seguir y el avion tomado
+-- estado para el hook (cada 0,25 s y tras una orden): elegido, su n y total, su distancia, fase, seguir, el avion tomado y los
+-- aviones anterior y siguiente de la lista
 local PHASE = { auto = 'auto', pull = 'transicion', hold = 'fijo', follow = 'siguiendo' }
 local function publish(now, cam, F)
     if now - M.pubT < 0.25 then return end
@@ -191,8 +192,11 @@ local function publish(now, cam, F)
     local list = acList()
     local i = selIndex(list)
     local d = (i > 0 and cam) and focusDist(cam, F, objPos(M.selId)) or nil
+    -- v0.26.1: y los que elegirian las flechas (anterior / siguiente; 0 = Automatico), para el texto de los botones
+    local n = #list
+    local function nameAt(k) k = k % (n + 1); return (k == 0) and 'Automatico' or tostring(list[k].name) end
     local s = table.concat({ (i == 0) and 'Automatico' or tostring(M.selName), i, #list, d and string.format('%.0f', d) or '-1',
-        PHASE[M.phase] or 'auto', M.follow and 1 or 0, tostring(M.tgtName or '') }, '\t')
+        PHASE[M.phase] or 'auto', M.follow and 1 or 0, tostring(M.tgtName or ''), nameAt(i - 1), nameAt(i + 1) }, '\t')
     C.hookSend('dof', (s:gsub('[\r\n]', ' ')))
 end
 

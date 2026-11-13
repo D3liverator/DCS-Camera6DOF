@@ -50,6 +50,7 @@ return function(H)
 --        dof_f=<numero f> dof_f_sel=<elegido> dof_focus=<m> dof_src=<centro|modelo|externo|fijo> dof_mode=0/1/2 dof_osd=0/1
 --        dof_trans=<s> dof_sel=<avion elegido para el foco, Automatico> dof_sel_i= dof_sel_n= dof_sel_dist=<m, -1>
 --        dof_phase=auto|transicion|fijo|siguiendo dof_follow=0/1 (seguir al objetivo) dof_tgt=<avion tomado>   (v0.24.0)
+--        dof_sel_prev= dof_sel_next= dof_f_prev= dof_f_next= dof_prof_prev= dof_prof_next= (lo que elegirian las flechas)   (v0.26.1)
 --        (los textos van codificados: todo lo que no sea letra, numero o - . _ ~ se escribe %XX; i = 0 = ninguno)
 ---------------------------------------------------------------------------
 local REMOTE_FEAT = { boost_move = 'boostMove', boost_turn = 'boostTurn', level = 'level', track = 'track', sticky = 'sticky',
