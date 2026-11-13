@@ -1,4 +1,4 @@
-# Camera6DOF v0.25.0
+# Camera6DOF v0.26.0
 
 > **Note:** this English translation is provisional and lags behind the Spanish `LEEME.md` (rewritten in v0.23.0). It will be redone
 > after the configurator's UX/UI pass.

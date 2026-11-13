@@ -7,7 +7,8 @@
 --   - dof_focus_take: lleva el enfoque al avion elegido en el tiempo de la transicion de LensDOF (cambio de foco de cine, en
 --     escala logaritmica y con el avion moviendose). Despues lo mantiene fijo, o lo sigue si 'seguir al objetivo' esta encendido;
 --     con 'Automatico' elegido, vuelve el enfoque automatico;
---   - dof_follow (on / off / toggle): seguir al objetivo; dof_auto: vuelve al enfoque automatico.
+--   - dof_follow (on / off / toggle): seguir al objetivo; dof_auto: vuelve al enfoque automatico;
+--   - dof_focus_toggle: tomar el foco o, si ya esta tomado, volver al automatico (un solo boton).
 --   Automatico: el de LensDOF; en F11, con la vista de avion o el seguimiento de Camera6DOF, el avion que lleva la camara (como
 --   antes de la v0.24.0, si LensDOF acepta el enfoque externo).
 -- La distancia es la del plano de enfoque (a lo largo del eje de la camara), no la recta. El enfoque externo de LensDOF caduca a
@@ -160,6 +161,10 @@ function M.command(name, arg)
         M.tgtId, M.tgtName = M.selId, M.selName
         startPull(L, 'tomar foco')
         osd(L, 'Foco: ' .. tostring(M.tgtName) .. (M.follow and ' (siguiendo)' or ''))
+    elseif name == 'dof_focus_toggle' then
+        -- v0.26.0: un solo boton: con el foco tomado (transicion, fijo o siguiendo) vuelve al automatico; si no, toma el elegido
+        if M.phase ~= 'auto' then return M.command('dof_auto') end
+        return M.command('dof_focus_take')
     elseif name == 'dof_auto' then
         M.phase, M.tgtId, M.tgtName, M.last = 'auto', nil, nil, nil
         note('enfoque automatico')

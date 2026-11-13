@@ -1,4 +1,4 @@
-# Camera6DOF v0.25.0
+# Camera6DOF v0.26.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -45,7 +45,7 @@ Saved Games/DCS/Scripts/Hooks/Camera6DOF-hook.lua   el mod (lo carga DCS)
 Saved Games/DCS/Scripts/Camera6DOF/      sus módulos, el vigilante de instancias (Camera6DOF-SwitchHelper.cmd)
                                          y la prueba del control remoto (Camera6DOF-RemoteTest.cmd)
 TouchPortal/Camera6DOF.tpp        plugin de Touch Portal
-TouchPortal/Camera6DOF-Airshow.tpz2  página de Touch Portal lista para usar (13×6, una mitad por instancia)
+TouchPortal/Camera6DOF-Airshow.tpz2  página de Touch Portal lista para usar (13×8, una mitad por instancia)
 ```
 
 ## Instalación
@@ -79,7 +79,7 @@ configurador es inmediato).
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` (configurador → *Avanzado y
    depuración*). Sin él, el movimiento funciona igual y **el mod no muestra ningún texto en pantalla**, ni los avisos (así no sale
    nada durante una producción); los avisos quedan en `Camera6DOF_Hook.log` y el último en el estado *último aviso* de Touch Portal.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.25.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.26.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
    dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11** y mueve el dispositivo **un movimiento cada vez**:
 
@@ -611,7 +611,9 @@ de DCS-Depth-of-Field (`transition` en su `LensDOF.cfg`, 2 s):
 - **Foco:** *avión anterior / siguiente* recorre una lista propia de los aviones de la misión (independiente de la cámara: puedes
   enfocar un avión mientras la cámara sigue a otro; la primera entrada es *Automático*). *Tomar* lleva el foco a ese avión, aunque se
   mueva durante la transición, y luego lo deja **fijo** a esa distancia; con *seguir al objetivo* encendido, lo **sigue**. *Tomar* con
-  *Automático* elegido, o *Foco: automático*, devuelve el enfoque automático.
+  *Automático* elegido, o *Foco: automático*, devuelve el enfoque automático. *Foco: tomar / automático (alternar)* hace las dos
+  cosas en un solo botón: toma el elegido o, si el foco ya está tomado, vuelve al automático (estado *foco tomado* On / Off, con su
+  color, para que el botón se ponga verde).
 - **Diafragma:** *abrir / cerrar un paso* elige el número f; *tomar* pasa a él poco a poco.
 - **Lente:** *perfil anterior / siguiente* elige perfil; *tomar* pasa de una lente a otra mezclando sus características.
 - *Encender / apagar*, *modo de enfoque automático* y *aviso en pantalla* (el de DCS-Depth-of-Field, que se ve también en multijugador).
@@ -656,7 +658,7 @@ otra vez.
 | Ir a marcador N | número del marcador de F11; entra en F11 si hace falta | — |
 | Recorridos de cámara | Añadir keyframe, Borrar último, Nuevo recorrido, Recorrido siguiente / anterior, Reproducir, Parar, Bucle, Keyframe siguiente / anterior, Sustituir, Insertar después, Borrar keyframe actual | — |
 | Recorridos: reproducir el recorrido N / ir al keyframe N | número | — |
-| Profundidad de campo (DCS-Depth-of-Field) | Encender / apagar; Foco: avión anterior / siguiente, tomar, seguir al objetivo, automático; Diafragma: abrir / cerrar un paso, tomar; Lente: perfil anterior / siguiente, tomar; Modo de enfoque automático; Aviso en pantalla | — |
+| Profundidad de campo (DCS-Depth-of-Field) | Encender / apagar; Foco: avión anterior / siguiente, tomar, seguir al objetivo, automático, tomar / automático (alternar); Diafragma: abrir / cerrar un paso, tomar; Lente: perfil anterior / siguiente, tomar; Modo de enfoque automático; Aviso en pantalla | — |
 | Profundidad de campo: ajuste | ajuste de `LensDOF.cfg` (o perfil), valor, al momento / con transición | — |
 | Instancia de destino | Instancia 1, Instancia 2, Alternar | — |
 | Pasar el foco a una instancia / a la otra ventana de DCS | trae al frente esa ventana y la hace destino (necesita el vigilante, ver «Varias instancias de DCS») | — |
@@ -666,7 +668,7 @@ otra vez.
 último aviso, objetivo del seguimiento (grupo, tipo, aviones, distancia, altitud, altura y velocidad), aeronave en vista y grupos
 siguiente / anterior, marcador siguiente / anterior, lo elegido y lo que está en cámara (con el anterior y el siguiente de cada lista),
 recorridos (elegido, keyframes, duración, por cuál va, keyframe actual, reproduciéndose, bucle), modo cabina y profundidad de campo
-(ver «Profundidad de campo (DCS-Depth-of-Field)»). Los nombres son los
+(ver «Profundidad de campo (DCS-Depth-of-Field)»; eventos *foco tomado* y *refrescar texto* de la profundidad de campo). Los nombres son los
 del editor de misiones. Cada interruptor tiene además un estado de **color** (subgrupo *… - colores*), con los colores de los ajustes
 del plugin.
 
@@ -683,20 +685,25 @@ Las instancias solo publican su estado durante una misión. Si un botón no hace
 
 ### Página «Camera6DOF Airshow»
 
-`TouchPortal\Camera6DOF-Airshow.tpz2` es una página de 13 × 6 (horizontal): columnas 1–6, instancia 2 (*IZQUIERDA*); columna 7,
-cámara en mano y boost de las dos; columnas 8–13, instancia 1 (*CENTRO*). Se importa con *Importar página* después del plugin.
+`TouchPortal\Camera6DOF-Airshow.tpz2` es una página de 13 × 8 (horizontal): columnas 1–6, instancia 2 (*IZQUIERDA*); columna 7,
+cámara en mano y boost de traslación y de giro de las dos; columnas 8–13, instancia 1 (*CENTRO*). Se importa con *Importar página*
+después del plugin.
 
 | Fila | Cada instancia |
 |---|---|
-| 1 | botón de instancia: pasa el foco a esa ventana de DCS y la hace destino; muestra lo que está **en cámara** |
-| 2 | seguimiento (con el grupo seguido) · seguimiento fijo · encuadre de grupo |
-| 3 | nivelado · órbita de grupo · zoom automático |
-| 4 | ◀ avión · **ÓRBITA** · avión ▶ |
-| 5 | ◀ vista onboard · **ONBOARD** · vista onboard ▶ |
-| 6 | ◀ marcador · **LIBRE** · marcador ▶ |
+| 1 | nivelado · zoom automático · botón de instancia (pasa el foco a esa ventana de DCS, la hace destino y muestra lo que está **en cámara**) · seguimiento (con el grupo seguido) |
+| 2 | órbita de grupo · **ÓRBITA** · seguimiento fijo · encuadre de grupo |
+| 3 | ◀ avión · **ÓRBITA LIBRE** · avión ▶ |
+| 4 | ◀ vista onboard · **ONBOARD** · vista onboard ▶ |
+| 5 | ◀ marcador · **LIBRE** · marcador ▶ |
+| 6 | profundidad de campo: ◀ avión · **ENFOCAR AVIÓN** · avión ▶ |
+| 7 | profundidad de campo: ◀ abrir un paso · **APERTURA** · cerrar un paso ▶ |
+| 8 | profundidad de campo: ◀ perfil de lente · **LENTE** · perfil de lente ▶ |
 
-Las flechas **eligen** y muestran a cuál pasarían; los botones del centro **toman** y se ponen verdes cuando esa es la vista de la
-instancia.
+Las flechas **eligen** (las de vista muestran a cuál pasarían) y los botones del centro **toman**: los de vista se ponen verdes
+cuando esa es la vista de la instancia. En la profundidad de campo (con DCS-Depth-of-Field), el centro muestra lo elegido:
+*ENFOCAR AVIÓN* lleva el foco al avión elegido (se pone verde) y, pulsado otra vez, vuelve al enfoque automático; *APERTURA* y
+*LENTE* pasan al número f y al perfil elegidos con la transición.
 
 ### Control remoto desde otros programas
 
@@ -720,7 +727,7 @@ orden:  C6R1 <ms> <funcion> <op>
                   take_orbit take_onboard take_free take_orbit_free view_orbit_free take_cockpit cockpit_swap (tomar)
                   rt_add rt_del rt_new rt_next rt_prev rt_loop rt_play rt_stop rt_kf_next rt_kf_prev rt_kf_set rt_kf_ins
                   rt_kf_del (recorridos)
-                  dof_toggle dof_mode dof_osd dof_ac_next dof_ac_prev dof_focus_take dof_follow dof_auto
+                  dof_toggle dof_mode dof_osd dof_ac_next dof_ac_prev dof_focus_take dof_follow dof_auto dof_focus_toggle
                   dof_f_open dof_f_close dof_f_take dof_profile_next dof_profile_prev dof_profile_take
                   (profundidad de campo, si está DCS-Depth-of-Field)
         op      = tap | toggle | on | off | down | up   (down se repite cada 0,5 s mientras se mantiene)

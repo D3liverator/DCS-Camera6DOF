@@ -17,15 +17,16 @@ end
 
 -- ordenes del control remoto (op: tap / toggle, on, off; 'up' no hace nada):
 --   dof_toggle (encender / apagar), dof_mode (modo del enfoque automatico), dof_osd (aviso en pantalla de LensDOF)
---   foco (motor): dof_ac_next, dof_ac_prev, dof_focus_take, dof_follow (seguir al objetivo), dof_auto
+--   foco (motor): dof_ac_next, dof_ac_prev, dof_focus_take, dof_follow (seguir al objetivo), dof_auto,
+--   dof_focus_toggle (tomar o, si ya esta tomado, volver al automatico)
 --   diafragma: dof_f_open, dof_f_close (elegir un paso), dof_f_take (tomar)
 --   lente: dof_profile_next, dof_profile_prev (elegir), dof_profile_take (tomar)
 --   dof_set: 'C6R1 <ms> dof_set <0|1> <clave> <valor>' (1 = con transicion), en hook_remote.lua
 H.DOF_CMDS = { dof_toggle = true, dof_mode = true, dof_osd = true,
-    dof_ac_next = true, dof_ac_prev = true, dof_focus_take = true, dof_follow = true, dof_auto = true,
+    dof_ac_next = true, dof_ac_prev = true, dof_focus_take = true, dof_follow = true, dof_auto = true, dof_focus_toggle = true,
     dof_f_open = true, dof_f_close = true, dof_f_take = true,
     dof_profile_next = true, dof_profile_prev = true, dof_profile_take = true }
-local ENGINE = { dof_ac_next = true, dof_ac_prev = true, dof_focus_take = true, dof_follow = true, dof_auto = true }
+local ENGINE = { dof_ac_next = true, dof_ac_prev = true, dof_focus_take = true, dof_follow = true, dof_auto = true, dof_focus_toggle = true }
 local MODES = { [0] = 'centro', [1] = 'modelo mas proximo al centro', [2] = 'modelo mas cercano' }
 local STOPS = { 0.95, 1.0, 1.2, 1.4, 1.8, 2.0, 2.8, 4.0, 5.6, 8.0, 11, 16, 22, 32 }
 -- lo elegido y aun no tomado (nil = lo que hay ahora)

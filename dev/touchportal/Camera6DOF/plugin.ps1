@@ -45,7 +45,7 @@ $DOF = @{ 'encender / apagar' = 'dof_toggle'; 'foco: avion anterior' = 'dof_ac_p
           'foco: tomar' = 'dof_focus_take'; 'foco: seguir al objetivo (encender / apagar)' = 'dof_follow'; 'foco: automatico' = 'dof_auto'
           'diafragma: abrir un paso (f menor)' = 'dof_f_open'; 'diafragma: cerrar un paso (f mayor)' = 'dof_f_close'; 'diafragma: tomar' = 'dof_f_take'
           'lente: perfil anterior' = 'dof_profile_prev'; 'lente: perfil siguiente' = 'dof_profile_next'; 'lente: tomar' = 'dof_profile_take'
-          'modo de enfoque automatico' = 'dof_mode'; 'aviso en pantalla (encender / apagar)' = 'dof_osd' }
+          'foco: tomar / automatico (alternar)' = 'dof_focus_toggle'; 'modo de enfoque automatico' = 'dof_mode'; 'aviso en pantalla (encender / apagar)' = 'dof_osd' }
 # v26: ajustes de DCS-Depth-of-Field (acción «Profundidad de campo: ajuste»): texto del desplegable -> clave de LensDOF.cfg
 $DOFKEY = @{ 'perfil de lente (nombre)' = 'profile'; 'numero f (0 = plena apertura)' = 'fnumber'; 'fuerza' = 'strength'
              'radio maximo (%)' = 'max_radius'; 'muestras del bokeh' = 'samples'; 'ancho del sensor (mm)' = 'sensor_mm'
@@ -56,7 +56,7 @@ $DOFKEY = @{ 'perfil de lente (nombre)' = 'profile'; 'numero f (0 = plena apertu
              'vineteo' = 'vignette'; 'aberracion cromatica lateral' = 'ca_lateral'; 'destellos' = 'flare'
              'umbral de los destellos' = 'flare_threshold'; 'respiracion de foco' = 'breathing'; 'modo de depuracion (0-4)' = 'debug' }
 $VIEWNAME = @{ 'free' = 'F11'; 'object' = 'Objeto'; 'external' = 'Externa'; 'orbit_free' = 'Órbita libre'; 'other' = 'Otra'; 'none' = 'Ninguna' }
-$TOGGLES = @('track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'rt_play', 'rt_loop', 'dof_follow', 'dof_osd')
+$TOGGLES = @('track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'rt_play', 'rt_loop', 'dof_follow', 'dof_osd', 'dof_focus_on')
 $TEXTKEYS = @('rt', 'bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw', 'sel_bm', 'sel_ac_prev', 'sel_ac_next', 'sel_vw_prev', 'sel_vw_next', 'sel_bm_prev', 'sel_bm_next', 'dof_prof', 'dof_src', 'dof_prof_sel', 'dof_sel', 'dof_tgt')
 # colores para «Cambiar aspecto según estado del plug-in»: Touch Portal los quiere como #AARRGGBB
 $Colors = @{ on = '#FF2E9E44'; off = '#FF3A3A3A'; warn = '#FFC98A00'; err = '#FFA62E2E' }
@@ -164,7 +164,7 @@ function Set-State([string]$id, [string]$value) {
 }
 # datos On/Off, de estado y de vista: cada cambio se publica tambien en el estado interno ev_<dato> como
 # «<instancia>: <valor>», que es el que escuchan los eventos (un evento por dato, con la instancia en el desplegable)
-$CHOICEKEYS = @('status', 'view', 'track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'view_free', 'view_object', 'view_external', 'view_orbit_free')
+$CHOICEKEYS = @('status', 'view', 'track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'view_free', 'view_object', 'view_external', 'view_orbit_free', 'dof_focus_on')
 $GROUPNAME = @{ 'i1' = 'Instancia 1'; 'i2' = 'Instancia 2'; 'cur' = 'Destino actual' }
 function Set-Field([string]$g, [string]$k, [string]$value) {
     if ((Set-State ($g + '.' + $k) $value) -and $CHOICEKEYS -contains $k) {
@@ -403,7 +403,7 @@ function On-Message($m) {
                 # los estados On/Off, de estado y de vista: se mandan vacios y otra vez con su valor, para que los eventos
                 # «cuando ... pasa a ...» de los botones de la pagina nueva vuelvan a saltar
                 foreach ($k in $CHOICEKEYS) { Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.ev_' + $k); value = '' } }
-                foreach ($k in 'vinfo', 'tgtinfo') { Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.ev_' + $k); value = '' } }
+                foreach ($k in 'vinfo', 'tgtinfo', 'dofinfo') { Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.ev_' + $k); value = '' } }
                 $tick.Clear()                         # los textos de la pagina nueva se refrescan en el siguiente ciclo
                 foreach ($id in @($cache.Keys)) {
                     if ($id -match '\.(status|view|track|sticky|level|boost_move|boost_turn|autozoom|group_fit|shake|orbit|view_free|view_object|view_external|view_orbit_free)$' -or $id -eq 'target') {
@@ -519,6 +519,8 @@ function Get-Group([int]$i) {
     $g['dof_sel_dist'] = $(if ($hasD -and $null -ne $sd -and $sd -gt 0) { if ($sd -ge 1000) { ($sd / 1000).ToString('0.00', $inv) + ' km' } else { $sd.ToString('0', $inv) + ' m' } } else { '' })
     $g['dof_tgt'] = $(if ($hasD) { [string]$s.kv['dof_tgt'] } else { '' })
     $g['dof_phase'] = $(switch ($(if ($hasD) { [string]$s.kv['dof_phase'] } else { '' })) { 'transicion' { 'Transición' } 'fijo' { 'Fijo' } 'siguiendo' { 'Siguiendo' } default { 'Automático' } })
+    # v27: foco tomado (On) o automatico (Off), para el color del boton de tomar el foco
+    $g['dof_focus_on'] = $(if ($g['dof_phase'] -ne 'Automático') { 'On' } else { 'Off' })
     $g['dof_profile_sel'] = $(if ($hasD) { [string]$s.kv['dof_prof_sel'] } else { '' })
     $g['dof_f_sel'] = $(if ($hasD) { 'f/' + [string]$s.kv['dof_f_sel'] } else { '' })
     $g['dof_trans'] = $(if ($hasD) { [string]$s.kv['dof_trans'] + ' s' } else { '' })
@@ -537,6 +539,8 @@ $VKEYS = @('veh_group', 'veh_unit', 'veh_type', 'veh_n', 'next_name', 'next_n', 
            'cam_name', 'sel_ac_name', 'sel_ac_pos', 'sel_view_name', 'sel_view_pos', 'sel_bm_name', 'sel_bm_pos',
            'sel_ac_prev_name', 'sel_ac_prev_pos', 'sel_ac_next_name', 'sel_ac_next_pos', 'sel_view_prev_name', 'sel_view_prev_pos',
            'sel_view_next_name', 'sel_view_next_pos', 'sel_bm_prev_name', 'sel_bm_prev_pos', 'sel_bm_next_name', 'sel_bm_next_pos')
+# v27: datos de la profundidad de campo (foco elegido y tomado, diafragma y lente elegidos y actuales)
+$DKEYS = @('dof_sel', 'dof_sel_dist', 'dof_tgt', 'dof_phase', 'dof_f', 'dof_f_sel', 'dof_profile', 'dof_profile_sel', 'dof_focus')
 $TKEYS = @('tgt_name', 'tgt_type', 'tgt_n', 'tgt_dist', 'tgt_alt', 'tgt_agl', 'tgt_spd')
 $tick = @{}
 function Tick-Info([string]$g, [string]$kind, $data, $keys, [bool]$only) {
@@ -558,13 +562,15 @@ function Update-States {
     foreach ($i in 0, 1) {
         Tick-Info ('i' + ($i + 1)) 'vinfo' $groups[$i] $VKEYS $false
         Tick-Info ('i' + ($i + 1)) 'tgtinfo' $groups[$i] $TKEYS $true
+        Tick-Info ('i' + ($i + 1)) 'dofinfo' $groups[$i] $DKEYS $false
     }
     Tick-Info 'cur' 'vinfo' $groups[$Target] $VKEYS $false
     Tick-Info 'cur' 'tgtinfo' $groups[$Target] $TKEYS $true
+    Tick-Info 'cur' 'dofinfo' $groups[$Target] $DKEYS $false
 }
 
 # ---------------------------------------------------------------------------- arranque y bucle principal
-Log ('plugin v26 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
+Log ('plugin v27 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
 $deadline = (Get-Date).AddSeconds(60)
 while ($true) {
     try { $tcp = New-Object System.Net.Sockets.TcpClient; $tcp.Connect($TpHost, $TpPort); break }

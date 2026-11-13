@@ -3,6 +3,19 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.26.0
+**Profundidad de campo en la página de Touch Portal: elegir y tomar el foco, la apertura y la lente.**
+- **Página «Camera6DOF Airshow»** (`TouchPortal\Camera6DOF-Airshow.tpz2`): es la tuya (13 × 8) con las tres filas de profundidad de campo ya conectadas en las dos instancias (izquierda = instancia 2, derecha = instancia 1):
+  - **◀ AVIÓN · ENFOCAR AVIÓN · AVIÓN ▶**: las flechas eligen el avión para el foco (el primero de la lista es *Automático*); *ENFOCAR AVIÓN* muestra el elegido, lleva el foco a él con la transición y se pone verde; **pulsado otra vez, vuelve al enfoque automático**.
+  - **◀ f/ · APERTURA · f/ ▶**: abrir / cerrar un paso de diafragma; *APERTURA* muestra el número f elegido y pasa a él.
+  - **◀ LENTE · LENTE · LENTE ▶**: perfil de lente anterior / siguiente; *LENTE* muestra el elegido y pasa a él.
+  - Arreglado de paso: las flechas de esas filas en la mitad derecha eran copias de las de la izquierda y mandaban a la instancia 2.
+- **Plugin v27:** acción nueva *Profundidad de campo* → *Foco: tomar / automático (alternar)*; estado *foco tomado* (On / Off) con su color; eventos *Cambia profundidad de campo, foco tomado* y *Refrescar texto: cambian los datos de la profundidad de campo* (para que los botones muestren lo elegido).
+- **Mod:** orden remota `dof_focus_toggle` (tomar el foco o, si ya está tomado, volver al automático).
+- **Pruebas:** `t_dof.py` D28-D29 (alternar: toma el elegido y vuelve al automático).
+- **Para instalar:** doble clic en `Actualizar.cmd`, **reimporta el plugin** `TouchPortal\Camera6DOF.tpp` (v27) y luego **importa la página** `TouchPortal\Camera6DOF-Airshow.tpz2` (sustituye a la tuya; si la has cambiado desde que me la mandaste, esos cambios no están).
+- **Para probar:** en cada mitad, elige un avión con las flechas de *AVIÓN* (el texto de *ENFOCAR AVIÓN* cambia), pulsa *ENFOCAR AVIÓN* (se pone verde y enfoca) y otra vez (vuelve al automático y al color normal). Luego las flechas de *f/* y *LENTE* y sus botones centrales.
+
 ## v0.25.0
 **Vista onboard: la cámara se mueve en sus propios ejes, tal como se ve.**
 - Adelante / atrás van hacia donde mira la cámara, y derecha / izquierda y arriba / abajo son los de la imagen. Antes, con el nivelado y el avión alabeado o cabeceado, la traslación seguía los ejes de la cámara sin nivelar, que acababan siendo los del avión: «arriba» subía inclinado y «derecha» se iba en diagonal. Ahora coincide con lo que ves (con el nivelado, arriba es la vertical). La cámara sigue yendo con el avión; solo cambia en qué dirección la mueven los ejes. Vale también al salir del modo cabina a la vista onboard.

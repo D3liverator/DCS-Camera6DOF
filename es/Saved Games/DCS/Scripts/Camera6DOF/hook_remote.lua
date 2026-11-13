@@ -24,7 +24,7 @@ return function(H)
 --         (pide el estado ya).
 --         profundidad de campo (DCS-Depth-of-Field, si esta instalado; hook_dof.lua): dof_toggle, dof_osd (tap / toggle, on, off), dof_mode;
 --         foco: dof_ac_next, dof_ac_prev (avion elegido), dof_focus_take (tomar foco), dof_follow (seguir al objetivo: tap / toggle,
---         on, off), dof_auto (enfoque automatico); diafragma: dof_f_open, dof_f_close (elegir), dof_f_take (tomar); lente:
+--         on, off), dof_auto (enfoque automatico), dof_focus_toggle (tomar / automatico); diafragma: dof_f_open, dof_f_close (elegir), dof_f_take (tomar); lente:
 --         dof_profile_next, dof_profile_prev (elegir), dof_profile_take (tomar);
 --         'C6R1 <ms> dof_set <0|1> <clave> <valor>' = un ajuste de LensDOF.cfg ('profile' con el nombre; 1 = con transicion).
 --   op  = tap (pulsar y soltar; en las funciones de interruptor = alternar), toggle, on, off,
