@@ -110,6 +110,10 @@ function D.frame()
             C.noteError(res)
         end
     end
+    if C.dof then                                        -- enfoque de DCS-Depth-of-Field (dof.lua), con la camara ya puesta
+        local okF, errF = pcall(C.dof.frame)
+        if not okF then C.noteError('profundidad de campo: ' .. tostring(errF)) end
+    end
     local okN, owner, kind = pcall(note, now, chaseOwn)
     if C.rec then pcall(C.rec.frameEnd, okN and kind or '?', V.layer, okN and owner or '?') end
     C.setFrameTime(nil)

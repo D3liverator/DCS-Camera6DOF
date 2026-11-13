@@ -1,4 +1,4 @@
-# Camera6DOF v0.23.0
+# Camera6DOF v0.24.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -79,7 +79,7 @@ configurador es inmediato).
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` (configurador → *Avanzado y
    depuración*). Sin él, el movimiento funciona igual y **el mod no muestra ningún texto en pantalla**, ni los avisos (así no sale
    nada durante una producción); los avisos quedan en `Camera6DOF_Hook.log` y el último en el estado *último aviso* de Touch Portal.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.23.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.24.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
    dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11** y mueve el dispositivo **un movimiento cada vez**:
 
@@ -595,6 +595,40 @@ Con `views.buttons = 'direct'`, los botones de `views` (configurador → *Botone
   `track.hop_hold` segundos; **con la vista de avión**, el líder del grupo siguiente / anterior; **fuera de F11**, entran en F11 con
   la vista de avión sobre él.
 
+## Profundidad de campo (DCS-Depth-of-Field)
+
+Si tienes instalado el mod aparte **DCS-Depth-of-Field** (v0.7.0 o posterior: profundidad de campo de cámara de verdad, también en
+F11, con perfiles de lente), Camera6DOF lo maneja sin configurar nada.
+
+**Enfoque automático.** En la vista de avión enfoca el avión seguido; con el seguimiento, el avión del grupo más próximo al centro de
+la imagen. Se manda cada fotograma la distancia de su plano de enfoque (a lo largo del eje de la cámara). Sin avión (o fuera de F11),
+DCS-Depth-of-Field usa su propio enfoque automático.
+
+**Cambio de foco de cine (Touch Portal, acción *Profundidad de campo*).** Elegir no cambia nada; *tomar* lo aplica con la transición
+de DCS-Depth-of-Field (`transition` en su `LensDOF.cfg`, 2 s):
+
+- **Foco:** *avión anterior / siguiente* recorre una lista propia de los aviones de la misión (independiente de la cámara: puedes
+  enfocar un avión mientras la cámara sigue a otro; la primera entrada es *Automático*). *Tomar* lleva el foco a ese avión, aunque se
+  mueva durante la transición, y luego lo deja **fijo** a esa distancia; con *seguir al objetivo* encendido, lo **sigue**. *Tomar* con
+  *Automático* elegido, o *Foco: automático*, devuelve el enfoque automático.
+- **Diafragma:** *abrir / cerrar un paso* elige el número f; *tomar* pasa a él poco a poco.
+- **Lente:** *perfil anterior / siguiente* elige perfil; *tomar* pasa de una lente a otra mezclando sus características.
+- *Encender / apagar*, *modo de enfoque automático* y *aviso en pantalla* (el de DCS-Depth-of-Field, que se ve también en multijugador).
+
+Cada elección sale en el aviso en pantalla de DCS-Depth-of-Field («Foco elegido: …», «Lente elegida: …», «Diafragma elegido: …»).
+
+**Ajustes (acción *Profundidad de campo: ajuste*).** Cualquier ajuste de `LensDOF.cfg` (número f, fuerza, radio, muestras, sensor,
+efectos, autofoco, transición, aviso…) y el perfil por su nombre, con su valor y *al momento* o *con transición*. Varias acciones en
+el mismo botón componen ajustes rápidos. No se guardan en `LensDOF.cfg`.
+
+**Estados** para Touch Portal: profundidad de campo (*Sin instalar*, *Apagado*, *Encendido*), perfil y perfil elegido, número f y
+número f elegido, distancia enfocada, de dónde sale el enfoque (*Camera6DOF*, *modelo*, *centro*, *fijo*), avión elegido y su distancia,
+avión tomado, estado del foco (*Automático*, *Transición*, *Fijo*, *Siguiendo*), seguir al objetivo y aviso en pantalla (*On*/*Off*) y
+duración de la transición.
+
+Sin DCS-Depth-of-Field todo esto no hace nada. En `Logs\Camera6DOF_Engine.log` las líneas `profundidad de campo:` dicen de dónde
+sale el enfoque (y cada foco tomado).
+
 ## Touch Portal
 
 ### Plugin
@@ -621,6 +655,8 @@ otra vez.
 | Ir a marcador N | número del marcador de F11; entra en F11 si hace falta | — |
 | Recorridos de cámara | Añadir keyframe, Borrar último, Nuevo recorrido, Recorrido siguiente / anterior, Reproducir, Parar, Bucle, Keyframe siguiente / anterior, Sustituir, Insertar después, Borrar keyframe actual | — |
 | Recorridos: reproducir el recorrido N / ir al keyframe N | número | — |
+| Profundidad de campo (DCS-Depth-of-Field) | Encender / apagar; Foco: avión anterior / siguiente, tomar, seguir al objetivo, automático; Diafragma: abrir / cerrar un paso, tomar; Lente: perfil anterior / siguiente, tomar; Modo de enfoque automático; Aviso en pantalla | — |
+| Profundidad de campo: ajuste | ajuste de `LensDOF.cfg` (o perfil), valor, al momento / con transición | — |
 | Instancia de destino | Instancia 1, Instancia 2, Alternar | — |
 | Pasar el foco a una instancia / a la otra ventana de DCS | trae al frente esa ventana y la hace destino (necesita el vigilante, ver «Varias instancias de DCS») | — |
 
@@ -628,7 +664,8 @@ otra vez.
 *Sin respuesta*, *Desconectado*), vista, interruptores (*On*/*Off*), velocidades base, marcador actual y grupo al que saltaste,
 último aviso, objetivo del seguimiento (grupo, tipo, aviones, distancia, altitud, altura y velocidad), aeronave en vista y grupos
 siguiente / anterior, marcador siguiente / anterior, lo elegido y lo que está en cámara (con el anterior y el siguiente de cada lista),
-recorridos (elegido, keyframes, duración, por cuál va, keyframe actual, reproduciéndose, bucle) y modo cabina. Los nombres son los
+recorridos (elegido, keyframes, duración, por cuál va, keyframe actual, reproduciéndose, bucle), modo cabina y profundidad de campo
+(ver «Profundidad de campo (DCS-Depth-of-Field)»). Los nombres son los
 del editor de misiones. Cada interruptor tiene además un estado de **color** (subgrupo *… - colores*), con los colores de los ajustes
 del plugin.
 
@@ -682,8 +719,12 @@ orden:  C6R1 <ms> <funcion> <op>
                   take_orbit take_onboard take_free take_orbit_free view_orbit_free take_cockpit cockpit_swap (tomar)
                   rt_add rt_del rt_new rt_next rt_prev rt_loop rt_play rt_stop rt_kf_next rt_kf_prev rt_kf_set rt_kf_ins
                   rt_kf_del (recorridos)
+                  dof_toggle dof_mode dof_osd dof_ac_next dof_ac_prev dof_focus_take dof_follow dof_auto
+                  dof_f_open dof_f_close dof_f_take dof_profile_next dof_profile_prev dof_profile_take
+                  (profundidad de campo, si está DCS-Depth-of-Field)
         op      = tap | toggle | on | off | down | up   (down se repite cada 0,5 s mientras se mantiene)
                   bm_goto, rt_goto y rt_kf_goto llevan un número en lugar de op: C6R1 <ms> bm_goto 3
+                  ajuste de DCS-Depth-of-Field: C6R1 <ms> dof_set <0|1> <clave> <valor>   (1 = con transición)
 estado: C6S1 <puerto de órdenes> inst=<carpeta> mission=0|1 view=free|object|external|other|none track=0|1 sticky=0|1 level=0|1
         boost_move=0|1 boost_turn=0|1 autozoom=0|1 group_fit=0|1 shake=0|1 speed_move=<m/s> speed_turn=<grados/s> ver=<versión>
         rec=0|1 chase=0|1 chase_grp=<grupo> bm=<i>/<n> bm_name= grp=<i>/<n> grp_name= msg=<último aviso>
@@ -692,6 +733,10 @@ estado: C6S1 <puerto de órdenes> inst=<carpeta> mission=0|1 view=free|object|ex
         bmv_n= bmv_cur= bmv_ni= bmv_next= bmv_pi= bmv_prev=   cam=<en cámara>
         sel_<ac|vw|bm>=<elegido> sel_<..>_i= sel_<..>_n= sel_<..>_pi= sel_<..>_prev= sel_<..>_ni= sel_<..>_next=
         rt=<recorridos> rt_cur=<keyframe actual> cockpit=0|1|2 (modo cabina: apagado, dentro, fuera)
+        dof=-1|0|1 (profundidad de campo: -1 sin DCS-Depth-of-Field) dof_prof=<perfil> dof_prof_sel=<elegido> dof_f=<número f>
+        dof_f_sel=<elegido> dof_focus=<m> dof_src=centro|modelo|externo|fijo dof_mode=0|1|2 dof_osd=0|1 dof_trans=<s>
+        dof_sel=<avión elegido> dof_sel_i= dof_sel_n= dof_sel_dist=<m> dof_phase=auto|transicion|fijo|siguiendo
+        dof_follow=0|1 (seguir al objetivo) dof_tgt=<avión tomado>
         (textos codificados como en una URL: %20 = espacio, UTF-8; i = 0 = ninguno)
 ```
 

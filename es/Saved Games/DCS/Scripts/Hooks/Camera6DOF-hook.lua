@@ -281,6 +281,7 @@ if not hookModule('hook_remote.lua') then return end   -- Control remoto (plugin
 if not hookModule('hook_engine.lua') then return end   -- Motor del mod (v0.14.0; desde la v0.15.0 solo en el hook): engine.lua y sus modulos corren aqui.
 hookModule('hook_cabinas.lua')    -- Cabinas conocidas (v0.23.0): lo que mide el modo cabina de cada avion, en Config\Camera6DOF_Cabinas.lua.
 hookModule('hook_cabina.lua')     -- Modo cabina (v0.17.0): la camara de F1 con los seis ejes y paso a la orbita libre. Si falta o falla, el mod sigue igual.
+hookModule('hook_dof.lua')        -- Profundidad de campo con DCS-Depth-of-Field (LensDOF), si esta instalado: botones remotos y estado.
 local function overlayText()
     local zoomTxt = ''
     if H.zoomWanted() then
@@ -332,7 +333,7 @@ local function onEngineMsg(kind, data, now)
                 if H.targets.zoom ~= 0 or H.azFlag == 1 then H.rfOff = n end
                 if H.rfOff ~= n and fv > 1 and fv < 170 then H.fovT = nil; H.fovSet(fv) end
             end
-        elseif kind == 'tgt' or kind == 'view' or kind == 'az' or kind == 'sel' or kind == 'rt' then
+        elseif kind == 'tgt' or kind == 'view' or kind == 'az' or kind == 'sel' or kind == 'rt' or kind == 'dof' then
             H.LK.last[kind], H.LK.lastT[kind] = data, now
         end
 end

@@ -169,6 +169,7 @@ local okMods, errMods = pcall(function()
     C.control = module('control.lua')(C)
     C.route = module('route.lua')(C)              -- recorridos de camara (v0.18.0)
     C.director = module('director.lua')(C)
+    C.dof = module('dof.lua')(C)                  -- enfoque para DCS-Depth-of-Field (LensDOF), si esta instalado
     C.rec = module('recorder.lua')(C)
 end)
 if not okMods then

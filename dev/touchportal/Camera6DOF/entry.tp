@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 24,
+  "version": 26,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -291,6 +291,132 @@
             },
             {
               "id": "camera6dof.act.route.inst",
+              "type": "choice",
+              "default": "Destino actual",
+              "valueChoices": [
+                "Destino actual",
+                "Instancia 1",
+                "Instancia 2",
+                "Ambas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "camera6dof.act.dof",
+          "name": "Profundidad de campo (DCS-Depth-of-Field)",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Camera6DOF: profundidad de campo, {$camera6dof.act.dof.func$} en {$camera6dof.act.dof.inst$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "camera6dof.act.dof.func",
+              "type": "choice",
+              "default": "Encender / apagar",
+              "valueChoices": [
+                "Encender / apagar",
+                "Foco: avión anterior",
+                "Foco: avión siguiente",
+                "Foco: tomar",
+                "Foco: seguir al objetivo (encender / apagar)",
+                "Foco: automático",
+                "Diafragma: abrir un paso (f menor)",
+                "Diafragma: cerrar un paso (f mayor)",
+                "Diafragma: tomar",
+                "Lente: perfil anterior",
+                "Lente: perfil siguiente",
+                "Lente: tomar",
+                "Modo de enfoque automático",
+                "Aviso en pantalla (encender / apagar)"
+              ]
+            },
+            {
+              "id": "camera6dof.act.dof.inst",
+              "type": "choice",
+              "default": "Destino actual",
+              "valueChoices": [
+                "Destino actual",
+                "Instancia 1",
+                "Instancia 2",
+                "Ambas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "camera6dof.act.dofset",
+          "name": "Profundidad de campo: ajuste (DCS-Depth-of-Field)",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Camera6DOF: profundidad de campo, {$camera6dof.act.dofset.key$} = {$camera6dof.act.dofset.val$} ({$camera6dof.act.dofset.mode$}) en {$camera6dof.act.dofset.inst$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "camera6dof.act.dofset.key",
+              "type": "choice",
+              "default": "Número f (0 = plena apertura)",
+              "valueChoices": [
+                "Perfil de lente (nombre)",
+                "Número f (0 = plena apertura)",
+                "Fuerza",
+                "Radio máximo (%)",
+                "Muestras del bokeh",
+                "Ancho del sensor (mm)",
+                "Más bokeh en las luces",
+                "Transición (s)",
+                "Aviso en pantalla (1 / 0)",
+                "Efecto encendido (1 / 0)",
+                "Enfoque automático (0 centro, 1 modelo próximo al centro, 2 modelo más cercano)",
+                "Zona de búsqueda del enfoque",
+                "Enfoque fijo (m; 0 = automático)",
+                "Suavizado del enfoque (s)",
+                "Autofoco: mantener el avión perdido (s)",
+                "Autofoco: tiempo para cambiar de avión (s)",
+                "Enfoque máximo (m)",
+                "Enfoque desde Camera6DOF (1 / 0)",
+                "Viñeteo",
+                "Aberración cromática lateral",
+                "Destellos",
+                "Umbral de los destellos",
+                "Respiración de foco",
+                "Modo de depuración (0-4)"
+              ]
+            },
+            {
+              "id": "camera6dof.act.dofset.val",
+              "type": "text",
+              "default": "2.8"
+            },
+            {
+              "id": "camera6dof.act.dofset.mode",
+              "type": "choice",
+              "default": "Al momento",
+              "valueChoices": [
+                "Al momento",
+                "Con transición"
+              ]
+            },
+            {
+              "id": "camera6dof.act.dofset.inst",
               "type": "choice",
               "default": "Destino actual",
               "valueChoices": [
@@ -3175,6 +3301,420 @@
           "id": "camera6dof.i2.cockpit_color",
           "type": "text",
           "desc": "Camera6DOF (Instancia 2): color del modo cabina (verde dentro, ámbar fuera)",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 2 - colores"
+        },
+        {
+          "id": "camera6dof.cur.dof",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): profundidad de campo (Sin instalar = falta DCS-Depth-of-Field)",
+          "default": "Sin instalar",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "Sin instalar",
+            "Apagado",
+            "Encendido"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.dof_profile",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): perfil de lente de la profundidad de campo",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.dof_f",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): número f de la profundidad de campo (f/2.8)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.dof_focus",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): distancia enfocada",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.dof_src",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): de dónde sale el enfoque (Camera6DOF, modelo, centro, fijo)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.dof_follow",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): profundidad de campo, seguir al objetivo tomado",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.dof_color",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): color de la profundidad de campo",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Destino actual - colores"
+        },
+        {
+          "id": "camera6dof.cur.dof_follow_color",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): color de seguir al objetivo (verde = on)",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Destino actual - colores"
+        },
+        {
+          "id": "camera6dof.cur.dof_sel",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): profundidad de campo, avión elegido para el foco (Automático = enfoque automático)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.dof_sel_dist",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): profundidad de campo, distancia al avión elegido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.dof_tgt",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): profundidad de campo, avión tomado (el que está enfocado)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.dof_profile_sel",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): profundidad de campo, perfil de lente elegido (se aplica con «Lente: tomar»)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.dof_f_sel",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): profundidad de campo, número f elegido (se aplica con «Diafragma: tomar»)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.dof_trans",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): profundidad de campo, duración de la transición",
+          "default": "",
+          "parentGroup": "Camera6DOF - Destino actual"
+        },
+        {
+          "id": "camera6dof.cur.dof_phase",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): profundidad de campo, estado del foco",
+          "default": "Automático",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "Automático",
+            "Transición",
+            "Fijo",
+            "Siguiendo"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.dof_osd",
+          "type": "choice",
+          "desc": "Camera6DOF (Destino actual): profundidad de campo, aviso en pantalla",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Destino actual",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.dof_osd_color",
+          "type": "text",
+          "desc": "Camera6DOF (Destino actual): color del aviso en pantalla (verde = on)",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Destino actual - colores"
+        },
+        {
+          "id": "camera6dof.i1.dof",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): profundidad de campo (Sin instalar = falta DCS-Depth-of-Field)",
+          "default": "Sin instalar",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "Sin instalar",
+            "Apagado",
+            "Encendido"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.dof_profile",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): perfil de lente de la profundidad de campo",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.dof_f",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): número f de la profundidad de campo (f/2.8)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.dof_focus",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): distancia enfocada",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.dof_src",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): de dónde sale el enfoque (Camera6DOF, modelo, centro, fijo)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.dof_follow",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): profundidad de campo, seguir al objetivo tomado",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.dof_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): color de la profundidad de campo",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 1 - colores"
+        },
+        {
+          "id": "camera6dof.i1.dof_follow_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): color de seguir al objetivo (verde = on)",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 1 - colores"
+        },
+        {
+          "id": "camera6dof.i1.dof_sel",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): profundidad de campo, avión elegido para el foco (Automático = enfoque automático)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.dof_sel_dist",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): profundidad de campo, distancia al avión elegido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.dof_tgt",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): profundidad de campo, avión tomado (el que está enfocado)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.dof_profile_sel",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): profundidad de campo, perfil de lente elegido (se aplica con «Lente: tomar»)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.dof_f_sel",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): profundidad de campo, número f elegido (se aplica con «Diafragma: tomar»)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.dof_trans",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): profundidad de campo, duración de la transición",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 1"
+        },
+        {
+          "id": "camera6dof.i1.dof_phase",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): profundidad de campo, estado del foco",
+          "default": "Automático",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "Automático",
+            "Transición",
+            "Fijo",
+            "Siguiendo"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.dof_osd",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 1): profundidad de campo, aviso en pantalla",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 1",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i1.dof_osd_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 1): color del aviso en pantalla (verde = on)",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 1 - colores"
+        },
+        {
+          "id": "camera6dof.i2.dof",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): profundidad de campo (Sin instalar = falta DCS-Depth-of-Field)",
+          "default": "Sin instalar",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "Sin instalar",
+            "Apagado",
+            "Encendido"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.dof_profile",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): perfil de lente de la profundidad de campo",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.dof_f",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): número f de la profundidad de campo (f/2.8)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.dof_focus",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): distancia enfocada",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.dof_src",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): de dónde sale el enfoque (Camera6DOF, modelo, centro, fijo)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.dof_follow",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): profundidad de campo, seguir al objetivo tomado",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.dof_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): color de la profundidad de campo",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 2 - colores"
+        },
+        {
+          "id": "camera6dof.i2.dof_follow_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): color de seguir al objetivo (verde = on)",
+          "default": "#FF3A3A3A",
+          "parentGroup": "Camera6DOF - Instancia 2 - colores"
+        },
+        {
+          "id": "camera6dof.i2.dof_sel",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): profundidad de campo, avión elegido para el foco (Automático = enfoque automático)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.dof_sel_dist",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): profundidad de campo, distancia al avión elegido",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.dof_tgt",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): profundidad de campo, avión tomado (el que está enfocado)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.dof_profile_sel",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): profundidad de campo, perfil de lente elegido (se aplica con «Lente: tomar»)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.dof_f_sel",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): profundidad de campo, número f elegido (se aplica con «Diafragma: tomar»)",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.dof_trans",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): profundidad de campo, duración de la transición",
+          "default": "",
+          "parentGroup": "Camera6DOF - Instancia 2"
+        },
+        {
+          "id": "camera6dof.i2.dof_phase",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): profundidad de campo, estado del foco",
+          "default": "Automático",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "Automático",
+            "Transición",
+            "Fijo",
+            "Siguiendo"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.dof_osd",
+          "type": "choice",
+          "desc": "Camera6DOF (Instancia 2): profundidad de campo, aviso en pantalla",
+          "default": "Off",
+          "parentGroup": "Camera6DOF - Instancia 2",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.i2.dof_osd_color",
+          "type": "text",
+          "desc": "Camera6DOF (Instancia 2): color del aviso en pantalla (verde = on)",
           "default": "#FF3A3A3A",
           "parentGroup": "Camera6DOF - Instancia 2 - colores"
         }

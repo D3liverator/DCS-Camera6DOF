@@ -3,7 +3,9 @@ import tempfile, os, shutil
 from playwright.sync_api import sync_playwright
 from lupa.lua51 import LuaRuntime
 H=HTMLURL
-user=open('/mnt/user-data/attachments/cfea6f39-1481-577a-88fd-f6c67662dcf3/ee654e47-Camera6DOF.lua',encoding='utf-8').read()
+_adj='/mnt/user-data/attachments/cfea6f39-1481-577a-88fd-f6c67662dcf3/ee654e47-Camera6DOF.lua'
+# la configuracion del usuario de entonces; si no esta (otra sesion), la del paquete con stabilize = 0.9 (dev/tests/fixtures)
+user=open(_adj if os.path.exists(_adj) else os.path.join(os.path.dirname(os.path.abspath(__file__)),'fixtures','cfg38_usuario.lua'),encoding='utf-8').read()
 def chk(n,ok,i=''): print(('PASS ' if ok else 'FAIL ')+n+(' | '+str(i) if i!='' else ''))
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1300,'height':1000}); errs=[]

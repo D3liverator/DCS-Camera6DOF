@@ -22,6 +22,11 @@ return function(H)
 --         v0.19.0: rt_goto N (reproducir el recorrido N, con el numero en lugar de op), rt_kf_next, rt_kf_prev, rt_kf_goto N (ir a un keyframe),
 --         rt_kf_set (sustituir el actual por la camara), rt_kf_ins (insertar detras del actual), rt_kf_del (borrar el actual), o ping
 --         (pide el estado ya).
+--         profundidad de campo (DCS-Depth-of-Field, si esta instalado; hook_dof.lua): dof_toggle, dof_osd (tap / toggle, on, off), dof_mode;
+--         foco: dof_ac_next, dof_ac_prev (avion elegido), dof_focus_take (tomar foco), dof_follow (seguir al objetivo: tap / toggle,
+--         on, off), dof_auto (enfoque automatico); diafragma: dof_f_open, dof_f_close (elegir), dof_f_take (tomar); lente:
+--         dof_profile_next, dof_profile_prev (elegir), dof_profile_take (tomar);
+--         'C6R1 <ms> dof_set <0|1> <clave> <valor>' = un ajuste de LensDOF.cfg ('profile' con el nombre; 1 = con transicion).
 --   op  = tap (pulsar y soltar; en las funciones de interruptor = alternar), toggle, on, off,
 --         down / up (mantener pulsado y soltar). Mientras se mantiene, el remitente repite 'down' (cada 0.5 s);
 --         si pasan 1.5 s sin repeticion la funcion se suelta sola (por si el programa se cierra con el boton pulsado).
@@ -41,6 +46,10 @@ return function(H)
 --        rt=<recorrido elegido> rt_i= rt_n= rt_keys=<keyframes> rt_play=0/1 rt_loop=0/1 rt_kf=<keyframe por el que va, 0 = viaje inicial> rt_len=<s>   (v0.18.0)
 --        rt_cur=<keyframe actual para editar, 0 = ninguno>   (v0.19.0)
 --        cockpit=0/1/2 (modo cabina: 0 apagado, 1 en la cabina, 2 fuera en la vista onboard)   (v0.22.0)
+--        dof=-1/0/1 (profundidad de campo: -1 sin DCS-Depth-of-Field) dof_prof=<perfil de lente> dof_prof_sel=<perfil elegido>
+--        dof_f=<numero f> dof_f_sel=<elegido> dof_focus=<m> dof_src=<centro|modelo|externo|fijo> dof_mode=0/1/2 dof_osd=0/1
+--        dof_trans=<s> dof_sel=<avion elegido para el foco, Automatico> dof_sel_i= dof_sel_n= dof_sel_dist=<m, -1>
+--        dof_phase=auto|transicion|fijo|siguiendo dof_follow=0/1 (seguir al objetivo) dof_tgt=<avion tomado>   (v0.24.0)
 --        (los textos van codificados: todo lo que no sea letra, numero o - . _ ~ se escribe %XX; i = 0 = ninguno)
 ---------------------------------------------------------------------------
 local REMOTE_FEAT = { boost_move = 'boostMove', boost_turn = 'boostTurn', level = 'level', track = 'track', sticky = 'sticky',
@@ -167,6 +176,19 @@ local function remoteCmd(data, now)
             return
         end
     end
+    do  -- v0.24.0: 'dof_set <0|1> <clave> <valor>' (ajuste de DCS-Depth-of-Field; 1 = con transicion; el valor puede llevar espacios)
+        local msD, trD, keyD, valD = data:match('^C6R1%s+(%d+)%s+dof_set%s+([01])%s+([%w_]+)%s+(.-)%s*$')
+        if msD then
+            local ageD = os.time() - tonumber(msD) / 1000
+            if ageD > 5 or ageD < -5 then
+                if H.RM.bad < 5 then H.RM.bad = H.RM.bad + 1; H.log(string.format('control remoto: orden dof_set %s descartada (enviada hace %.1f s)', keyD, ageD)) end
+                return
+            end
+            H.RM.lastState = nil
+            if H.dofSet then H.dofSet(trD, keyD, valD) end
+            return
+        end
+    end
     local ms, name, op = data:match('^C6R1%s+(%d+)%s+([%w_]+)%s+(%a+)')
     if not ms then
         if H.RM.bad < 5 then H.RM.bad = H.RM.bad + 1; H.log('control remoto: mensaje no valido: ' .. data:sub(1, 80)) end
@@ -234,6 +256,10 @@ local function remoteCmd(data, now)
         if viewBurst(name, now) then return end
         H.log('boton remoto: ' .. name)
         H.sendBtn(name)
+        return
+    end
+    if H.DOF_CMDS and H.DOF_CMDS[name] then
+        H.dofCmd(name, op)
         return
     end
     if name == 'speed_reset' then
@@ -363,7 +389,7 @@ function H.remoteState(now, force)
         ' rec=%d chase=%d orbit=%d chase_grp=%s bm=%d/%d bm_name=%s grp=%d/%d grp_name=%s msg=%s',
         H.RM.inst, H.RM.mission and 1 or 0, remoteView(), b('track'), b('sticky'), b('level'), b('boostMove'), b('boostTurn'),
         H.cfg.autozoom.auto and 1 or b('autozoom'), H.cfg.group_fit.auto and 1 or b('groupFit'), b('shake'), H.cfg.speed.move * H.ADJ.move, H.cfg.speed.turn * H.ADJ.turn, H.S.VERSION,
-        (H.REC and H.REC.on) and 1 or 0, (H.CHASE and H.CHASE.on) and 1 or 0, (H.CHASE and H.CHASE.on and H.CHASE.orbit and H.CHASE.mode ~= 'onboard') and 1 or 0, enc(H.CHASE and H.CHASE.on and H.CHASE.group or ''), H.NOTE.bm_i, H.NOTE.bm_n, enc(H.NOTE.bm_name), H.NOTE.grp_i, H.NOTE.grp_n, enc(H.NOTE.grp_name), enc(H.NOTE.msg)) .. tgtRead(now, enc) .. viewRead(now, enc) .. selRead(now, enc) .. rtRead(now, enc) .. ' cockpit=' .. (H.cockpitState and H.cockpitState() or 0)
+        (H.REC and H.REC.on) and 1 or 0, (H.CHASE and H.CHASE.on) and 1 or 0, (H.CHASE and H.CHASE.on and H.CHASE.orbit and H.CHASE.mode ~= 'onboard') and 1 or 0, enc(H.CHASE and H.CHASE.on and H.CHASE.group or ''), H.NOTE.bm_i, H.NOTE.bm_n, enc(H.NOTE.bm_name), H.NOTE.grp_i, H.NOTE.grp_n, enc(H.NOTE.grp_name), enc(H.NOTE.msg)) .. tgtRead(now, enc) .. viewRead(now, enc) .. selRead(now, enc) .. rtRead(now, enc) .. ' cockpit=' .. (H.cockpitState and H.cockpitState() or 0) .. (H.dofState and H.dofState(now, enc) or '')
     if not force and st == H.RM.lastState and now - H.RM.stateT < 1 / H.cfg.remote.state_hz then return end
     H.RM.lastState, H.RM.stateT = st, now
     pcall(function() return H.RM.tx:sendto('C6S1 ' .. H.RM.port .. ' ' .. st, '127.0.0.1', H.cfg.remote.notify_port) end)

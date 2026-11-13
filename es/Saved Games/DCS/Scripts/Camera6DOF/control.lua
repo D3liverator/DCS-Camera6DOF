@@ -401,6 +401,9 @@ end
 
 function K.button(name, arg, fov, map, freeCode)
     name = tostring(name)
+    if name:sub(1, 4) == 'dof_' and C.dof and C.dof.command then   -- v0.24.0: foco de DCS-Depth-of-Field (dof.lua)
+        return C.dof.command(name, arg ~= nil and tostring(arg) or nil)
+    end
     local f = ACT[name]
     if not f then return 'err:boton desconocido ' .. name end
     fov = tonumber(fov); if fov and fov > 0 and fov < 180 then K.fov = fov end

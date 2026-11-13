@@ -35,6 +35,10 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     neutra), desfases = { {casilla, px, py, pz} }, carpeta, views = [[texto del Views.lua]] } }`). `M.views(tipo)` busca la carpeta
     del avión por `make_flyable("<tipo>")` en `entry.lua` (instalación `Mods`/`CoreMods\aircraft` y Saved Games `Mods\aircraft`);
     `M.sig(tipo)` = fecha:tamaño de `Server.lua` de Saved Games, el de la instalación y ese `Views.lua`. Lo lee el configurador.
+  - `hook_dof.lua` — **profundidad de campo** con el mod aparte DCS-Depth-of-Field (tabla global `LensDOF` que crea su DLL en el
+    entorno de los hooks): botones remotos `dof_*` (`H.dofCmd`; los del foco van al motor), diafragma y lente elegidos (`H.DOFSEL`)
+    y tomados con la transición, `dof_set <0|1> <clave> <valor>` (`H.dofSet`, lo analiza `hook_remote.lua`) y estado `dof=…`
+    (`H.dofState`, con el mensaje `dof` del motor). Avisos con `LensDOF.osd`. Sin `LensDOF`, no hace nada.
   - `hook_cabina.lua` — **modo cabina** (`H.CB`; `H.cockpitTake` = «Tomar Cabina» / `take_cockpit` / `views.cockpit`;
     `H.cockpitStep` en `onSimulationFrame` después del motor). Ver «Modo cabina» abajo.
 - `Scripts/Camera6DOF/engine.lua` — motor (lo carga `hook_engine.lua` o `dev/grabador/reproducir.lua`): carga los módulos con su
@@ -57,6 +61,12 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     `chase_avion.lua` (aviones, grupos, líder, ejes del avión, `groupCenter`, leer / poner la cámara, `onboardPick`),
     `chase_soporte.lua` (`mountShake`: soporte de la cámara en mano onboard) y `chase_pose.lua` (cada fotograma: punto que se sigue,
     ejes, poses, viajes, nivelado, órbita libre). Una función nueva de una parte que use el núcleo: exportarla en `X` e importarla.
+  - `dof.lua` — enfoque para DCS-Depth-of-Field: al final de cada fotograma (`director.lua`) manda `LensDOF.focus(d)`. Automático:
+    distancia del plano del avión de la vista de avión o del seguimiento (sin avión no manda nada y LensDOF usa su autofoco; el
+    externo caduca a los 0,5 s). Foco tomado (`M.phase` = `pull` / `hold` / `follow`): lista propia de aviones (`acList`, la entrada
+    0 = Automático), `dof_ac_next|prev`, `dof_focus_take` (transición en escala logarítmica con la duración `transition` de LensDOF,
+    hacia el avión aunque se mueva), `dof_follow`, `dof_auto`; las órdenes `dof_*` llegan por `Camera6DOF_Btn` (control.lua las
+    pasa a `C.dof.command`). Estado al hook: mensaje `dof` (elegido, i, n, distancia, fase, seguir, tomado). Prueba `t_dof.py`.
   - `route.lua` — **recorridos de cámara** (`C.route`): `Config\View\Bookmarks\Camera6DOF_Recorridos_<Mapa>.lua`
     (`Camera6DOF_Recorridos` = { name, loop }, `Camera6DOF_Keyframes` = { route, pos, dir, up, fov, t }; t = segundos desde el anterior;
     el del primero = viaje inicial y, en bucle, tramo de cierre). Botones `rt_add | rt_del | rt_new | rt_next | rt_prev | rt_loop |

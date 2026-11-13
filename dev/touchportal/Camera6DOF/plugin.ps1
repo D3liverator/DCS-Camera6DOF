@@ -40,9 +40,24 @@ $BM    = @{ 'guardar' = 'bm_save'; 'siguiente' = 'bm_next'; 'anterior' = 'bm_pre
 $RT    = @{ 'anadir keyframe' = 'rt_add'; 'borrar ultimo keyframe' = 'rt_del'; 'nuevo recorrido' = 'rt_new'; 'recorrido siguiente' = 'rt_next'; 'recorrido anterior' = 'rt_prev'
             'reproducir' = 'rt_play'; 'parar' = 'rt_stop'; 'bucle (encender / apagar)' = 'rt_loop'
             'keyframe siguiente' = 'rt_kf_next'; 'keyframe anterior' = 'rt_kf_prev'; 'sustituir keyframe' = 'rt_kf_set'; 'insertar keyframe despues' = 'rt_kf_ins'; 'borrar keyframe actual' = 'rt_kf_del' }
+# v26: profundidad de campo (DCS-Depth-of-Field, mod aparte; Camera6DOF le pasa los botones): foco, diafragma, lente
+$DOF = @{ 'encender / apagar' = 'dof_toggle'; 'foco: avion anterior' = 'dof_ac_prev'; 'foco: avion siguiente' = 'dof_ac_next'
+          'foco: tomar' = 'dof_focus_take'; 'foco: seguir al objetivo (encender / apagar)' = 'dof_follow'; 'foco: automatico' = 'dof_auto'
+          'diafragma: abrir un paso (f menor)' = 'dof_f_open'; 'diafragma: cerrar un paso (f mayor)' = 'dof_f_close'; 'diafragma: tomar' = 'dof_f_take'
+          'lente: perfil anterior' = 'dof_profile_prev'; 'lente: perfil siguiente' = 'dof_profile_next'; 'lente: tomar' = 'dof_profile_take'
+          'modo de enfoque automatico' = 'dof_mode'; 'aviso en pantalla (encender / apagar)' = 'dof_osd' }
+# v26: ajustes de DCS-Depth-of-Field (acción «Profundidad de campo: ajuste»): texto del desplegable -> clave de LensDOF.cfg
+$DOFKEY = @{ 'perfil de lente (nombre)' = 'profile'; 'numero f (0 = plena apertura)' = 'fnumber'; 'fuerza' = 'strength'
+             'radio maximo (%)' = 'max_radius'; 'muestras del bokeh' = 'samples'; 'ancho del sensor (mm)' = 'sensor_mm'
+             'mas bokeh en las luces' = 'bokeh_lights'; 'transicion (s)' = 'transition'; 'aviso en pantalla (1 / 0)' = 'osd'
+             'efecto encendido (1 / 0)' = 'enabled'; 'enfoque automatico (0 centro, 1 modelo proximo al centro, 2 modelo mas cercano)' = 'focus_mode'; 'zona de busqueda del enfoque' = 'focus_area'
+             'enfoque fijo (m; 0 = automatico)' = 'focus_manual'; 'suavizado del enfoque (s)' = 'focus_smooth'; 'autofoco: mantener el avion perdido (s)' = 'focus_hold'
+             'autofoco: tiempo para cambiar de avion (s)' = 'focus_switch'; 'enfoque maximo (m)' = 'focus_max'; 'enfoque desde camera6dof (1 / 0)' = 'focus_external'
+             'vineteo' = 'vignette'; 'aberracion cromatica lateral' = 'ca_lateral'; 'destellos' = 'flare'
+             'umbral de los destellos' = 'flare_threshold'; 'respiracion de foco' = 'breathing'; 'modo de depuracion (0-4)' = 'debug' }
 $VIEWNAME = @{ 'free' = 'F11'; 'object' = 'Objeto'; 'external' = 'Externa'; 'orbit_free' = 'Órbita libre'; 'other' = 'Otra'; 'none' = 'Ninguna' }
-$TOGGLES = @('track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'rt_play', 'rt_loop')
-$TEXTKEYS = @('rt', 'bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw', 'sel_bm', 'sel_ac_prev', 'sel_ac_next', 'sel_vw_prev', 'sel_vw_next', 'sel_bm_prev', 'sel_bm_next')
+$TOGGLES = @('track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'rt_play', 'rt_loop', 'dof_follow', 'dof_osd')
+$TEXTKEYS = @('rt', 'bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw', 'sel_bm', 'sel_ac_prev', 'sel_ac_next', 'sel_vw_prev', 'sel_vw_next', 'sel_bm_prev', 'sel_bm_next', 'dof_prof', 'dof_src', 'dof_prof_sel', 'dof_sel', 'dof_tgt')
 # colores para «Cambiar aspecto según estado del plug-in»: Touch Portal los quiere como #AARRGGBB
 $Colors = @{ on = '#FF2E9E44'; off = '#FF3A3A3A'; warn = '#FFC98A00'; err = '#FFA62E2E' }
 $colorLower = $false
@@ -305,6 +320,22 @@ function On-Action($m, [string]$kind) {
             $cmd = $RT[(Fold $d['func'])]; if ($null -eq $cmd) { Log ('recorrido: orden desconocida: ' + $d['func']); return }
             foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p $cmd 'tap' }
         }
+        'dof' {
+            # v26: profundidad de campo (DCS-Depth-of-Field): foco, diafragma y lente (elegir y tomar)
+            if ($kind -eq 'up') { return }
+            $cmd = $DOF[(Fold $d['func'])]; if ($null -eq $cmd) { Log ('profundidad de campo: orden desconocida: ' + $d['func']); return }
+            foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p $cmd 'tap' }
+        }
+        'dofset' {
+            # v26: un ajuste de DCS-Depth-of-Field ('dof_set <0|1> <clave> <valor>'; 1 = con transición)
+            if ($kind -eq 'up') { return }
+            $key = $DOFKEY[(Fold $d['key'])]; if ($null -eq $key) { Log ('profundidad de campo: ajuste desconocido: ' + $d['key']); return }
+            $val = ([string]$d['val']).Trim()
+            if ($key -ne 'profile') { $val = $val.Replace(',', '.') }
+            if ($val -eq '' -or $val -notmatch '^[A-Za-z0-9 ._+\-#()]+$') { Log ('profundidad de campo: valor no válido para ' + $key + ': ' + $val); return }
+            $tr = $(if ((Fold $d['mode']) -like 'con*') { '1' } else { '0' })
+            foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p 'dof_set' ($tr + ' ' + $key + ' ' + $val) }
+        }
         'bookmark' {
             if ($kind -eq 'up') { return }
             $cmd = $BM[(Fold $d['func'])]; if ($null -eq $cmd) { Log ('marcador desconocido: ' + $d['func']); return }
@@ -472,6 +503,25 @@ function Get-Group([int]$i) {
     $cp = $(if ($live) { [string]$s.kv['cockpit'] } else { '0' })
     $g['cockpit'] = $(switch ($cp) { '1' { 'Dentro' } '2' { 'Fuera' } default { 'Apagado' } })
     $g['cockpit_color'] = $(switch ($cp) { '1' { $Colors.on } '2' { $Colors.warn } default { $Colors.off } })
+    # v25: profundidad de campo (DCS-Depth-of-Field): Sin instalar / Apagado / Encendido, perfil, numero f, enfoque y su origen
+    $df = $(if ($live) { [string]$s.kv['dof'] } else { '-1' })
+    $hasD = $live -and ($df -eq '0' -or $df -eq '1')
+    $g['dof'] = $(switch ($df) { '1' { 'Encendido' } '0' { 'Apagado' } default { 'Sin instalar' } })
+    $g['dof_color'] = $(switch ($df) { '1' { $Colors.on } '0' { $Colors.off } default { $Colors.warn } })
+    $g['dof_profile'] = $(if ($hasD) { [string]$s.kv['dof_prof'] } else { '' })
+    $g['dof_f'] = $(if ($hasD) { 'f/' + [string]$s.kv['dof_f'] } else { '' })
+    $fd = & $num 'dof_focus'
+    $g['dof_focus'] = $(if ($hasD -and $null -ne $fd -and $fd -gt 0) { if ($fd -ge 1000) { ($fd / 1000).ToString('0.00', $inv) + ' km' } else { $fd.ToString('0', $inv) + ' m' } } else { '' })
+    $g['dof_src'] = $(if ($hasD) { $(switch ([string]$s.kv['dof_src']) { 'externo' { 'Camera6DOF' } default { [string]$s.kv['dof_src'] } }) } else { '' })
+    # v26: foco elegido / tomado, diafragma y lente elegidos, transición
+    $g['dof_sel'] = $(if ($hasD) { $(if ([string]$s.kv['dof_sel'] -eq 'Automatico') { 'Automático' } else { [string]$s.kv['dof_sel'] }) } else { '' })
+    $sd = & $num 'dof_sel_dist'
+    $g['dof_sel_dist'] = $(if ($hasD -and $null -ne $sd -and $sd -gt 0) { if ($sd -ge 1000) { ($sd / 1000).ToString('0.00', $inv) + ' km' } else { $sd.ToString('0', $inv) + ' m' } } else { '' })
+    $g['dof_tgt'] = $(if ($hasD) { [string]$s.kv['dof_tgt'] } else { '' })
+    $g['dof_phase'] = $(switch ($(if ($hasD) { [string]$s.kv['dof_phase'] } else { '' })) { 'transicion' { 'Transición' } 'fijo' { 'Fijo' } 'siguiendo' { 'Siguiendo' } default { 'Automático' } })
+    $g['dof_profile_sel'] = $(if ($hasD) { [string]$s.kv['dof_prof_sel'] } else { '' })
+    $g['dof_f_sel'] = $(if ($hasD) { 'f/' + [string]$s.kv['dof_f_sel'] } else { '' })
+    $g['dof_trans'] = $(if ($hasD) { [string]$s.kv['dof_trans'] + ' s' } else { '' })
     # colores
     $sc = switch ($status) { 'En misión' { $Colors.on } 'Sin misión' { $Colors.off } 'Sin respuesta' { $Colors.warn } default { $Colors.err } }
     $g['status_color'] = $sc
@@ -514,7 +564,7 @@ function Update-States {
 }
 
 # ---------------------------------------------------------------------------- arranque y bucle principal
-Log ('plugin v24 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
+Log ('plugin v26 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
 $deadline = (Get-Date).AddSeconds(60)
 while ($true) {
     try { $tcp = New-Object System.Net.Sockets.TcpClient; $tcp.Connect($TpHost, $TpPort); break }

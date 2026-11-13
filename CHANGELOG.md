@@ -3,6 +3,31 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.24.0
+
+Profundidad de campo con el mod aparte **DCS-Depth-of-Field** (v0.7.0 o posterior), manejada desde Touch Portal.
+
+- **Enfoque al avión:** en la vista de avión, el avión seguido; con el seguimiento, el del grupo más próximo al centro. Se manda cada
+  fotograma la distancia de su plano de enfoque. Sin avión, DCS-Depth-of-Field usa su propio autofoco.
+- **Cambio de foco de cine:** *Foco: avión anterior / siguiente* elige un avión de una lista propia (la cámara puede seguir a otro);
+  *Foco: tomar* lleva el foco a él en el tiempo de la transición y lo deja fijo o, con *seguir al objetivo*, lo sigue; *Foco:
+  automático* devuelve el autofoco.
+- **Diafragma y lente:** se eligen paso a paso / perfil a perfil y se *toman* con transición (la lente pasa de una a otra mezclando sus
+  características).
+- **Ajustes:** acción nueva *Profundidad de campo: ajuste* para cualquier ajuste de `LensDOF.cfg` (y el perfil por su nombre), al
+  momento o con transición: varias en un botón componen ajustes rápidos.
+- *Aviso en pantalla* de DCS-Depth-of-Field (encender / apagar); cada elección sale en él, también en multijugador.
+- Estados nuevos en Touch Portal: avión elegido y su distancia, avión tomado, estado del foco, perfil y número f elegidos, aviso en
+  pantalla y transición.
+
+Instalar: copia `es\Saved Games\DCS\Scripts` como siempre y **reimporta el plugin de Touch Portal** (`TouchPortal\Camera6DOF.tpp`,
+versión 26). Instala también DCS-Depth-of-Field v0.7.0.
+
+Qué probar:
+- Foco: elegir avión (aviso «Foco elegido»), *tomar* con y sin *seguir al objetivo*, y *Foco: automático*.
+- Diafragma y lente: elegir y *tomar*; que las transiciones sean suaves.
+- Un botón con varias acciones *Profundidad de campo: ajuste* (por ejemplo perfil + número f + fuerza, con transición).
+
 ## v0.23.0
 **Cabinas conocidas (el mod recuerda cada avión y la caja se cambia desde el configurador), `chase.lua` en partes y LEEME reescrito.**
 - **El modo cabina recuerda cada avión.** Lo que mide de cada cabina se guarda en `Config\Camera6DOF_Cabinas.lua`: la escala de los comandos de la cabeza, los topes de cada lado (la caja de la cabina), cuánto se aparta el cuerpo al girar y una copia del `Views.lua` del avión, que el mod busca solo en la instalación por el nombre del avión. La siguiente vez en ese avión **no calibra** (la cámara no se mueve al empezar), **sale por cada lado sin la parada** de la primera vez y **puede volver mirando hacia atrás** si ya lo hiciste otro día.
