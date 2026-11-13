@@ -1,4 +1,4 @@
-# Camera6DOF v0.26.2
+# Camera6DOF v0.26.3
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -79,7 +79,7 @@ configurador es inmediato).
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` (configurador → *Avanzado y
    depuración*). Sin él, el movimiento funciona igual y **el mod no muestra ningún texto en pantalla**, ni los avisos (así no sale
    nada durante una producción); los avisos quedan en `Camera6DOF_Hook.log` y el último en el estado *último aviso* de Touch Portal.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.26.2 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.26.3 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
    dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11** y mueve el dispositivo **un movimiento cada vez**:
 
@@ -703,7 +703,8 @@ después del plugin.
 
 Las flechas **eligen** y muestran a qué pasarían (avión, vista, marcador, avión del foco, número f o lente); los botones del centro **toman**: los de vista se ponen verdes
 cuando esa es la vista de la instancia. En la profundidad de campo (con DCS-Depth-of-Field), el centro muestra lo elegido:
-*ENFOCAR AVIÓN* lleva el foco al avión elegido (se pone verde) y, pulsado otra vez, vuelve al enfoque automático; *APERTURA* y
+*ENFOCAR AVIÓN* lleva el foco al avión elegido (se pone verde); pulsado otra vez vuelve al enfoque automático, salvo si entretanto
+has elegido otro avión: entonces pasa el foco a ese. *APERTURA* y
 *LENTE* pasan al número f y al perfil elegidos con la transición.
 
 ### Control remoto desde otros programas

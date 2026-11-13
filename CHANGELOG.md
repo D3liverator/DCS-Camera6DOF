@@ -3,6 +3,17 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.26.3
+
+**Touch Portal: ENFOCAR AVIÓN pasa al avión elegido.** Con el foco tomado, si eliges otro avión con las flechas y pulsas
+*ENFOCAR AVIÓN*, el foco pasa a ese avión con la transición (antes volvía al enfoque automático). Si no has cambiado de avión (o
+has elegido *Automático*), sigue volviendo al enfoque automático.
+
+**Qué instalar:** `Actualizar.cmd`. El plugin de Touch Portal y la página no cambian.
+
+**Qué probar:** toma el foco en un avión, elige otro con las flechas y pulsa *ENFOCAR AVIÓN*: el foco va al nuevo y el botón sigue
+verde; púlsalo otra vez sin cambiar de avión y vuelve al automático.
+
 ## v0.26.2
 
 **Profundidad de campo: el enfoque automático de Camera6DOF, solo con el seguimiento.** En la vista de avión (persecución, onboard,
