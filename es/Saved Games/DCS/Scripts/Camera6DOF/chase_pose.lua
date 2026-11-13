@@ -75,9 +75,15 @@ local function readAxes(ax, dt, cfg)
         local mv = (tonumber(cfg.onboard_speed) or 5) * (tonumber(mm) or 1) * dt
         local tr = math.rad(tonumber(cfg.onboard_turn) or 45) * (tonumber(tm) or 1) * dt
         local bF, bU = CH.bm.F, CH.bm.U
-        local bR = cross(bF, bU)
         if math.abs(c.fwd) + math.abs(c.right) + math.abs(c.up) + math.abs(c.pan) + math.abs(c.tilt) + math.abs(c.roll) > 0.002 then
-            CH.bm.p = add3(CH.bm.p, add3(add3(scale(bF, c.fwd * mv), scale(bR, c.right * mv)), scale(bU, c.up * mv)))
+            -- v0.25.0: la traslacion en los ejes de la camara tal como se ve (con el nivelado; los guarda chase.lua en CH.dispL cada
+            -- fotograma): adelante = hacia donde mira, derecha y arriba = los de la imagen. Antes iba en los ejes de la camara sin
+            -- nivelar, que con el nivelado y el avion inclinado eran los del avion
+            local dl = CH.dispL
+            local tF, tU = bF, bU
+            if dl and dl.id == CH.id and dl.F and dl.U then tF, tU = dl.F, dl.U end
+            local tR = cross(tF, tU)
+            CH.bm.p = add3(CH.bm.p, add3(add3(scale(tF, c.fwd * mv), scale(tR, c.right * mv)), scale(tU, c.up * mv)))
             if c.roll ~= 0 then bU = rot(bU, bF, c.roll * tr) end
             -- v0.13.0: con el nivelado, el giro (pan / tilt) va con el arriba del mundo y no con el del avion; la traslacion sigue en
             -- los ejes de la camara en el avion

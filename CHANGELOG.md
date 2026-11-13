@@ -3,6 +3,13 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.25.0
+**Vista onboard: la cámara se mueve en sus propios ejes, tal como se ve.**
+- Adelante / atrás van hacia donde mira la cámara, y derecha / izquierda y arriba / abajo son los de la imagen. Antes, con el nivelado y el avión alabeado o cabeceado, la traslación seguía los ejes de la cámara sin nivelar, que acababan siendo los del avión: «arriba» subía inclinado y «derecha» se iba en diagonal. Ahora coincide con lo que ves (con el nivelado, arriba es la vertical). La cámara sigue yendo con el avión; solo cambia en qué dirección la mueven los ejes. Vale también al salir del modo cabina a la vista onboard.
+- **Pruebas:** `t_onboard_ejes.py`: avión alabeado 60° y con el morro arriba, cámara mirando de lado y nivelada; adelante, arriba y derecha van por los ejes de la imagen (antes, arriba y derecha se desviaban 44°).
+- **Para instalar:** doble clic en `Actualizar.cmd`. La configuración y el plugin no cambian (v26).
+- **Para probar:** en la vista onboard de un avión que vira, con el nivelado encendido y la cámara girada de lado, mueve adelante, arriba y a la derecha: debe ir hacia donde mira y por los lados de la imagen.
+
 ## v0.24.0
 
 Profundidad de campo con el mod aparte **DCS-Depth-of-Field** (v0.7.0 o posterior), manejada desde Touch Portal.

@@ -1,4 +1,4 @@
-# Camera6DOF v0.24.0
+# Camera6DOF v0.25.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -79,7 +79,7 @@ configurador es inmediato).
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` (configurador → *Avanzado y
    depuración*). Sin él, el movimiento funciona igual y **el mod no muestra ningún texto en pantalla**, ni los avisos (así no sale
    nada durante una producción); los avisos quedan en `Camera6DOF_Hook.log` y el último en el estado *último aviso* de Touch Portal.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.24.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.25.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
    dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11** y mueve el dispositivo **un movimiento cada vez**:
 
@@ -266,8 +266,8 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `chase.zoom_rate` | número de 0.05 a 10 | 1 | 1 | Rapidez al acercarse / alejarse con el eje adelante (factor por segundo) |
 | `chase.min_distance` | número de 1 a 1000 | 10 | 10 | Distancia mínima al avión (m) |
 | `chase.max_distance` | número de 10 a 50000 | 3000 | 3000 | Distancia máxima al avión (m) |
-| `chase.onboard_speed` | número de 0.1 a 200 | 5 | 5 | Onboard (cámaras fijas en el avión, botón de la vista de objeto): metros por segundo con el eje a fondo al mover la cámara respecto al avión |
-| `chase.onboard_turn` | número de 1 a 360 | 45 | 45 | Onboard: grados por segundo con el eje a fondo al girar la cámara respecto al avión |
+| `chase.onboard_speed` | número de 0.1 a 200 | 5 | 5 | Onboard (cámaras fijas en el avión, botón de la vista de objeto): metros por segundo con el eje a fondo al mover la cámara (en los ejes de la cámara, con el avión) |
+| `chase.onboard_turn` | número de 1 a 360 | 45 | 45 | Onboard: grados por segundo con el eje a fondo al girar la cámara |
 | `bookmarks.save` | botón | — | sin botón | Botón de guardar marcador |
 | `bookmarks.next` | botón | — | sin botón | Botón de marcador siguiente |
 | `bookmarks.prev` | botón | — | sin botón | Botón de marcador anterior |
@@ -484,9 +484,10 @@ al mapa) o `attitude` (con todo el avión); `chase.lag` = segundos con que sigue
 **Onboard.** **Cámaras fijas en el avión**, como cámaras GoPro, en los marcadores del tipo de avión (`CameraObject\<tipo>.lua`, los
 de la vista de objeto de DCS: los que guardaste con Ctrl der.+F2 valen tal cual). Entra en la última cámara que usaste en ese avión;
 «marcador siguiente / anterior» cambian de cámara, «guardar» guarda la actual y «borrar» la quita. La cámara va con el avión entero
-(alabeo y cabeceo incluidos) y **los ejes la mueven respecto al avión** a `chase.onboard_speed` m/s y `chase.onboard_turn` °/s, con la
-velocidad aumentada y el ajuste de velocidad. Si el tipo no tiene cámaras, empieza detrás y encima. Con el nivelado, la cámara sigue en
-su sitio pero con el horizonte recto, y el giro y el cabeceo con los ejes van con la vertical del mundo.
+(alabeo y cabeceo incluidos), y los ejes la mueven por el avión **en los ejes de la propia cámara, tal como se ve**: adelante = hacia
+donde mira, derecha y arriba = los de la imagen (con el nivelado, arriba es la vertical). Va a `chase.onboard_speed` m/s y
+`chase.onboard_turn` °/s, con la velocidad aumentada y el ajuste de velocidad. Si el tipo no tiene cámaras, empieza detrás y encima.
+Con el nivelado, la cámara sigue en su sitio pero con el horizonte recto, y el giro y el cabeceo van con la vertical del mundo.
 
 ## Órbita libre
 

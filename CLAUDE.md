@@ -60,7 +60,8 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     'orbit_on'|'orbit_off'|'orbit_toggle')`; avisa al hook con `ch`. Partes (cargadas con `C.module`, comparten la tabla `X`):
     `chase_avion.lua` (aviones, grupos, líder, ejes del avión, `groupCenter`, leer / poner la cámara, `onboardPick`),
     `chase_soporte.lua` (`mountShake`: soporte de la cámara en mano onboard) y `chase_pose.lua` (cada fotograma: punto que se sigue,
-    ejes, poses, viajes, nivelado, órbita libre). Una función nueva de una parte que use el núcleo: exportarla en `X` e importarla.
+    ejes, poses, viajes, nivelado, órbita libre). En onboard la traslación va en los ejes de la cámara que se ve (`CH.dispL`: tras el
+    nivelado y sin el soporte, en ejes del avión; lo guarda `CH.step`), a petición del usuario; el giro, en los de `CH.bm`. Una función nueva de una parte que use el núcleo: exportarla en `X` e importarla.
   - `dof.lua` — enfoque para DCS-Depth-of-Field: al final de cada fotograma (`director.lua`) manda `LensDOF.focus(d)`. Automático:
     distancia del plano del avión de la vista de avión o del seguimiento (sin avión no manda nada y LensDOF usa su autofoco; el
     externo caduca a los 0,5 s). Foco tomado (`M.phase` = `pull` / `hold` / `follow`): lista propia de aviones (`acList`, la entrada

@@ -294,6 +294,14 @@ function CH.step(now, ax)
     -- pose de este fotograma (antes del nivelado y del soporte) en los ejes del avion con que se pone: para los viajes de onboard
     CH.hist = { prev = CH.hist and CH.hist.cur, cur = { p = p, F = F, U = U, fr = CH.curFr, t = now, id = CH.id } }
     F, U = applyLevel(dt, F, U)
+    -- v0.25.0: los ejes de la camara que se ve (con el nivelado, sin el temblor del soporte) en los ejes del avion: en onboard, la
+    -- traslacion va con ellos (adelante = hacia donde mira la camara, arriba = el arriba de la imagen)
+    CH.dispL = nil
+    if CH.curFr and C.BM and C.BM.worldToLocal then
+        local _, lF, lU = C.BM.worldToLocal(CH.curFr, CH.curFr.p, F, U)
+        lF = lF and unit(lF); lU = lF and lU and unit(sub(lU, scale(lF, dot(lF, lU))))
+        if lF and lU then CH.dispL = { F = lF, U = lU, id = CH.id } end
+    end
     F, U = mountShake(now, dt, o, F, U)
     setCam(p, F, U)
     CH.refP = { x = OP.x, y = OP.y, z = OP.z }       -- posicion del avion con la que se ha puesto esta camara (marcadores)
