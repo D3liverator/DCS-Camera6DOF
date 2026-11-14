@@ -65,8 +65,9 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     ejes, poses, viajes, nivelado, órbita libre). En onboard la traslación va en los ejes de la cámara que se ve (`CH.dispL`: tras el
     nivelado y sin el soporte, en ejes del avión; lo guarda `CH.step`), a petición del usuario; el giro, en los de `CH.bm`. Una función nueva de una parte que use el núcleo: exportarla en `X` e importarla.
   - `dof.lua` — enfoque para DCS-Depth-of-Field: al final de cada fotograma (`director.lua`) manda `LensDOF.focus(d)`. Automático,
-    solo con el seguimiento encendido (`FC.tracking()`): distancia del plano del avión de la vista de avión o, en la cámara libre, del
-    grupo seguido (si no, no manda nada y LensDOF usa su autofoco; el externo caduca a los 0,5 s). Foco tomado (`M.phase` = `pull` / `hold` / `follow`): lista propia de aviones (`acList`, la entrada
+    solo con el seguimiento encendido (`FC.tracking()`): distancia del plano del avión del grupo seguido más próximo al centro (cámara
+    libre y órbita libre) o del avión de la vista (órbita y onboard); si no, no manda nada y LensDOF usa su autofoco (el externo
+    caduca a los 0,5 s). `M.follow` (seguir al objetivo tomado) viene encendido. Foco tomado (`M.phase` = `pull` / `hold` / `follow`): lista propia de aviones (`acList`, la entrada
     0 = Automático), `dof_ac_next|prev`, `dof_focus_take` (transición en escala logarítmica con la duración `transition` de LensDOF,
     hacia el avión aunque se mueva), `dof_follow`, `dof_auto`; las órdenes `dof_*` llegan por `Camera6DOF_Btn` (control.lua las
     pasa a `C.dof.command`). Estado al hook: mensaje `dof` (elegido, i, n, distancia, fase, seguir, tomado). Prueba `t_dof.py`.
@@ -143,7 +144,8 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
 
 - **Lua 5.1** (DCS): nada de `goto`, `//`, operadores de bits ni `table.unpack`. Comentarios y textos de log en Lua **sin acentos ni
   ñ** (ASCII). Todo lo que toque APIs de DCS va en `pcall`; un fallo del mod nunca debe romper DCS. Sintaxis: `texluac -p` (es Lua
-  5.3: para buscar globales sueltas, `texluac -l -p` y `_ENV "nombre"`) o `lupa.lua51` con `loadfile`.
+  5.3: para buscar globales sueltas, `texluac -l -p` y `_ENV "nombre"`) o `lupa.lua51` con `loadfile`. `luacheck` (`.luacheckrc`,
+  `apt install lua-check`) no debe dar avisos: lo comprueba `t_luacheck.py` (se salta si no está instalado), junto con el ASCII.
 - **Configuración** (esquema único): toda opción nueva va en (1) `dev/schema/opciones.py` (ruta, tipo, límites, valor de seguridad,
   texto; el orden es el de `toLua`), (2) su valor en `es/Saved Games/DCS/Config/Camera6DOF.lua` si el paquete la usa, (3) `python3
   dev/schema/build.py` (regenera las reglas de `sanitize()` en `shared.lua`, `DEFAULTS` / `RULES` / `ORDER` / `KNOWN_KEYS` de
@@ -194,14 +196,15 @@ prueba; el motor las busca ahí y luego en `_G`; `W.gsync()` pasa a `env` las su
 `W.dcsClock`, el reloj de DCS; `W.gone` quita el avión, `W.texts` guarda los textos. `W.eng` = entorno del motor, `W.env` = su contexto y
 funciones. Las órdenes y mensajes en `__Camera6DOF_tap` / `__Camera6DOF_tapIn` (`BUS.msgs(tipo)`); lo enviado por UDP en `BUS.log`.
 Modo cabina: `t_cabina.py` (sin salida), `t_cabina_out.py`, `t_cabina_inercia.py`, `t_cabinas.py` (cabinas conocidas; `lfs.currentdir`
-y `lfs.attributes` de prueba). Configurador: Playwright con carpetas simuladas (`t_hd_cfg.py`, `t_hd_cab.py`, `t_rt_cfg.py`…).
+y `lfs.attributes` de prueba). Configurador: Playwright con carpetas simuladas (`t_hd_cfg.py`, `t_hd_cab.py`, `t_rt_cfg.py`…). `t_fuzz_ordenes.py`: órdenes del
+control remoto, ejes y aviones que desaparecen al azar (ni un ERROR en los logs ni una cámara no válida).
 
 ## Entorno del usuario (para diagnosticar logs)
 
 - DCS Stable en `M:\Juegos\DCS World`. Dos instancias: `Saved Games\DCS` (udp_port 47613, remoto 47713) y
   `Saved Games\DCS.instancia1` (`-w DCS.instancia1`, 47614 / 47714). Comparten por *junction* `Scripts`, `Config\View\Bookmarks` y
   `Mods`; `Config` (resto) y `Logs` son de cada instancia.
-- Mandos: 8BitDo (`Controller`), pedales Saitek Pro (alabeo y zoom), VKB (sin botones asignados: los marcadores van por Touch Portal).
+- Mandos: 8BitDo (`Controller`), pedales Saitek Pro (alabeo; el zoom va en el mando), VKB (sin botones asignados: los marcadores van por Touch Portal).
   Transiciones de vista: 10 s hasta 1 km, 15 s a 20 km; marcadores 10 s (su configuración = la del paquete; botones de vista `direct`).
   Touch Portal 4.x en tablet (Windows, PowerShell 5.1). Juega en multijugador como espectador. Va a ~90 fps.
 - Logs útiles: `Logs\Camera6DOF_Hook.log` (o `.alt1.log`), `Camera6DOF_Engine.log`, `Camera6DOF_Commands.log`, `dcs.log` (UTC),
@@ -216,7 +219,8 @@ y `lfs.attributes` de prueba). Configurador: Playwright con carpetas simuladas (
    empeorar respecto a `baseline.txt` (toda en verde: cualquier FAIL es un fallo); si un cambio de comportamiento es intencionado,
    actualizar la prueba y la línea base con `--update-baseline` (no repite las pruebas si ya pasaron con esos archivos) y decirlo.
    Añadir pruebas nuevas para lo nuevo. **Una sola pasada completa por versión basta** (`dev/release.sh` usa `--si-cambia`).
-3. Subir la versión en: `shared.lua` (`M.VERSION`), cabecera de `Config/Camera6DOF.lua`, `es/LEEME.md` (título y mensaje «listo»),
+3. Si `CHANGELOG.md` tiene una sección `## Próxima versión` (cambios ya en `main` sin publicar), convertirla en la de la versión
+   nueva. Subir la versión en: `shared.lua` (`M.VERSION`), cabecera de `Config/Camera6DOF.lua`, `es/LEEME.md` (título y mensaje «listo»),
    `dev/configurador/src/ui_e.js` («Hecho para Camera6DOF vX», dos sitios), título de `en/README.md`, y la entrada en `CHANGELOG.md`.
 4. `sh dev/release.sh X.Y.Z` (comprueba lo anterior y crea `dist/Camera6DOF_vX.Y.Z_ES.zip`; `dist/` no se versiona).
 5. Commit en `main` con mensaje `vX.Y.Z: resumen` y push. **Desde las sesiones de Claude no se pueden subir tags** (403): se publica

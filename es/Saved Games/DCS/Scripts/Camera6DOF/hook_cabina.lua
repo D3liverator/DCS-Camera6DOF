@@ -423,15 +423,14 @@ local function goOut(now, fr, cam, k, dir)
 end
 local function exitCheck(now, fr, cam, m, w)
     if not (H.cfg.views and H.cfg.views.cockpit_exit) or CB.noExit then return false end
-    CB.push = CB.push or {}
     for _, k in ipairs(PK) do
         for _, dir in ipairs({ 1, -1 }) do
-            local lim, key = CB.lim[k][dir], k .. dir
+            local lim = CB.lim[k][dir]
             local over = lim and ((w[k] + CB.off[k]) - lim) * dir or -1
             local prev = CB.wPrev and CB.wPrev[k]
             local step = prev and (w[k] - prev) * dir or 0
             -- v0.21.4: sale en cuanto lo pedido llega al tope y se sigue empujando (antes, 5 cm mas alla: se notaba la parada)
-            if over >= EXIT_PUSH and step > 0 then CB.push = {}; CB.wPrev = nil; goOut(now, fr, cam, k, dir); return true end
+            if over >= EXIT_PUSH and step > 0 then CB.wPrev = nil; goOut(now, fr, cam, k, dir); return true end
         end
     end
     return false
@@ -441,7 +440,7 @@ local function pitFrame(now, fr, cam)
     -- v0.22.0: salir a mano (control remoto, cockpit_swap)
     if CB.req == 'out' then
         CB.req = nil
-        if not CB.noExit then CB.push, CB.wPrev = {}, nil; goOut(now, fr, cam); return end
+        if not CB.noExit then CB.wPrev = nil; goOut(now, fr, cam); return end
     end
     local dt = clamp(now - (CB.lastT or now), 0, 0.1)
     CB.lastT = now
@@ -611,7 +610,7 @@ local function backFrame(now, fr, cam)
     end
     if H.viewKind() == 'none' then
         CB.backSent, CB.fovSet = nil, nil
-        CB.hist, CB.mh, CB.lastT, CB.push, CB.wPrev = {}, {}, now, {}, nil
+        CB.hist, CB.mh, CB.lastT, CB.wPrev = {}, {}, now, nil
         -- v0.21.3: CB.cur se conserva (los ejes suavizados de fuera): la cabeza sigue con la misma inercia
         if CB.backFov then pcall(H.fovSet, CB.backFov) end
         CB.phase = 'pit'

@@ -5,13 +5,13 @@
 --   Foco elegido (Touch Portal): una lista propia de aviones (independiente de la camara), la primera entrada es 'Automatico'.
 --   - dof_ac_next / dof_ac_prev: elige avion (no cambia el enfoque);
 --   - dof_focus_take: lleva el enfoque al avion elegido en el tiempo de la transicion de LensDOF (cambio de foco de cine, en
---     escala logaritmica y con el avion moviendose). Despues lo mantiene fijo, o lo sigue si 'seguir al objetivo' esta encendido;
+--     escala logaritmica y con el avion moviendose). Despues lo sigue ('seguir al objetivo', encendido de fabrica) o, apagado, lo deja fijo;
 --     con 'Automatico' elegido, vuelve el enfoque automatico;
 --   - dof_follow (on / off / toggle): seguir al objetivo; dof_auto: vuelve al enfoque automatico;
 --   - dof_focus_toggle: tomar el foco o, si ya esta tomado en el avion elegido, volver al automatico (con otro elegido: pasa a
 --     ese) (un solo boton).
---   Automatico: el de LensDOF; en F11 con el seguimiento de Camera6DOF encendido, el avion de la vista de avion o, en la camara
---   libre, el del grupo seguido mas proximo al centro de la imagen (si LensDOF acepta el enfoque externo).
+--   Automatico: el de LensDOF; en F11 con el seguimiento de Camera6DOF encendido, el avion del grupo seguido mas proximo al centro
+--   de la imagen (camara libre y orbita libre) o el de la vista de avion (orbita y onboard), si LensDOF acepta el enfoque externo.
 -- La distancia es la del plano de enfoque (a lo largo del eje de la camara), no la recta. El enfoque externo de LensDOF caduca a
 -- los 0,5 s: aqui se manda cada fotograma. Estado para el hook: mensaje 'dof'. Sin LensDOF no hace nada.
 return function(C)
@@ -20,7 +20,7 @@ local dot, sub, unit, finiteVec = vec.dot, vec.sub, vec.unit, vec.finiteVec
 local M = { src = nil, logs = 0, seen = false,
     selId = nil, selName = nil,       -- avion elegido para el foco (nil = Automatico)
     phase = 'auto',                   -- auto | pull (transicion) | hold (fijo) | follow (siguiendo)
-    follow = false,                   -- seguir al objetivo tomado
+    follow = true,                    -- seguir al objetivo tomado (de fabrica, encendido: el foco va con el avion)
     tgtId = nil, tgtName = nil,       -- avion tomado
     d0 = nil, t0 = 0, dur = 0,        -- transicion: desde d0, empezo en t0, dura dur s
     last = nil,                       -- ultima distancia mandada
@@ -107,19 +107,20 @@ local function autoTarget(cam, F)
     local FC = C.free
     if not (FC and FC.tracking and FC.tracking()) then return nil end
     local CH = C.chase
-    if CH and CH.active and CH.active() then                -- vista de avion (con seguimiento): el avion que lleva la camara
-        local d = planeDist(cam, F, objPos(CH.ref()))
-        if d then return d, 'vista de avion' end
-        return nil
-    end
+    local chOn = CH and CH.active and CH.active()
+    -- camara libre y orbita libre (la camara la lleva el seguimiento): el avion del grupo seguido mas proximo al centro
     local BM = C.BM
-    if BM and BM.trackInfo and BM.trackInfo() and BM.trackMembers then
+    if (not chOn or CH.mode == 'ofree') and BM and BM.trackInfo and BM.trackInfo() and BM.trackMembers then
         local best, bestCos
         for _, P in ipairs(BM.trackMembers() or {}) do
             local d, c = planeDist(cam, F, P)
             if d and (not bestCos or c > bestCos) then best, bestCos = d, c end
         end
         if best then return best, 'seguimiento' end
+    end
+    if chOn then                                            -- vista de avion: el avion que lleva la camara
+        local d = planeDist(cam, F, objPos(CH.ref()))
+        if d then return d, 'vista de avion' end
     end
     return nil
 end

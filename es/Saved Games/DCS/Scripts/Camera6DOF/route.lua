@@ -14,7 +14,7 @@
 -- un keyframe actual: kf_next | kf_prev | kf_goto (ir a el) | kf_set (sustituirlo por la camara) | kf_ins (insertar detras) | kf_del
 return function(C)
 local VEC, MO = C.vec, C.motion
-local dot, sub, add3, scale = VEC.dot, VEC.sub, VEC.add3, VEC.scale
+local dot, sub, scale = VEC.dot, VEC.sub, VEC.scale
 local RT = { sel = {}, cur = {}, cache = {}, logs = 0, pubT = -1e9, force = true, play = nil, map = nil }
 local lfs = require('lfs')
 
@@ -346,7 +346,7 @@ function RT.command(op, map, fov, n, cut)
         if RT.playing() then C.BM.cancel(); RT.playing(); notify('Recorrido parado') end
         return
     end
-    local list, path, err = routesOf(map)
+    local list, path = routesOf(map)
     if not list then notify('Recorridos: no se puede leer el archivo (mira el log)'); return end
     local i = selIdx(map, list)
     local r = list[i]

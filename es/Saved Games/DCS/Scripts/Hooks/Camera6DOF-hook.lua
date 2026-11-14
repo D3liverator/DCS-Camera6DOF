@@ -48,7 +48,7 @@ end
 H.LAYER  = 'Camera6DOF'
 H.OFFSET = 99999           -- mismo desplazamiento de accion que usa el visualizador de DCS
 
-H.Input, H.InputUtils = nil
+H.Input, H.InputUtils = nil, nil
 H.srcByKey = {}            -- clave(deviceId, evento) -> { dev = nombre del dispositivo, src = JOY_X... }
 H.raw      = {}            -- raw[dispositivo][eje] = ultimo valor leido
 H.rawUsed  = {}            -- movimiento -> lectura cruda que lo gobierna (para el indicador)

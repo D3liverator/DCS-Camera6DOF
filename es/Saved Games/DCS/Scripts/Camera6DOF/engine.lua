@@ -281,7 +281,6 @@ local function parseCall(src)
     local args, pos = {}, 1
     if body == '' then return name, args end
     while true do
-        local tok
         local str, e = body:match('^"([%w%.,%+%-_ ]*)"()', pos)
         if str then
             args[#args + 1] = str; pos = e

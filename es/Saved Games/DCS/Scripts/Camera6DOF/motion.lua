@@ -9,7 +9,7 @@
 -- Las orientaciones van como cuaterniones {w,x,y,z}; el desfase de orientacion es un vector de giro (eje * angulo, en el mundo).
 local V = (...)                    -- vec.lua (lo pasa quien carga este archivo)
 local M = {}
-local dot, cross, scale, sub, add3 = V.dot, V.cross, V.scale, V.sub, V.add3
+local dot, scale, sub, add3 = V.dot, V.scale, V.sub, V.add3
 
 local function qmul(a, b)
     return { w = a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,

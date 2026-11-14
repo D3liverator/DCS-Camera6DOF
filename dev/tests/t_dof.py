@@ -72,6 +72,10 @@ n0=#LD.calls; W.frame(30)
 local last=LD.calls[#LD.calls]
 local e3=last and math.min(math.abs(last.d-planeTo(U[1])), math.abs(last.d-planeTo(U[2])))
 check("D3. vista de avion con seguimiento: enfoca cada fotograma al plano del avion seguido (~60 m)", #LD.calls-n0>=29 and e3 and e3<2.5 and math.abs(last.d-60)<3, last and string.format("%d %.2f (error %.2f)", #LD.calls-n0, last.d, e3))
+send('take_orbit_free'); W.frame(900)
+n0=#LD.calls; W.frame(30); last=LD.calls[#LD.calls]
+check('D35. orbita libre con seguimiento: enfoca al avion del grupo seguido', #LD.calls-n0>=29 and last and math.min(math.abs(last.d-planeTo(U[1])), math.abs(last.d-planeTo(U[2])))<2.5, string.format('%d %s %.1f %.1f', #LD.calls-n0, last and last.d, planeTo(U[1]), planeTo(U[2])))
+send('take_orbit'); W.frame(400)
 W.button(true,5006); W.frame(2); W.button(false,5006); W.frame(30)
 
 -- salir de la vista de avion y seguimiento: el avion del grupo mas proximo al centro
@@ -108,6 +112,9 @@ BUS.send(47713, string.format('C6R1 %d dof_set 0 profile Jupiter-9', os.time()*1
 check('D15. dof_set profile con el nombre (con espacios y guiones)', LD.pi==3 and LD.sets.profile.secs==0, LD.pi)
 
 -- foco: lista propia, tomar con transicion, fijo, seguir y automatico (sin seguimiento: solo lo tomado)
+send('ping'); W.frame(20)
+check('D34. seguir al objetivo viene encendido', state():find('dof_follow=1',1,true)~=nil, state():match('dof_follow=[^ ]*'))
+send('dof_follow', 'off'); W.frame(5)
 W.button(true,5006); W.frame(2); W.button(false,5006); W.frame(30)
 local nA=#LD.calls; W.frame(30)
 check('D16. sin seguimiento y sin foco tomado: no manda enfoque', #LD.calls==nA, #LD.calls-nA)

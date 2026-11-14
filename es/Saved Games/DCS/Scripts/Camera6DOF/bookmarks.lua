@@ -243,7 +243,7 @@ return function(ctx)
         local CHm = (kind == 'chase') and B.ctx.chase and B.ctx.chase() or nil
         if kind == 'chase' and not (CHm and CHm.active()) then kind = 'free'; CHm = nil end
         if kind ~= 'free' and kind ~= 'chase' then B.notifyFn(B.MSG.unsupported); return 'ok' end
-        local cam, F, U, hand = B.readCamera()
+        local cam, F, U = B.readCamera()
         if not cam then B.notifyFn(B.MSG.nocamera); return 'ok' end
 
         local path, header, key, frame, o

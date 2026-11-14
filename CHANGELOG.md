@@ -3,6 +3,29 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## Próxima versión
+
+Cambios ya hechos y sin publicar (irán en la próxima versión).
+
+**Profundidad de campo.**
+
+- *ENFOCAR AVIÓN* **sigue al avión**: después de la transición el foco va con él (antes se quedaba fijo a la distancia del momento).
+  «Seguir al objetivo» viene ahora encendido; apagado, el foco queda fijo como antes.
+- **Seguimiento en la órbita libre:** con el seguimiento encendido y sin foco tomado, el enfoque va al avión del grupo seguido (el que
+  mira la cámara). Antes solo iba al avión de la vista si estaba cerca del centro de la imagen, y en la órbita libre no enfocaba.
+- El número f se escribe como en una lente (f/0.95, f/2.8, f/11).
+
+**Revisión del código para la publicación.**
+
+- Código sin usar fuera (variables, funciones y restos de versiones anteriores); `luacheck` sin avisos y prueba que lo vigila
+  (`t_luacheck.py`, también que todo el Lua sea ASCII).
+- `Camera6DOF_Cabinas.lua` se guarda como los marcadores y los recorridos (el archivo anterior no se borra hasta que el nuevo está
+  en su sitio).
+- Prueba nueva `t_fuzz_ordenes.py`: 1550 órdenes del control remoto, movimientos de ejes y aviones que desaparecen al azar, con y
+  sin DCS-Depth-of-Field (y con uno que falla): ni un error en los logs ni una cámara no válida.
+- `README.md` del repositorio puesto al día (hablaba de `Export.lua` y de las vistas F2 / F4) y tabla de la «Primera prueba» del
+  LEEME corregida (el zoom y subir / bajar del archivo del paquete).
+
 ## v0.26.3
 
 **Touch Portal: ENFOCAR AVIÓN pasa al avión elegido.** Con el foco tomado, si eliges otro avión con las flechas y pulsas

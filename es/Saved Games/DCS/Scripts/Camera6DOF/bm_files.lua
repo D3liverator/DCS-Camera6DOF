@@ -175,7 +175,6 @@ return function(B)
         return B.unit(B.sub({ x = 0, y = 1, z = 0 }, B.scale(F, F.y))) or B.unit(B.sub({ x = 1, y = 0, z = 0 }, B.scale(F, F.x)))
     end
     function B.entryFromObject(name, lp, lF, lU, fov)
-        local ref = refUp(lF)
         -- formato nativo de DCS: sin alabeo (edge_pos solo guarda posicion y direccion)
         local e = {
             name = name, fov = fov,
@@ -193,7 +192,6 @@ return function(B)
         if not U then return nil end
         return { p = B.scale(p, 1000), F = F, U = U }
     end
-    local function vstr(v) return string.format('%s %s %s', fnum(v.x), fnum(v.y), fnum(v.z)) end
     -- F11 en formato nativo de DCS: "-camera x y z -cameradir dx dy dz", posicion en KILOMETROS (coordenadas del mundo)
     local function edgeFree(p, F)
         return string.format('-camera %s %s %s -cameradir %s %s %s', fnum(p.x / 1000), fnum(p.y / 1000), fnum(p.z / 1000), fnum(F.x), fnum(F.y), fnum(F.z))

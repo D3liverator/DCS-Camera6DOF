@@ -1,35 +1,39 @@
 # Camera6DOF
 
-**Mueve la cámara libre de DCS World con un SpaceMouse, un mando o un joystick.**
+**Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
-Camera6DOF da a la cámara libre (F11) y a las vistas externas (F2, Ctrl der.+F2, F4…) control con seis ejes
-analógicos —adelante/atrás, lateral, arriba/abajo, cabeceo, alabeo y giro— más zoom, con suavizado, zonas muertas y
-curvas configurables. Está pensado para cámara de airshow: marcadores, seguimiento de objetivo, zoom automático,
-cámara en mano, cambio de avión, varias instancias de DCS y control remoto desde Touch Portal.
+Camera6DOF maneja la cámara libre (F11) de DCS World con seis ejes analógicos (adelante / atrás, lateral, arriba / abajo, giro,
+cabeceo y alabeo) y un séptimo de zoom, con movimiento suave, zona muerta y curva ajustables. Encima de eso trae lo necesario para
+realizar un airshow en directo:
 
-Funciona dentro de DCS, sin programas externos ni instalador.
+- **Marcadores de cámara** con viaje suave y **recorridos** (la cámara pasa sola por una lista de keyframes).
+- **Seguimiento** del avión o de la formación, con zoom automático y encuadre de grupo.
+- **Vista de avión** dentro de F11: persecución, cámaras **onboard** y **órbita libre**.
+- **Modo cabina:** la cabeza en la cabina con los seis ejes; al llegar al borde sale a la vista onboard y vuelve.
+- **Cámara en mano**, nivelado con el horizonte y velocidad ajustable sobre la marcha.
+- **Touch Portal:** plugin con todas las funciones y su estado, y una página lista para usar. Dos instancias de DCS a la vez.
+- **Profundidad de campo** con el mod aparte DCS-Depth-of-Field (enfoque al avión, diafragma y lente desde Touch Portal).
+- **Configurador HTML** para todas las opciones, los marcadores, los recorridos y `View.lua` / `Server.lua` de DCS.
 
-## Descarga
+Funciona **dentro de DCS** (en el hook): no necesita programas externos y no toca `Scripts\Export.lua`. La cámara se pone justo
+antes de que DCS dibuje, con los aviones de ese mismo fotograma, así que va rígida con ellos también en multijugador.
 
-La versión lista para instalar está en **[Releases](../../releases)**. El contenido de cada versión también
-está en este repositorio:
+## Descarga e instalación
 
-| Carpeta | Idioma |
+1. Descarga el zip de la última versión en **[Releases](../../releases)**.
+2. Descomprímelo y haz doble clic en **`Actualizar.cmd`** (mejor con DCS cerrado): instala o actualiza el mod en tus carpetas de DCS
+   de Saved Games, guardando antes una copia de lo que había. No toca tu configuración.
+3. Abre **`Camera6DOF-Configurador.html`** (Chrome o Edge) y asigna tus ejes y botones.
+4. Carga una misión y pulsa **F11**.
+
+Las instrucciones completas, la configuración y la solución de problemas están en [`es/LEEME.md`](es/LEEME.md); los cambios de cada
+versión, en [`CHANGELOG.md`](CHANGELOG.md).
+
+| Carpeta | Qué es |
 | --- | --- |
-| [`es/`](es/) | Español — instrucciones completas en [`es/LEEME.md`](es/LEEME.md) |
-
-## Instalación rápida
-
-1. Copia `Saved Games/DCS/Scripts` en tu `Saved Games\DCS\` (y, la primera vez, también `Config\Camera6DOF.lua`).
-2. Añade al final de `Saved Games\DCS\Scripts\Export.lua`:
-
-   ```lua
-   local lfs = require('lfs'); dofile(lfs.writedir() .. 'Scripts/Camera6DOF/export.lua')
-   ```
-
-3. Arranca DCS y ajusta tus ejes y botones con `Camera6DOF-Configurador.html`.
-
-Los detalles, la configuración y la solución de problemas están en el [LEEME](es/LEEME.md).
+| [`es/`](es/) | Lo que se publica (el zip de cada Release es esta carpeta), en español |
+| [`en/`](en/) | Traducción al inglés, provisional |
+| [`dev/`](dev/) | Fuentes del configurador y del plugin, pruebas y scripts de publicación |
 
 ## Licencia y autoría
 

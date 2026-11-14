@@ -10,8 +10,7 @@
 -- viaja suave (duracion de view_transition). Un marcador, un salto de grupo o salir de F11 la apagan.
 return function(C)
 local vec = C.vec
-local dot, cross, scale, sub, add3, unit, finiteVec, rot = vec.dot, vec.cross, vec.scale, vec.sub, vec.add3, vec.unit, vec.finiteVec, vec.rot
-local quat, axes, finite = vec.quat, vec.axes, vec.finite
+local dot, scale, sub, add3, unit = vec.dot, vec.scale, vec.sub, vec.add3, vec.unit
 local CH = { on = false, id = nil, group = nil, unit = nil, az = 0, el = 0, dist = 0, off = nil, blend = nil,
              lastT = nil, cur = { fwd = 0, pan = 0, tilt = 0, right = 0, up = 0, roll = 0 }, hand = 1, logs = 0,
              mode = 'chase', reqMode = nil, bmIdx = {}, orbit = false, grp = nil }

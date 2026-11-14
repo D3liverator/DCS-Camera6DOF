@@ -3,8 +3,8 @@
 -- Lo carga chase.lua (C.module) y deja sus funciones en X (lo que comparten las partes de la vista de avion).
 return function(C, CH, X)
 local vec = C.vec
-local dot, cross, scale, sub, add3, unit, finiteVec, rot = vec.dot, vec.cross, vec.scale, vec.sub, vec.add3, vec.unit, vec.finiteVec, vec.rot
-local quat, axes, finite = vec.quat, vec.axes, vec.finite
+local dot, cross, scale, sub, add3, unit, rot = vec.dot, vec.cross, vec.scale, vec.sub, vec.add3, vec.unit, vec.rot
+local quat, axes = vec.quat, vec.axes
 local log, UP, LOCAL_MAX = X.log, X.UP, X.LOCAL_MAX
 local readCam = X.readCam
 local setCam = X.setCam

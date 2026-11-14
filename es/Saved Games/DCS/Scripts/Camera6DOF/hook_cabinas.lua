@@ -96,8 +96,16 @@ function M.put(name, e)
     local ok, err = pcall(function()
         local f = assert(io.open(p .. '.tmp', 'wb'))
         f:write(serialize()); f:close()
-        os.remove(p)
-        assert(os.rename(p .. '.tmp', p))
+        -- en Windows os.rename no sustituye un archivo que ya existe: el viejo se aparta y solo se borra si el nuevo queda en su sitio
+        -- (como los marcadores y los recorridos: si DCS se cierra a medias no se pierde lo guardado)
+        local old = p .. '.old'
+        pcall(os.remove, old)
+        local moved = os.rename(p, old)
+        if os.rename(p .. '.tmp', p) then pcall(os.remove, old)
+        else
+            if moved then os.rename(old, p) end
+            error('no se pudo renombrar el temporal')
+        end
     end)
     if not ok then H.log('cabinas: no se pudo guardar ' .. FILE .. ': ' .. tostring(err)) end
     return ok

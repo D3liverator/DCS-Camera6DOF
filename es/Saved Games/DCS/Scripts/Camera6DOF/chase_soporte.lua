@@ -3,9 +3,8 @@
 -- Lo carga chase.lua (C.module) y deja sus funciones en X (lo que comparten las partes de la vista de avion).
 return function(C, CH, X)
 local vec = C.vec
-local dot, cross, scale, sub, add3, unit, finiteVec, rot = vec.dot, vec.cross, vec.scale, vec.sub, vec.add3, vec.unit, vec.finiteVec, vec.rot
-local quat, axes, finite = vec.quat, vec.axes, vec.finite
-local log, UP, LOCAL_MAX = X.log, X.UP, X.LOCAL_MAX
+local dot, cross, scale, sub, add3, unit, rot = vec.dot, vec.cross, vec.scale, vec.sub, vec.add3, vec.unit, vec.rot
+local finite = vec.finite
 
 -- soporte de la camara onboard (camara en mano en onboard, v0.11.7). Devuelve F, U con el giro del soporte
 local G0 = 9.81

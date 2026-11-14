@@ -36,7 +36,14 @@ H.DOFSEL = SELD
 local function osd(L, text)
     if type(L.osd) == 'function' then pcall(L.osd, text) end
 end
-local function fmtF(f) return string.format('f/%.1f', tonumber(f) or 0) end
+-- numero f como se escribe en una lente: 0.95, 2.8, 11
+local function fnum(f)
+    f = tonumber(f) or 0
+    if f > 0 and f < 0.995 then return string.format('%.2f', f) end
+    if f >= 9.95 then return string.format('%.0f', f) end
+    return string.format('%.1f', f)
+end
+local function fmtF(f) return 'f/' .. fnum(f) end
 
 -- un paso de diafragma desde f (dir < 0 abre, > 0 cierra), sin abrir mas que fopen
 local function fStep(f, fopen, dir)
@@ -159,9 +166,9 @@ function H.dofState(now, enc)
             for j, nm in ipairs(pl) do if nm == cur then k = j end end
             pp, pn = tostring(pl[(k - 2) % #pl + 1]), tostring(pl[k % #pl + 1])
         end
-        foc = foc .. string.format(' dof_f_prev=%.1f dof_f_next=%.1f dof_prof_prev=%s dof_prof_next=%s', fStep(fs, fo2, -1), fStep(fs, fo2, 1), enc(pp), enc(pn))
-        DS.s = string.format(' dof=%d dof_prof=%s dof_prof_sel=%s dof_f=%.1f dof_f_sel=%.1f dof_focus=%.0f dof_src=%s dof_mode=%d dof_osd=%d dof_trans=%.1f',
-            i.enabled and 1 or 0, enc(i.profile), enc(SELD.prof or i.profile), tonumber(i.fnumber) or 0, tonumber(SELD.f or i.fnumber) or 0,
+        foc = foc .. string.format(' dof_f_prev=%s dof_f_next=%s dof_prof_prev=%s dof_prof_next=%s', fnum(fStep(fs, fo2, -1)), fnum(fStep(fs, fo2, 1)), enc(pp), enc(pn))
+        DS.s = string.format(' dof=%d dof_prof=%s dof_prof_sel=%s dof_f=%s dof_f_sel=%s dof_focus=%.0f dof_src=%s dof_mode=%d dof_osd=%d dof_trans=%.1f',
+            i.enabled and 1 or 0, enc(i.profile), enc(SELD.prof or i.profile), fnum(i.fnumber), fnum(SELD.f or i.fnumber),
             tonumber(i.focus) or 0, enc(i.source or ''), tonumber(i.focus_mode) or 0, i.osd and 1 or 0, tonumber(i.transition) or 0) .. foc
     end
     return DS.s

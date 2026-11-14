@@ -112,7 +112,7 @@ return function(B)
         return cl, cur, nxt, prv, pos
     end
     function B.hopGroup(dir, duration)
-        local cam, F, U, hand = B.readCamera()
+        local cam, F, U = B.readCamera()
         if not cam then B.notifyFn(B.MSG.nocamera); return end
         local cl, cur, nxt, prv, pos = hopPlan(cam, F)
         if not cl then B.notifyFn(B.MSG.navnoobj); return end

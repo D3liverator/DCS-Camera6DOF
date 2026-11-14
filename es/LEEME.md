@@ -70,7 +70,7 @@ en su código**: si falta `Config\Camera6DOF.lua`, lo avisa en el log y la cáma
 usa un valor seguro (sin ejes ni botones).
 
 El `Camera6DOF.lua` del paquete es una configuración real de cámara de airshow: un **mando** (`Controller`, p. ej. un 8BitDo) para el
-movimiento y los botones y **pedales Saitek Pro** para el alabeo y el zoom; las funciones sin botón (seguimiento, zoom automático,
+movimiento, el zoom y los botones y **pedales Saitek Pro** para el alabeo; las funciones sin botón (seguimiento, zoom automático,
 cámara en mano…) se manejan desde Touch Portal. Para otros dispositivos, cambia `device_patterns`, los ejes y los botones (con el
 configurador es inmediato).
 
@@ -87,11 +87,11 @@ configurador es inmediato).
 |---|---|---|
 | Adelante | avanzar | `forward` = JOY_Y del mando (invert) |
 | Derecha | ir a la derecha | `right` = JOY_X del mando |
-| Arriba | subir (a media velocidad, `scale = 0.5`) | `up` = JOY_Z del mando (invert) |
+| Arriba (con el botón *shift*, JOY_BTN9, pulsado) | subir (a media velocidad, `scale = 0.5`) | `up` = JOY_Z del mando (invert, shift) |
 | Mirar arriba / abajo | cabecear | `tilt` = JOY_RY del mando (invert) |
 | Girar | girar a la derecha / izquierda | `pan` = JOY_RX del mando |
 | Alabeo | inclinar la imagen | `roll` = JOY_RZ de los pedales Saitek Pro |
-| Zoom | acercar con un pedal y alejar con el otro | `zoom` = JOY_X − JOY_Y de los pedales Saitek Pro |
+| Zoom (el mismo eje, sin *shift*) | acercar y alejar | `zoom` = JOY_Z del mando (invert) |
 
    Si un sentido sale al revés, activa **Invertir** en ese eje; si un movimiento responde a otro eje, cambia su `src`. Después
    reinicia la misión.
@@ -601,8 +601,8 @@ Con `views.buttons = 'direct'`, los botones de `views` (configurador → *Botone
 Si tienes instalado el mod aparte **DCS-Depth-of-Field** (v0.7.0 o posterior: profundidad de campo de cámara de verdad, también en
 F11, con perfiles de lente), Camera6DOF lo maneja sin configurar nada.
 
-**Enfoque automático.** Solo con el **seguimiento** encendido: en la vista de avión (persecución, onboard u órbita) enfoca el avión
-de la vista; en la cámara libre, el avión del grupo seguido más próximo al centro de la imagen. Se manda cada fotograma la distancia de
+**Enfoque automático.** Solo con el **seguimiento** encendido: en la cámara libre y en la órbita libre enfoca el avión del grupo
+seguido más próximo al centro de la imagen; en la órbita y en onboard, el avión de la vista. Se manda cada fotograma la distancia de
 su plano de enfoque (a lo largo del eje de la cámara). Sin seguimiento y sin foco tomado (o fuera de F11), DCS-Depth-of-Field usa su
 propio enfoque automático.
 
@@ -611,7 +611,8 @@ de DCS-Depth-of-Field (`transition` en su `LensDOF.cfg`, 2 s):
 
 - **Foco:** *avión anterior / siguiente* recorre una lista propia de los aviones de la misión (independiente de la cámara: puedes
   enfocar un avión mientras la cámara sigue a otro; la primera entrada es *Automático*). *Tomar* lleva el foco a ese avión, aunque se
-  mueva durante la transición, y luego lo deja **fijo** a esa distancia; con *seguir al objetivo* encendido, lo **sigue**. *Tomar* con
+  mueva durante la transición, y luego lo **sigue** (el foco va con el avión); con *seguir al objetivo* apagado lo deja **fijo** a esa
+  distancia. *Tomar* con
   *Automático* elegido, o *Foco: automático*, devuelve el enfoque automático. *Foco: tomar / automático (alternar)* hace las dos
   cosas en un solo botón: toma el elegido o, si el foco ya está tomado, vuelve al automático (estado *foco tomado* On / Off, con su
   color, para que el botón se ponga verde).
@@ -747,6 +748,7 @@ estado: C6S1 <puerto de órdenes> inst=<carpeta> mission=0|1 view=free|object|ex
         dof_f_sel=<elegido> dof_focus=<m> dof_src=centro|modelo|externo|fijo dof_mode=0|1|2 dof_osd=0|1 dof_trans=<s>
         dof_sel=<avión elegido> dof_sel_i= dof_sel_n= dof_sel_dist=<m> dof_phase=auto|transicion|fijo|siguiendo
         dof_follow=0|1 (seguir al objetivo) dof_tgt=<avión tomado>
+        dof_sel_prev= dof_sel_next= dof_f_prev= dof_f_next= dof_prof_prev= dof_prof_next= (lo que elegirían las flechas)
         (textos codificados como en una URL: %20 = espacio, UTF-8; i = 0 = ninguno)
 ```
 
