@@ -1,0 +1,496 @@
+<!doctype html>
+<!-- Camera6DOF: MAQUETA de la nueva estructura del configurador (no lee ni guarda nada). Hecho por Deliverator. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Camera6DOF · Maqueta del configurador</title>
+<style>
+:root{
+  --bg:#E8ECE6; --surface:#F4F6F1; --sunk:#DDE3DB; --ink:#15201C; --muted:#4D5C56;
+  --line:#BAC4BA; --line2:#D2D9D1; --accent:#0D5C9E; --on-accent:#fff; --accent-soft:#D3E4F3;
+  --amber:#8A5000; --amber-fill:#E2A11B; --amber-soft:#F3E3BF; --ok:#1B7348; --ok-soft:#D5EBDD; --track:#B3BEB4;
+  --mfd:#07120F; --mfd-fg:#8CF0DC; --mfd-dim:#6FAE9F; --mfd-grid:#1B3832; --mfd-amber:#F2C45A; --bezel:#2A3530;
+  --fh:Bahnschrift,"DIN Alternate","Roboto Condensed","Arial Narrow","Segoe UI",system-ui,sans-serif;
+  --fb:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --fm:ui-monospace,"Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0F1518; --surface:#172025; --sunk:#0B1114; --ink:#E3EAE6; --muted:#9DAFA8;
+    --line:#33434A; --line2:#25333A; --accent:#74B9F2; --on-accent:#08121A; --accent-soft:#16344B;
+    --amber:#F0B340; --amber-soft:#3A2D0E; --ok:#5CCB92; --ok-soft:#143225; --track:#40525A; --bezel:#222C2F;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--fb)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+h1,h2,h3{font-family:var(--fh);margin:0;letter-spacing:.01em}
+p{margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* cabecera */
+.top{background:var(--surface);border-bottom:2px solid var(--ink);position:sticky;top:0;z-index:20}
+.top .wrap{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
+.brand{font:700 20px/1 var(--fh);padding:14px 0 12px;white-space:nowrap}
+.brand small{font:400 12.5px var(--fb);color:var(--muted);margin-left:8px}
+.nav{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto}
+.nav button{background:none;border:0;border-bottom:3px solid transparent;padding:16px 12px 11px;font:600 15px/1.2 var(--fh);color:var(--muted);cursor:pointer;white-space:nowrap}
+.nav button[aria-current=page]{color:var(--ink);border-bottom-color:var(--accent)}
+.nav button:hover{color:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:2px 10px 2px 8px;font-size:12.5px;background:var(--bg);white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.pill.dirty{border-color:var(--amber-fill)} .pill.dirty i{background:var(--amber-fill)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:5px 13px;border:1px solid var(--line);background:var(--bg);border-radius:5px;cursor:pointer;font-size:14px;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:650}
+.btn.sm{min-height:28px;padding:2px 10px;font-size:13px}
+.btn.ghost{background:none;border-color:transparent;color:var(--accent);padding-left:0}
+.btn.listen{background:var(--amber-soft);border-color:var(--amber-fill);color:var(--amber)}
+.maq{background:var(--amber-soft);color:var(--amber);font-size:12.5px;text-align:center;padding:4px 12px;border-bottom:1px solid var(--amber-fill)}
+
+/* pantallas */
+main{padding:28px 0 90px}
+.view>header{margin-bottom:22px}
+.view h1{font-size:28px}
+.lead{color:var(--muted);max-width:68ch;margin-top:6px}
+.cols{display:grid;grid-template-columns:230px 1fr;gap:34px}
+@media (max-width:820px){.cols{grid-template-columns:1fr}}
+.rail{display:flex;flex-direction:column;gap:2px;align-self:start;position:sticky;top:78px}
+.rail button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:none;border:0;border-left:3px solid var(--line2);padding:8px 10px 8px 12px;cursor:pointer;font:600 14.5px var(--fh);color:var(--muted)}
+.rail button[aria-current=true]{border-left-color:var(--accent);color:var(--ink);background:var(--surface)}
+.rail button:hover{color:var(--ink)}
+.tag{white-space:nowrap;font:600 11px var(--fb);border-radius:3px;padding:1px 6px;background:var(--sunk);color:var(--muted)}
+.tag.on{background:var(--ok-soft);color:var(--ok)}
+.tag.warn{background:var(--amber-soft);color:var(--amber)}
+h2{font-size:20px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13.5px;margin-bottom:10px;max-width:70ch}
+.group{border-top:2px solid var(--ink);padding-top:12px;margin-bottom:34px}
+
+/* filas de opcion */
+.row{display:grid;grid-template-columns:minmax(170px,250px) 1fr 104px;gap:6px 18px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line2)}
+.row:last-child{border-bottom:0}
+.row label{font-weight:600;font-size:14.5px}
+.row .hint{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:1px}
+.row input[type=range]{width:100%;accent-color:var(--accent)}
+.num{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:5px;background:var(--surface);padding:0 8px;height:34px}
+.num input{border:0;background:none;width:100%;text-align:right;font:500 15px var(--fm);outline:0}
+.num span{color:var(--muted);font-size:12px}
+.sw{appearance:none;width:42px;height:24px;border-radius:99px;background:var(--track);position:relative;cursor:pointer;margin:0;transition:background .15s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--surface);transition:left .15s}
+.sw:checked{background:var(--ok)} .sw:checked::after{left:21px}
+details.more{margin-top:6px}
+details.more>summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;padding:8px 0;list-style:none}
+details.more>summary::before{content:"＋ "} details.more[open]>summary::before{content:"－ "}
+details.more>div{border-left:3px solid var(--line2);padding-left:14px}
+
+/* tablas de ejes y botones */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font:600 12px var(--fb);color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.tbl td{padding:9px 8px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .name{font-weight:600} .tbl .name small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.chip{display:inline-flex;align-items:center;gap:6px;font:500 13px var(--fm);background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:3px 8px;white-space:nowrap}
+.chip.none{color:var(--muted);border-style:dashed;font-family:var(--fb)}
+.chip.new{border-color:var(--ok);background:var(--ok-soft)}
+.chip .cdev{color:var(--muted);font-family:var(--fb);font-size:12px}
+.meter{position:relative;height:10px;background:var(--sunk);border-radius:5px;min-width:110px;overflow:hidden}
+.meter i{position:absolute;top:0;bottom:0;left:50%;width:0;background:var(--accent)}
+.meter::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--muted);opacity:.5}
+
+/* asistente */
+.steps{display:flex;gap:6px;margin:0 0 24px;padding:0;list-style:none;flex-wrap:wrap}
+.steps li{flex:1 1 150px;border-top:4px solid var(--line);padding-top:8px;font:600 14px var(--fh);color:var(--muted)}
+.steps li b{display:block;font:400 12px var(--fb)}
+.steps li.done{border-top-color:var(--ok);color:var(--ink)} .steps li.cur{border-top-color:var(--accent);color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px 22px;max-width:820px}
+.card h2{font-size:22px;margin-bottom:6px}
+.card .foot{display:flex;gap:10px;justify-content:space-between;margin-top:22px;flex-wrap:wrap}
+.devs{display:grid;gap:8px;margin-top:14px}
+.dev{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:6px;padding:10px 12px;cursor:pointer;background:var(--bg)}
+.dev:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.dev b{font-weight:600} .dev small{color:var(--muted);display:block;font-size:12.5px}
+.note{background:var(--amber-soft);border-left:4px solid var(--amber-fill);padding:10px 14px;border-radius:0 6px 6px 0;font-size:14px;margin-top:14px}
+.okbox{background:var(--ok-soft);border-left:4px solid var(--ok);padding:10px 14px;border-radius:0 6px 6px 0;font-size:14px;margin-top:14px}
+pre.rep{background:var(--mfd);color:var(--mfd-fg);font:12.5px/1.5 var(--fm);padding:12px 14px;border-radius:8px;border:3px solid var(--bezel);overflow:auto;max-height:260px;white-space:pre-wrap;margin:10px 0 0}
+
+/* listas (marcadores, DCS) */
+.list{border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}
+.list>div{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line2)}
+.list>div:last-child{border-bottom:0}
+.list .grow{flex:1;min-width:0} .list small{color:var(--muted);display:block;font-size:12.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:26px} @media (max-width:820px){.two{grid-template-columns:1fr}}
+select.sel{height:34px;border:1px solid var(--line);border-radius:5px;background:var(--surface);padding:0 8px}
+
+/* cajon del Lua */
+.drawer{position:fixed;right:0;top:0;bottom:0;width:min(520px,94vw);background:var(--mfd);color:var(--mfd-fg);border-left:4px solid var(--bezel);z-index:40;padding:18px 20px;overflow:auto;box-shadow:-12px 0 30px rgba(0,0,0,.25)}
+.drawer h3{font-size:17px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.drawer pre{font:12.5px/1.55 var(--fm);margin:0;white-space:pre-wrap}
+.drawer .c{color:var(--mfd-dim)} .drawer .v{color:var(--mfd-amber)}
+.drawer button{background:none;border:1px solid var(--mfd-dim);color:var(--mfd-fg);border-radius:4px;padding:2px 10px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="maq">Maqueta de la nueva estructura: no lee ni guarda nada. La detección de mandos sí es de verdad (pulsa un botón del mando para que el navegador lo vea).</div>
+<div class="top"><div class="wrap">
+  <div class="brand">Camera6DOF<small>Configurador</small></div>
+  <nav class="nav" id="nav"></nav>
+  <span class="pill" id="pill"><i></i><span>Guardado</span></span>
+  <button class="btn sm" id="luaBtn">Ver archivo</button>
+  <button class="btn primary" id="save">Guardar</button>
+</div></div>
+
+<main class="wrap">
+
+<!-- ================= INICIO ================= -->
+<section class="view" id="v-inicio">
+  <header><h1>Primeros pasos</h1><p class="lead">Cuatro pasos y la cámara se mueve. Todo lo demás se puede ajustar después, o no tocarse nunca.</p></header>
+  <ol class="steps" id="steps"></ol>
+
+  <div class="card" data-step="0">
+    <h2>1 · Conecta tu carpeta de DCS</h2>
+    <p class="sub">Es <b>Saved Games\DCS</b> (o <b>DCS.openbeta</b>). El configurador guarda ahí tu configuración y lee qué mandos ve DCS. Solo hay que hacerlo una vez.</p>
+    <button class="btn primary" id="connect">Conectar carpeta de DCS…</button>
+    <div class="okbox" id="connected" hidden><b>Saved Games\DCS</b> conectada. Camera6DOF v0.27.0 instalado · sin configuración todavía.</div>
+    <div class="foot"><span></span><button class="btn primary" data-next>Siguiente</button></div>
+  </div>
+
+  <div class="card" data-step="1" hidden>
+    <h2>2 · ¿Con qué vas a mover la cámara?</h2>
+    <p class="sub">Estos son los mandos que DCS vio la última vez que se abrió (los dice el mod en su registro). Marca el principal; podrás sumar otro para algún eje, por ejemplo unos pedales para el alabeo.</p>
+    <div class="devs" id="devs"></div>
+    <details class="more"><summary>¿No sale tu mando? · Informe de mandos</summary><div>
+      <p class="sub">Abre DCS una vez con el mando conectado para que el mod lo anote. Esto es lo que ve el navegador ahora mismo (sirve para asignar ejes moviéndolos):</p>
+      <pre class="rep" id="rep">Pulsa un botón del mando…</pre>
+      <button class="btn sm" id="repCopy" style="margin-top:8px">Copiar informe</button>
+    </div></details>
+    <div class="foot"><button class="btn" data-prev>Atrás</button><button class="btn primary" data-next>Siguiente</button></div>
+  </div>
+
+  <div class="card" data-step="2" hidden>
+    <h2>3 · Mueve cada eje</h2>
+    <p class="sub">Pulsa <b>Asignar</b> y mueve la palanca o el gatillo que quieras para ese movimiento, en el sentido que se indica. Si un movimiento no lo vas a usar, déjalo sin asignar.</p>
+    <table class="tbl" id="wizAxes"></table>
+    <div class="foot"><button class="btn" data-prev>Atrás</button><button class="btn primary" data-next>Siguiente</button></div>
+  </div>
+
+  <div class="card" data-step="3" hidden>
+    <h2>4 · Listo</h2>
+    <p class="sub">Guarda y abre DCS. En una misión, pulsa <b>F11</b> y mueve el mando.</p>
+    <div class="okbox">La primera vez el mod te dirá en pantalla si ve tus mandos. Después no vuelve a mostrar nada, para que no salga en una grabación.</div>
+    <div class="list" style="margin-top:16px">
+      <div><div class="grow"><b>Ajustar cómo se mueve</b><small>Velocidad, suavizado, sentido de cada eje</small></div><button class="btn sm" data-go="mandos">Mandos</button></div>
+      <div><div class="grow"><b>Seguir a un avión, cámaras a bordo, zoom automático…</b><small>Cada función se enciende y se ajusta por separado</small></div><button class="btn sm" data-go="funciones">Funciones</button></div>
+      <div><div class="grow"><b>Poner funciones en los botones del mando</b><small>O manejarlas desde Touch Portal</small></div><button class="btn sm" data-go="botones">Botones</button></div>
+    </div>
+    <div class="foot"><button class="btn" data-prev>Atrás</button><button class="btn primary" id="finish">Guardar y terminar</button></div>
+  </div>
+</section>
+
+<!-- ================= MANDOS ================= -->
+<section class="view" id="v-mandos" hidden>
+  <header><h1>Mandos</h1><p class="lead">Qué palanca mueve qué, y con qué tacto.</p></header>
+  <div class="group">
+    <h2>Ejes</h2>
+    <p class="sub">La barra muestra el eje en vivo. Si la cámara va al revés, marca <b>Invertir</b>.</p>
+    <table class="tbl" id="axes"></table>
+  </div>
+  <div class="group">
+    <h2>Tacto</h2>
+    <p class="sub">Vale para todos los ejes. Cada eje puede llevar el suyo en «Más opciones».</p>
+    <div id="feel"></div>
+    <details class="more"><summary>Más opciones (3)</summary><div id="feelMore"></div></details>
+  </div>
+  <div class="group">
+    <h2>Mandos que usa el mod</h2>
+    <p class="sub">Mientras estás en la cámara libre, DCS no recibe estos mandos; al volver a la cabina, sí.</p>
+    <div class="list" id="devList"></div>
+  </div>
+</section>
+
+<!-- ================= FUNCIONES ================= -->
+<section class="view" id="v-funciones" hidden>
+  <header><h1>Funciones</h1><p class="lead">Cada una se enciende con un botón del mando o desde Touch Portal. Aquí se ajusta cómo se comporta.</p></header>
+  <div class="cols">
+    <div class="rail" id="fnRail"></div>
+    <div id="fnBody"></div>
+  </div>
+</section>
+
+<!-- ================= BOTONES ================= -->
+<section class="view" id="v-botones" hidden>
+  <header><h1>Botones</h1><p class="lead">Todas las funciones en una lista. Pulsa <b>Asignar</b> y después el botón del mando. Las que no tengan botón siguen disponibles desde Touch Portal.</p></header>
+  <div class="group">
+    <table class="tbl" id="btns"></table>
+  </div>
+  <details class="more"><summary>Botón shift (combinaciones)</summary><div>
+    <p class="sub">Mientras lo mantienes, cada botón puede hacer una segunda función. Marca «con shift» en la fila que quieras.</p>
+  </div></details>
+</section>
+
+<!-- ================= MARCADORES ================= -->
+<section class="view" id="v-marcadores" hidden>
+  <header><h1>Marcadores y recorridos</h1><p class="lead">Las posiciones de cámara guardadas en el juego, por mapa. Aquí se ordenan, se renombran y se borran.</p></header>
+  <div class="row" style="grid-template-columns:auto 1fr;border:0;padding-top:0"><label>Mapa</label><div><select class="sel"><option>Caucasus (12 marcadores, 2 recorridos)</option><option>MarianaIslands (3 marcadores)</option></select></div></div>
+  <div class="two">
+    <div class="group"><h2>Marcadores</h2><p class="sub">Arrastra para cambiar el orden: el número es el de «ir a marcador N».</p>
+      <div class="list" id="bmList"></div></div>
+    <div class="group"><h2>Recorridos</h2><p class="sub">La cámara pasa sola por sus puntos. Los segundos son lo que tarda en llegar a cada uno.</p>
+      <div class="list" id="rtList"></div>
+      <details class="more"><summary>Cámaras a bordo por tipo de avión</summary><div><p class="sub">Las posiciones onboard guardadas para cada avión (F-16C: 4 · A-10A: 2).</p></div></details></div>
+  </div>
+</section>
+
+<!-- ================= DCS ================= -->
+<section class="view" id="v-dcs" hidden>
+  <header><h1>Ajustes de DCS</h1><p class="lead">Dos límites que pone DCS, no el mod. Se guardan en tu Saved Games (no tocan la instalación) y valen al reiniciar DCS.</p></header>
+  <div class="group"><h2>Límites del zoom</h2><p class="sub">DCS no deja cerrar el zoom por debajo de su mínimo. Para teleobjetivo, bájalo.</p>
+    <div id="dcsZoom"></div></div>
+  <div class="group"><h2>Espacio para mover la cabeza en cabina</h2><p class="sub">El modo cabina mide cuánto deja DCS mover la cabeza en cada avión. Si se queda corto, amplíalo aquí.</p>
+    <div class="list" id="dcsHead"></div>
+    <details class="more"><summary>Editar el resto de View.lua y Server.lua</summary><div><p class="sub">Todos los parámetros de los dos archivos, para quien los conozca.</p></div></details></div>
+</section>
+
+</main>
+
+<aside class="drawer" id="drawer" hidden>
+  <h3>Camera6DOF.lua <button id="luaClose">Cerrar</button></h3>
+  <pre id="lua"></pre>
+</aside>
+
+<script>
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const el = (t, a, ...k) => { const e = document.createElement(t); for (const n in (a || {})) { if (n === 'on') for (const ev in a.on) e.addEventListener(ev, a.on[ev]); else if (n in e && n !== 'list') e[n] = a[n]; else e.setAttribute(n, a[n]); } for (const c of k.flat()) if (c != null) e.append(c); return e; };
+
+/* ---------- navegacion ---------- */
+const VIEWS = [['inicio', 'Primeros pasos'], ['mandos', 'Mandos'], ['funciones', 'Funciones'], ['botones', 'Botones'], ['marcadores', 'Marcadores'], ['dcs', 'DCS']];
+function go(id) {
+  VIEWS.forEach(([v]) => { $('#v-' + v).hidden = v !== id; });
+  $$('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === id ? 'page' : 'false'));
+  scrollTo(0, 0);
+}
+VIEWS.forEach(([v, t]) => $('#nav').append(el('button', { textContent: t, 'data-v': v, on: { click: () => go(v) } })));
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); });
+const dirty = () => { $('#pill').className = 'pill dirty'; $('#pill span').textContent = 'Cambios sin guardar'; renderLua(); };
+$('#save').onclick = () => { $('#pill').className = 'pill'; $('#pill span').textContent = 'Guardado'; };
+
+/* ---------- datos de la maqueta ---------- */
+const AXES = [
+  { k: 'forward', n: 'Adelante / atrás', how: 'empuja hacia delante', src: 'JOY_Y', dev: 'Controller', inv: true },
+  { k: 'right', n: 'Izquierda / derecha', how: 'mueve a la derecha', src: 'JOY_X', dev: 'Controller' },
+  { k: 'up', n: 'Subir / bajar', how: 'mueve hacia arriba', src: null },
+  { k: 'pan', n: 'Girar', how: 'gira a la derecha', src: 'JOY_RX', dev: 'Controller' },
+  { k: 'tilt', n: 'Mirar arriba / abajo', how: 'mira hacia arriba', src: 'JOY_RY', dev: 'Controller', inv: true },
+  { k: 'roll', n: 'Inclinar (alabeo)', how: 'inclina a la derecha', src: null },
+  { k: 'zoom', n: 'Zoom', how: 'acerca', src: null },
+];
+const FNS = [
+  { k: 'track', n: 'Seguimiento', on: true, d: 'La cámara mira sola al avión o a la formación más cercana a donde apuntas.',
+    basic: [['Suavidad', 'Cuánto tarda en centrar el avión', 0, 3, 1, 's'], ['Distancia entre aviones del grupo', 'Más cerca que esto, cuentan como una formación', 20, 800, 150, 'm']],
+    more: ['Velocidad máxima de giro', 'Anticipación', 'Compensar el retraso', 'Margen para mover el encuadre', 'Vuelta del encuadre al centro', 'Preferir los que se acercan', 'Margen para cambiar de grupo', 'Estabilizar'] },
+  { k: 'autozoom', n: 'Zoom automático', on: false, need: 'Seguimiento', d: 'Mantiene el avión del mismo tamaño en pantalla aunque se acerque o se aleje.',
+    basic: [['Fuerza', '100 = tamaño constante · 0 = sin efecto', 0, 100, 75, '%'], ['Suavidad', '', 0, 5, 1, 's']], more: [] },
+  { k: 'fit', n: 'Encuadre de grupo', on: false, need: 'Seguimiento', d: 'Abre el zoom lo justo para que toda la formación quepa en la imagen.',
+    basic: [['Parte de la imagen que puede ocupar', '', 30, 100, 75, '%']], more: [] },
+  { k: 'shake', n: 'Cámara en mano', on: false, d: 'Un vaivén suave, como una cámara al hombro. A bordo del avión, el soporte cede con las g.',
+    basic: [['Cantidad', '', 0, 2, 0.1, '°'], ['Ritmo', '', 0.05, 2, 0.15, 'Hz']], more: ['Movimiento de posición', 'Entrada y salida suave', 'A bordo: cuánto cede', 'A bordo: frecuencia', 'A bordo: amortiguación'] },
+  { k: 'level', n: 'Nivelar horizonte', on: true, d: 'Endereza la cámara con el horizonte mientras está encendido.',
+    basic: [['Velocidad', '', 10, 360, 90, '°/s']], more: ['Nivelar también el cabeceo', 'Suavidad'] },
+  { k: 'chase', n: 'Vista de avión', on: true, d: 'La cámara va con un avión: en órbita a su alrededor, fija a bordo, o libre junto a él.',
+    basic: [['Distancia al empezar', '', 10, 500, 60, 'm'], ['Tiempo del viaje hasta el avión', '0 = corte', 0, 30, 10, 's'], ['Velocidad a bordo', '', 0.5, 20, 5, 'm/s']],
+    more: ['Elevación y ángulo al empezar', 'Retraso de la órbita', 'Velocidad de órbita', 'Distancia mínima y máxima', 'Tiempo en viajes largos', 'Giro a bordo'] },
+  { k: 'cockpit', n: 'Modo cabina', on: true, d: 'Mueve la cabeza dentro de la cabina con los seis ejes. Al llegar al borde, la cámara sale a la vista a bordo y vuelve.',
+    basic: [], sw: [['Salir de la cabina al llegar al borde', true]], more: [] },
+  { k: 'bm', n: 'Marcadores y recorridos', on: true, d: 'Posiciones de cámara guardadas y recorridos entre ellas.',
+    basic: [['Tiempo del viaje a un marcador', '0 = corte', 0, 30, 10, 's'], ['Tiempo entre puntos de un recorrido nuevo', '', 0.5, 60, 5, 's']], more: [] },
+  { k: 'speed', n: 'Cambios de velocidad', on: true, d: 'Botones para ir más despacio o más deprisa sobre la marcha.',
+    basic: [['Velocidad lenta de traslación', 'Con el botón «lento»', 0.01, 1, 0.25, '×'], ['Velocidad lenta de giro', '', 0.01, 1, 0.12, '×']], more: ['Paso al subir / bajar', 'Mínimo y máximo', 'Repetición al mantener', 'Rampa'] },
+  { k: 'remote', n: 'Touch Portal y dos DCS', on: true, d: 'Control desde una tableta, y cambio entre dos instancias de DCS.',
+    basic: [], sw: [['Control remoto (Touch Portal)', true], ['Lanzar el vigilante de ventanas al abrir DCS', false]], more: ['Puertos', 'Frecuencia del estado'] },
+];
+const BTNS = [
+  ['Seguimiento', 'JOY_BTN3', 'alternar'], ['Seguimiento fijo', 'JOY_BTN3', 'alternar', true], ['Nivelar horizonte', 'JOY_BTN4', 'alternar'],
+  ['Traslación lenta', 'JOY_BTN5', 'alternar'], ['Giro lento', 'JOY_BTN6', 'alternar'], ['Avión siguiente', 'JOY_BTN2', 'pulsar'], ['Avión anterior', 'JOY_BTN1', 'pulsar'],
+  ['Subir velocidad de traslación', 'JOY_BTN_POV1_U', 'mantener'], ['Bajar velocidad de traslación', 'JOY_BTN_POV1_D', 'mantener'],
+  ['Zoom automático', null, 'alternar'], ['Encuadre de grupo', null, 'alternar'], ['Cámara en mano', null, 'alternar'], ['Órbita', null, 'pulsar'], ['A bordo', null, 'pulsar'],
+  ['Órbita libre', null, 'pulsar'], ['Cámara libre', null, 'pulsar'], ['Modo cabina', null, 'pulsar'], ['Guardar marcador', null, 'pulsar'], ['Marcador siguiente', null, 'pulsar'],
+  ['Marcador anterior', null, 'pulsar'], ['Cambiar de instancia de DCS', 'JOY_BTN10', 'pulsar'],
+];
+
+/* ---------- mandos del navegador -> nombres de DCS ---------- */
+// Mando "standard" (XInput: Xbox, 8BitDo...): correspondencia fija con lo que ve DCS. Los demas, en el orden DirectInput (por confirmar).
+const STD_AX = ['JOY_X', 'JOY_Y', 'JOY_RX', 'JOY_RY'];
+const STD_BTN = { 0: 'JOY_BTN1', 1: 'JOY_BTN2', 2: 'JOY_BTN3', 3: 'JOY_BTN4', 4: 'JOY_BTN5', 5: 'JOY_BTN6', 8: 'JOY_BTN7', 9: 'JOY_BTN8', 10: 'JOY_BTN9', 11: 'JOY_BTN10',
+  12: 'JOY_BTN_POV1_U', 13: 'JOY_BTN_POV1_D', 14: 'JOY_BTN_POV1_L', 15: 'JOY_BTN_POV1_R' };
+const DI_AX = ['JOY_X', 'JOY_Y', 'JOY_Z', 'JOY_RX', 'JOY_RY', 'JOY_RZ', 'JOY_SLIDER1', 'JOY_SLIDER2'];
+const pads = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean);
+const padName = p => p.id.replace(/\s*\((STANDARD GAMEPAD\s*)?Vendor:.*$/i, '').replace(/\s*\(.*?\)\s*$/, '').trim() || p.id;
+function axisName(p, i) { return p.mapping === 'standard' ? STD_AX[i] : DI_AX[i]; }
+function snapshot() { return pads().map(p => ({ a: [...p.axes], b: p.buttons.map(x => x.value) })); }
+let listen = null;   // { kind: 'axis' | 'button', base, done(result) }
+function startListen(kind, btn, done) {
+  if (listen) listen.cancel();
+  const old = btn.textContent;
+  btn.textContent = kind === 'axis' ? 'Mueve el eje…' : 'Pulsa el botón…'; btn.classList.add('listen');
+  const stop = () => { btn.textContent = old; btn.classList.remove('listen'); listen = null; clearTimeout(tm); };
+  const tm = setTimeout(stop, 8000);
+  listen = { kind, base: snapshot(), cancel: stop, done: r => { stop(); done(r); dirty(); } };
+}
+function pollListen() {
+  if (!listen) return;
+  const P = pads(), B = listen.base;
+  for (let pi = 0; pi < P.length; pi++) {
+    const p = P[pi], b = B[pi]; if (!b) { listen.base = snapshot(); return; }
+    if (listen.kind === 'axis') {
+      for (let i = 0; i < p.axes.length; i++) {
+        const d = p.axes[i] - (b.a[i] || 0);
+        if (Math.abs(d) > 0.55 && axisName(p, i)) return listen.done({ src: axisName(p, i), dev: padName(p), neg: d < 0, sure: p.mapping === 'standard' });
+      }
+      if (p.mapping === 'standard') for (const [bi, sign] of [[6, 1], [7, -1]]) {       // gatillos: en DCS son el eje Z
+        if (p.buttons[bi] && p.buttons[bi].value - (b.b[bi] || 0) > 0.55) return listen.done({ src: 'JOY_Z', dev: padName(p), neg: sign < 0, sure: true });
+      }
+    } else {
+      for (let i = 0; i < p.buttons.length; i++) {
+        if (p.buttons[i].pressed && !(b.b[i] > 0.5)) {
+          if (p.mapping === 'standard' && (i === 6 || i === 7)) continue;
+          const nm = p.mapping === 'standard' ? STD_BTN[i] : 'JOY_BTN' + (i + 1);
+          if (nm) return listen.done({ src: nm, dev: padName(p), sure: p.mapping === 'standard' });
+        }
+      }
+    }
+  }
+}
+function liveValue(src) {      // valor en vivo de un eje ya asignado (para la barra)
+  for (const p of pads()) {
+    if (src === 'JOY_Z' && p.mapping === 'standard') return (p.buttons[6] ? p.buttons[6].value : 0) - (p.buttons[7] ? p.buttons[7].value : 0);
+    const names = p.mapping === 'standard' ? STD_AX : DI_AX, i = names.indexOf(src);
+    if (i >= 0 && i < p.axes.length) return p.axes[i];
+  }
+  return 0;
+}
+function report() {
+  const P = pads();
+  if (!P.length) return 'El navegador no ve ningún mando todavía.\nPulsa un botón del mando (el navegador no los muestra hasta entonces).';
+  return P.map((p, n) => {
+    const ax = p.axes.map((v, i) => '  eje ' + i + ' → ' + (axisName(p, i) || '?') + '  ' + v.toFixed(2)).join('\n');
+    const bt = p.buttons.map((b, i) => b.pressed ? i : null).filter(x => x != null);
+    return 'Mando ' + (n + 1) + ': ' + p.id + '\n  tipo: ' + (p.mapping || 'sin correspondencia fija (orden DirectInput, por confirmar)') + ' · ' + p.axes.length + ' ejes · ' + p.buttons.length + ' botones\n' + ax + '\n  botones pulsados: ' + (bt.join(', ') || '-');
+  }).join('\n\n');
+}
+
+/* ---------- ejes ---------- */
+function chip(a) {
+  if (!a.src) return el('span', { className: 'chip none', textContent: 'Sin asignar' });
+  return el('span', { className: 'chip' + (a.fresh ? ' new' : '') }, a.src, el('span', { className: 'cdev', textContent: a.dev || '' }), a.sure === false ? el('span', { className: 'tag warn', textContent: 'comprobar' }) : null);
+}
+function axisRow(a, wizard) {
+  const meter = el('div', { className: 'meter' }, el('i')); a._m = (a._m || []).concat(meter.firstChild);
+  const cell = el('td', {}, chip(a));
+  const asg = el('button', { className: 'btn sm', textContent: a.src ? 'Cambiar' : 'Asignar', on: { click: () => startListen('axis', asg, r => {
+    a.src = r.src; a.dev = r.dev; a.sure = r.sure; a.fresh = true; a.inv = wizard ? r.neg : a.inv; renderAxes();
+  }) } });
+  const inv = el('input', { type: 'checkbox', className: 'sw', checked: !!a.inv, title: 'Invertir', on: { change: () => { a.inv = inv.checked; dirty(); } } });
+  const tr = el('tr', {}, el('td', { className: 'name' }, a.n, el('small', { textContent: wizard ? 'Para asignar: ' + a.how : '' })), cell, el('td', {}, meter));
+  if (!wizard) tr.append(el('td', {}, inv));
+  tr.append(el('td', { style: 'text-align:right;white-space:nowrap' }, asg, a.src && wizard ? null : null,
+    !wizard ? el('button', { className: 'btn sm ghost', style: 'margin-left:10px', textContent: 'Más…', title: 'Zona muerta, curva, escala, con shift, segundo eje' }) : null));
+  return tr;
+}
+function renderAxes() {
+  AXES.forEach(a => { a._m = []; });
+  $('#wizAxes').replaceChildren(el('tr', {}, el('th', { textContent: 'Movimiento' }), el('th', { textContent: 'Eje del mando' }), el('th', { textContent: 'En vivo' }), el('th')), ...AXES.map(a => axisRow(a, true)));
+  $('#axes').replaceChildren(el('tr', {}, el('th', { textContent: 'Movimiento' }), el('th', { textContent: 'Eje del mando' }), el('th', { textContent: 'En vivo' }), el('th', { textContent: 'Invertir' }), el('th')), ...AXES.map(a => axisRow(a, false)));
+  renderLua();
+}
+
+/* ---------- filas de opcion ---------- */
+function optRow(label, hint, min, max, val, unit) {
+  const dec = (max - min) <= 5 ? 2 : 0;
+  const num = el('input', { type: 'text', value: String(val), inputMode: 'decimal' });
+  const rng = el('input', { type: 'range', min, max, step: (max - min) / 200, value: val, on: { input: () => { num.value = (+rng.value).toFixed(dec); dirty(); } } });
+  num.oninput = () => { rng.value = parseFloat(num.value.replace(',', '.')) || 0; dirty(); };
+  return el('div', { className: 'row' }, el('label', {}, label, hint ? el('span', { className: 'hint', textContent: hint }) : null), rng, el('div', { className: 'num' }, num, el('span', { textContent: unit || '' })));
+}
+function swRow(label, on) {
+  return el('div', { className: 'row', style: 'grid-template-columns:1fr auto' }, el('label', { textContent: label }), el('input', { type: 'checkbox', className: 'sw', checked: on, on: { change: dirty } }));
+}
+$('#feel').append(optRow('Velocidad de traslación', 'Con la palanca a fondo', 1, 500, 160, 'm/s'), optRow('Velocidad de giro', 'Con la palanca a fondo', 1, 360, 55, '°/s'), optRow('Suavizado', 'Cuánto tarda en arrancar y en parar', 0, 1.5, 0.15, 's'));
+$('#feelMore').append(optRow('Zona muerta', 'Parte central de la palanca que se ignora', 0, 0.5, 0.01, ''), optRow('Curva', '0 = lineal · más = más fino cerca del centro', -1, 1, 0.1, ''), optRow('Velocidad del zoom', '', 0.1, 5, 1, '×'));
+
+/* ---------- funciones ---------- */
+let curFn = 'track';
+function renderFns() {
+  $('#fnRail').replaceChildren(...FNS.map(f => el('button', { 'aria-current': String(f.k === curFn), on: { click: () => { curFn = f.k; renderFns(); } } }, f.n,
+    el('span', { className: 'tag' + (f.on ? ' on' : ''), textContent: f.on ? 'en uso' : 'sin usar' }))));
+  const f = FNS.find(x => x.k === curFn), body = $('#fnBody');
+  const btn = BTNS.find(b => b[0] === f.n);
+  body.replaceChildren(
+    el('div', { className: 'group' }, el('h2', { textContent: f.n }), el('p', { className: 'sub', textContent: f.d }),
+      f.need ? el('div', { className: 'note', style: 'margin:0 0 10px' }, 'Solo actúa con el ', el('b', { textContent: f.need }), ' encendido.') : null,
+      el('div', { className: 'row', style: 'grid-template-columns:1fr auto' }, el('label', {}, 'Cómo se enciende', el('span', { className: 'hint', textContent: btn && btn[1] ? 'Botón ' + btn[1] + ' del mando, o Touch Portal' : 'Sin botón: desde Touch Portal' })),
+        el('button', { className: 'btn sm', textContent: 'Botones', 'data-go': 'botones' })),
+      ...(f.sw || []).map(s => swRow(s[0], s[1])), ...f.basic.map(o => optRow(...o)),
+      f.more.length ? el('details', { className: 'more' }, el('summary', { textContent: 'Más opciones (' + f.more.length + ')' }), el('div', {}, ...f.more.map(m => optRow(m, '', 0, 100, 50, '')))) : null));
+}
+
+/* ---------- botones ---------- */
+function renderBtns() {
+  $('#btns').replaceChildren(el('tr', {}, el('th', { textContent: 'Función' }), el('th', { textContent: 'Botón' }), el('th', { textContent: 'Con shift' }), el('th', { textContent: 'Al pulsar' }), el('th')),
+    ...BTNS.map(b => {
+      const asg = el('button', { className: 'btn sm', textContent: b[1] ? 'Cambiar' : 'Asignar', on: { click: () => startListen('button', asg, r => { b[1] = r.src; b[4] = true; renderBtns(); }) } });
+      return el('tr', {}, el('td', { className: 'name', textContent: b[0] }),
+        el('td', {}, b[1] ? el('span', { className: 'chip' + (b[4] ? ' new' : ''), textContent: b[1] }) : el('span', { className: 'chip none', textContent: 'Solo Touch Portal' })),
+        el('td', {}, el('input', { type: 'checkbox', className: 'sw', checked: !!b[3], on: { change: dirty } })),
+        el('td', {}, el('select', { className: 'sel', on: { change: dirty } }, ...['alternar', 'mantener', 'pulsar'].map(o => el('option', { textContent: o, selected: o === b[2] })))),
+        el('td', { style: 'text-align:right;white-space:nowrap' }, asg, b[1] ? el('button', { className: 'btn sm ghost', style: 'margin-left:10px', textContent: 'Quitar', on: { click: () => { b[1] = null; renderBtns(); dirty(); } } }) : null));
+    }));
+}
+
+/* ---------- listas estaticas ---------- */
+const DEVS = [['Controller (8BitDo Ultimate)', '6 ejes · 16 botones', true], ['Saitek Pro Flight Rudder Pedals', '3 ejes', false], ['VKB-Sim Gladiator NXT R', '8 ejes · 34 botones', false], ['3Dconnexion SpaceMouse Pro', '6 ejes · 15 botones', false]];
+$('#devs').append(...DEVS.map((d, i) => el('label', { className: 'dev' }, el('input', { type: 'radio', name: 'dev', checked: d[2], on: { change: dirty } }), el('div', {}, el('b', { textContent: d[0] }), el('small', { textContent: d[1] + ' · visto por DCS' })))));
+$('#devList').append(...DEVS.slice(0, 2).map((d, i) => el('div', {}, el('div', { className: 'grow' }, el('b', { textContent: d[0] }), el('small', { textContent: i ? 'Solo para: Inclinar (alabeo)' : 'Mando principal' })), el('button', { className: 'btn sm', textContent: 'Quitar' }))),
+  el('div', {}, el('div', { className: 'grow' }, el('small', { textContent: 'Otros mandos que ve DCS: VKB-Sim Gladiator NXT R, 3Dconnexion SpaceMouse Pro' })), el('button', { className: 'btn sm', textContent: 'Añadir mando…' })));
+$('#bmList').append(...['Torre norte', 'Cabecera 27', 'Pasada baja', 'Público', 'Hangar'].map((n, i) => el('div', {}, el('span', { className: 'tag', textContent: String(i + 1) }), el('div', { className: 'grow' }, el('b', { textContent: n }), el('small', { textContent: 'zoom ' + [35, 12, 60, 28, 45][i] + '°' })), el('button', { className: 'btn sm ghost', textContent: 'Renombrar' }), el('button', { className: 'btn sm ghost', textContent: 'Borrar' }))));
+$('#rtList').append(...[['Vuelta a la pista', '6 puntos · 42 s · en bucle'], ['Entrada del público', '3 puntos · 15 s']].map(r => el('div', {}, el('div', { className: 'grow' }, el('b', { textContent: r[0] }), el('small', { textContent: r[1] })), el('button', { className: 'btn sm', textContent: 'Editar puntos' }))));
+$('#dcsZoom').append(optRow('Zoom más cerrado', 'DCS trae 20°; el mínimo real es 3°', 3, 60, 20, '°'), optRow('Zoom más abierto', '', 60, 170, 140, '°'));
+$('#dcsHead').append(...[['F/A-18C', 'Medido: 0,25 m atrás · 0,30 delante · 0,20 a los lados', 'Ampliado a 0,60 m'], ['A-10C II', 'Medido: 0,28 m atrás · 0,40 delante · 0,25 a los lados', null], ['F-16C', 'Sin medir todavía (entra en su cabina con el modo cabina)', null]]
+  .map(a => el('div', {}, el('div', { className: 'grow' }, el('b', { textContent: a[0] }), el('small', { textContent: a[1] })), a[2] ? el('span', { className: 'tag on', textContent: a[2] }) : null, el('button', { className: 'btn sm', textContent: a[2] ? 'Cambiar' : 'Ampliar' }))));
+
+/* ---------- asistente ---------- */
+const STEPS = [['Carpeta de DCS', 'dónde se guarda'], ['Tu mando', 'cuál vas a usar'], ['Ejes', 'muévelos'], ['Listo', 'a volar']];
+let step = 0;
+function renderSteps() {
+  $('#steps').replaceChildren(...STEPS.map((s, i) => el('li', { className: i < step ? 'done' : i === step ? 'cur' : '' }, s[0], el('b', { textContent: s[1] }))));
+  $$('[data-step]').forEach(c => { c.hidden = +c.dataset.step !== step; });
+}
+document.addEventListener('click', e => {
+  if (e.target.matches('[data-next]')) { step = Math.min(3, step + 1); renderSteps(); }
+  if (e.target.matches('[data-prev]')) { step = Math.max(0, step - 1); renderSteps(); }
+});
+$('#connect').onclick = () => { $('#connected').hidden = false; $('#connect').textContent = 'Cambiar de carpeta…'; $('#connect').className = 'btn'; };
+$('#finish').onclick = () => { $('#save').click(); go('mandos'); };
+$('#repCopy').onclick = () => navigator.clipboard && navigator.clipboard.writeText($('#rep').textContent);
+
+/* ---------- Lua ---------- */
+function renderLua() {
+  const ax = AXES.filter(a => a.src).map(a => '        ' + a.k + ' = { <span class="v">src = \'' + a.src + '\'</span>' + (a.inv ? ', invert = true' : '') + ' },').join('\n');
+  $('#lua').innerHTML = '<span class="c">-- Lo que se guardará en Saved Games\\DCS\\Config\\Camera6DOF.lua</span>\nreturn {\n    device_patterns = { <span class="v">\'Controller\'</span> },\n    speed = { move = <span class="v">160</span>, turn = <span class="v">55</span> },\n    smoothing = <span class="v">0.15</span>,\n    axes = {\n' + ax + '\n    },\n    <span class="c">-- ...</span>\n}';
+}
+$('#luaBtn').onclick = () => { $('#drawer').hidden = false; }; $('#luaClose').onclick = () => { $('#drawer').hidden = true; };
+
+/* ---------- bucle ---------- */
+function frame() {
+  pollListen();
+  for (const a of AXES) { if (!a._m) continue; const v = a.src ? liveValue(a.src) * (a.inv ? -1 : 1) : 0; for (const m of a._m) { m.style.left = (v < 0 ? 50 + v * 50 : 50) + '%'; m.style.width = Math.abs(v) * 50 + '%'; } }
+  if (!$('#v-inicio').hidden && step === 1) $('#rep').textContent = report();
+  requestAnimationFrame(frame);
+}
+renderAxes(); renderFns(); renderBtns(); renderSteps(); go('inicio'); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
