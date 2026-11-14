@@ -239,7 +239,7 @@ local function step()
             -- encuadre relativo a la imagen: el desplazamiento es una fraccion del medio encuadre (offset_frame %), igual con
             -- cualquier zoom. A fondo de eje recorre todo el margen en ~60 / velocidad de giro segundos (50 grados/s -> 1,2 s).
             local hf = math.rad(math.max(0.05, math.min(170, curFov or 60)) / 2)
-            local vf = math.atan(math.tan(hf) * 9 / 16)                -- vertical, suponiendo 16:9
+            local vf = math.atan(math.tan(hf) / S.ASPECT)                -- vertical, con la proporcion de la imagen de DCS
             local lim = tk.offset_frame / 100
             local rt = cfg.speed.turn * turnMul / 60 * dt
             TK.offFP = math.max(-1, math.min(1, TK.offFP + (-cur.pan) * rt))

@@ -85,7 +85,8 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
 - `Scripts/Camera6DOF/bookmarks.lua` — marcadores (`M.step`, `M.command`, `M.onboardPick`); carga sus partes con `loadModule()`
   compartiendo `B` (mismas reglas que `H`): `bm_files.lua` (archivos ↔ pose), `bm_world.lua` (objetos, `objFrame`, `camNearest`,
   `groupInfo`), `bm_track.lua` (seguimiento), `bm_groups.lua` (grupos, salto de grupo, `viewInfo`, `bmPreview`).
-- `Scripts/Camera6DOF/shared.lua` — configuración y saneado, logs, `M.VERSION`.
+- `Scripts/Camera6DOF/shared.lua` — configuración y saneado, logs, `M.VERSION`, `M.ASPECT` (proporción de la imagen, leída de
+  `Config\options.lua` de DCS al cargarse; 16:9 si no se puede).
 - `Scripts/Camera6DOF/switch_instance.ps1` + `Camera6DOF-SwitchHelper.cmd` — vigilante que cambia de ventana de DCS y publica la
   ventana activa (`%TEMP%\Camera6DOF_focus.txt`).
 - `Config/Camera6DOF.lua` — configuración COMPLETA del paquete (= la real del usuario; el mod no lleva valores por defecto).

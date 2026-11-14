@@ -54,7 +54,7 @@ H.raw      = {}            -- raw[dispositivo][eje] = ultimo valor leido
 H.rawUsed  = {}            -- movimiento -> lectura cruda que lo gobierna (para el indicador)
 local ORDER    = { 'forward', 'right', 'up', 'tilt', 'roll', 'pan', 'zoom' }
 H.layerOk, H.rebuilds, H.lastEnsure = false, 0, -1e9
-H.freecam, H.lastStackCheck = false, -1e9
+H.freecam = false
 local lastSentZero = true
 local sentCount, sendFail = 0, 0
 local seenResults, nResults = {}, 0
@@ -432,8 +432,7 @@ local function tick()
             H.S.VERSION, H.layerOk and 'OK' or 'SIN DATOS'), 5)
     end
 
-    if now - H.lastStackCheck >= 0 then             -- en cada fotograma: la transicion entre vistas espera este aviso (antes cada 0.05 s)
-        H.lastStackCheck = now
+    do                                              -- en cada fotograma: la transicion entre vistas espera este aviso
         local fc, layerHit = H.isFreeCam()
         if H.bmLayerNow ~= H.curLayer then
             local oldLayer = H.curLayer
@@ -504,12 +503,15 @@ end
 ---------------------------------------------------------------------------
 -- Arranque y callbacks de DCS
 ---------------------------------------------------------------------------
+-- cada error distinto de un callback se anota una vez por mision (como mucho 5 por callback: el de cada fotograma no llena el log)
 local reportedError = {}
 local function safe(name, fn)
     return function(...)
         local ok, err = pcall(fn, ...)
-        if not ok and not reportedError[name] then
-            reportedError[name] = true
+        local r = reportedError[name]
+        if not r then r = { n = 0 }; reportedError[name] = r end
+        if not ok and not r[tostring(err)] and r.n < 5 then
+            r[tostring(err)] = true; r.n = r.n + 1
             H.log('ERROR en ' .. name .. ': ' .. tostring(err))
         end
     end
@@ -543,6 +545,7 @@ local ok, err = pcall(function()
     local cb = {}
     cb.onSimulationStart = safe('onSimulationStart', function()
         H.S.journal('hook', 'onSimulationStart')
+        reportedError = {}                  -- los errores se vuelven a anotar en cada mision
         pcall(H.logReset); pcall(H.logCmdReset)     -- cupo de lineas por mision (el hook dura toda la sesion de DCS)
         H.cfg = H.S.load()                  -- permite editar la configuracion entre misiones
         do                              -- views.codes cambiado: los comandos de las vistas se vuelven a resolver

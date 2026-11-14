@@ -3,9 +3,9 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
-## Próxima versión
+## v0.27.0
 
-Cambios ya hechos y sin publicar (irán en la próxima versión).
+Enfoque que sigue al avión, proporción real de la pantalla y revisión completa del mod antes de la pasada de UX/UI.
 
 **Profundidad de campo.**
 
@@ -14,6 +14,10 @@ Cambios ya hechos y sin publicar (irán en la próxima versión).
 - **Seguimiento en la órbita libre:** con el seguimiento encendido y sin foco tomado, el enfoque va al avión del grupo seguido (el que
   mira la cámara). Antes solo iba al avión de la vista si estaba cerca del centro de la imagen, y en la órbita libre no enfocaba.
 - El número f se escribe como en una lente (f/0.95, f/2.8, f/11).
+
+**Proporción real de la imagen.** El encuadre de grupo y el encuadre del seguimiento suponían una pantalla 16:9. Ahora leen la
+proporción de tus opciones de DCS (`Config\options.lua`): en ultrapanorámicas y con tres pantallas, el encuadre de grupo ya no corta
+los aviones por arriba y por abajo. En 16:9 no cambia nada. `Camera6DOF_Engine.log` dice la proporción que ha leído.
 
 **Revisión del código para la publicación.**
 
@@ -28,8 +32,19 @@ Cambios ya hechos y sin publicar (irán en la próxima versión).
 - El motor gasta un 15-25 % menos de tiempo por fotograma (medido en el banco de pruebas): las funciones de Lua que usa a cada paso
   están directamente en su entorno.
 - Revisión completa del mod en `dev/revision/REVISION-v0.26.3.md` (conclusión: no hace falta ningún cambio grande).
+- Los errores del hook se anotan otra vez en cada misión, y cada error distinto (antes, solo el primero de toda la sesión de DCS).
 - `README.md` del repositorio puesto al día (hablaba de `Export.lua` y de las vistas F2 / F4) y tabla de la «Primera prueba» del
   LEEME corregida (el zoom y subir / bajar del archivo del paquete).
+
+**Qué instalar:** `Actualizar.cmd`. El plugin de Touch Portal (v28) y la página no cambian.
+
+**Qué probar:**
+
+- *ENFOCAR AVIÓN*: tras la transición, el foco debe seguir al avión mientras se acerca o se aleja.
+- Seguimiento sin foco tomado en la cámara libre y en la órbita libre: debe enfocar el avión seguido; sin seguimiento, enfoca
+  DCS-Depth-of-Field por su cuenta.
+- Si usas una pantalla que no es 16:9: encuadre de grupo con una formación abierta en vertical (deben caber todos).
+- Lo de siempre (cámara libre, órbita, onboard, modo cabina, marcadores): no debe notarse ningún cambio.
 
 ## v0.26.3
 

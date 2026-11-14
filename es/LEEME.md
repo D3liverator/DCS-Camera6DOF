@@ -1,4 +1,4 @@
-# Camera6DOF v0.26.3
+# Camera6DOF v0.27.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -79,7 +79,7 @@ configurador es inmediato).
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` (configurador → *Avanzado y
    depuración*). Sin él, el movimiento funciona igual y **el mod no muestra ningún texto en pantalla**, ni los avisos (así no sale
    nada durante una producción); los avisos quedan en `Camera6DOF_Hook.log` y el último en el estado *último aviso* de Touch Portal.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.26.3 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.27.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
    dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11** y mueve el dispositivo **un movimiento cada vez**:
 
@@ -446,7 +446,8 @@ terminar de usar el zoom a mano y al cambiar de objetivo. `auto = true` lo deja 
 
 `group_fit`: con el seguimiento activo, **mantiene toda la formación en cámara**. Si los aviones del grupo no caben en el
 `autozoom.fit` % central de la imagen, abre el zoom lo justo (rápido) y, cuando se juntan, cierra despacio (`autozoom.smoothing`).
-Con el zoom automático vuelve al zoom de la distancia; sin él, al encuadre que tenías. Supone una imagen 16:9.
+Con el zoom automático vuelve al zoom de la distancia; sin él, al encuadre que tenías. Usa la
+proporción de la imagen de tus opciones de DCS (16:9, ultrapanorámica, tres pantallas…); el log del motor dice cuál ha leído.
 
 ## Cámara en mano
 

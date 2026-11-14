@@ -5,7 +5,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.26.3'
+M.VERSION = '0.27.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -170,7 +170,24 @@ local RULES = {
     { 'debug.record_keep', 'int', 10, 1, 500 },
 }
 -- <<< ESQUEMA
-M.ASPECT = 16 / 9    -- proporcion de la imagen que se supone (ancho / alto) para pasar del FOV horizontal al vertical
+-- Proporcion de la imagen (ancho / alto), para pasar del FOV horizontal al vertical (encuadre de grupo y encuadre del seguimiento).
+-- Sale de las opciones de DCS (Saved Games\DCS\Config\options.lua: graphics.aspect o width / height), que es la de toda la imagen
+-- (ultrapanoramica, tres pantallas...); si no se puede leer, 16:9. Se lee cada vez que se carga este archivo (el motor, en cada mision).
+M.ASPECT, M.ASPECT_SRC = 16 / 9, '16:9 (no se pudo leer options.lua de DCS)'
+pcall(function()
+    local chunk = loadfile(lfs.writedir() .. 'Config/options.lua')
+    if not chunk then return end
+    local env = {}
+    if setfenv then setfenv(chunk, env) end
+    if not pcall(chunk) then return end
+    local g = type(env.options) == 'table' and env.options.graphics
+    if type(g) ~= 'table' then return end
+    local w, h, a = tonumber(g.width), tonumber(g.height), tonumber(g.aspect)
+    local src
+    if a and a == a and a >= 0.4 and a <= 12 then src = 'graphics.aspect'
+    elseif w and h and w > 0 and h > 0 and w / h >= 0.4 and w / h <= 12 then a, src = w / h, 'graphics.width / height' end
+    if src then M.ASPECT, M.ASPECT_SRC = a, string.format('%.3f (options.lua de DCS, %s)', a, src) end
+end)
 M.FOV_MIN = 3        -- DCS no baja de 3 grados de FOV en las vistas externas ni en la camara libre (limite del motor)
 
 ---------------------------------------------------------------------------

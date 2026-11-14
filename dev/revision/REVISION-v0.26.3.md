@@ -82,6 +82,11 @@ decisión de producto.
 - Código sin usar fuera, `Camera6DOF_Cabinas.lua` con guardado seguro, número f como en una lente, `README.md` al día, tabla de la
   «Primera prueba» del LEEME corregida (detalle en el CHANGELOG, «Próxima versión»).
 
+## Después de la revisión (v0.27.0)
+
+Hechos A3 (proporción real de la imagen, `t_aspecto.py`), C1 y C2. Decidido por Arsen: el mod se publicará también en inglés, después
+de la pasada de UX/UI (A2); el primer arranque (A1) se arregla en esa pasada.
+
 ## Orden propuesto
 
 1. Probar en DCS lo pendiente (enfoque, recorridos) y publicar la v0.27.0 con lo de `main`.

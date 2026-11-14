@@ -345,6 +345,6 @@ function Camera6DOF_Stop()
     log(string.format('fin de la mision (pasos con movimiento=%d, camara recolocada por DCS=%d)', FC.stats()))
 end
 
-log(string.format('engine.lua v%s cargado en el hook (velocidad=%g m/s y %g grad/s)%s',
-    S.VERSION, cfg.speed.move, cfg.speed.turn,
+log(string.format('engine.lua v%s cargado en el hook (velocidad=%g m/s y %g grad/s; proporcion de la imagen %s)%s',
+    S.VERSION, cfg.speed.move, cfg.speed.turn, tostring(S.ASPECT_SRC),
     S.lastError and ('  AVISO: ' .. S.lastError) or ''))
