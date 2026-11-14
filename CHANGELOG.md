@@ -3,6 +3,23 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.28.0
+
+**Configurador nuevo, en pruebas** (`Camera6DOF-Configurador-nuevo.html`, junto al de siempre, que no cambia). Es la primera etapa de la pasada de UX/UI: misma configuración y mismo archivo, otra forma de llegar a ella.
+
+- **Pestañas:** Primeros pasos · Movimiento · Funciones · Marcadores · DCS · Resumen · Avanzado, todas con el mismo esquema (lista a la izquierda, lo elegido a la derecha).
+- **Primeros pasos:** cuatro pasos para mover la cámara: conectar la carpeta, ver los mandos, asignar los ejes y guardar.
+- **Asignar moviendo:** *Asignar* y se mueve el eje o se pulsa el botón; la barra enseña el eje en vivo. Con el modificador mantenido, queda «con modificador». *A mano* para escribirlo y *Quitar*.
+- **Botón modificador** con su sitio propio en Movimiento.
+- **Funciones:** cada función (seguimiento, zoom automático, cámara en mano, vista de avión, cabina…) con sus botones y sus ajustes en la misma pantalla; lo poco usado, plegado en «Más opciones». Los botones de los marcadores están en Marcadores.
+- **Resumen:** tabla de todo lo asignado, por mando, con los repetidos marcados; un clic lleva a cada asignación.
+- **Nombres de DCS:** el mod apunta al arrancar los mandos que ve DCS, con sus ejes y botones, en `Config\Camera6DOF_Dispositivos.lua`; el configurador nuevo lo lee y empareja cada mando del navegador con el de DCS (si no puede saberlo, pregunta una vez y lo recuerda).
+- Marcadores y DCS llevan de momento los editores del configurador actual dentro del esquema nuevo; se rehacen en la siguiente etapa.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El plugin de Touch Portal no cambia.
+
+**Qué probar:** abrir DCS una vez (basta el menú) y comprobar que aparece `Config\Camera6DOF_Dispositivos.lua`. Abrir el configurador nuevo, conectar la carpeta `Config`, pulsar un botón de cada mando y ver en Movimiento → Mandos que cada uno sale con su nombre de DCS. Asignar un eje y un botón moviéndolos, uno con modificador, mirar el Resumen y guardar; comparar el `Camera6DOF.lua` con el de antes.
+
 ## v0.27.0
 
 Enfoque que sigue al avión, proporción real de la pantalla y revisión completa del mod antes de la pasada de UX/UI.

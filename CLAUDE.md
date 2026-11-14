@@ -95,6 +95,13 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   `Views.lua` con el nombre de `make_flyable`, `hdChanges`, `hdCarry`) y las **cabinas medidas** (`hdCab` de `Camera6DOF_Cabinas.lua`:
   lo medido en cada campo y *Cambiar su caja* = `hdAddMeasured` con la copia del `Views.lua`). `ui_rt.js`: recorridos. `ui_bm.js`:
   marcadores.
+- `Camera6DOF-Configurador-nuevo.html` — **configurador nuevo, en pruebas** (generado por el mismo `build.sh`; sustituirá al actual
+  cuando Marcadores y DCS estén rehechos y sus pruebas migradas). Misma lógica y utilidades (`schema_gen.js`, `logic_*.js`,
+  `ui_a.js`…`ui_rt.js` y `ui_e.js` hasta `---------- arranque ----------`) con otra cáscara: `nx_css.css`, `nx_body.html`,
+  `nx_fields.js` (`FLD[ruta]` = campo de cada opción), `nx_pads.js` (Gamepad API, `Config\Camera6DOF_Dispositivos.lua`, emparejar
+  mando del navegador ↔ nombre de DCS, asignar moviendo, modificador) y `nx_ui.js` (vistas `NXV`, `NX_FN`, `nxBind`, resumen,
+  asistente; quita las asignaciones de `DEFAULTS`: sin archivo cargado no hay ejes ni botones). Pruebas `t_nx_cfg.py`. El mod
+  escribe los mandos con `H.writeDevices` (`hook_input.lua`, en `buildLayer`; `t_dispositivos.py`).
 - `TouchPortal/Camera6DOF.tpp` — **generado** desde `dev/touchportal/Camera6DOF/`. `Camera6DOF-Airshow.tpz2` = página del usuario.
 
 ### Fuera de `es/`

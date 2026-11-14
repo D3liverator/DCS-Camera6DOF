@@ -176,6 +176,40 @@ end
 ---------------------------------------------------------------------------
 -- Capa de entrada
 ---------------------------------------------------------------------------
+-- Mandos que ve DCS, para el configurador (v0.28.0): Config\Camera6DOF_Dispositivos.lua (return { fecha, dispositivos = { { nombre,
+-- ejes = { 'JOY_X', ... }, botones = { 'JOY_BTN1', ... } } } }), con los nombres tal como los da DCS (los de Windows). El configurador
+-- los usa para dar nombre a los mandos al asignar ejes y botones moviendolos. Se escribe solo si la lista cambia.
+local devFileLast = nil
+function H.writeDevices(devices)
+    local L = {}
+    for _, name in ipairs(devices) do
+        local okT, typeName = pcall(H.Input.getDeviceTypeName, name)
+        if not (okT and (typeName == 'keyboard' or typeName == 'mouse')) then
+            local function names(fn)
+                local out = {}
+                local ok, list = pcall(fn, name)
+                if ok and type(list) == 'table' then
+                    for _, ev in pairs(list) do out[#out + 1] = string.format('%q', H.eventName(ev)) end
+                    table.sort(out)
+                end
+                return table.concat(out, ', ')
+            end
+            L[#L + 1] = string.format('        { ["nombre"] = %q, ["ejes"] = { %s }, ["botones"] = { %s } },', tostring(name):gsub('[%c]', ' '),
+                names(H.Input.getDeviceAxes), names(H.Input.getDeviceKeys))
+        end
+    end
+    local body = table.concat(L, '\r\n')
+    if body == devFileLast then return end
+    local path = H.lfs.writedir() .. 'Config/Camera6DOF_Dispositivos.lua'
+    local f = io.open(path .. '.tmp', 'wb')
+    if not f then return end
+    f:write('-- Camera6DOF: mandos que ve DCS (lo escribe el mod; lo lee el configurador). Se puede borrar.\r\nreturn {\r\n    ["fecha"] = "' .. os.date('%Y-%m-%d %H:%M') ..
+        '",\r\n    ["dispositivos"] = {\r\n' .. body .. '\r\n    },\r\n}\r\n')
+    f:close()
+    pcall(os.remove, path)
+    if os.rename(path .. '.tmp', path) then devFileLast = body; H.log('dispositivos: ' .. #L .. ' mando(s) anotados en Config\\Camera6DOF_Dispositivos.lua') end
+end
+
 function H.buildLayer(tag)
     H.layerOk = false
     H.srcByKey = {}
@@ -205,6 +239,7 @@ function H.buildLayer(tag)
         return false
     end
 
+    pcall(H.writeDevices, devices)
     local bound, used = 0, {}
     for _, deviceName in ipairs(devices) do
         local okT, typeName = pcall(H.Input.getDeviceTypeName, deviceName)

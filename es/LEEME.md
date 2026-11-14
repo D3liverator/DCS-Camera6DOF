@@ -1,4 +1,4 @@
-# Camera6DOF v0.27.0
+# Camera6DOF v0.28.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -40,6 +40,7 @@ funcionan como siempre (ver «Otras vistas de DCS»).
 LEEME.md                          este archivo
 Actualizar.cmd / Actualizar.ps1   instala o actualiza el mod (doble clic; ver «Instalación»)
 Camera6DOF-Configurador.html      configurador (ábrelo con Chrome o Edge)
+Camera6DOF-Configurador-nuevo.html   configurador nuevo, en pruebas (ver «El configurador nuevo»)
 Saved Games/DCS/Config/Camera6DOF.lua   configuración completa del mod, con todas las opciones comentadas
 Saved Games/DCS/Scripts/Hooks/Camera6DOF-hook.lua   el mod (lo carga DCS)
 Saved Games/DCS/Scripts/Camera6DOF/      sus módulos, el vigilante de instancias (Camera6DOF-SwitchHelper.cmd)
@@ -79,7 +80,7 @@ configurador es inmediato).
 1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` (configurador → *Avanzado y
    depuración*). Sin él, el movimiento funciona igual y **el mod no muestra ningún texto en pantalla**, ni los avisos (así no sale
    nada durante una producción); los avisos quedan en `Camera6DOF_Hook.log` y el último en el estado *último aviso* de Touch Portal.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.27.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
+2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.28.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
    dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
 3. Pulsa **F11** y mueve el dispositivo **un movimiento cada vez**:
 
@@ -96,6 +97,23 @@ configurador es inmediato).
    Si un sentido sale al revés, activa **Invertir** en ese eje; si un movimiento responde a otro eje, cambia su `src`. Después
    reinicia la misión.
 4. Ajusta a tu gusto `speed`, `smoothing`, `deadzone` y `expo`.
+
+## El configurador nuevo (en pruebas)
+
+**`Camera6DOF-Configurador-nuevo.html`** es el configurador que sustituirá al actual: hace lo mismo y escribe el mismo
+`Camera6DOF.lua`, pero ordenado para empezar rápido. Ábrelo con Chrome o Edge.
+
+- **Primeros pasos**: cuatro pasos (carpeta, mandos, ejes, guardar) para mover la cámara en diez minutos.
+- **Movimiento**: los ejes, su tacto, el **botón modificador** y los mandos. **Funciones**: cada función con sus botones y
+  ajustes juntos. **Marcadores** y **DCS**: lo mismo que en el configurador actual. **Resumen**: todo lo asignado, por mando.
+- **Asignar moviendo**: pulsa *Asignar* y mueve el eje o pulsa el botón; si mantienes el modificador, queda «con
+  modificador». El navegador no ve los mandos hasta que pulsas un botón de cada uno con la ventana activa. *A mano* deja
+  escribir el nombre (`JOY_X`, `JOY_BTN3`…).
+- **Nombres de los mandos**: el navegador no llama a los mandos como DCS. El mod apunta los que ve DCS, con sus ejes y
+  botones, en `Config\Camera6DOF_Dispositivos.lua` cada vez que arranca; el configurador lo lee al conectar la carpeta y
+  empareja cada mando (si duda, pregunta una vez). Abre DCS una vez con esta versión para que exista el archivo.
+
+Mientras esté en pruebas, el configurador de siempre sigue en el paquete y es el de referencia.
 
 ## El configurador HTML
 
