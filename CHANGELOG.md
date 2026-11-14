@@ -3,10 +3,29 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
-## Próxima versión
+## v0.30.0
 
-- **Idioma del mod:** opción `language` (`en` / `es`) en `Camera6DOF.lua`; sin definir, inglés. Los avisos en pantalla, el aviso de DCS-Depth-of-Field y los textos que el mod manda a Touch Portal salen en ese idioma (los logs siguen en español).
+**Inglés y español en un solo paquete, y plugin de Touch Portal rehecho.**
+
+**Idioma**
+
+- **Mod:** opción `language` (`en` / `es`) en `Camera6DOF.lua`; sin definir, inglés. Los avisos en pantalla, el aviso de DCS-Depth-of-Field y los textos que el mod manda a Touch Portal salen en ese idioma (los logs siguen en español).
 - **Configurador en los dos idiomas** en el mismo archivo: selector ES / EN arriba (por defecto, el del navegador). Una configuración nueva, o un archivo que no traiga `language`, toma el idioma del configurador; se cambia en Avanzado → El mod.
+- **`README.md`**, guía rápida en inglés, junto al `LEEME.md`.
+
+**Plugin de Touch Portal (v29), rehecho y en inglés**
+
+- **Seis grupos** de acciones y eventos (Camera, Aircraft view, Bookmarks, Routes, Depth of field, Instances) en vez de una sola lista, y los estados agrupados igual.
+- **De 345 estados a 112.** El plugin define solo los de la instancia de destino; los de cada instancia los crea al arrancar si hay dos instancias (la carpeta de la segunda en los ajustes, o en cuanto responde).
+- **De 14 acciones a 8:** «Aircraft view» reúne elegir, tomar y cambiar de vista; «Bookmark» y «Route» llevan dentro el «ir al número N»; «Instances» reúne las tres de antes.
+- La instancia va al final de cada acción y viene puesta en «Active instance».
+- **Ajustes:** de 10 a 6. Los colores y sus estados desaparecen.
+- **La página `Camera6DOF-Airshow.tpz2` está pasada al plugin nuevo** (misma disposición y mismos botones).
+- Las páginas hechas con el plugin anterior siguen mandando sus órdenes, pero sus eventos ya no saltan (los valores son otros): hay que pasarlas (`dev/touchportal/pagina_v29.py`) o rehacer sus eventos.
+
+**Qué instalar:** el mod (`Actualizar.cmd`), **reimportar el plugin** (`Camera6DOF.tpp`) y **reimportar la página** (`Camera6DOF-Airshow.tpz2`). Los ajustes del plugin cambian de nombre: hay que volver a poner los puertos y las carpetas si no eran los de serie. Para tener el mod en español: abrir el configurador, cargar tu `Camera6DOF.lua` y guardar (añade `language = 'es'`).
+
+**Qué probar:** en Touch Portal, que las acciones y los eventos salen agrupados y que, con las dos instancias, aparecen los grupos «Camera6DOF · Instance 1» y «· Instance 2» en los estados. En la página: que cada botón hace lo de antes y que los colores y los textos cambian solos en las dos mitades. En el mod: los avisos en el idioma elegido.
 
 ## v0.29.0
 

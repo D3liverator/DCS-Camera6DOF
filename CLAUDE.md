@@ -1,8 +1,8 @@
 # Camera6DOF — instrucciones para Claude
 
 Mod de DCS World para manejar la cámara libre (F11) con seis ejes (mando, pedales, SpaceMouse…), pensado para **cámara de airshow**
-(vista de espectador; nada militar). Autor: **Deliverator**. El usuario (Arsen) habla en español: respuestas, textos del mod, LEEME,
-configurador y commits en **español**. El historial de cada cambio está en `CHANGELOG.md`; aquí va solo cómo es el mod hoy.
+(vista de espectador; nada militar). Autor: **Deliverator**. El usuario (Arsen) habla en español: respuestas, LEEME y commits en **español**. El mod se
+publica en **español e inglés en un solo paquete** (ver «Idiomas»); en el código, los textos se escriben en español. El historial de cada cambio está en `CHANGELOG.md`; aquí va solo cómo es el mod hoy.
 
 ## Arquitectura
 
@@ -110,15 +110,31 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     lo sigue generando en `dev/tests/antiguo/` solo como arnés de las pruebas antiguas (`HTML` de `c6dpaths.py`), que comprueban la
     lógica común. Las pruebas de lo que se publica son `t_nx_cfg.py` y `t_nx_datos.py` (`NXHTML`; mandos y carpetas simulados).
   - El mod escribe los mandos con `H.writeDevices` (`hook_input.lua`, en `buildLayer`; `t_dispositivos.py`).
-- `TouchPortal/Camera6DOF.tpp` — **generado** desde `dev/touchportal/Camera6DOF/`. `Camera6DOF-Airshow.tpz2` = página del usuario.
+- `TouchPortal/Camera6DOF.tpp` — **generado** (`dev/touchportal/build.sh`). `Camera6DOF-Airshow.tpz2` = la página del usuario (13 × 8,
+  una mitad por instancia), pasada al plugin actual con `dev/touchportal/pagina_v29.py` desde su exportación.
 
 ### Fuera de `es/`
 
 - `dev/` — fuentes, pruebas y scripts (ver `dev/README.md`). `dev/PLAN.md` — plan acordado (los cuatro pasos están hechos) e ideas.
-- `en/` — traducción al inglés **provisional, que se rehará tras la pasada de UX/UI del configurador**: `README.md` (a mano, va por
-  detrás del LEEME), `Update.cmd` y el configurador (`node dev/en/apply.js`; textos nuevos del configurador → `dev/en/es_en.json`, para
-  que no queden en español: ver `dev/en/LEEME.md`).
+- `dev/en/` — traducción del configurador (`apply.js`, `es_en.json`). `dev/configurador/gen/` — su versión inglesa generada.
 - `CHANGELOG.md` — una entrada por versión (es también el texto de la Release).
+
+## Idiomas
+
+- **Mod:** opción `language` (`en` | `es`; sin definir o no válida, inglés). Los avisos se escriben en español (ASCII) donde se
+  generan y `i18n.lua` (`H.tr`; en el motor `C.tr`, que el hook deja en `bus.tr`) los traduce **al mostrarlos**: `ovShow` (todo
+  `H.overlay` / `H.notice`), `H.NOTE.msg`, el aviso de LensDOF (`osd`) y los nombres sueltos del estado («Automatico», «sin vistas»).
+  Es una tabla de patrones de Lua anclados (`{ patron, sustitucion }`, con capturas): **un aviso nuevo necesita su entrada**
+  (`t_idioma.py` busca en el código los textos que se muestran y falla si alguno no tiene traducción). Los logs no se traducen.
+  Las pruebas van en español (`language = 'es'` en `test_base.lua` y `cfg_usuario.lua`); el paquete, en inglés.
+- **Configurador:** un solo HTML con el programa dos veces (español e inglés). `build.sh` monta el programa en español, lo traduce
+  con `dev/en/apply.js` + `dev/en/es_en.json` (sustituye cadenas del JS: **un texto nuevo con acentos sin entrada hace fallar el
+  build**; los que no llevan acentos hay que añadirlos a mano; cuidado con las cadenas que son a la vez clave de código) y guarda la
+  versión inglesa en `dev/configurador/gen/app_en.js` con su sello (`app_en.sello`). Con node + acorn (`NODE_PATH`) se regenera; sin
+  ellos (GitHub Actions) se usa la guardada si el sello coincide: **hay que ejecutar `build.sh` con acorn antes de publicar**.
+  `nx_boot.js` elige el idioma (`?lang=`, `localStorage c6d_lang`, navegador) y carga ese programa; `window.C6D_LANG`. Una
+  configuración nueva o un archivo sin `language` toma el idioma del configurador. Las pruebas abren la página con `?lang=es`.
+- **Plugin de Touch Portal:** en inglés (ver «Plugin de Touch Portal»). **`es/README.md`**: guía rápida en inglés, a mano.
 
 ## Modo cabina (`hook_cabina.lua`)
 
@@ -183,10 +199,15 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   de grabaciones antiguas (`oldCall`): si cambia el formato, añadir allí la conversión.
 - **Codificaciones:** `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2; `switch_instance.ps1` ASCII;
   `*.cmd` CRLF (`.gitattributes`); `LEEME.md` UTF-8.
-- **Plugin de Touch Portal:** al cambiarlo, subir `"version"` en `entry.tp` y el `plugin vN` del log de `plugin.ps1`, y decir al
-  usuario que lo reimporte. Un evento de plugin admite **un** solo desplegable (`$val`). El plugin se prueba con PowerShell 7 de
-  Linux (`t_plugin.py`: un Touch Portal y un mod de mentira; cada opción de cada acción manda una orden que el mod conoce y el estado
-  del mod se convierte en estados de `entry.tp`); lo que no se puede probar aquí es Touch Portal de verdad ni PowerShell 5.1.
+- **Plugin de Touch Portal** (v29, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
+  `tablas.ps1` (texto de cada opción → orden del mod, en inglés y con los textos antiguos en español para las páginas viejas; textos
+  de los estados; `$STATEDEFS`). `plugin.ps1` (a mano) carga `tablas.ps1`. Al cambiarlo: subir `VERSION` en `gen.py` y decir al
+  usuario que lo reimporte. Estructura: subcategorías (`subCategoryId`, API 7) para acciones y eventos; `parentGroup` para los
+  estados; `entry.tp` solo lleva los estados del destino (`camera6dof.cur.*`) y los de cada instancia (`i1.*`, `i2.*`) los crea
+  el plugin con `createState` cuando hay dos instancias (`Ensure-InstStates`). **No cambiar identificadores** (acciones, datos,
+  estados, eventos): las páginas los guardan dentro. Un evento admite **un** solo desplegable (`$val`). Los ajustes se reconocen
+  por su nombre (cambiarlo borra el valor del usuario). Se prueba con PowerShell 7 de Linux (`t_plugin.py`: un Touch Portal y un mod
+  de mentira) y la página con `t_pagina_tp.py`; lo que no se puede probar aquí es Touch Portal de verdad ni PowerShell 5.1.
 - **LEEME:** describe el mod como es hoy, sin «(v0.x)» ni historial (eso va en el CHANGELOG).
 
 ## Datos conocidos de DCS
@@ -223,23 +244,23 @@ control remoto, ejes y aviones que desaparecen al azar (ni un ERROR en los logs 
   `Mods`; `Config` (resto) y `Logs` son de cada instancia.
 - Mandos: 8BitDo (`Controller`), pedales Saitek Pro (alabeo; el zoom va en el mando), VKB (sin botones asignados: los marcadores van por Touch Portal).
   Transiciones de vista: 10 s hasta 1 km, 15 s a 20 km; marcadores 10 s (su configuración = la del paquete; botones de vista `direct`).
-  Touch Portal 4.x en tablet (Windows, PowerShell 5.1). Juega en multijugador como espectador. Va a ~90 fps.
+  Touch Portal 4.x en tablet (Windows, PowerShell 5.1); su configuración no lleva `language` (hasta que guarde con el configurador, inglés). Juega en multijugador como espectador. Va a ~90 fps.
 - Logs útiles: `Logs\Camera6DOF_Hook.log` (o `.alt1.log`), `Camera6DOF_Engine.log`, `Camera6DOF_Commands.log`, `dcs.log` (UTC),
   `%TEMP%\Camera6DOF_TouchPortal.log`, `%TEMP%\Camera6DOF_SwitchHelper.log`, `%TEMP%\Camera6DOF_boot_journal.log`; grabaciones `.c6r`.
 
 ## Flujo de cada versión
 
-1. Cambios en `es/` y `dev/`. Configurador: editar `dev/configurador/src/` y ejecutar `sh dev/configurador/build.sh`; después
-   `node dev/en/apply.js` (con `NODE_PATH` donde esté `acorn`) debe decir «sin traducir 0». Plugin: editar `dev/touchportal/Camera6DOF/`
-   y `sh dev/touchportal/build.sh`.
+1. Cambios en `es/` y `dev/`. Configurador: editar `dev/configurador/src/` y ejecutar `sh dev/configurador/build.sh`; con
+   `NODE_PATH` donde esté `acorn`, para que regenere la versión inglesa (falla si queda un texto con acentos sin traducir). Plugin:
+   editar `dev/touchportal/gen.py` (y `plugin.ps1`) y `sh dev/touchportal/build.sh`.
 2. Pruebas: `python3 dev/tests/run_tests.py` (todas; ~1 min) o, mientras se trabaja, `--cambios` (solo los grupos afectados). No debe
    empeorar respecto a `baseline.txt` (toda en verde: cualquier FAIL es un fallo); si un cambio de comportamiento es intencionado,
    actualizar la prueba y la línea base con `--update-baseline` (no repite las pruebas si ya pasaron con esos archivos) y decirlo.
    Añadir pruebas nuevas para lo nuevo. **Una sola pasada completa por versión basta** (`dev/release.sh` usa `--si-cambia`).
 3. Si `CHANGELOG.md` tiene una sección `## Próxima versión` (cambios ya en `main` sin publicar), convertirla en la de la versión
-   nueva. Subir la versión en: `shared.lua` (`M.VERSION`), cabecera de `Config/Camera6DOF.lua`, `es/LEEME.md` (título y mensaje «listo»),
+   nueva. Subir la versión en: `shared.lua` (`M.VERSION`), cabecera de `Config/Camera6DOF.lua`, `es/LEEME.md` (título y mensaje «listo»), título de `es/README.md`,
    `dev/configurador/src/ui_e.js` («Hecho para Camera6DOF vX», dos sitios) y `nx_ui.js` (pie; los «v0.28.0 o posterior» de los mandos
-   no se tocan), título de `en/README.md`, y la entrada en `CHANGELOG.md`.
+   no se tocan), y la entrada en `CHANGELOG.md`.
 4. `sh dev/release.sh X.Y.Z` (comprueba lo anterior y crea `dist/Camera6DOF_vX.Y.Z_ES.zip`; `dist/` no se versiona).
 5. Commit en `main` con mensaje `vX.Y.Z: resumen` y push. **Desde las sesiones de Claude no se pueden subir tags** (403): se publica
    lanzando el workflow, que crea el tag en el último commit de `main`:

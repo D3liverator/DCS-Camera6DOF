@@ -1,4 +1,4 @@
-# Camera6DOF v0.29.0
+# Camera6DOF v0.30.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -38,6 +38,7 @@ funcionan como siempre (ver «Otras vistas de DCS»).
 
 ```
 LEEME.md                          este archivo
+README.md                         quick guide in English
 Actualizar.cmd / Actualizar.ps1   instala o actualiza el mod (doble clic; ver «Instalación»)
 Camera6DOF-Configurador.html      configurador (ábrelo con Chrome o Edge)
 Saved Games/DCS/Config/Camera6DOF.lua   configuración de partida del mod (sin ejes ni botones: se asignan con el configurador)
@@ -88,14 +89,19 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.29.0 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.30.0 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
 ## El configurador
 
-Abre **`Camera6DOF-Configurador.html`** con Chrome o Edge (no necesita internet ni instalación). Todas las pestañas tienen la misma
-forma: una lista a la izquierda y lo elegido a la derecha.
+Abre **`Camera6DOF-Configurador.html`** con Chrome o Edge (no necesita internet ni instalación). Está en español y en inglés: el
+selector **ES / EN** de arriba cambia el idioma (por defecto, el del navegador). Todas las pestañas tienen la misma forma: una lista
+a la izquierda y lo elegido a la derecha.
+
+**Idioma del mod.** Los avisos en pantalla y los textos que el mod manda a Touch Portal salen en el idioma de la opción `language`
+(`en` o `es`; Avanzado → El mod). Una configuración nueva, o un archivo que no la traiga, toma el idioma del configurador. Sin
+definir, el mod usa el inglés. Los logs están siempre en español.
 
 1. Pulsa **«Conectar carpeta Config de DCS»** y elige `Saved Games\DCS\Config` (el navegador lo recuerda). Así abre y guarda
    `Camera6DOF.lua` directamente, lee tus mandos y gestiona los perfiles y los marcadores.
@@ -655,52 +661,53 @@ sale el enfoque (y cada foco tomado).
 
 ### Plugin
 
-`TouchPortal\Camera6DOF.tpp` maneja el mod desde Touch Portal (móvil o tablet) sin quitar el foco a DCS, y manda cada orden a la
-instancia 1, a la 2 o a las dos. Es PowerShell de Windows: no hay que instalar nada más.
+`TouchPortal\Camera6DOF.tpp` maneja el mod desde Touch Portal (móvil o tablet) sin quitar el foco a DCS. Es PowerShell de Windows:
+no hay que instalar nada más. **El plugin está en inglés** (Touch Portal no traduce las opciones); los textos que manda el mod
+(avisos, «Automatic»…) van en el idioma del mod.
 
-**Instalación.** En Touch Portal (PC): *Ajustes → Plug-ins → Importar plug-in* → `Camera6DOF.tpp`, acepta el aviso y reinicia Touch
-Portal si lo pide. En *Ajustes → Plug-ins → Camera6DOF* están los puertos (órdenes de la instancia 1, 47713; de la 2, 47714; estado,
-47700): son `udp_port` + 100 de cada instancia. **Al actualizar** a una versión con plugin nuevo hay que reimportarlo (`Actualizar.cmd`
-lo avisa); los botones que ya tenías guardan la lista de opciones de cuando se crearon: para ver una opción nueva, arrastra la acción
-otra vez.
+**Instalación.** En Touch Portal (PC): *Settings → Plug-ins → Import plug-in* → `Camera6DOF.tpp`, acepta el aviso y reinicia Touch
+Portal si lo pide. **Al actualizar** a una versión con plugin nuevo hay que reimportarlo (`Actualizar.cmd` lo avisa).
 
-**Acciones** (categoría *Camera6DOF (DCS)*; casi todas con el campo *instancia*: *Destino actual*, *Instancia 1*, *Instancia 2* o
-*Ambas*):
+**Ajustes** (*Settings → Plug-ins → Camera6DOF*): puerto de órdenes de la instancia 1 (47713) y de la 2 (47714) —son `udp_port` + 100
+de cada instancia—, puerto de estado (47700), carpeta de Saved Games de cada instancia (la de la 2, vacía si solo usas una) y si el
+destino sigue a la ventana de DCS activa.
 
-| Acción | Opciones | Mantener pulsado |
-|---|---|---|
-| Cámara | Seguimiento, Seguimiento fijo, Nivelado, Zoom automático, Encuadre de grupo, Cámara en mano, Boost de traslación y de giro, Grabador, Vista de avión, Órbita de grupo × Alternar / Encender / Apagar | activo mientras se pulsa (para el boost) |
-| Velocidad base | Traslación + / −, Giro + / −, Restablecer | se repite |
-| Producción | Avión, Vista onboard y Marcador siguiente / anterior (eligen); Tomar Órbita, Onboard, Libre, Órbita libre, Cabina; Salir / volver a la cabina | — |
-| Vista | F2 (persecución), Objeto (onboard), Cámara libre (F11), Órbita libre, Avión siguiente / anterior, Líder del grupo | — |
-| Marcadores | Guardar, Siguiente, Anterior, Borrar | — |
-| Ir a marcador N | número del marcador de F11; entra en F11 si hace falta | — |
-| Recorridos de cámara | Añadir keyframe, Borrar último, Nuevo recorrido, Recorrido siguiente / anterior, Reproducir, Parar, Bucle, Keyframe siguiente / anterior, Sustituir, Insertar después, Borrar keyframe actual | — |
-| Recorridos: reproducir el recorrido N / ir al keyframe N | número | — |
-| Profundidad de campo (DCS-Depth-of-Field) | Encender / apagar; Foco: avión anterior / siguiente, tomar, seguir al objetivo, automático, tomar / automático (alternar); Diafragma: abrir / cerrar un paso, tomar; Lente: perfil anterior / siguiente, tomar; Modo de enfoque automático; Aviso en pantalla | — |
-| Profundidad de campo: ajuste | ajuste de `LensDOF.cfg` (o perfil), valor, al momento / con transición | — |
-| Instancia de destino | Instancia 1, Instancia 2, Alternar | — |
-| Pasar el foco a una instancia / a la otra ventana de DCS | trae al frente esa ventana y la hace destino (necesita el vigilante, ver «Varias instancias de DCS») | — |
+**Acciones**, en seis grupos. Todas terminan con la instancia: *Active instance* (la de destino; es la que viene puesta), *Instance
+1*, *Instance 2* o *Both*. Con una sola instancia de DCS no hay que tocarla.
 
-**Estados** (en tres grupos: *Destino actual*, *Instancia 1* e *Instancia 2*): estado de la instancia (*En misión*, *Sin misión*,
-*Sin respuesta*, *Desconectado*), vista, interruptores (*On*/*Off*), velocidades base, marcador actual y grupo al que saltaste,
-último aviso, objetivo del seguimiento (grupo, tipo, aviones, distancia, altitud, altura y velocidad), aeronave en vista y grupos
-siguiente / anterior, marcador siguiente / anterior, lo elegido y lo que está en cámara (con el anterior y el siguiente de cada lista),
-recorridos (elegido, keyframes, duración, por cuál va, keyframe actual, reproduciéndose, bucle), modo cabina y profundidad de campo
-(con lo que elegirían las flechas: avión del foco, número f y lente anterior / siguiente; ver «Profundidad de campo (DCS-Depth-of-Field)»; eventos *foco tomado* y *refrescar texto* de la profundidad de campo). Los nombres son los
-del editor de misiones. Cada interruptor tiene además un estado de **color** (subgrupo *… - colores*), con los colores de los ajustes
-del plugin.
+| Grupo | Acción | Opciones | Mantener pulsado |
+|---|---|---|---|
+| Camera | Camera function | Tracking, Locked tracking, Level horizon, Auto zoom, Group framing, Handheld camera, Alternative translation / turn speed, Recorder, Aircraft view, Group orbit × Toggle / Turn on / Turn off | activo mientras se pulsa |
+| Camera | Base speed | Translation + / −, Turn + / −, Reset | se repite |
+| Aircraft view | Choose, take, go now | *Choose* (elige sin mover la cámara): avión, cámara a bordo y marcador siguiente / anterior. *Take* (lleva la cámara a lo elegido): orbit, onboard, free camera, free orbit, cockpit. *Cockpit: leave / return*. *Go now*: avión siguiente / anterior, líder del grupo. *View*: F2, onboard, F11, free orbit | — |
+| Bookmarks | Bookmark | Save, Next, Previous, Delete, Go to number (con el número) | — |
+| Routes | Route | Add / delete last keyframe, New route, Next / previous route, Play, Stop, Loop, Next / previous keyframe, Replace, Insert after, Delete current keyframe, Play route number, Go to keyframe number | — |
+| Depth of field | Focus, aperture, lens | On / off; Focus: previous / next aircraft, take, follow the target, automatic, take / automatic (toggle); Aperture: open / close one stop, take; Lens: previous / next profile, take; Autofocus mode; On-screen notice | — |
+| Depth of field | Set a value | ajuste de `LensDOF.cfg` (o perfil), valor, *Instant* / *With transition* | — |
+| Instances | Switch DCS window and target | Instance 1, Instance 2, The other instance (trae al frente esa ventana y la hace destino; necesita el vigilante, ver «Varias instancias de DCS»); Target only: instance 1 / 2 / toggle | — |
 
-**Botones que cambian solos:**
-- **Color con un solo evento:** *«Cuando el estado del plug-in cambia»* → el estado de color (p. ej. *Camera6DOF (Instancia 1):
-  color de seguimiento*) → *no cambia a* → `x`; debajo, *«Cambiar aspecto según estado del plug-in»* → *Color de fondo* → ese estado.
-- **Con los eventos del plugin:** hay un evento por dato con la instancia en el mismo desplegable que el valor (*«Camera6DOF: cuando
-  seguimiento pasa a Instancia 1: On»*). Para los botones de vista usa *vista F11 activa*, *vista de objeto activa*, *vista externa
-  activa* y *órbita libre activa*: se apagan solos al cambiar de vista.
-- **Texto:** el evento sobre el dato (o los eventos *refrescar texto* A y B) y debajo *Cambiar texto del botón* con el valor.
+**Estados**, agrupados igual (*Camera6DOF · Camera*, *· Aircraft view*, *· Bookmarks*, *· Routes*, *· Depth of field*, *· Status*,
+*· Instances*): estado de la instancia (*In mission*, *No mission*, *Not responding*, *Disconnected*), vista, interruptores (*On* /
+*Off*), velocidades base, último aviso, objetivo del seguimiento (grupo, tipo, aviones, distancia, altitud, altura y velocidad),
+aeronave en vista y grupos siguiente / anterior, lo elegido y lo que está en cámara (con el anterior y el siguiente de cada lista),
+marcadores, recorridos, modo cabina y profundidad de campo. Los nombres son los del editor de misiones.
+
+- Son los de la **instancia de destino** (`camera6dof.cur.…`). Con **una sola instancia** no hay más.
+- Con **dos instancias** (la carpeta de la segunda en los ajustes, o en cuanto la segunda responde una vez) el plugin crea además
+  los de cada una, en los grupos *Camera6DOF · Instance 1* y *· Instance 2* (`camera6dof.i1.…`, `camera6dof.i2.…`).
+
+**Botones que cambian solos.** Hay un evento por dato, con la instancia en el mismo desplegable que el valor (*«When tracking becomes
+Instance 1: On»*). Para los botones de vista usa *Free camera (F11) active*, *Onboard view active*, *External view active* y *Free
+orbit active*: se apagan solos al cambiar de vista. Para el texto: el evento sobre el dato (o los eventos *Refresh text*, A y B) y
+debajo *Change button text* con el valor del estado.
 
 Las instancias solo publican su estado durante una misión. Si un botón no hace nada, mira `%TEMP%\Camera6DOF_TouchPortal.log` y
 `Logs\Camera6DOF_Hook.log` de la instancia (cada orden aparece como `boton remoto: …`).
+
+**Páginas hechas con el plugin anterior (en español).** Sus botones siguen mandando las órdenes, pero sus eventos (los colores y
+textos que cambian solos) ya no saltan, porque los valores son otros (*Instance 1: On* en vez de *Instancia 1: On*). La página del
+paquete ya está pasada. Para pasar una tuya: `python3 dev/touchportal/pagina_v29.py pagina.tpz2 salida.tpz2` (del repositorio), o
+rehacer sus eventos a mano.
 
 ### Página «Camera6DOF Airshow»
 

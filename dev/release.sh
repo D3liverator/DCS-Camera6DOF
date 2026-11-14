@@ -10,6 +10,7 @@ chk() { grep -q "$2" "$1" || { echo "FALTA la version $V en $1 ($2)"; fail=1; };
 chk "es/Saved Games/DCS/Scripts/Camera6DOF/shared.lua" "M.VERSION = '$V'"
 chk "es/Saved Games/DCS/Config/Camera6DOF.lua" "Camera6DOF v$V - configuracion"
 chk "es/LEEME.md" "# Camera6DOF v$V"
+chk "es/README.md" "# Camera6DOF v$V"
 chk "es/LEEME.md" "Camera6DOF v$V listo"
 chk "dev/configurador/src/ui_e.js" "Hecho para Camera6DOF v$V"
 chk "dev/configurador/src/nx_ui.js" "Hecho para Camera6DOF v$V"

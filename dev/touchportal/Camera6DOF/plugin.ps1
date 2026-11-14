@@ -26,41 +26,11 @@ function Fold([string]$s) {
     return $sb.ToString().ToLowerInvariant().Trim()
 }
 
-# Opciones de las acciones (entry.tp) -> órdenes del mod
-$CAM   = @{ 'seguimiento' = 'track'; 'seguimiento fijo' = 'sticky'; 'nivelado' = 'level'; 'zoom automatico' = 'autozoom'; 'encuadre de grupo' = 'group_fit'; 'camara en mano' = 'shake'
-            'boost de traslacion' = 'boost_move'; 'boost de giro' = 'boost_turn'; 'grabador' = 'record'; 'vista de avion' = 'chase'; 'orbita de grupo' = 'chase_orbit' }
-$CAMOP = @{ 'alternar' = 'toggle'; 'encender' = 'on'; 'apagar' = 'off' }
-$SPEED = @{ 'traslacion +' = 'move_up'; 'traslacion -' = 'move_down'; 'giro +' = 'turn_up'; 'giro -' = 'turn_down'; 'restablecer' = 'speed_reset' }
-$VIEW  = @{ 'f2' = 'view_f2'; 'objeto (ctrl der.+f2)' = 'view_object'; 'camara libre (f11)' = 'view_free'; 'orbita libre' = 'view_orbit_free'
-            'avion siguiente' = 'aircraft_next'; 'avion anterior' = 'aircraft_prev'; 'lider del grupo (vista de avion)' = 'chase_leader' }
-$SEL   = @{ 'avion siguiente' = 'sel_ac_next'; 'avion anterior' = 'sel_ac_prev'; 'vista onboard siguiente' = 'sel_view_next'; 'vista onboard anterior' = 'sel_view_prev'
-            'marcador siguiente' = 'sel_bm_next'; 'marcador anterior' = 'sel_bm_prev'; 'tomar orbita' = 'take_orbit'; 'tomar onboard' = 'take_onboard'; 'tomar libre' = 'take_free'; 'tomar orbita libre' = 'take_orbit_free'; 'tomar cabina' = 'take_cockpit'; 'salir / volver a la cabina' = 'cockpit_swap' }
-$BM    = @{ 'guardar' = 'bm_save'; 'siguiente' = 'bm_next'; 'anterior' = 'bm_prev'; 'borrar' = 'bm_delete' }
-# v0.18.0: recorridos de camara (keyframes)
-$RT    = @{ 'anadir keyframe' = 'rt_add'; 'borrar ultimo keyframe' = 'rt_del'; 'nuevo recorrido' = 'rt_new'; 'recorrido siguiente' = 'rt_next'; 'recorrido anterior' = 'rt_prev'
-            'reproducir' = 'rt_play'; 'parar' = 'rt_stop'; 'bucle (encender / apagar)' = 'rt_loop'
-            'keyframe siguiente' = 'rt_kf_next'; 'keyframe anterior' = 'rt_kf_prev'; 'sustituir keyframe' = 'rt_kf_set'; 'insertar keyframe despues' = 'rt_kf_ins'; 'borrar keyframe actual' = 'rt_kf_del' }
-# v26: profundidad de campo (DCS-Depth-of-Field, mod aparte; Camera6DOF le pasa los botones): foco, diafragma, lente
-$DOF = @{ 'encender / apagar' = 'dof_toggle'; 'foco: avion anterior' = 'dof_ac_prev'; 'foco: avion siguiente' = 'dof_ac_next'
-          'foco: tomar' = 'dof_focus_take'; 'foco: seguir al objetivo (encender / apagar)' = 'dof_follow'; 'foco: automatico' = 'dof_auto'
-          'diafragma: abrir un paso (f menor)' = 'dof_f_open'; 'diafragma: cerrar un paso (f mayor)' = 'dof_f_close'; 'diafragma: tomar' = 'dof_f_take'
-          'lente: perfil anterior' = 'dof_profile_prev'; 'lente: perfil siguiente' = 'dof_profile_next'; 'lente: tomar' = 'dof_profile_take'
-          'foco: tomar / automatico (alternar)' = 'dof_focus_toggle'; 'modo de enfoque automatico' = 'dof_mode'; 'aviso en pantalla (encender / apagar)' = 'dof_osd' }
-# v26: ajustes de DCS-Depth-of-Field (acción «Profundidad de campo: ajuste»): texto del desplegable -> clave de LensDOF.cfg
-$DOFKEY = @{ 'perfil de lente (nombre)' = 'profile'; 'numero f (0 = plena apertura)' = 'fnumber'; 'fuerza' = 'strength'
-             'radio maximo (%)' = 'max_radius'; 'muestras del bokeh' = 'samples'; 'ancho del sensor (mm)' = 'sensor_mm'
-             'mas bokeh en las luces' = 'bokeh_lights'; 'transicion (s)' = 'transition'; 'aviso en pantalla (1 / 0)' = 'osd'
-             'efecto encendido (1 / 0)' = 'enabled'; 'enfoque automatico (0 centro, 1 modelo proximo al centro, 2 modelo mas cercano)' = 'focus_mode'; 'zona de busqueda del enfoque' = 'focus_area'
-             'enfoque fijo (m; 0 = automatico)' = 'focus_manual'; 'suavizado del enfoque (s)' = 'focus_smooth'; 'autofoco: mantener el avion perdido (s)' = 'focus_hold'
-             'autofoco: tiempo para cambiar de avion (s)' = 'focus_switch'; 'enfoque maximo (m)' = 'focus_max'; 'enfoque desde camera6dof (1 / 0)' = 'focus_external'
-             'vineteo' = 'vignette'; 'aberracion cromatica lateral' = 'ca_lateral'; 'destellos' = 'flare'
-             'umbral de los destellos' = 'flare_threshold'; 'respiracion de foco' = 'breathing'; 'modo de depuracion (0-4)' = 'debug' }
-$VIEWNAME = @{ 'free' = 'F11'; 'object' = 'Objeto'; 'external' = 'Externa'; 'orbit_free' = 'Órbita libre'; 'other' = 'Otra'; 'none' = 'Ninguna' }
+# Opciones de las acciones (entry.tp) -> órdenes del mod, y textos de los estados: tablas.ps1, generado por dev/touchportal/gen.py
+# (en inglés; también entiende los textos en español de las páginas hechas con el plugin anterior)
+. (Join-Path $PSScriptRoot 'tablas.ps1')
 $TOGGLES = @('track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'rt_play', 'rt_loop', 'dof_follow', 'dof_osd', 'dof_focus_on')
 $TEXTKEYS = @('rt', 'bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw', 'sel_bm', 'sel_ac_prev', 'sel_ac_next', 'sel_vw_prev', 'sel_vw_next', 'sel_bm_prev', 'sel_bm_next', 'dof_prof', 'dof_src', 'dof_prof_sel', 'dof_sel', 'dof_tgt', 'dof_sel_prev', 'dof_sel_next', 'dof_prof_prev', 'dof_prof_next')
-# colores para «Cambiar aspecto según estado del plug-in»: Touch Portal los quiere como #AARRGGBB
-$Colors = @{ on = '#FF2E9E44'; off = '#FF3A3A3A'; warn = '#FFC98A00'; err = '#FFA62E2E' }
-$colorLower = $false
 # carpeta de Saved Games de cada instancia (para pasarle el foco): la que publica el mod o, si aun no se sabe, la de los ajustes
 $Folders = @('DCS', '')
 $NamesPath = Join-Path $env:TEMP 'Camera6DOF_TouchPortal_names.txt'
@@ -75,7 +45,7 @@ $FollowFocus = $true
 $FocusInst = -2          # -2 = sin datos, -1 = otra ventana (no DCS), 0 / 1 = instancia
 $focusSeen = ''
 $nextFocus = [DateTime]::MinValue
-$switchCount = 0     # se alterna al cambiar de página para que Touch Portal vuelva a aplicar los colores
+$switchCount = 0
 
 $Ports = @(47713, 47714)
 $NotifyPort = 47700
@@ -165,7 +135,6 @@ function Set-State([string]$id, [string]$value) {
 # datos On/Off, de estado y de vista: cada cambio se publica tambien en el estado interno ev_<dato> como
 # «<instancia>: <valor>», que es el que escuchan los eventos (un evento por dato, con la instancia en el desplegable)
 $CHOICEKEYS = @('status', 'view', 'track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'view_free', 'view_object', 'view_external', 'view_orbit_free', 'dof_focus_on')
-$GROUPNAME = @{ 'i1' = 'Instancia 1'; 'i2' = 'Instancia 2'; 'cur' = 'Destino actual' }
 function Set-Field([string]$g, [string]$k, [string]$value) {
     if ((Set-State ($g + '.' + $k) $value) -and $CHOICEKEYS -contains $k) {
         Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.ev_' + $k); value = ($GROUPNAME[$g] + ': ' + $value) }
@@ -197,33 +166,24 @@ function Apply-Settings($list) {
     foreach ($item in $list) {
         foreach ($prop in $item.PSObject.Properties) {
             $n = Fold $prop.Name; $v = 0
-            if ($n -like 'carpeta*') {
+            if ($n -like '*folder*' -or $n -like 'carpeta*') {
                 $f = ([string]$prop.Value).Trim()
-                $k = $(if ($n -like '*instancia 2*') { 1 } else { 0 })
+                $k = $(if ($n -like '*instance 2*' -or $n -like '*instancia 2*') { 1 } else { 0 })
                 if ($Folders[$k] -ne $f) { $Folders[$k] = $f; $changed = $true }
                 continue
             }
-            if ($n -like 'destino*') {
+            if ($n -like 'target follows*' -or $n -like 'destino*') {
                 $ff = -not (@('no', '0', 'false', 'off') -contains (Fold ([string]$prop.Value)))
                 if ($FollowFocus -ne $ff) { $script:FollowFocus = $ff; $changed = $true }
                 continue
             }
-            if ($n -like 'color*') {
-                $c = ([string]$prop.Value).Trim().TrimStart('#')
-                if ($c -notmatch '^([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$') { Log ('ajuste de color no valido (usa #RRGGBB): ' + $prop.Name + ' = ' + $prop.Value); continue }
-                if ($c.Length -eq 6) { $c = 'FF' + $c }
-                $c = '#' + $c.ToUpperInvariant()
-                $slot = $(if ($n -like '*inactivo*') { 'off' } elseif ($n -like '*activo*') { 'on' } elseif ($n -like '*sin respuesta*') { 'warn' } elseif ($n -like '*desconectado*') { 'err' } else { $null })
-                if ($null -ne $slot -and $Colors[$slot] -ne $c) { $Colors[$slot] = $c; $changed = $true }
-                continue
-            }
             if (-not [int]::TryParse([string]$prop.Value, [ref]$v) -or $v -lt 1024 -or $v -gt 65535) { continue }
-            if ($n -like '*instancia 1*' -and $Ports[0] -ne $v) { $script:Ports[0] = $v; $changed = $true }
-            elseif ($n -like '*instancia 2*' -and $Ports[1] -ne $v) { $script:Ports[1] = $v; $changed = $true }
-            elseif ($n -like '*estado*' -and $NotifyPort -ne $v) { $script:NotifyPort = $v; $script:udpReopen = $true; $changed = $true }
+            if (($n -like '*instance 1*' -or $n -like '*instancia 1*') -and $Ports[0] -ne $v) { $script:Ports[0] = $v; $changed = $true }
+            elseif (($n -like '*instance 2*' -or $n -like '*instancia 2*') -and $Ports[1] -ne $v) { $script:Ports[1] = $v; $changed = $true }
+            elseif (($n -like 'state*' -or $n -like '*estado*') -and $NotifyPort -ne $v) { $script:NotifyPort = $v; $script:udpReopen = $true; $changed = $true }
         }
     }
-    if ($changed) { $script:inst = @{}; $script:focusSeen = ''; Log ('ajustes: órdenes a ' + ($Ports -join ' / ') + ', estado en ' + $NotifyPort + '; destino = ventana activa: ' + $FollowFocus + '; colores activo ' + $Colors.on + ', inactivo ' + $Colors.off + ', sin respuesta ' + $Colors.warn + ', desconectado ' + $Colors.err) }
+    if ($changed) { $script:inst = @{}; $script:focusSeen = ''; Log ('ajustes: órdenes a ' + ($Ports -join ' / ') + ', estado en ' + $NotifyPort + '; destino = ventana activa: ' + $FollowFocus + '; carpetas: ' + ($Folders -join ' / ')) }
 }
 
 function Get-Data($m) {
@@ -232,12 +192,18 @@ function Get-Data($m) {
     return $d
 }
 function Get-TargetPorts([string]$which) {
-    switch (Fold $which) {
-        'instancia 1' { return , @($Ports[0]) }
-        'instancia 2' { return , @($Ports[1]) }
-        'ambas'       { return , @($Ports[0], $Ports[1]) }
-        default       { return , @($Ports[$Target]) }
+    switch ($INSTSEL[(Fold $which)]) {
+        'i1'    { return , @($Ports[0]) }
+        'i2'    { return , @($Ports[1]) }
+        'both'  { return , @($Ports[0], $Ports[1]) }
+        default { return , @($Ports[$Target]) }
     }
+}
+# número de una acción («Go to number», «Play route number»...): entero de 1 en adelante, o $null
+function Get-Num([string]$t) {
+    $x = 0.0; $ok = [double]::TryParse(([string]$t).Trim().Replace(',', '.'), [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$x)
+    $n = [int][math]::Floor($x); if (-not $ok -or $n -lt 1) { return $null }
+    return $n
 }
 function Set-Target([int]$t, [string]$why = '') {
     $script:Target = $t
@@ -318,7 +284,9 @@ function On-Action($m, [string]$kind) {
             # v0.18.0: recorridos de camara (keyframes propios, aparte de los marcadores)
             if ($kind -eq 'up') { return }
             $cmd = $RT[(Fold $d['func'])]; if ($null -eq $cmd) { Log ('recorrido: orden desconocida: ' + $d['func']); return }
-            foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p $cmd 'tap' }
+            $op = 'tap'
+            if ($cmd -eq 'rt_goto' -or $cmd -eq 'rt_kf_goto') { $n = Get-Num $d['num']; if ($null -eq $n) { Log ('recorrido: numero no valido: ' + $d['num']); return }; $op = [string]$n }
+            foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p $cmd $op }
         }
         'dof' {
             # v26: profundidad de campo (DCS-Depth-of-Field): foco, diafragma y lente (elegir y tomar)
@@ -333,13 +301,15 @@ function On-Action($m, [string]$kind) {
             $val = ([string]$d['val']).Trim()
             if ($key -ne 'profile') { $val = $val.Replace(',', '.') }
             if ($val -eq '' -or $val -notmatch '^[A-Za-z0-9 ._+\-#()]+$') { Log ('profundidad de campo: valor no válido para ' + $key + ': ' + $val); return }
-            $tr = $(if ((Fold $d['mode']) -like 'con*') { '1' } else { '0' })
+            $tr = $(if ($DOFMODE[(Fold $d['mode'])] -eq '1') { '1' } else { '0' })
             foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p 'dof_set' ($tr + ' ' + $key + ' ' + $val) }
         }
         'bookmark' {
             if ($kind -eq 'up') { return }
             $cmd = $BM[(Fold $d['func'])]; if ($null -eq $cmd) { Log ('marcador desconocido: ' + $d['func']); return }
-            foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p $cmd 'tap' }
+            $op = 'tap'
+            if ($cmd -eq 'bm_goto') { $n = Get-Num $d['num']; if ($null -eq $n) { Log ('ir a marcador: numero no valido: ' + $d['num']); return }; $op = [string]$n }
+            foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p $cmd $op }
         }
         'bmgoto' {
             if ($kind -eq 'up') { return }
@@ -364,19 +334,24 @@ function On-Action($m, [string]$kind) {
         }
         'target' {
             if ($kind -eq 'up') { return }
-            switch (Fold $d['choice']) { 'instancia 1' { Set-Target 0 } 'instancia 2' { Set-Target 1 } default { Set-Target (1 - $Target) } }
+            switch ($INSTSEL[(Fold $d['choice'])]) { 'i1' { Set-Target 0 } 'i2' { Set-Target 1 } default { Set-Target (1 - $Target) } }
         }
         'focusto' {
             if ($kind -eq 'up') { return }
-            $k = $(if ((Fold $d['inst']) -eq 'instancia 2') { 1 } else { 0 })
-            Focus-Instance $k
-            Set-Target $k
+            switch ($SWITCH[(Fold $d['inst'])]) {
+                'focus2'        { Focus-Instance 1; Set-Target 1 }
+                'focus_other'   { $k = 1 - $Target; Focus-Instance $k; Set-Target $k }
+                'target1'       { Set-Target 0 }
+                'target2'       { Set-Target 1 }
+                'target_toggle' { Set-Target (1 - $Target) }
+                default         { Focus-Instance 0; Set-Target 0 }
+            }
         }
         'focus' {
             if ($kind -eq 'up') { return }
             # el vigilante de cambio de instancia es común: basta con que la orden llegue a una instancia
             Send-Mod $Ports[$Target] 'instance_switch' 'tap'
-            if ((Fold $d['retarget']) -eq 'si') { Set-Target (1 - $Target) }
+            if (@('si', 'yes') -contains (Fold $d['retarget'])) { Set-Target (1 - $Target) }
         }
         default { Log ('acción desconocida: ' + $m.actionId) }
     }
@@ -399,7 +374,6 @@ function On-Message($m) {
             # al cambiar de página Touch Portal no vuelve a aplicar los colores de los botones: se reenvian (cambiando
             # mayusculas / minusculas, para que el valor cambie y salte el evento «cuando el estado cambia»)
             if ([string]$m.event -eq 'pageChange') {
-                $script:colorLower = -not $script:colorLower
                 # los estados On/Off, de estado y de vista: se mandan vacios y otra vez con su valor, para que los eventos
                 # «cuando ... pasa a ...» de los botones de la pagina nueva vuelvan a saltar
                 foreach ($k in $CHOICEKEYS) { Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.ev_' + $k); value = '' } }
@@ -423,12 +397,12 @@ function On-Message($m) {
 function Get-Group([int]$i) {
     $s = $inst[$i]
     $g = @{}
-    if ($null -eq $s) { $status = 'Desconectado' }
-    elseif ($s.kv['mission'] -ne '1') { $status = 'Sin misión' }
-    elseif (((Get-Date) - $s.t).TotalSeconds -gt 3) { $status = 'Sin respuesta' }
-    else { $status = 'En misión' }
-    $g['status'] = $status
-    $live = ($status -eq 'En misión')
+    if ($null -eq $s) { $status = 'none' }
+    elseif ($s.kv['mission'] -ne '1') { $status = 'menu' }
+    elseif (((Get-Date) - $s.t).TotalSeconds -gt 3) { $status = 'quiet' }
+    else { $status = 'live' }
+    $g['status'] = $T_STATUS[$status]
+    $live = ($status -eq 'live')
     $g['name'] = $(if ($null -ne $s -and $s.kv['inst']) { $s.kv['inst'] } else { '—' })
     $vn = $(if ($live) { $VIEWNAME[$s.kv['view']] } else { $null })
     $g['view'] = $(if ($null -ne $vn) { $vn } else { '—' })
@@ -498,44 +472,38 @@ function Get-Group([int]$i) {
     $g['rt_keys'] = $(if ($hasR) { [string]$s.kv['rt_keys'] } else { '' })
     $g['rt_len'] = $(if ($hasR) { [string]$s.kv['rt_len'] + ' s' } else { '' })
     $g['rt_cur'] = $(if ($hasR -and [string]$s.kv['rt_cur'] -ne '' -and [string]$s.kv['rt_cur'] -ne '0') { [string]$s.kv['rt_cur'] + '/' + [string]$s.kv['rt_keys'] } else { '' })
-    $g['rt_kf'] = $(if ($hasR -and $g['rt_play'] -eq 'On') { $(if ([string]$s.kv['rt_kf'] -eq '0') { 'viaje' } else { [string]$s.kv['rt_kf'] + '/' + [string]$s.kv['rt_keys'] }) } else { '' })
+    $g['rt_kf'] = $(if ($hasR -and $g['rt_play'] -eq 'On') { $(if ([string]$s.kv['rt_kf'] -eq '0') { 'travel' } else { [string]$s.kv['rt_kf'] + '/' + [string]$s.kv['rt_keys'] }) } else { '' })
     # v0.22.0: modo cabina (Apagado / Dentro / Fuera) y su color (verde dentro, ambar fuera)
     $cp = $(if ($live) { [string]$s.kv['cockpit'] } else { '0' })
-    $g['cockpit'] = $(switch ($cp) { '1' { 'Dentro' } '2' { 'Fuera' } default { 'Apagado' } })
-    $g['cockpit_color'] = $(switch ($cp) { '1' { $Colors.on } '2' { $Colors.warn } default { $Colors.off } })
+    $g['cockpit'] = $T_COCKPIT[$(if ($cp -eq '1' -or $cp -eq '2') { $cp } else { '0' })]
     # v25: profundidad de campo (DCS-Depth-of-Field): Sin instalar / Apagado / Encendido, perfil, numero f, enfoque y su origen
     $df = $(if ($live) { [string]$s.kv['dof'] } else { '-1' })
     $hasD = $live -and ($df -eq '0' -or $df -eq '1')
-    $g['dof'] = $(switch ($df) { '1' { 'Encendido' } '0' { 'Apagado' } default { 'Sin instalar' } })
-    $g['dof_color'] = $(switch ($df) { '1' { $Colors.on } '0' { $Colors.off } default { $Colors.warn } })
+    $g['dof'] = $T_DOF[$(if ($df -eq '1' -or $df -eq '0') { $df } else { '-1' })]
     $g['dof_profile'] = $(if ($hasD) { [string]$s.kv['dof_prof'] } else { '' })
     $g['dof_f'] = $(if ($hasD) { 'f/' + [string]$s.kv['dof_f'] } else { '' })
     $fd = & $num 'dof_focus'
     $g['dof_focus'] = $(if ($hasD -and $null -ne $fd -and $fd -gt 0) { if ($fd -ge 1000) { ($fd / 1000).ToString('0.00', $inv) + ' km' } else { $fd.ToString('0', $inv) + ' m' } } else { '' })
     $g['dof_src'] = $(if ($hasD) { $(switch ([string]$s.kv['dof_src']) { 'externo' { 'Camera6DOF' } default { [string]$s.kv['dof_src'] } }) } else { '' })
     # v26: foco elegido / tomado, diafragma y lente elegidos, transición
-    $g['dof_sel'] = $(if ($hasD) { $(if ([string]$s.kv['dof_sel'] -eq 'Automatico') { 'Automático' } else { [string]$s.kv['dof_sel'] }) } else { '' })
+    $g['dof_sel'] = $(if ($hasD) { [string]$s.kv['dof_sel'] -replace '^Automatico$', 'Automático' } else { '' })
     $sd = & $num 'dof_sel_dist'
     $g['dof_sel_dist'] = $(if ($hasD -and $null -ne $sd -and $sd -gt 0) { if ($sd -ge 1000) { ($sd / 1000).ToString('0.00', $inv) + ' km' } else { $sd.ToString('0', $inv) + ' m' } } else { '' })
     $g['dof_tgt'] = $(if ($hasD) { [string]$s.kv['dof_tgt'] } else { '' })
-    $g['dof_phase'] = $(switch ($(if ($hasD) { [string]$s.kv['dof_phase'] } else { '' })) { 'transicion' { 'Transición' } 'fijo' { 'Fijo' } 'siguiendo' { 'Siguiendo' } default { 'Automático' } })
+    $ph = $(if ($hasD -and $T_PHASE.ContainsKey([string]$s.kv['dof_phase'])) { [string]$s.kv['dof_phase'] } else { 'auto' })
+    $g['dof_phase'] = $T_PHASE[$ph]
     # v27: foco tomado (On) o automatico (Off), para el color del boton de tomar el foco
-    $g['dof_focus_on'] = $(if ($g['dof_phase'] -ne 'Automático') { 'On' } else { 'Off' })
+    $g['dof_focus_on'] = $(if ($ph -ne 'auto') { 'On' } else { 'Off' })
     $g['dof_profile_sel'] = $(if ($hasD) { [string]$s.kv['dof_prof_sel'] } else { '' })
     $g['dof_f_sel'] = $(if ($hasD) { 'f/' + [string]$s.kv['dof_f_sel'] } else { '' })
     # v28: lo que elegirian las flechas (avion del foco, diafragma y lente anterior / siguiente)
-    $g['dof_sel_prev'] = $(if ($hasD) { $(if ([string]$s.kv['dof_sel_prev'] -eq 'Automatico') { 'Automático' } else { [string]$s.kv['dof_sel_prev'] }) } else { '' })
-    $g['dof_sel_next'] = $(if ($hasD) { $(if ([string]$s.kv['dof_sel_next'] -eq 'Automatico') { 'Automático' } else { [string]$s.kv['dof_sel_next'] }) } else { '' })
+    $g['dof_sel_prev'] = $(if ($hasD) { [string]$s.kv['dof_sel_prev'] -replace '^Automatico$', 'Automático' } else { '' })
+    $g['dof_sel_next'] = $(if ($hasD) { [string]$s.kv['dof_sel_next'] -replace '^Automatico$', 'Automático' } else { '' })
     $g['dof_f_prev'] = $(if ($hasD) { 'f/' + [string]$s.kv['dof_f_prev'] } else { '' })
     $g['dof_f_next'] = $(if ($hasD) { 'f/' + [string]$s.kv['dof_f_next'] } else { '' })
     $g['dof_profile_prev'] = $(if ($hasD) { [string]$s.kv['dof_prof_prev'] } else { '' })
     $g['dof_profile_next'] = $(if ($hasD) { [string]$s.kv['dof_prof_next'] } else { '' })
     $g['dof_trans'] = $(if ($hasD) { [string]$s.kv['dof_trans'] + ' s' } else { '' })
-    # colores
-    $sc = switch ($status) { 'En misión' { $Colors.on } 'Sin misión' { $Colors.off } 'Sin respuesta' { $Colors.warn } default { $Colors.err } }
-    $g['status_color'] = $sc
-    foreach ($k in $TOGGLES) { $g[$k + '_color'] = $(if ($g[$k] -eq 'On') { $Colors.on } else { $Colors.off }) }
-    if ($colorLower) { foreach ($k in @($g.Keys)) { if ($k -like '*_color') { $g[$k] = $g[$k].ToLowerInvariant() } } }
     return $g
 }
 # Eventos para refrescar textos de botones: cuando cambian los datos de vista (veh_*, next_*, prev_*) o los del objetivo
@@ -561,16 +529,34 @@ function Tick-Info([string]$g, [string]$kind, $data, $keys, [bool]$only) {
     $tick[$key] = @{ sig = $sig; ab = $ab }
     Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.ev_' + $kind); value = ($GROUPNAME[$g] + ': ' + $ab) }
 }
+# Estados de cada instancia (camera6dof.i1.* / i2.*): no van en entry.tp. Se crean aquí, una vez, cuando hay una segunda instancia
+# (su carpeta en los ajustes, una que ya respondió alguna vez, o un estado que llega de su puerto). Con una sola instancia,
+# Touch Portal enseña solo los del destino actual.
+$TwoInst = $false
+function Ensure-InstStates {
+    if ($TwoInst) { return }
+    if ($Folders[1] -eq '' -and $Learned[1] -eq '' -and $null -eq $inst[1]) { return }
+    $script:TwoInst = $true
+    foreach ($i in 1, 2) {
+        foreach ($d in $STATEDEFS) {
+            Tp-Send @{ type = 'createState'; id = ($PluginId + '.i' + $i + '.' + $d[0]); desc = $d[1]; defaultValue = $d[2]; parentGroup = ('Camera6DOF · Instance ' + $i) }
+        }
+    }
+    Log ('dos instancias: creados los estados de cada una (' + (2 * $STATEDEFS.Count) + ')')
+}
 function Update-States {
+    Ensure-InstStates
     $groups = @((Get-Group 0), (Get-Group 1))
-    foreach ($i in 0, 1) { foreach ($k in $groups[$i].Keys) { Set-Field ('i' + ($i + 1)) $k $groups[$i][$k] } }
+    if ($TwoInst) { foreach ($i in 0, 1) { foreach ($k in $groups[$i].Keys) { Set-Field ('i' + ($i + 1)) $k $groups[$i][$k] } } }
     foreach ($k in $groups[$Target].Keys) { Set-Field 'cur' $k $groups[$Target][$k] }
-    [void](Set-State 'target' ('Instancia ' + ($Target + 1)))
-    [void](Set-State 'focus' $(if ($FocusInst -ge 0) { 'Instancia ' + ($FocusInst + 1) } elseif ($FocusInst -eq -1) { 'Otra ventana' } else { '—' }))
-    foreach ($i in 0, 1) {
-        Tick-Info ('i' + ($i + 1)) 'vinfo' $groups[$i] $VKEYS $false
-        Tick-Info ('i' + ($i + 1)) 'tgtinfo' $groups[$i] $TKEYS $true
-        Tick-Info ('i' + ($i + 1)) 'dofinfo' $groups[$i] $DKEYS $false
+    [void](Set-State 'target' ('Instance ' + ($Target + 1)))
+    [void](Set-State 'focus' $(if ($FocusInst -ge 0) { 'Instance ' + ($FocusInst + 1) } elseif ($FocusInst -eq -1) { 'Other window' } else { '—' }))
+    if ($TwoInst) {
+        foreach ($i in 0, 1) {
+            Tick-Info ('i' + ($i + 1)) 'vinfo' $groups[$i] $VKEYS $false
+            Tick-Info ('i' + ($i + 1)) 'tgtinfo' $groups[$i] $TKEYS $true
+            Tick-Info ('i' + ($i + 1)) 'dofinfo' $groups[$i] $DKEYS $false
+        }
     }
     Tick-Info 'cur' 'vinfo' $groups[$Target] $VKEYS $false
     Tick-Info 'cur' 'tgtinfo' $groups[$Target] $TKEYS $true
@@ -578,7 +564,7 @@ function Update-States {
 }
 
 # ---------------------------------------------------------------------------- arranque y bucle principal
-Log ('plugin v28 iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
+Log ('plugin v' + $PLUGIN_VERSION + ' iniciado (PowerShell ' + $PSVersionTable.PSVersion + ', ' + $PSCommandPath + ')')
 $deadline = (Get-Date).AddSeconds(60)
 while ($true) {
     try { $tcp = New-Object System.Net.Sockets.TcpClient; $tcp.Connect($TpHost, $TpPort); break }

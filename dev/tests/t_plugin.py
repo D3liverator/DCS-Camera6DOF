@@ -63,22 +63,24 @@ def drain(sock):
         except socket.timeout: return out
 pump(3)
 chk('P1. el plugin arranca, se conecta y se empareja', any(m.get('type') == 'pair' and m.get('id') == 'camera6dof' for m in msgs), msgs[:2])
-tp({'type': 'info', 'tpVersionString': 'prueba', 'settings': [{'Puerto de órdenes de la instancia 1': str(P1)}, {'Puerto de órdenes de la instancia 2': str(P2)},
-    {'Puerto de estado': str(PS)}, {'Destino = ventana de DCS activa (Sí / No)': 'No'}]})
+SETTINGS = [{'Instance 1: command port': str(P1)}, {'Instance 2: command port': str(P2)}, {'State port': str(PS)},
+    {'Instance 1: Saved Games folder': 'DCS'}, {'Instance 2: Saved Games folder (empty = one instance only)': ''}, {'Target follows the active DCS window (Yes / No)': 'No'}]
+chk('P0. los ajustes de la prueba son los de entry.tp', [list(x)[0] for x in SETTINGS] == [x['name'] for x in entry['settings']], [x['name'] for x in entry['settings']])
+tp({'type': 'info', 'tpVersionString': 'prueba', 'settings': SETTINGS})
 pump(1.5); drain(u1); drain(u2)
 
 # cada opcion de cada accion
 bad, sent, total = [], set(), 0
 for a in cat['actions']:
     aid = a['id'].split('.')[-1]
-    if aid in ('target', 'focusto', 'focus'): continue
+    if aid == 'focusto': continue                     # (instancias: no manda nada al mod)
     data = a['data']
     main = next((d for d in data if d['type'] == 'choice' and d['id'].split('.')[-1] in ('func', 'key')), None)
     for choice in (main['valueChoices'] if main else [None]):
         vals = []
         for d in data:
             k = d['id'].split('.')[-1]
-            v = choice if (main and d is main) else ('Instancia 1' if k == 'inst' else ('3' if k == 'num' else d.get('default')))
+            v = choice if (main and d is main) else ('Instance 1' if k == 'inst' else ('3' if k == 'num' else d.get('default')))
             vals.append({'id': d['id'], 'value': str(v)})
         tp({'type': 'action', 'pluginId': 'camera6dof', 'actionId': a['id'], 'data': vals})
         total += 1
@@ -92,16 +94,29 @@ for a in cat['actions']:
         if m.group(2) not in known: bad.append('%s / %s: el mod no conoce %s' % (aid, choice, m.group(2)))
         if abs(int(m.group(1)) / 1000 - time.time()) > 5: bad.append('%s: hora de envio %s' % (aid, m.group(1)))
         if aid == 'dofset' and not re.match(r'^[01] [a-z_]+ \S', m.group(3)): bad.append('dofset / %s: %s' % (choice, m.group(3)))
-        if aid in ('bmgoto', 'rtgoto', 'rtkfgoto') and m.group(3) != '3': bad.append('%s: numero %s' % (aid, m.group(3)))
+        if m.group(2) in ('bm_goto', 'rt_goto', 'rt_kf_goto') and m.group(3) != '3': bad.append('%s: numero %s' % (aid, m.group(3)))
 chk('P2. las %d opciones de las acciones de entry.tp mandan una orden que el mod conoce' % total, not bad and total > 80, ' | '.join(bad[:6]) or len(sent))
 # mantener (down / up) y las dos instancias
-tp({'type': 'down', 'actionId': 'camera6dof.act.speed', 'data': [{'id': 'camera6dof.act.speed.func', 'value': 'Traslación +'}, {'id': 'camera6dof.act.speed.inst', 'value': 'Ambas'}]})
+tp({'type': 'down', 'actionId': 'camera6dof.act.speed', 'data': [{'id': 'camera6dof.act.speed.func', 'value': 'Translation +'}, {'id': 'camera6dof.act.speed.inst', 'value': 'Both'}]})
 pump(1.3)
 d1, d2 = [x for x in drain(u1) if 'move_up' in x], [x for x in drain(u2) if 'move_up' in x]
-tp({'type': 'up', 'actionId': 'camera6dof.act.speed', 'data': [{'id': 'camera6dof.act.speed.func', 'value': 'Traslación +'}, {'id': 'camera6dof.act.speed.inst', 'value': 'Ambas'}]})
+tp({'type': 'up', 'actionId': 'camera6dof.act.speed', 'data': [{'id': 'camera6dof.act.speed.func', 'value': 'Translation +'}, {'id': 'camera6dof.act.speed.inst', 'value': 'Both'}]})
 pump(0.5)
 e1 = [x for x in drain(u1) if 'move_up' in x]
 chk('P3. mantener: down repetido cada 0,5 s en las dos instancias y up al soltar', len(d1) >= 2 and len(d2) >= 2 and all(x.endswith(' down') for x in d1) and e1 and e1[-1].endswith(' up'), (d1, d2, e1))
+
+# una pagina hecha con el plugin anterior (opciones en espanol, acciones que ya no estan en entry.tp) sigue mandando sus ordenes
+OLD = [('camera', {'func': 'Cámara en mano', 'op': 'Encender', 'inst': 'Instancia 1'}, 'shake on'), ('select', {'func': 'Tomar Órbita', 'inst': 'Destino actual'}, 'take_orbit tap'),
+       ('dof', {'func': 'Foco: tomar / automático (alternar)', 'inst': 'Instancia 1'}, 'dof_focus_toggle tap'), ('view', {'func': 'Avión siguiente', 'inst': 'Instancia 1'}, 'aircraft_next tap'),
+       ('bmgoto', {'num': '4', 'inst': 'Instancia 1'}, 'bm_goto 4'), ('route', {'func': 'Reproducir', 'inst': 'Instancia 1'}, 'rt_play tap')]
+oldbad = []
+for aid, dd, expect in OLD:
+    drain(u1)
+    tp({'type': 'action', 'pluginId': 'camera6dof', 'actionId': 'camera6dof.act.' + aid, 'data': [{'id': 'camera6dof.act.%s.%s' % (aid, k), 'value': v} for k, v in dd.items()]})
+    got = []; t = time.time() + 2
+    while time.time() < t and not got: pump(0.02); got = [x for x in drain(u1) if ' ping ' not in x]
+    if not got or not got[0].endswith(' ' + expect): oldbad.append('%s: %s (esperaba %s)' % (aid, got, expect))
+chk('P2b. las opciones en espanol de las paginas antiguas siguen funcionando', not oldbad, oldbad[:3])
 
 # estado del mod -> estados de Touch Portal
 def enc(s): return urllib.parse.quote(s, safe='-._~')
@@ -117,24 +132,42 @@ st = ('inst=DCS mission=1 view=object track=1 sticky=0 level=1 boost_move=0 boos
       'Helios 44-2', 'Jupiter-9', 'YILDIZ-2', 'YILDIZ-2', 'YILDIZ-1', 'YILDIZ-3', 'Moderno', 'Jupiter-9'))
 tx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 n0 = len(msgs)
-for _ in range(8):
+for _ in range(4):
     tx.sendto(('C6S1 %d %s' % (P1, st)).encode('ascii'), ('127.0.0.1', PS)); pump(0.25)
+one = [m for m in msgs if m.get('type') == 'createState' or (m.get('type') == 'stateUpdate' and re.match(r'camera6dof\.i[12]\.', m['id']))]
+cur1 = sum(1 for m in msgs if m.get('type') == 'stateUpdate' and m['id'].startswith('camera6dof.cur.'))
+chk('P3b. con una sola instancia: solo los estados del destino actual (ni se crean ni se mandan los de cada instancia)', not one and cur1 > 60, (len(one), cur1))
+# aparece la segunda instancia (su carpeta en los ajustes): el plugin crea los estados de cada una
+tp({'type': 'settings', 'values': SETTINGS[:4] + [{'Instance 2: Saved Games folder (empty = one instance only)': 'DCS.instancia1'}] + SETTINGS[5:]})
+for _ in range(6):
+    tx.sendto(('C6S1 %d %s' % (P1, st)).encode('ascii'), ('127.0.0.1', PS)); pump(0.25)
+created = {m['id']: m for m in msgs if m.get('type') == 'createState'}
+per = [s['id'].split('.cur.')[1] for s in cat['states'] if '.cur.' in s['id']]
+chk('P3c. con dos instancias: crea los %d estados de cada una, en su grupo' % len(per), sorted(created) == sorted('camera6dof.i%d.%s' % (i, k) for i in (1, 2) for k in per)
+    and all(m.get('parentGroup') == 'Camera6DOF \u00b7 Instance ' + m['id'].split('.')[1][1] and m.get('desc') for m in created.values()), (len(created), len(per)))
 S = {}
 for m in msgs:
     if m.get('type') == 'stateUpdate': S[m['id']] = m['value']
-ids = set(s['id'] for s in cat['states'])
+ids = set(s['id'] for s in cat['states']) | set(created)
 unknown = sorted(k for k in S if k not in ids)
 chk('P4. el plugin recibe el estado del mod y publica estados (%d)' % len(S), len(S) > 150, len(S))
 chk('P5. todos los estados que publica existen en entry.tp', not unknown, unknown[:8])
-want = { 'i1.status': 'En misión', 'i1.track': 'On', 'i1.cockpit': None, 'i1.dof_sel': 'YILDIZ-2', 'i1.dof_sel_prev': 'YILDIZ-1', 'i1.dof_sel_next': 'YILDIZ-3',
+want = { 'i1.status': 'In mission', 'i1.track': 'On', 'i1.cockpit': None, 'i1.dof_sel': 'YILDIZ-2', 'i1.dof_sel_prev': 'YILDIZ-1', 'i1.dof_sel_next': 'YILDIZ-3',
          'i1.dof_f_prev': 'f/2.8', 'i1.dof_f_next': 'f/5.6', 'i1.dof_profile_prev': 'Moderno', 'i1.dof_profile_next': 'Jupiter-9', 'i1.dof_focus_on': 'On',
-         'cur.dof_sel_next': 'YILDIZ-3', 'i1.sel_ac_name': 'YILDIZ-2', 'i1.sel_bm_name': 'Torre norte', 'i1.sel_ac_next_name': 'YILDIZ-3', 'i2.status': 'Desconectado' }
+         'cur.dof_sel_next': 'YILDIZ-3', 'i1.sel_ac_name': 'YILDIZ-2', 'i1.sel_bm_name': 'Torre norte', 'i1.sel_ac_next_name': 'YILDIZ-3', 'i2.status': 'Disconnected', 'cur.cockpit': 'Outside', 'cur.dof': 'On', 'cur.dof_phase': 'Following', 'cur.view': 'Onboard', 'cur.rt_kf': '2/4', 'target': 'Instance 1' }
 wrong = ['%s=%r' % (k, S.get('camera6dof.' + k)) for k, v in want.items() if ('camera6dof.' + k) not in S or (v is not None and S['camera6dof.' + k] != v)]
 chk('P6. valores: estado, seguimiento, cabina, foco y flechas de la profundidad de campo, eleccion (acentos incluidos)', not wrong, wrong[:8])
 ev = [m['value'] for m in msgs[n0:] if m.get('type') == 'stateUpdate' and m['id'] == 'camera6dof.ev_dofinfo']
-chk('P7. evento de refresco de los textos de la profundidad de campo (A / B)', any(v.startswith('Instancia 1: ') for v in ev) and any(v.startswith('Destino actual: ') for v in ev), ev[:4])
+chk('P7. evento de refresco de los textos de la profundidad de campo (A / B)', any(v.startswith('Instance 1: ') for v in ev) and any(v.startswith('Active instance: ') for v in ev), ev[:4])
 silent = sorted(i for i in ids if i.startswith('camera6dof.i1.') and i not in S)
-chk('P8. todos los estados de la instancia 1 de entry.tp reciben valor', not silent, silent[:10])
+chk('P8. todos los estados de la instancia 1 reciben valor', not silent and len([i for i in ids if i.startswith('camera6dof.i1.')]) > 80, silent[:10])
+evs = {e['valueStateId']: e['valueChoices'] for e in cat['events']}
+offv = sorted(set('%s=%s' % (k, v) for m in msgs if m.get('type') == 'stateUpdate' for k, v in [(m['id'], m['value'])] if k in evs and v != '' and v not in evs[k]))
+chk('P8b. lo que el plugin manda a los estados de los eventos es una de las opciones de ese evento', not offv, offv[:6])
+subs = set(x['id'] for x in cat['subCategories'])
+chk('P8c. entry.tp: acciones y eventos en una subcategoria que existe; estados con su grupo; textos sin acentos del espanol',
+    all(x.get('subCategoryId') in subs for x in cat['actions'] + cat['events']) and all(x.get('parentGroup') for x in cat['states'])
+    and not re.search('[áéíóúñ¿¡]', json.dumps(entry, ensure_ascii=False)), [x['id'] for x in cat['actions'] + cat['events'] if x.get('subCategoryId') not in subs][:3])
 tp({'type': 'closePlugin', 'pluginId': 'camera6dof'}); pump(0.5)
 try: proc.wait(timeout=10)
 except Exception: proc.kill()
