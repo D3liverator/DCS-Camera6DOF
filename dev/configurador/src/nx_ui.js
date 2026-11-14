@@ -145,7 +145,7 @@ const nxDevKey = b => { const c = getPath(state, b.path.replace(/\.src$/, '')); 
 /* donde se configura cada asignacion */
 function nxWhere(path){
   if(path.startsWith('axes.')) return ['movimiento', 'ejes'];
-  if(path === 'shift') return ['movimiento', 'mod'];
+  if(path === 'shift') return ['funciones', 'mod'];
   if(NX_BM_BTN.includes(path)) return ['marcadores', 'libre'];
   const f = NX_FN.find(x => x.btns.some(b => b[0] === path));
   return f ? ['funciones', f.k] : ['resumen', ''];
@@ -162,17 +162,18 @@ const NXV = {
       nxF('speed.move'), nxF('speed.turn'), nxF('smoothing'),
       h('div', { class:'peekrow' }, h('button', { type:'button', class:'btn sm', onclick: () => openSheet(true) }, svg('curve'), 'Ver la curva de respuesta')),
       nxMore(['deadzone', 'expo', 'zoom.mode', ['zoom.fov_rate', 'Zoom: velocidad'], ['zoom.fov_min', 'Zoom más cerrado'], ['zoom.fov_max', 'Zoom más abierto']])] },
-    { k:'mod', n:'Botón modificador', tag:nxHas('shift') ? String(state.shift.src).replace(/^JOY_/, '') : 'sin botón', tagOn:nxHas('shift'), body: () => {
+    { k:'mandos', n:'Mandos', tag:String(NX.devs.length || nxPads().length), body: nxMandos },
+  ] },
+  funciones:{ t:'Funciones', lead:'Cada función, con su botón y sus ajustes en el mismo sitio. Sin botón, se maneja desde Touch Portal.',
+    items: () => [
+  { k:'mod', n:'Botón modificador', tag:nxHas('shift') ? String(state.shift.src).replace(/^JOY_/, '') : 'sin botón', tagOn:nxHas('shift'), body: () => {
       const w = cwList().filter(b => b.sh);
       return [h('h3', { class:'nxt' }, 'Botón modificador'),
         nxSub('Un botón que, mientras lo mantienes, da una segunda función a los demás: un mismo eje puede ser el zoom y, con el modificador, subir y bajar. Es el «shift» del mando; él solo no hace nada.'),
         nxBind('shift', 'Botón modificador'), nxSec('Lo que tienes con modificador'),
         w.length ? h('div', { class:'nxlist' }, ...w.map(b => h('div', {}, h('div', { class:'grow' }, h('b', {}, b.path.startsWith('axes.') ? NX_AXT[b.path.split('.')[1]] || b.label : NX_BL[b.path] || b.label), h('small', {}, b.show + ' + modificador')), h('button', { type:'button', class:'btn sm', onclick: () => nxGoto(b.path) }, 'Ir'))))
           : nxSub('Nada todavía. Marca «Con modificador» en un eje o en un botón, o mantén el modificador mientras lo asignas.')]; } },
-    { k:'mandos', n:'Mandos', tag:String(NX.devs.length || nxPads().length), body: nxMandos },
-  ] },
-  funciones:{ t:'Funciones', lead:'Cada función, con su botón y sus ajustes en el mismo sitio. Sin botón, se maneja desde Touch Portal.',
-    items: () => NX_FN.map(f => ({ k:f.k, n:f.n, tag:f.btns.some(b => nxHas(b[0])) ? 'con botón' : 'Touch Portal', tagOn:f.btns.some(b => nxHas(b[0])), body: () => nxFnBody(f) })) },
+      ].concat(NX_FN.map(f => ({ k:f.k, n:f.n, tag:f.btns.some(b => nxHas(b[0])) ? 'con botón' : 'Touch Portal', tagOn:f.btns.some(b => nxHas(b[0])), body: () => nxFnBody(f) }))) },
   marcadores:{ t:'Marcadores', tab:'bm', lead:'Posiciones de cámara guardadas y recorridos entre ellas.', items: () => {
     const n = k => bmGroups ? bmGroups.filter(g => g.kind === k).reduce((a, g) => a + g.entries.length, 0) : null;
     const old = show => h('div', { class:'nxold' }, ...renderBm().map(s => { s.hidden = !show.includes(s.id); return s; }));
@@ -257,7 +258,7 @@ function nxInicio(){
   } else {
     card = [h('h3', {}, '4 · Listo'), nxSub('Guarda y abre DCS. En una misión, pulsa ', h('b', {}, 'F11'), ' y mueve el mando.'),
       h('div', { class:'nxlist' },
-        h('div', {}, h('div', { class:'grow' }, h('b', {}, 'Ajustar cómo se mueve'), h('small', {}, 'Velocidad, suavizado, sentido de cada eje, botón modificador')), h('button', { type:'button', class:'btn sm', onclick: () => nxGo('movimiento') }, 'Movimiento')),
+        h('div', {}, h('div', { class:'grow' }, h('b', {}, 'Ajustar cómo se mueve'), h('small', {}, 'Velocidad, suavizado, sentido de cada eje')), h('button', { type:'button', class:'btn sm', onclick: () => nxGo('movimiento') }, 'Movimiento')),
         h('div', {}, h('div', { class:'grow' }, h('b', {}, 'Seguir a un avión, cámaras a bordo, zoom automático…'), h('small', {}, 'Cada función, con su botón y sus ajustes')), h('button', { type:'button', class:'btn sm', onclick: () => nxGo('funciones') }, 'Funciones')),
         h('div', {}, h('div', { class:'grow' }, h('b', {}, 'Ver qué hace cada botón de cada mando'), h('small', {}, 'Resumen de todo lo asignado')), h('button', { type:'button', class:'btn sm', onclick: () => nxGo('resumen') }, 'Resumen')))];
   }

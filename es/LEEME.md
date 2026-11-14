@@ -104,7 +104,7 @@ configurador es inmediato).
 `Camera6DOF.lua`, pero ordenado para empezar rápido. Ábrelo con Chrome o Edge.
 
 - **Primeros pasos**: cuatro pasos (carpeta, mandos, ejes, guardar) para mover la cámara en diez minutos.
-- **Movimiento**: los ejes, su tacto, el **botón modificador** y los mandos. **Funciones**: cada función con sus botones y
+- **Movimiento**: los ejes, su tacto y los mandos. **Funciones**: el **botón modificador** y cada función con sus botones y
   ajustes juntos. **Marcadores** y **DCS**: lo mismo que en el configurador actual. **Resumen**: todo lo asignado, por mando.
 - **Asignar moviendo**: pulsa *Asignar* y mueve el eje o pulsa el botón; si mantienes el modificador, queda «con
   modificador». El navegador no ve los mandos hasta que pulsas un botón de cada uno con la ventana activa. *A mano* deja

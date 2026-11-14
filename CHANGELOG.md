@@ -3,6 +3,10 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## Próxima versión
+
+- Configurador nuevo: el **botón modificador** pasa de Movimiento a Funciones (el primero de la lista), y en Movimiento → Ejes la línea que separa un eje del siguiente va debajo de su «Más opciones».
+
 ## v0.28.0
 
 **Configurador nuevo, en pruebas** (`Camera6DOF-Configurador-nuevo.html`, junto al de siempre, que no cambia). Es la primera etapa de la pasada de UX/UI: misma configuración y mismo archivo, otra forma de llegar a ella.

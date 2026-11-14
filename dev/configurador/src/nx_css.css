@@ -80,3 +80,6 @@ details.nxmore>div{border-left:3px solid var(--line2);padding-left:14px}
 .nxold>.sec{margin-top:8px} .nxold>.sec>.sec-h{display:none}
 dialog.nxdlg{border:2px solid var(--ink);border-radius:8px;background:var(--surface);color:var(--ink);padding:18px 20px;max-width:520px}
 dialog.nxdlg::backdrop{background:rgba(0,0,0,.45)}
+
+.nxbind:has(+ details.nxmore){border-bottom:0;padding-bottom:4px}
+.nxbind + details.nxmore{margin-top:0;padding-bottom:6px;border-bottom:1px solid var(--line2)}
