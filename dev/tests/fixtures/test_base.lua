@@ -1,6 +1,7 @@
 -- Valores por defecto de la v0.3.44 (base de las pruebas: cada prueba fija encima lo que necesita)
 return {
     enabled         = true,
+    language        = 'es',   -- (las pruebas comprueban los avisos en espanol)
     -- Fragmentos (sin distinguir mayusculas) del nombre de los dispositivos a usar
     -- por defecto. Cada eje puede indicar ademas su propio 'device' (ver abajo);
     -- se usa la union de ambos.

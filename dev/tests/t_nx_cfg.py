@@ -23,7 +23,7 @@ with sync_playwright() as pw:
     errs = []
     p.on('pageerror', lambda e: errs.append(str(e))); p.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     p.add_init_script(INIT)
-    p.goto('file://' + PAGE); p.wait_for_timeout(400)
+    p.goto('file://' + PAGE + '?lang=es'); p.wait_for_timeout(400)
     st = lambda: p.evaluate('JSON.parse(JSON.stringify(window.__c6.state))')
     s0 = st()
     chk('N1. arranca en «Primeros pasos», sin ejes ni botones de ejemplo', p.locator('.nxsteps li').count() == 4 and s0['axes'] == {} and s0['device_patterns'] == [] and 'button' not in s0['track'] and 'shift' not in s0, (s0['axes'], s0['device_patterns']))

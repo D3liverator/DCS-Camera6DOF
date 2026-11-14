@@ -186,7 +186,7 @@ const NXV = {
     const extra = Object.keys(state).filter(k => !KNOWN_KEYS.includes(k));
     return [
       { k:'perfiles', n:'Perfiles', body: () => [h('h3', { class:'nxt' }, 'Perfiles'), nxSub('Cada perfil es una configuración completa guardada con un nombre (en Config\\Camera6DOF profiles). Cargar uno no cambia el archivo de DCS hasta que pulses «Guardar».'), h('div', { id:'pfBody' })] },
-      { k:'mod', n:'El mod', body: () => [h('h3', { class:'nxt' }, 'El mod'), nxF('enabled'), nxF('cockpit_release'), nxF('debug.overlay'), nxF('udp_port'),
+      { k:'mod', n:'El mod', body: () => [h('h3', { class:'nxt' }, 'El mod'), nxF('enabled'), nxF('language'), nxF('cockpit_release'), nxF('debug.overlay'), nxF('udp_port'),
         extra.length ? note('', 'info', 'Opciones que este configurador no conoce y se conservan al guardar: ', h('code', { class:'k' }, extra.join(', '))) : null] },
       { k:'rec', n:'Grabador', body: () => [h('h3', { class:'nxt' }, 'Grabador'), nxSub('Para diagnosticar un fallo: graba lo que el mod lee de DCS y lo que hace.'), nxF('debug.record'), nxF('debug.record_minutes'), nxF('debug.record_radius'), nxF('debug.record_keep')] },
       { k:'archivo', n:'Archivo', body: () => [h('h3', { class:'nxt' }, 'Archivo de configuración'), nxSub('Abrir otro Camera6DOF.lua, descargar una copia o empezar de cero.'),
@@ -361,9 +361,12 @@ function nxFrame(){
 for(const [p] of CW_BTN) delPath(DEFAULTS, p);
 delPath(DEFAULTS, 'chase.button');
 DEFAULTS.axes = {}; DEFAULTS.device_patterns = [];
+DEFAULTS.language = window.C6D_LANG || 'en';          // una configuracion nueva nace con el idioma de este configurador
 state = clone(DEFAULTS); saved = clone(DEFAULTS);
 { const f0 = mergeConfig;       // los ejes del archivo, tal cual: sin rellenar los que falten
-  mergeConfig = function(user){ const c = f0(user); if(!isObj(user.axes)) c.axes = {}; return c; }; }
+  mergeConfig = function(user){ const c = f0(user); if(!isObj(user.axes)) c.axes = {};
+    if(user.language !== 'en' && user.language !== 'es') c.language = window.C6D_LANG || 'en';      // un archivo sin idioma toma el de este configurador
+    return c; }; }
 { const f0 = pfAttach;          // al conectar la carpeta: la lista de mandos que anota el mod
   pfAttach = async function(dir, opts){ await f0(dir, opts); await nxLoadDevs();
     if(loadedFromFile && Object.keys(state.axes).length && NX.view === 'inicio' && NX.step === 0 && !NX.touched) NX.view = 'movimiento';

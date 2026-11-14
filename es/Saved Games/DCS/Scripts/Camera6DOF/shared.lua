@@ -18,6 +18,7 @@ local CONFIG_REL = 'Config/Camera6DOF.lua'
 -- { ruta, tipo, valor de seguridad, lo / valores, hi, ruta del valor de seguridad }: ver applyRules()
 local RULES = {
     { 'enabled', 'bool', true },
+    { 'language', 'enum', 'en', { 'en', 'es' } },
     { 'active_layers', 'removed' },
     { 'external_views', 'removed' },
     { 'external_min_distance', 'removed' },

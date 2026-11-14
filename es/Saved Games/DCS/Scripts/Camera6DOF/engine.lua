@@ -138,6 +138,7 @@ local function noteError(msg)
     log('ERROR: ' .. msg)
 end
 C.noteError, C.BM = noteError, BM
+C.tr = (BUS and type(BUS.tr) == 'function') and BUS.tr or function(t) return t end   -- idioma de los avisos (i18n.lua, lo pone el hook)
 -- aviso en pantalla (lo muestra el hook, como los de los marcadores)
 function C.notifyText(text)
     bmN = bmN + 1

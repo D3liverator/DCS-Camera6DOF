@@ -194,6 +194,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | Opción | Tipo y límites | Paquete | Si falta | Qué hace |
 |---|---|---|---|---|
 | `enabled` | `true` / `false` | `true` | `true` | Activa el mod (`false` lo desactiva sin desinstalarlo) |
+| `language` | `'en'` / `'es'` | `'en'` | `'en'` | Idioma de los avisos en pantalla y de los textos que el mod manda a Touch Portal: `en` (inglés) o `es` (español). Sin definir, inglés |
 | `device_patterns` | ver texto | `{  }` | — | Fragmentos del nombre de los dispositivos que usan los ejes sin `device` (lista vacía = cualquier mando) |
 | `cockpit_release` | `true` / `false` | `true` | `false` | Fuera de la cámara libre (cabina, F2 y demás vistas de DCS, mapa) el mod suelta sus ejes y botones para que los use DCS (sus botones no actúan allí; Touch Portal sí) |
 | `shift` | botón | — | sin botón | Botón shift: mientras se mantiene, los botones y ejes con `shift = true` sustituyen a los normales del mismo control |

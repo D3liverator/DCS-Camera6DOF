@@ -37,7 +37,7 @@ SCN=SC.replace("return M,err", "return M, table.concat(txt, ' ## ')")
 import shutil as _sh
 _real = tempfile.mkdtemp() + '/'; _sh.copytree(MOD, _real, dirs_exist_ok=True)
 _new = NEW; NEW = _real
-m,t=session(SCN, open(MOD+'Config/Camera6DOF.lua').read()); chk('F1. configuracion del paquete (sin ejes): un aviso en pantalla que manda al configurador', m==1 and 'ningun eje asignado' in t and 'Configurador.html' in t, (m,t[:300]))
+m,t=session(SCN, open(MOD+'Config/Camera6DOF.lua').read()); chk('F1. configuracion del paquete (sin ejes): un aviso en pantalla que manda al configurador', m==1 and 'no axis is assigned yet' in t and 'Configurador.html' in t, (m,t[:300]))
 NEW = _new
 m,t=session(SCN, open(FIX+'cfg_usuario.lua').read().replace("device_patterns = { 'Controller' }", "device_patterns = { 'SpaceMouse' }")); chk('F2. configuracion con ejes y el mando conectado: nada en pantalla', m==0, (m,t[:300]))
 m,t=session(SCN, open(FIX+'cfg_usuario.lua').read().replace("device_patterns = { 'Controller' }", "device_patterns = { 'MandoQueNoEsta' }").replace("device = 'Saitek Pro', ", "")); chk('F3. ejes asignados a un mando que no esta: aviso de que no llegan datos', m==1 and 'no llegan datos' in t, (m,t[:300]))

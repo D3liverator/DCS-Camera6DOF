@@ -2,6 +2,7 @@
 -- Se vuelve a leer al iniciar cada mision (no hace falta reiniciar DCS).
 return {
     enabled = true,
+    language = 'en',   -- idioma de los avisos en pantalla y de los textos para Touch Portal: 'en' (ingles) o 'es' (espanol)
     device_patterns = {},   -- dispositivos usados por los ejes sin "device"
     cockpit_release = true,   -- fuera de F11 (cabina, vistas de DCS, mapa) el mod suelta sus ejes y botones para que los use DCS
 

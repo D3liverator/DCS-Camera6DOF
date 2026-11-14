@@ -70,6 +70,7 @@ function H.engineStart(why)
     if type(rawget(E, 'os')) == 'table' then env.os = rawget(E, 'os') end    -- pruebas (dev/tests): reloj del arnes
     local bus = { inbox = {}, outbox = {} }
     env.__Camera6DOF_bus = bus
+    bus.tr = H.tr                          -- idioma de los avisos que el motor muestra por su cuenta (dof.lua)
     local f, e = loadfile(H.lfs.writedir() .. 'Scripts/Camera6DOF/engine.lua')
     if not f then err('no se pudo cargar engine.lua: ' .. tostring(e)); return false end
     setfenv(f, env)

@@ -3,6 +3,7 @@
    FLD['track.radius']() devuelve la fila del campo, enlazada a state.
    ===================================================================== */
 const FLD = {
+  'language': () => selField('language', 'Idioma del mod', [['en', 'English'], ['es', 'Español']], 'Idioma de los avisos en pantalla y de los textos que el mod manda a Touch Portal. El idioma de este configurador se cambia arriba.'),
   'speed.move': () => numField('speed.move', 'Velocidad de traslación', 0, 500, 1, 'Metros por segundo con el eje a fondo. El deslizador llega a 500; el cuadro numérico admite hasta 100000.', { unit:'m/s', hard:[0, 100000] }),
   'speed.turn': () => numField('speed.turn', 'Velocidad de giro', 0, 360, 1, 'Grados por segundo con el eje a fondo. El deslizador llega a 360; el cuadro numérico, a 3600.', { unit:'°/s', hard:[0, 3600] }),
   'smoothing': () => numField('smoothing', 'Suavizado', 0, 1.5, 0.01, 'Segundos que tarda en responder. 0 = sin suavizado. El deslizador llega a 1.5; el cuadro, a 5.', { unit:'s', hard:[0, 5] }),

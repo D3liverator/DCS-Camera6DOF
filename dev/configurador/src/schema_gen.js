@@ -2,6 +2,7 @@
 /* Valores por defecto = Config\Camera6DOF.lua del paquete */
 const DEFAULTS = {
   enabled: true,
+  language: 'en',
   device_patterns: [],
   cockpit_release: true,
   speed: { move: 160, turn: 55 },
@@ -35,6 +36,7 @@ const DEFAULTS = {
 /* Reglas de normalización (los mismos límites que sanitize() de shared.lua): [ruta, tipo, valor de seguridad, lo | valores, hi, ruta del valor de seguridad] */
 const RULES = [
   ['enabled', 'bool', true],
+  ['language', 'enum', 'en', ['en', 'es']],
   ['active_layers', 'removed'],
   ['external_views', 'removed'],
   ['external_min_distance', 'removed'],
@@ -211,4 +213,4 @@ const ORDER = {
   "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
-const KNOWN_KEYS = ['enabled', 'device_patterns', 'cockpit_release', 'shift', 'udp_port', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
+const KNOWN_KEYS = ['enabled', 'language', 'device_patterns', 'cockpit_release', 'shift', 'udp_port', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];

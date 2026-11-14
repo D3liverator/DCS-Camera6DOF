@@ -36,7 +36,7 @@ local function api()
     return nil
 end
 local function osd(L, text)
-    if L and type(L.osd) == 'function' then pcall(L.osd, text) end
+    if L and type(L.osd) == 'function' then pcall(L.osd, C.tr and C.tr(text) or text) end
 end
 
 -- distancia del plano de enfoque a P desde la camara (nil si queda detras, demasiado cerca o fuera de la imagen)

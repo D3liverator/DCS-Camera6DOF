@@ -44,6 +44,7 @@ t_hd_cab.py pass=8 fail=0 err=0
 t_hd_cfg.py pass=13 fail=0 err=0
 t_hop.py pass=10 fail=0 err=0
 t_hoplr.py pass=4 fail=0 err=0
+t_idioma.py pass=7 fail=0 err=0
 t_inst_cfg.py pass=9 fail=0 err=0
 t_logalt.py pass=5 fail=0 err=0
 t_luacheck.py pass=2 fail=0 err=0

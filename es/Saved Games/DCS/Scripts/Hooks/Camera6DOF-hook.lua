@@ -25,6 +25,12 @@ H.lfs = require('lfs')
 H.S   = dofile(H.lfs.writedir() .. 'Scripts/Camera6DOF/shared.lua')
 H.S.journal('hook', 'v' .. H.S.VERSION .. ' carga del hook; Hook.log anterior: ' .. H.S.fileInfo(H.lfs.writedir() .. 'Logs/Camera6DOF_Hook.log'))
 H.cfg = H.S.load()
+-- idioma de lo que ve el usuario (avisos en pantalla y textos para Touch Portal): i18n.lua traduce al mostrarlo
+do
+    local ok, I = pcall(dofile, H.lfs.writedir() .. 'Scripts/Camera6DOF/i18n.lua')
+    if ok and type(I) == 'table' then H.I18N = I; I.set(H.cfg and H.cfg.language) else H.I18N = nil end
+end
+function H.tr(text) if H.I18N then return H.I18N.tr(text) end return text end
 H.S.setJournal(H.cfg.debug.journal)
 H.log, H.logReset = H.S.logger('Camera6DOF_Hook.log', H.cfg.debug.max_log_lines)
 H.logCmd, H.logCmdReset = H.S.logger('Camera6DOF_Commands.log', 2500)
@@ -118,6 +124,7 @@ local function ovCode(mode, text, seconds)
 end
 local function ovShow(text, seconds)
     if overlayFail >= 5 then return end
+    text = H.tr(text)
     local modes = OV.mode and { OV.mode } or { 'a_do_script', 'directo' }
     local why = {}
     for _, mode in ipairs(modes) do
@@ -231,7 +238,7 @@ local function bmApply(t, now)
     bmLast = t
     local id, fov, dur, text, label = t:match('^(%S+)\t(%S+)\t(%S+)\t([^\t\r\n]*)\t?([^\r\n]*)')
     if not id then return end
-    if text and text ~= '' then H.overlay(text, 2.5, true); H.NOTE.msg = text end
+    if text and text ~= '' then H.overlay(text, 2.5, true); H.NOTE.msg = H.tr(text) end
     local kind, li, ln, lname = (label or ''):match('^(%a+) (%d+) (%d+) ?(.*)$')
     if kind == 'bm' then H.NOTE.bm_i, H.NOTE.bm_n, H.NOTE.bm_name = tonumber(li), tonumber(ln), lname
     elseif kind == 'grp' then H.NOTE.grp_i, H.NOTE.grp_n, H.NOTE.grp_name = tonumber(li), tonumber(ln), lname end
@@ -563,6 +570,7 @@ local ok, err = pcall(function()
         reportedError = {}                  -- los errores se vuelven a anotar en cada mision
         pcall(H.logReset); pcall(H.logCmdReset)     -- cupo de lineas por mision (el hook dura toda la sesion de DCS)
         H.cfg = H.S.load()                  -- permite editar la configuracion entre misiones
+        if H.I18N then H.I18N.set(H.cfg and H.cfg.language) end
         do                              -- views.codes cambiado: los comandos de las vistas se vuelven a resolver
             local t = {}
             for k, v in pairs(H.cfg.views.codes or {}) do t[#t + 1] = tostring(k) .. '=' .. tostring(v) end

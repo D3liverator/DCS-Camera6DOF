@@ -3,6 +3,11 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## Próxima versión
+
+- **Idioma del mod:** opción `language` (`en` / `es`) en `Camera6DOF.lua`; sin definir, inglés. Los avisos en pantalla, el aviso de DCS-Depth-of-Field y los textos que el mod manda a Touch Portal salen en ese idioma (los logs siguen en español).
+- **Configurador en los dos idiomas** en el mismo archivo: selector ES / EN arriba (por defecto, el del navegador). Una configuración nueva, o un archivo que no traiga `language`, toma el idioma del configurador; se cambia en Avanzado → El mod.
+
 ## v0.29.0
 
 **El configurador nuevo pasa a ser el configurador** (`Camera6DOF-Configurador.html`; el anterior ya no va en el paquete) y **el mod avisa en el primer arranque**.

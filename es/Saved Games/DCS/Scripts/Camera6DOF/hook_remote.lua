@@ -352,7 +352,7 @@ local function selRead(now, enc)
     local cam, ac, ai, an, vw, vi, vn, bmn, bi, bn = (line or ''):match('^([^\t]*)\t([^\t]*)\t(%d+)\t(%d+)\t([^\t]*)\t(%d+)\t(%d+)\t([^\t]*)\t(%d+)\t(%d+)')
     if cam then
         SELI.s = string.format(' cam=%s sel_ac=%s sel_ac_i=%s sel_ac_n=%s sel_vw=%s sel_vw_i=%s sel_vw_n=%s sel_bm=%s sel_bm_i=%s sel_bm_n=%s',
-            enc(cam), enc(ac), ai, an, enc(vw), vi, vn, enc(bmn), bi, bn)
+            enc(cam), enc(ac), ai, an, enc(H.tr(vw)), vi, vn, enc(bmn), bi, bn)
         -- v0.12.1: anterior y siguiente de cada lista (lo que elegirian las flechas)
         local rest = line:match('^[^\t]*\t[^\t]*\t%d+\t%d+\t[^\t]*\t%d+\t%d+\t[^\t]*\t%d+\t%d+(.*)$') or ''
         local f = {}

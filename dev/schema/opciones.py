@@ -27,6 +27,7 @@
 OPCIONES = [
     # --- generales ---
     dict(p='enabled', t='bool', d=True, txt='Activa el mod (`false` lo desactiva sin desinstalarlo)'),
+    dict(p='language', t='enum', d='en', v=['en', 'es'], txt='Idioma de los avisos en pantalla y de los textos que el mod manda a Touch Portal: `en` (inglés) o `es` (español). Sin definir, inglés'),
     dict(p='device_patterns', t='custom', txt='Fragmentos del nombre de los dispositivos que usan los ejes sin `device` (lista vacía = cualquier mando)'),
     dict(p='active_layers', t='removed', txt='Opción de las vistas de DCS (F2, vista de objeto), que el mod ya no usa desde la v0.10.0: el mod actúa solo en la cámara libre (F11)'),
     dict(p='external_views', t='removed', txt='Opción de las vistas de DCS (F2, vista de objeto), que el mod ya no usa desde la v0.10.0'),

@@ -225,6 +225,7 @@ function toLua(cfg){
   L.push('return {');
   const known = KNOWN_KEYS;
   L.push('    enabled = ' + val(cfg.enabled) + ',');
+  if(cfg.language !== undefined) L.push('    language = ' + val(cfg.language) + ",   -- idioma de los avisos en pantalla y de los textos para Touch Portal: 'en' (ingles) o 'es' (espanol)");
   L.push('    device_patterns = ' + val(cfg.device_patterns) + ',   -- dispositivos usados por los ejes sin "device"');
   if(cfg.cockpit_release !== undefined) L.push('    cockpit_release = ' + val(cfg.cockpit_release) + ',   -- fuera de F11 (cabina, vistas de DCS, mapa) el mod suelta sus ejes y botones para que los use DCS');
   L.push('');

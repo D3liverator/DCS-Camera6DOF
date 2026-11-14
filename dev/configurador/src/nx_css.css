@@ -146,3 +146,4 @@ dialog.nxdlg::backdrop{background:rgba(0,0,0,.45)}
 body.nx .f-l .hint{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;cursor:pointer}
 body.nx .f-l .hint.open{display:block;cursor:auto}
 body.nx .f-l .hint[hidden]{display:none}
+.nxlang{margin:0 4px 0 0} .nxlang button{padding:5px 9px;font:600 12px var(--fb)}

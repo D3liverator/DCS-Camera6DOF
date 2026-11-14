@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(); p = b.new_page(viewport={'width': 1320, 'height': 950})
     errs = []
     p.on('pageerror', lambda e: errs.append(str(e))); p.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
-    p.goto('file://' + PAGE); p.wait_for_timeout(400)
+    p.goto('file://' + PAGE + '?lang=es'); p.wait_for_timeout(400)
     p.evaluate(MOCK)
     p.evaluate("()=>{ __c6.setDirs(window.__mk('DCS World', window.__inst), window.__mk('Config', window.__cfg)); return __c6.vwLoad(true) }")
     item = lambda k: (p.click('.nxrail button[data-item="%s"]' % k), p.wait_for_timeout(120))

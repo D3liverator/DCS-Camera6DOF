@@ -34,7 +34,7 @@ local SELD = { f = nil, prof = nil }
 H.DOFSEL = SELD
 
 local function osd(L, text)
-    if type(L.osd) == 'function' then pcall(L.osd, text) end
+    if type(L.osd) == 'function' then pcall(L.osd, H.tr(text)) end
 end
 -- numero f como se escribe en una lente: 0.95, 2.8, 11
 local function fnum(f)
@@ -151,7 +151,7 @@ function H.dofState(now, enc)
     if #F < 6 then sn, si, sc, sd, ph, fo, tg = nil, nil, nil, nil, nil, nil, nil end
     -- v0.26.1: lo que elegirian las flechas (avion del foco, diafragma y lente anterior / siguiente)
     local foc = string.format(' dof_sel=%s dof_sel_i=%s dof_sel_n=%s dof_sel_dist=%.0f dof_phase=%s dof_follow=%d dof_tgt=%s dof_sel_prev=%s dof_sel_next=%s',
-        enc(sn or 'Automatico'), si or 0, sc or 0, sd or -1, enc(ph or 'auto'), fo or 0, enc(tg or ''), enc(F[8] or ''), enc(F[9] or ''))
+        enc(H.tr(sn or 'Automatico')), si or 0, sc or 0, sd or -1, enc(ph or 'auto'), fo or 0, enc(tg or ''), enc(H.tr(F[8] or '')), enc(H.tr(F[9] or '')))
     if not okI or type(i) ~= 'table' then
         DS.s = ' dof=-1 dof_prof= dof_prof_sel= dof_f=0 dof_f_sel=0 dof_focus=0 dof_src= dof_mode=0 dof_osd=0 dof_trans=0' .. foc
             .. ' dof_f_prev=0 dof_f_next=0 dof_prof_prev= dof_prof_next='
