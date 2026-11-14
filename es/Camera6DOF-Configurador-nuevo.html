@@ -391,8 +391,9 @@ body.nx .backdrop{display:block!important}
 body.nx .scope{display:flex!important;flex-direction:column;gap:12px;position:fixed;left:auto;right:0;top:0;bottom:0;width:min(560px,96vw);height:auto;z-index:50;background:var(--bg);border-left:2px solid var(--ink);border-top:0;padding:14px;margin:0;overflow:auto;transform:translateX(105%);visibility:hidden;transition:transform .2s ease}
 body.nx.sheet .scope{transform:none;visibility:visible}
 body.nx .scope .sheet-h{display:flex!important}
-body.nx .tabs{flex:1 1 520px;overflow-x:auto}
-body.nx .tab{flex:0 0 auto;max-width:none;padding:10px 12px 9px;white-space:nowrap}
+body.nx .tabs{flex:1 1 520px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+body.nx .tabs::-webkit-scrollbar{display:none}
+body.nx .tab{flex:0 0 auto;max-width:none;padding:10px 12px 9px;white-space:nowrap;margin-bottom:0}
 .nxbar{font-size:12.5px;font-weight:600;text-align:center;padding:4px 12px;background:var(--amber-soft);color:var(--amber);border-bottom:1px solid var(--line)}
 .nxbar.ok{background:var(--accent-soft);color:var(--ink)}
 .nxhead{margin:26px 0 20px}
