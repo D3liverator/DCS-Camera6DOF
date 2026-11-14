@@ -7,7 +7,7 @@ Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde l
 
 - Configurador nuevo: el **botón modificador** pasa de Movimiento a Funciones (el primero de la lista), y en Movimiento → Ejes la línea que separa un eje del siguiente va debajo de su «Más opciones».
 - Configurador nuevo, **Marcadores** rehecho con el esquema del resto: cámara libre, cámaras a bordo, recorridos y archivos. El mapa o el avión se elige con una ficha; cada marcador, recorrido y keyframe es una fila corta (nombre y resumen) y sus campos se abren con «Editar». «Guardar» guarda todos los archivos con cambios.
-- Configurador nuevo, **DCS** rehecho: carpetas y guardado, límites del zoom, cabeza en cabina (un avión cada vez, con los medidos por el modo cabina) y los grupos de parámetros de View.lua y Server.lua en la lista de la izquierda, sin acordeones; «Cambios y archivos» con lo que difiere del original. «Guardar copia» guarda los dos archivos si los dos tienen cambios. Cada apartado avisa de lo cambiado y de lo que está sin guardar.
+- Configurador nuevo, **DCS** rehecho: carpetas y guardado, límites del zoom, cabeza en cabina (un avión cada vez, con los medidos por el modo cabina) y los grupos de parámetros de View.lua y Server.lua en la lista de la izquierda, sin acordeones. En «Carpetas y guardado», una ficha por archivo (View.lua y Server.lua) con su estado, lo que difiere del original (plegado), descargar, eliminar tu copia de Saved Games y restaurar el original de la instalación. «Guardar copia» guarda los dos archivos si los dos tienen cambios. Cada apartado avisa de lo cambiado y de lo que está sin guardar.
 
 ## v0.28.0
 

@@ -268,7 +268,6 @@ function renderHeader(){
     h('button', { type:'button', class:'btn', id:'bmExportTop', onclick:bmExportAll }, svg('down'), 'Exportar todos'),
     h('button', { type:'button', class:'btn primary', id:'bmSaveAll', onclick:nxSaveAll }, svg('save'), 'Guardar', kbd));
   else A.replaceChildren(
-    h('button', { type:'button', class:'btn', id:'vwDownload', onclick: () => vwDownload(vwKind) }, svg('down'), 'Descargar'),
     h('button', { type:'button', class:'btn primary', id:'vwSave', onclick:nxVwSaveAll }, svg('save'), vwDest === 'inst' ? 'Guardar en instalación' : 'Guardar copia', kbd));
 }
 /* en Marcadores hay opciones del mod (botones, tiempos) y archivos de marcadores: «Guardar» guarda las dos cosas */
@@ -314,6 +313,12 @@ function nxRender(focusId){
   window.scrollTo({ top:y, behavior:'instant' });
   if(focusId){ const e = document.getElementById(focusId); if(e) e.focus({ preventScroll:true }); }
 }
+/* en DCS la cabecera habla de los dos archivos (View.lua y Server.lua), no del ultimo que se toco */
+{ const f0 = updateStatus; updateStatus = function(){ f0(); if(ui.tab !== 'view') return;
+    const L = Object.keys(VW_FILES).map(k => VW[k]), dirty = L.some(F => F.dirty);
+    const txt = dirty ? 'Cambios sin guardar' : L.every(F => F.cur == null) ? 'Sin cargar' : L.some(F => F.savedText != null) ? 'Copia guardada' : 'Originales';
+    $('#status').replaceChildren(h('span', {}, h('b', {}, 'View.lua y Server.lua')), h('span', { class:'pill' + (dirty ? ' dirty' : '') }, h('i'), txt)); }; }
+updateActions = function(){ if(ui.tab !== 'view') return; const b = $('#vwSave'); if(b) b.disabled = Object.keys(VW_FILES).every(k => VW[k].cur == null); };
 bmPaint = function(){ if(ui.tab === 'bm') renderMain(); };       // (ui_bm.js y ui_rt.js lo llaman tras cada cambio de la lista)
 { const f0 = hdAdd; hdAdd = function(){ const n = hdPick && String(hdPick.name || '').trim(); f0(); if(n && hdBlocks(VW.Server.cur).some(b => b.name === n)){ NX.hd = n; renderMain(); } }; }
 { const f0 = hdAddMeasured; hdAddMeasured = function(name){ f0(name); NX.hd = name; renderMain(); }; }

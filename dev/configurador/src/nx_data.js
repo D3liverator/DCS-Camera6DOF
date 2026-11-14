@@ -257,9 +257,9 @@ function nxVwMine(kind, gk){
   if(gk !== 'other') mine.sort((a, b) => order.indexOf(a) - order.indexOf(b));
   return mine;
 }
-const nxVwGo = k => h('button', { type:'button', class:'lnk', onclick: () => { NX.item.dcs = k; renderMain(); } }, k === 'carpetas' ? 'Carpetas y guardado' : 'Cambios y archivos');
+const nxVwGo = () => h('button', { type:'button', class:'lnk', onclick: () => { NX.item.dcs = 'carpetas'; renderMain(); } }, 'Carpetas y guardado');
 function nxVwNeed(kind){
-  return VW[kind].a ? null : note('warn', 'info', h('b', {}, 'Falta ' + VW_FILES[kind] + '. '), 'Conecta la instalación de DCS (para leer el original) o la carpeta Config (si ya tienes una copia) en ', nxVwGo('carpetas'), '.');
+  return VW[kind].a ? null : note('warn', 'info', h('b', {}, 'Falta ' + VW_FILES[kind] + '. '), 'Conecta la instalación de DCS (para leer el original) o la carpeta Config (si ya tienes una copia) en ', nxVwGo(), '.');
 }
 const nxVwN = (kind, names) => { const n = vwChangeList(kind).filter(c => names.includes(c.name)).length; return n ? [n + (n === 1 ? ' cambiado' : ' cambiados'), 'warn'] : null; };
 function nxVwGroup(kind, gk, gt){
@@ -269,50 +269,83 @@ function nxVwGroup(kind, gk, gt){
     ...mine.map(n => vwRow(kind, n, cat[n] || ['other', n, '', null, null, null])),
     VW[kind].a && !mine.length ? nxSub('Este archivo no tiene parámetros de este grupo.') : null];
 }
+/* un archivo de DCS (View.lua o Server.lua): como esta, que se puede hacer con el y que difiere del original */
+function nxVwFile(kind){
+  const F = VW[kind], file = VW_FILES[kind], cat = VW_CAT[kind];
+  const act = fn => () => { vwKind = kind; fn(); };
+  const ch = F.cur == null ? [] : vwChangeList(kind), cu = F.cur == null ? [] : vwCustom(kind), hc = F.cur == null ? [] : hdChanges(kind), n = ch.length + cu.length + hc.length;
+  const kids = [h('div', { class:'nxfh' }, h('b', {}, file),
+    F.dirty ? h('span', { class:'nxtag warn' }, 'sin guardar') : null,
+    h('span', { class:'nxtag' + (n ? ' on' : '') }, F.cur == null ? 'sin leer' : !F.base ? 'sin original para comparar' : n ? n + (n === 1 ? ' cambio' : ' cambios') + ' respecto al original' : 'igual que el original'))];
+  kids.push(h('p', { class:'nxsub' },
+    'Instalación: ' + (!instDir ? 'sin conectar' : !F.base ? 'no encontrado (Config\\View\\' + file + ')' : F.instMod ? 'modificado por ti (original guardado en ' + file + '.c6d_original)' : 'original') +
+    ' · Saved Games: ' + (!cfgDir ? 'sin conectar' : F.savedText != null ? 'hay copia tuya (DCS usa esa)' : 'sin copia (DCS usa el de la instalación)')));
+  if(F.cur == null) return h('div', { class:'nxfile', 'data-k':kind }, ...kids);
+  /* avisos: copia desfasada, funciones propias */
+  const d = vwDrift(kind), lst = a => a.slice(0, 8).join(', ') + (a.length > 8 ? ' … (+' + (a.length - 8) + ')' : '');
+  if(d){
+    if(d.stale || d.missing.length) kids.push(note('warn', 'warn', h('b', {}, 'Tu copia está desfasada respecto al original. '),
+      d.stale ? 'DCS ha cambiado ' + file + ' desde que guardaste tu copia. ' : '',
+      d.missing.length ? 'Faltan en tu copia ' + d.missing.length + ' parámetros del original: ' + lst(d.missing) + '. ' : '',
+      d.extra.length ? 'Y tiene otros que ya no existen en el original: ' + lst(d.extra) + '. ' : '',
+      'Mientras exista tu copia, DCS ignora las novedades del original. ',
+      h('div', { class:'btnrow', style:'margin-top:8px' }, h('button', { type:'button', class:'btn', onclick:act(vwRebuild) }, 'Reconstruir desde el original conservando mis valores'))));
+    else if(d.extra.length) kids.push(note('warn', 'warn', 'Tu copia tiene parámetros que no existen en el original: ' + lst(d.extra) + '.'));
+    if(d.custom.length) kids.push(note('', 'info', 'Tu copia incluye funciones propias (' + d.custom.join(', ') + '): no se editan aquí, pero se conservan al guardar y al reconstruir.'));
+  }
+  if(ui.vwNote && ui.vwNote.kind === kind && ui.vwNote.text) kids.push(note('warn', 'warn', ui.vwNote.text));
+  kids.push(h('div', { class:'btnrow' },
+    F.dirty ? h('button', { type:'button', class:'btn sm', onclick:act(vwDiscard) }, 'Descartar lo no guardado') : null,
+    F.base && n ? h('button', { type:'button', class:'btn sm', onclick:act(vwRestoreAllToOrig) }, 'Dejar todo como el original') : null,
+    h('button', { type:'button', class:'btn sm', onclick: () => vwDownload(kind) }, svg('down'), 'Descargar'),
+    F.savedText != null ? h('button', { type:'button', class:'btn sm danger', 'data-a':'delcopy', onclick: () => vwDelCopy(kind) }, 'Eliminar mi copia de Saved Games') : null,
+    F.instMod ? h('button', { type:'button', class:'btn sm danger', 'data-a':'restinst', onclick: () => vwRestoreInst(kind) }, 'Restaurar original de la instalación') : null));
+  /* lo que difiere del original, plegado */
+  if(n){
+    const rows = [];
+    for(const c of ch){
+      const m = cat[c.name], it = F.a.last.get(c.name), bi = F.base && F.base.last.get(c.name), canRev = bi && it && bi.expr !== it.expr;
+      rows.push(h('div', { class:'chg' }, h('div', {}, h('b', {}, m ? m[1] : c.name), m ? h('code', {}, c.name) : null),
+        h('div', { class:'vals' }, h('s', {}, fshow(c.from)), ' → ', h('b', {}, fshow(c.to))),
+        canRev ? h('button', { type:'button', class:'btn sm', 'aria-label':'Volver al original: ' + (m ? m[1] : c.name), onclick: () => { vwSet(kind, c.name, bi.expr); renderMain(); } }, 'Volver al original') : h('span', { class:'hint' }, 'calculado')));
+    }
+    for(const c of hc) rows.push(h('div', { class:'chg' }, h('div', {}, h('b', {}, 'Límites de la cabeza'), h('code', {}, c.name)),
+      h('div', { class:'vals' }, c.added ? 'bloque añadido' : 'cambiado', c.lim ? ' · x ' + c.lim.x.map(hdF).join('/') + ' y ' + c.lim.y.map(hdF).join('/') + ' z ' + c.lim.z.map(hdF).join('/') : ''),
+      h('button', { type:'button', class:'btn sm', onclick: () => hdRevert(c.name) }, c.added ? 'Quitar' : 'Volver al original')));
+    for(const fn of cu) rows.push(h('div', { class:'chg' }, h('div', {}, h('b', {}, 'Función propia'), h('code', {}, fn + '()')), h('div', { class:'vals' }, 'se conserva'), h('span', {})));
+    const key = 'vwchg_' + kind, dl = h('details', { class:'nxmore' }, h('summary', {}, 'Ver ' + (n === 1 ? 'el cambio' : 'los ' + n + ' cambios') + ' respecto al original'), h('div', {}, ...rows));
+    dl.open = !!ui.open[key]; dl.addEventListener('toggle', () => { ui.open[key] = dl.open; });
+    kids.push(dl);
+  }
+  /* el archivo que se guardaria */
+  const pre = h('pre', { class:'codebox', tabindex:'0', 'aria-label':'Archivo resultante: ' + file });
+  const pv = h('details', { class:'nxmore' }, h('summary', {}, 'Ver el archivo resultante'), h('div', { class:'mfd' }, h('div', { class:'mfd-h' }, h('span', {}, file), h('small', {}, F.baseText != null ? 'líneas distintas del original resaltadas' : 'sin original para comparar')), pre));
+  pv.addEventListener('toggle', () => { if(!pv.open) return;
+    const out = vwOutText(kind).split(/\r?\n/), base = new Set(F.baseText != null ? F.baseText.split(/\r?\n/) : []), hasB = F.baseText != null;
+    pre.innerHTML = out.map((l, i) => '<span class="l' + (hasB && i > 0 && !base.has(l) ? ' diff' : '') + '">' + (hl(l) || ' ') + '</span>').join(''); });
+  kids.push(pv);
+  return h('div', { class:'nxfile', 'data-k':kind }, ...kids);
+}
 function nxVwFolders(){
-  const st = k => { const F = VW[k], f = VW_FILES[k]; return h('div', {}, h('div', { class:'grow' }, h('b', {}, f)),
-    h('small', {}, !instDir ? 'sin leer' : !F.base ? 'no encontrado (Config\\View\\' + f + ')' : F.instMod ? 'modificado por ti (original en ' + f + '.c6d_original)' : 'original')); };
-  const sv = k => { const F = VW[k], f = VW_FILES[k]; return h('div', {}, h('div', { class:'grow' }, h('b', {}, f)),
-    h('small', {}, !cfgDir ? 'sin leer' : F.savedText != null ? 'hay copia tuya: DCS usa esa' : 'sin copia: DCS usa el original')); };
   return [h('h3', { class:'nxt' }, 'Carpetas y guardado'),
     nxSub('DCS carga View.lua y Server.lua de su instalación; si hay una copia completa en Saved Games\\DCS\\Config\\View, usa esa en su lugar.'),
     h('div', { id:'vwMsg', role:'alert', hidden:true }),
-    nxSec('Instalación de DCS'),
-    nxSub(!hasFS ? 'Este navegador no permite acceder a carpetas. Usa Chrome o Edge.' : instNeedsPerm ? 'Carpeta recordada: pulsa «Reconectar» y acepta el permiso.' : !instDir ? 'Elige la carpeta de DCS (p. ej. M:\\Juegos\\DCS World). Solo se lee, salvo que guardes en la instalación.' : 'Carpeta: ' + instDir.name),
-    h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn' + (instDir ? '' : ' primary'), id:'vwInstBtn', onclick:vwConnectInst }, svg('folder'), instNeedsPerm ? 'Reconectar instalación (permiso)…' : instDir ? 'Cambiar carpeta de instalación…' : 'Conectar instalación de DCS…')),
-    instDir ? h('div', { class:'nxlist' }, st('View'), st('Server')) : null,
-    nxSec('Carpeta Config de Saved Games'),
-    nxSub(!cfgDir ? 'La misma carpeta Saved Games\\DCS\\Config de la configuración del mod.' : 'Carpeta: ' + cfgDir.name + '\\View'),
-    h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn' + (cfgDir ? '' : ' primary'), id:'vwCfgBtn', onclick: () => pfConnect() }, svg('folder'), cfgDir ? 'Cambiar carpeta Config…' : 'Conectar carpeta Config…')),
-    cfgDir ? h('div', { class:'nxlist' }, sv('View'), sv('Server')) : null,
+    nxSec('Carpetas'),
+    h('div', { class:'nxlist' },
+      h('div', {}, h('div', { class:'grow' }, h('b', {}, 'Instalación de DCS'), h('small', {}, !hasFS ? 'Este navegador no permite acceder a carpetas. Usa Chrome o Edge.' : instNeedsPerm ? 'Carpeta recordada: pulsa «Reconectar» y acepta el permiso.' : !instDir ? 'La carpeta de DCS (p. ej. M:\\Juegos\\DCS World). Solo se lee, salvo que guardes en la instalación.' : instDir.name)),
+        h('button', { type:'button', class:'btn sm' + (instDir ? '' : ' primary'), id:'vwInstBtn', onclick:vwConnectInst }, svg('folder'), instNeedsPerm ? 'Reconectar…' : instDir ? 'Cambiar…' : 'Conectar…')),
+      h('div', {}, h('div', { class:'grow' }, h('b', {}, 'Carpeta Config de Saved Games'), h('small', {}, !cfgDir ? 'La misma Saved Games\\DCS\\Config de la configuración del mod.' : cfgDir.name + '\\View')),
+        h('button', { type:'button', class:'btn sm' + (cfgDir ? '' : ' primary'), id:'vwCfgBtn', onclick: () => pfConnect() }, svg('folder'), cfgDir ? 'Cambiar…' : 'Conectar…'))),
     nxSec('Dónde se guarda'),
     h('div', { class:'seg', id:'vwDest', role:'group', 'aria-label':'Dónde guardar' },
       h('button', { type:'button', 'aria-pressed':String(vwDest === 'saved'), onclick: () => vwSetDest('saved') }, 'Saved Games (recomendado)'),
       h('button', { type:'button', 'aria-pressed':String(vwDest === 'inst'), onclick: () => vwSetDest('inst') }, 'Instalación de DCS')),
     vwDest === 'inst'
-      ? note('warn', 'warn', h('b', {}, 'Se escribe en el archivo de la instalación de DCS. '), 'Antes de la primera escritura se guarda el original (.c6d_original) y se puede restaurar desde ', nxVwGo('cambios'), '. Una actualización o reparación de DCS lo sobrescribe, y los servidores con comprobación de integridad podrían rechazar el archivo cambiado. Si existe una copia en Saved Games, DCS usa esa.')
-      : note('', 'lock', h('b', {}, 'El archivo de la instalación no se modifica. '), 'Se guarda una copia completa en Saved Games y DCS la usa en lugar del original al reiniciar. Para volver al original basta eliminar tu copia (en ', nxVwGo('cambios'), ').')];
-}
-function nxVwChanges(){
-  const kind = vwKind, file = VW_FILES[kind];
-  const prev = h('details', { class:'nxmore', id:'vwPrevD' }, h('summary', {}, 'Ver el archivo resultante'),
-    h('div', { class:'mfd' }, h('div', { class:'mfd-h' }, h('span', {}, file), h('small', { id:'vwPrevSub' }, '')), h('pre', { class:'codebox', id:'vwPreview', tabindex:'0', 'aria-label':'Archivo resultante' })));
-  prev.addEventListener('toggle', () => { if(prev.open) paintVwPreview(); });
-  return [h('h3', { class:'nxt' }, 'Cambios y archivos'), nxSub('Lo que difiere del original de DCS en cada archivo, y qué hacer con él.'),
-    h('div', { id:'vwMsg', role:'alert', hidden:true }),
-    h('div', { class:'seg', id:'vwSeg', role:'group', 'aria-label':'Archivo' },
-      Object.keys(VW_FILES).map(k => h('button', { type:'button', 'data-k':k, 'aria-pressed':String(k === kind), onclick: () => { vwKind = k; renderMain(); } }, ''))),
-    h('div', { class:'facts', id:'facts' }), h('div', { id:'vwDrift' }),
-    nxSec('Cambios respecto al original'), h('div', { id:'vwChanges' }),
-    h('div', { class:'btnrow' },
-      h('button', { type:'button', class:'btn primary', id:'vwSave2', onclick: () => vwSave(vwKind) }, svg('save'), 'Guardar ' + file + (vwDest === 'inst' ? ' en la instalación' : ' en Saved Games')),
-      h('button', { type:'button', class:'btn', id:'vwDownload2', onclick: () => vwDownload(vwKind) }, svg('down'), 'Descargar'),
-      h('button', { type:'button', class:'btn', id:'vwDiscard', onclick:vwDiscard }, 'Descartar cambios'),
-      h('button', { type:'button', class:'btn', id:'vwRestoreAll', onclick:vwRestoreAllToOrig }, 'Todo al original')),
-    h('div', { class:'btnrow' },
-      h('button', { type:'button', class:'btn danger', id:'vwDelCopy', onclick: () => vwDelCopy(vwKind) }, 'Eliminar mi copia de Saved Games'),
-      h('button', { type:'button', class:'btn danger', id:'vwRestInst', onclick: () => vwRestoreInst(vwKind) }, 'Restaurar original de la instalación')),
-    prev];
+      ? note('warn', 'warn', h('b', {}, 'Se escribe en el archivo de la instalación de DCS. '), 'Antes de la primera escritura se guarda el original (.c6d_original) y se puede restaurar aquí abajo. Una actualización o reparación de DCS lo sobrescribe, y los servidores con comprobación de integridad podrían rechazar el archivo cambiado. Si existe una copia en Saved Games, DCS usa esa.')
+      : note('', 'lock', h('b', {}, 'El archivo de la instalación no se modifica. '), 'Se guarda una copia completa en Saved Games y DCS la usa en lugar del original al reiniciar. Para volver al original basta eliminar tu copia (aquí abajo).'),
+    nxSec('Los dos archivos'),
+    nxSub('«Guardar copia» (arriba) guarda los que tengan cambios.'),
+    nxVwFile('View'), nxVwFile('Server')];
 }
 function nxVwZoom(){
   vwKind = 'View';
@@ -350,16 +383,15 @@ function nxVwHead(){
 }
 function nxDcs(){
   const n = k => VW[k].cur == null ? 0 : vwChangeList(k).length + vwCustom(k).length + hdChanges(k).length;
-  const dirty = () => (VW.View.dirty || VW.Server.dirty) ? ['sin guardar', 'warn'] : (n('View') + n('Server')) ? [String(n('View') + n('Server')), ''] : null;
+  const st = () => (VW.View.dirty || VW.Server.dirty) ? ['sin guardar', 'warn'] : instDir && cfgDir ? ['conectadas', 'on'] : ['sin conectar', ''];
   const grp = (kind, gk, gt) => { const mine = nxVwMine(kind, gk); return { k:kind + '.' + gk, n:gt.replace(/ \(F2.*\)$/, '').replace(' por tipo de vista', ''), tag:VW[kind].a ? String(mine.length) : '', live: () => nxVwN(kind, mine), body: () => nxVwGroup(kind, gk, gt) }; };
   const hc = () => { const c = hdChanges('Server').length; return c ? [c + (c === 1 ? ' cambiado' : ' cambiados'), 'warn'] : null; };
   return [
-    { k:'carpetas', n:'Carpetas y guardado', tag:instDir && cfgDir ? 'conectadas' : 'sin conectar', tagOn:!!(instDir && cfgDir), body:nxVwFolders },
+    { k:'carpetas', n:'Carpetas y guardado', live:st, body:nxVwFolders },
     { k:'zoom', n:'Límites del zoom', live: () => nxVwN('View', ['ExternalViewAngleMin', 'ExternalViewAngleMax']), body:nxVwZoom },
     { k:'cabeza', n:'Cabeza en cabina', live:hc, body:nxVwHead },
     { head:'View.lua' }, ...VW_GROUPS.View.map(([gk, gt]) => grp('View', gk, gt)),
     { head:'Server.lua' }, ...VW_GROUPS.Server.map(([gk, gt]) => grp('Server', gk, gt)),
-    { head:'' }, { k:'cambios', n:'Cambios y archivos', live:dirty, body:nxVwChanges },
   ];
 }
 /* «Guardar» de la cabecera: los dos archivos, si los dos tienen cambios */

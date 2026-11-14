@@ -110,7 +110,8 @@ configurador es inmediato).
   marcador, recorrido o keyframe es una fila corta y sus campos se abren con *Editar*. **Guardar** (arriba) guarda todos los
   archivos con cambios.
 - **DCS**: carpetas y dónde se guarda, límites del zoom, espacio de la cabeza en cabina (un avión cada vez) y, debajo, los
-  grupos de parámetros de `View.lua` y de `Server.lua`. *Cambios y archivos* enseña lo que difiere del original de DCS.
+  grupos de parámetros de `View.lua` y de `Server.lua`. En *Carpetas y guardado* cada archivo dice cuánto difiere del
+  original de DCS y deja eliminar tu copia de Saved Games o restaurar el original de la instalación.
   **Guardar copia** (arriba) guarda los dos archivos si los dos tienen cambios.
 - **Asignar moviendo**: pulsa *Asignar* y mueve el eje o pulsa el botón; si mantienes el modificador, queda «con
   modificador». El navegador no ve los mandos hasta que pulsas un botón de cada uno con la ventana activa. *A mano* deja

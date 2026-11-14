@@ -130,3 +130,10 @@ dialog.nxdlg::backdrop{background:rgba(0,0,0,.45)}
 .nxhd .bme{border:0;background:none;padding:0;margin:0}
 .nxhd .hdh{display:none}
 .nxhd .bme-f,.nxhd .bme .bmsum{margin-left:0}
+.nxfile{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:12px 14px;margin-top:10px}
+.nxfh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nxfh b{font:700 16px var(--fh);margin-right:auto}
+.nxfile .nxsub{margin:4px 0 8px;max-width:none}
+.nxfile .btnrow{margin:6px 0 0}
+.nxfile .note{margin:8px 0}
+.nxfile .codebox{max-height:420px;min-height:120px}
