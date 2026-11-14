@@ -232,12 +232,18 @@ def main():
     ops = load_schema()
     defaults = package_defaults()
     known = {o['p'] for o in ops}
+    # una tabla vacia de Lua se lee como lista: si es un grupo del esquema (axes, instance...), es un grupo vacio
+    def groups(o, pre):
+        for k, v in list(o.items()):
+            if v == [] and (pre + k == 'axes' or any(x['p'].startswith(pre + k + '.') for x in ops)): o[k] = {}
+            elif isinstance(v, dict): groups(v, pre + k + '.')
+    groups(defaults, '')
     unknown = []
     def walk(o, pre):
         for k, v in o.items():
             p = pre + k
             if p in known: continue
-            if isinstance(v, dict) and any(x['p'].startswith(p + '.') for x in ops): walk(v, p + '.')
+            if isinstance(v, dict) and (p == 'axes' or any(x['p'].startswith(p + '.') for x in ops)): walk(v, p + '.')
             else: unknown.append(p)
     walk(defaults, '')
     if unknown:

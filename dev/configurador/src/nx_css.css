@@ -137,3 +137,12 @@ dialog.nxdlg::backdrop{background:rgba(0,0,0,.45)}
 .nxfile .btnrow{margin:6px 0 0}
 .nxfile .note{margin:8px 0}
 .nxfile .codebox{max-height:420px;min-height:120px}
+.nxgrid.g7{grid-template-columns:repeat(7,minmax(0,1fr));margin:10px 0}
+@media (max-width:1100px){.nxgrid.g7{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:700px){.nxgrid.g7{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nxfs{font-size:11.5px;color:var(--muted);min-height:1.3em}
+.nxhdh{margin-top:6px}
+/* ayudas: dos lineas a la vista; un clic en el texto lo despliega entero */
+body.nx .f-l .hint{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;cursor:pointer}
+body.nx .f-l .hint.open{display:block;cursor:auto}
+body.nx .f-l .hint[hidden]{display:none}

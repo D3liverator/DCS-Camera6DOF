@@ -21,12 +21,24 @@ SC=r'''
 res=[]
 def chk(n,ok,i=''): res.append(ok); print(('PASS ' if ok else 'FAIL ')+n+(' | '+str(i) if i!='' else ''))
 SCL=SC.replace("return M,err", "local f=io.open(DIR..'Logs/Camera6DOF_Hook.log','rb'); local h=f and f:read('*a') or ''; if f then f:close() end\n  return M,err,h")
-m,e,h=session(SCL,None); chk('sin Camera6DOF.lua (v0.17.5): nada en pantalla; el aviso de que falta va al log', m==0 and 'AVISO de configuracion' in h, (m,e))
-m,e=session(SC,"return { }"); chk('por defecto: ningun mensaje en pantalla', m==0, m)
+m,e,h=session(SCL,None); chk('sin Camera6DOF.lua: el aviso sale en pantalla aunque el indicador este apagado (una vez) y va al log', m==1 and 'AVISO de configuracion' in h, (m,e))
+m,e=session(SC,"return { axes = { forward = { src = 'JOY_Y' } } }"); chk('por defecto: ningun mensaje en pantalla', m==0, m)
 m,e=session(SC,"return { debug = { overlay = true } }"); chk('overlay = true: se muestra', m>5, m)
-m,e=session(SC,"return { debug = { overlay = 'yes' } }"); chk("valor no booleano -> desactivado", m==0, m)
-m,e,h=session(SCL,"return { speed = ")  ; chk('config invalida (v0.17.5): con el indicador apagado no sale en pantalla, va al log', m==0 and 'AVISO de configuracion' in h, (m,e))
-m,e,h=session(SCL,"return { debug = { overlay = false } }"); chk('produccion (debug.overlay = false): ningun texto en pantalla en toda la sesion', m==0, m)
+m,e=session(SC,"return { axes = { forward = { src = 'JOY_Y' } }, debug = { overlay = 'yes' } }"); chk("valor no booleano -> desactivado", m==0, m)
+m,e,h=session(SCL,"return { speed = ")  ; chk('config invalida: el aviso sale en pantalla aunque el indicador este apagado (una vez) y va al log', m==1 and 'AVISO de configuracion' in h, (m,e))
+m,e,h=session(SCL,"return { axes = { forward = { src = 'JOY_Y' } }, debug = { overlay = false } }"); chk('produccion (debug.overlay = false): ningun texto en pantalla en toda la sesion', m==0, m)
 # la plantilla creada al primer arranque
 D=None
 print(sum(res),'/',len(res))
+# v0.29.0: primer arranque. Con la configuracion del paquete (sin ejes) o con mandos que no estan, el mod lo dice en pantalla
+# aunque el indicador este apagado; con ejes y datos, nada.
+SCN=SC.replace("return M,err", "return M, table.concat(txt, ' ## ')")
+# (run_tests.py pone debajo de cada configuracion una base con ejes, test_base.lua: el primer arranque se prueba con el mod tal cual)
+import shutil as _sh
+_real = tempfile.mkdtemp() + '/'; _sh.copytree(MOD, _real, dirs_exist_ok=True)
+_new = NEW; NEW = _real
+m,t=session(SCN, open(MOD+'Config/Camera6DOF.lua').read()); chk('F1. configuracion del paquete (sin ejes): un aviso en pantalla que manda al configurador', m==1 and 'ningun eje asignado' in t and 'Configurador.html' in t, (m,t[:300]))
+NEW = _new
+m,t=session(SCN, open(FIX+'cfg_usuario.lua').read().replace("device_patterns = { 'Controller' }", "device_patterns = { 'SpaceMouse' }")); chk('F2. configuracion con ejes y el mando conectado: nada en pantalla', m==0, (m,t[:300]))
+m,t=session(SCN, open(FIX+'cfg_usuario.lua').read().replace("device_patterns = { 'Controller' }", "device_patterns = { 'MandoQueNoEsta' }").replace("device = 'Saitek Pro', ", "")); chk('F3. ejes asignados a un mando que no esta: aviso de que no llegan datos', m==1 and 'no llegan datos' in t, (m,t[:300]))
+print('%d / %d' % (sum(res), len(res)))

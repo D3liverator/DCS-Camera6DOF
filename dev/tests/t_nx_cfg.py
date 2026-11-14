@@ -1,15 +1,15 @@
-# v0.28.0: configurador nuevo (es/Camera6DOF-Configurador-nuevo.html): estructura por apartados, asignar ejes y botones moviendolos
+# v0.28.0: configurador por apartados (es/Camera6DOF-Configurador.html): estructura por apartados, asignar ejes y botones moviendolos
 # (mandos del navegador simulados; el nombre del mando sale de la lista de DCS), boton modificador, resumen, y que al cargar un
 # archivo no reaparezcan ejes ni botones que no tiene.
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from c6dpaths import *
 import json
 from playwright.sync_api import sync_playwright
 SRC = sys.argv[1] if len(sys.argv) > 1 else MOD
-PAGE = ES + 'Camera6DOF-Configurador-nuevo.html'
+PAGE = NXHTML
 res = []
 def chk(n, ok, i=''):
     res.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (' | ' + str(i)[:300] if i != '' else ''))
-CFG = open(SRC + 'Config/Camera6DOF.lua', encoding='utf-8').read()
+CFG = open(FIX + 'cfg_usuario.lua', encoding='utf-8').read()      # una configuracion con ejes, modificador y botones (la del paquete va sin ellos)
 INIT = '''
 window.__pads = [];
 navigator.getGamepads = () => window.__pads;
@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     # cargar la configuracion del paquete: los ejes y botones del archivo, y nada mas
     p.evaluate('t => window.__c6.loadText(t, "Camera6DOF.lua", null)', CFG); p.wait_for_timeout(100)
     s1 = st()
-    chk('N3. carga Camera6DOF.lua del paquete: sus ejes, su modificador y sus botones', s1['axes']['forward']['src'] == 'JOY_Y' and s1['axes']['up'].get('shift') is True and s1['shift']['src'] == 'JOY_BTN9' and s1['track']['button']['src'] == 'JOY_BTN3', s1['axes'])
+    chk('N3. carga un Camera6DOF.lua con todo asignado: sus ejes, su modificador y sus botones', s1['axes']['forward']['src'] == 'JOY_Y' and s1['axes']['up'].get('shift') is True and s1['shift']['src'] == 'JOY_BTN9' and s1['track']['button']['src'] == 'JOY_BTN3', s1['axes'])
     p.evaluate('window.__c6.loadText("return { axes = { forward = { src = \\"JOY_Y\\" } }, track = { radius = 200 } }", "x.lua", null)'); p.wait_for_timeout(100)
     s2 = st()
     chk('N4. un archivo sin un eje o sin un boton no los recupera de ningun valor por defecto', list(s2['axes'].keys()) == ['forward'] and 'button' not in s2['track'] and s2['track']['radius'] == 200 and 'shift' not in s2, (s2['axes'], s2['track'].get('button')))

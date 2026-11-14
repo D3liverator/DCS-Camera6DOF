@@ -3,11 +3,28 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
-## Próxima versión
+## v0.29.0
 
-- Configurador nuevo: el **botón modificador** pasa de Movimiento a Funciones (el primero de la lista), y en Movimiento → Ejes la línea que separa un eje del siguiente va debajo de su «Más opciones».
-- Configurador nuevo, **Marcadores** rehecho con el esquema del resto: cámara libre, cámaras a bordo, recorridos y archivos. El mapa o el avión se elige con una ficha; cada marcador, recorrido y keyframe es una fila corta (nombre y resumen) y sus campos se abren con «Editar». «Guardar» guarda todos los archivos con cambios.
-- Configurador nuevo, **DCS** rehecho: carpetas y guardado, límites del zoom, cabeza en cabina (un avión cada vez, con los medidos por el modo cabina) y los grupos de parámetros de View.lua y Server.lua en la lista de la izquierda, sin acordeones. En «Carpetas y guardado», una ficha por archivo (View.lua y Server.lua) con su estado, lo que difiere del original (plegado), descargar, eliminar tu copia de Saved Games y restaurar el original de la instalación. «Guardar copia» guarda los dos archivos si los dos tienen cambios. Cada apartado avisa de lo cambiado y de lo que está sin guardar.
+**El configurador nuevo pasa a ser el configurador** (`Camera6DOF-Configurador.html`; el anterior ya no va en el paquete) y **el mod avisa en el primer arranque**.
+
+**Configurador**
+
+- Todas las pestañas con el mismo esquema (lista a la izquierda, lo elegido a la derecha): Primeros pasos · Movimiento · Funciones · Marcadores · DCS · Resumen · Avanzado.
+- El **botón modificador** está en Funciones (el primero). En Movimiento → Ejes, la línea que separa un eje del siguiente va debajo de su «Más opciones».
+- **Marcadores**, rehecho: cámara libre, cámaras a bordo, recorridos y archivos. El mapa o el avión se elige con una ficha; cada marcador, recorrido y keyframe es una fila corta (nombre y resumen) y sus campos se abren con «Editar». «Guardar» guarda todos los archivos con cambios.
+- **DCS**, rehecho: carpetas y guardado, límites del zoom, cabeza en cabina y los grupos de parámetros de View.lua y Server.lua en la lista, sin acordeones. En «Carpetas y guardado», una ficha por archivo con su estado, lo que difiere del original (plegado), descargar, eliminar tu copia de Saved Games y restaurar el original de la instalación. «Guardar copia» guarda los dos archivos si los dos tienen cambios.
+- **Cabeza en cabina:** una ficha por avión (los de Server.lua y los medidos por el modo cabina) y, del elegido, sus seis lados y el alabeo, con lo medido y el original debajo de cada campo.
+- **Ayudas más cortas:** la explicación de cada campo ocupa dos líneas; un clic en el texto la despliega entera.
+- Arreglado: la fila de pestañas de la cabecera mostraba flechas de desplazamiento vertical.
+
+**Mod**
+
+- **Aviso de primer arranque.** Si no hay ningún eje asignado, o no llegan datos de ningún mando de la configuración, el mod lo dice en pantalla al cargar la misión (una vez), aunque el indicador de depuración esté apagado, y manda al configurador. También salen así el error de `Camera6DOF.lua` y el fallo de arranque del motor. Todo lo demás sigue saliendo solo con el indicador encendido.
+- **El `Camera6DOF.lua` del paquete ya no trae ejes ni botones** (antes traía los de un mando «Controller» y unos pedales Saitek): cada uno asigna los suyos con el configurador. Los ajustes (velocidades, seguimiento, tiempos…) son los mismos.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). **Tu `Camera6DOF.lua` no se toca**: tus ejes y botones siguen como están. El plugin de Touch Portal no cambia.
+
+**Qué probar:** que con tu configuración no sale ningún aviso nuevo al cargar una misión. El configurador: Marcadores (abrir, cambiar, guardar y comprobarlo en el juego), Recorridos, DCS → Cabeza en cabina con el F/A-18C y Carpetas y guardado. Para ver el primer arranque: renombrar un momento tu `Camera6DOF.lua`, ejecutar `Actualizar.cmd` (copia el del paquete) y cargar una misión en un jugador; después, volver a poner el tuyo.
 
 ## v0.28.0
 

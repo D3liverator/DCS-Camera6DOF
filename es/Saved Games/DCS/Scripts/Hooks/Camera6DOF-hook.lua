@@ -116,11 +116,7 @@ local function ovCode(mode, text, seconds)
     if mode == 'a_do_script' then return 'a_do_script(' .. string.format('%q', call) .. ')' end
     return 'return ' .. call
 end
-function H.overlay(text, seconds, force)
-    if not (H.cfg and H.cfg.debug and H.cfg.debug.overlay == true) then
-        if force then H.log('texto en pantalla (no se muestra: debug.overlay apagado): ' .. tostring(text):gsub('\n', ' / ')) end
-        return
-    end
+local function ovShow(text, seconds)
     if overlayFail >= 5 then return end
     local modes = OV.mode and { OV.mode } or { 'a_do_script', 'directo' }
     local why = {}
@@ -135,6 +131,19 @@ function H.overlay(text, seconds, force)
     end
     overlayFail = overlayFail + 1
     if not OV.noted then OV.noted = true; H.log('texto en pantalla: DCS no lo acepta (' .. table.concat(why, ' | ') .. '); en multijugador como cliente es lo normal') end
+end
+function H.overlay(text, seconds, force)
+    if not (H.cfg and H.cfg.debug and H.cfg.debug.overlay == true) then
+        if force then H.log('texto en pantalla (no se muestra: debug.overlay apagado): ' .. tostring(text):gsub('\n', ' / ')) end
+        return
+    end
+    ovShow(text, seconds)
+end
+-- Aviso de que el mod no puede mover la camara (sin ejes, sin mandos, configuracion mal, motor parado): sale en pantalla aunque el
+-- indicador de depuracion este apagado, una vez por mision, y queda en el log. Sin el, un usuario nuevo no ve nada y no sabe por que.
+function H.notice(text, seconds)
+    H.log('AVISO en pantalla: ' .. tostring(text):gsub('\n', ' / '))
+    ovShow(text, seconds or 15)
 end
 
 if not hookModule('hook_input.lua') then return end   -- Botones, capa de entrada de DCS, lectura de ejes (con shift) y velocidad (aumentada / subir-bajar).
@@ -422,11 +431,17 @@ local function tick()
     if readyAt and now >= readyAt then
         readyAt = nil
         if H.S.lastError then
-            H.overlay('Camera6DOF: AVISO de configuracion (Config\\Camera6DOF.lua).\n' ..
-                tostring(H.S.lastError):sub(1, 200), 12, true)
+            H.notice('Camera6DOF: AVISO de configuracion (Config\\Camera6DOF.lua).\n' ..
+                tostring(H.S.lastError):sub(1, 200), 12)
         end
-        if H.engineFail then             -- v0.16.2; desde v0.17.5 en pantalla solo con debug.overlay (si no, en el log)
-            H.overlay('Camera6DOF: el motor del mod no ha arrancado: la camara no se movera.\nMira Logs\\Camera6DOF_Hook.log (lineas "motor (hook)").', 15, true)
+        if H.engineFail then
+            H.notice('Camera6DOF: el motor del mod no ha arrancado: la camara no se movera.\nMira Logs\\Camera6DOF_Hook.log (lineas "motor (hook)").', 15)
+        elseif H.cfg.enabled ~= false and not H.S.lastError then   -- primer arranque (sin ejes) o mandos que no estan
+            if next(H.cfg.axes or {}) == nil then
+                H.notice('Camera6DOF v' .. H.S.VERSION .. ' instalado: todavia no hay ningun eje asignado.\nAbre Camera6DOF-Configurador.html (Primeros pasos), asigna los ejes, guarda y vuelve a cargar la mision.', 20)
+            elseif not H.layerOk then
+                H.notice('Camera6DOF v' .. H.S.VERSION .. ': no llegan datos de ningun mando de la configuracion (no estan conectados o se llaman de otra forma).\nRevisalos en Camera6DOF-Configurador.html (Movimiento > Mandos).', 15)
+            end
         end
         H.overlay(string.format('Camera6DOF v%s listo (entrada %s). Pulsa F11 para la camara libre.',
             H.S.VERSION, H.layerOk and 'OK' or 'SIN DATOS'), 5)

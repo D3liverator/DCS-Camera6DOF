@@ -57,7 +57,7 @@ function nxBmSum(g, e){
   const a = bmAngles(e.dir), zoom = e.fov === undefined ? '' : ' · zoom ' + nxR(e.fov, 1) + '°';
   return g.kind === 'free'
     ? 'altitud ' + nxR(e.pos[1] * 1000, 0) + ' m · rumbo ' + nxR(a.hd, 0) + '°' + zoom
-    : 'delante ' + nxR(e.pos[0] * 1000, 2) + ' · arriba ' + nxR(e.pos[1] * 1000, 2) + ' · derecha ' + nxR(e.pos[2] * 1000, 2) + ' m' + zoom;
+    : 'Delante ' + nxR(e.pos[0] * 1000, 2) + ' · arriba ' + nxR(e.pos[1] * 1000, 2) + ' · derecha ' + nxR(e.pos[2] * 1000, 2) + ' m' + zoom;
 }
 function nxBmRow(g, e, i){
   const free = g.kind === 'free', open = NXO.has(e) && !!e.pos, n = i + 1;
@@ -354,6 +354,41 @@ function nxVwZoom(){
     nxSub('DCS no deja cerrar ni abrir el zoom de la cámara más allá de estos dos límites (el mínimo real es 3°). Para un teleobjetivo más largo, baja el mínimo. Son de View.lua: valen al reiniciar DCS.'),
     nxVwNeed('View'), zr('ExternalViewAngleMin'), zr('ExternalViewAngleMax')];
 }
+/* la caja de un avion: seis lados y el alabeo (la logica de hdBlockView, de ui_hd.js) */
+function nxHdBlock(b, base){
+  const F = VW.Server, l = b.lim || hdDefault(F.cur), bl = base && base.lim, c = hdCabOf(b.name);
+  const set = (k, i) => v => {
+    const now = hdBlocks(F.cur).find(x => x.name === b.name), cl = (now && now.lim) || l;
+    const n = { x:cl.x.slice(), y:cl.y.slice(), z:cl.z.slice(), roll:cl.roll };
+    if(i == null) n[k] = v; else n[k][i] = v;
+    if(now && now.lim && hdLimText(n) === hdLimText(now.lim)) return;
+    F.cur = hdSetLimits(F.cur, b.name, n); vwReeval('Server'); F.dirty = true; derived(); upd();
+  };
+  const changed = () => { const now = hdBlocks(F.cur).find(x => x.name === b.name); return !base || !now || base.text !== now.text; };
+  const tag = h('span', { class:'nxtag' }), rv = h('button', { type:'button', class:'btn sm', onclick: () => hdRevert(b.name) }, base ? 'Volver al original' : 'Quitar de Server.lua');
+  const upd = () => { const ch = changed(); tag.textContent = !base ? 'añadido' : ch ? 'cambiado' : 'como el original'; tag.className = 'nxtag' + (ch ? ' warn' : ''); rv.hidden = !ch; };
+  upd();
+  const SIDE = { x:['Atrás', 'Delante'], y:['Abajo', 'Arriba'], z:['Derecha', 'Izquierda'] };
+  const fld = (k, i) => { const m = hdMeas(c, k, i), o = bl ? hdF(bl[k][i]) : null;
+    const f = bmNum(SIDE[k][i], hdF(l[k][i]), 0.01, set(k, i), { unit:'m', min:-3, max:3 });
+    f.append(h('small', { class:'nxfs' }, [m == null ? (c ? 'sin medir' : null) : 'medido ' + hdF(m), o == null ? null : 'original ' + o].filter(Boolean).join(' · ')));
+    return f; };
+  const roll = bmNum('Alabeo', l.roll == null ? '' : hdF(l.roll), 1, set('roll'), { unit:'°', min:0, max:180 });
+  roll.append(h('small', { class:'nxfs' }, bl && bl.roll != null ? 'original ' + hdF(bl.roll) : ''));
+  return [h('div', { class:'nxfh nxhdh' }, h('b', {}, b.name), tag, rv),
+    b.lim ? null : nxSub('Este avión no tiene caja propia en Server.lua: usa la de serie (la que ves). Si cambias un valor, se le añade.'),
+    h('div', { class:'nxgrid g7', id:'nxHdGrid' }, fld('x', 0), fld('x', 1), fld('y', 0), fld('y', 1), fld('z', 0), fld('z', 1), roll),
+    nxSub('Metros desde la posición normal de la cabeza.' + (c ? ' «Medido»: hasta dónde llegó la cabeza en el modo cabina' + (c.fecha ? ' (' + c.fecha + ')' : '') + ', con los límites de entonces.' : ' El modo cabina todavía no ha medido este avión.'))];
+}
+/* un avion medido por el modo cabina que aun no tiene caja en Server.lua */
+function nxHdMeasured(n){
+  const c = hdCabOf(n), r = c.views ? hdFromViews(c.views) : null, lim = r && !r.err ? r.lim : null;
+  return [h('div', { class:'nxfh nxhdh' }, h('b', {}, n), h('span', { class:'nxtag' }, 'de serie'),
+      lim ? h('button', { type:'button', class:'btn sm primary', onclick: () => hdAddMeasured(n) }, 'Cambiar su caja') : null),
+    nxSub('Medido por el modo cabina' + (c.fecha ? ' (' + c.fecha + ')' : '') + ': ' + hdMeasText(c) + '.'),
+    lim ? nxSub('Límites de serie (' + (c.carpeta || 'Views.lua') + '): x ' + lim.x.map(hdF).join(' / ') + ' · y ' + lim.y.map(hdF).join(' / ') + ' · z ' + lim.z.map(hdF).join(' / ') + (lim.roll != null ? ' · alabeo ' + hdF(lim.roll) : '') + '. «Cambiar su caja» los copia a Server.lua para poder ampliarlos.') : null,
+    !c.views ? nxSub('El mod no encontró el Views.lua de este avión: añádelo con «＋ Añadir un avión».') : (r && r.err ? nxSub('No se puede copiar su Views.lua: ' + r.err + '.') : null)];
+}
 /* cabeza en cabina: un avion cada vez */
 function nxVwHead(){
   vwKind = 'Server';
@@ -375,8 +410,8 @@ function nxVwHead(){
     '＋ Añadir un avión', () => { NX.hd = add ? null : '+'; renderMain(); }, add));
   if(add) kids.push(h('div', { class:'nxold nxhd' }, ...hdAddKids().slice(1)));
   else if(!cur) kids.push(nxSub('Server.lua no tiene todavía ningún avión y el modo cabina no ha medido ninguno. Añade uno, o usa el modo cabina en el juego.'));
-  else if(cur.b) kids.push(h('div', { class:'nxold nxhd' }, hdBlockView(cur.b, base.get(cur.n))));
-  else kids.push(h('div', { class:'nxold nxhd' }, hdCabCard(cur.n)));
+  else if(cur.b) kids.push(...nxHdBlock(cur.b, base.get(cur.n)));
+  else kids.push(...nxHdMeasured(cur.n));
   kids.push(nxMore([[h('p', { class:'nxsub' }, 'La caja son los «limits_6DOF» del avión, en metros respecto a la posición normal de la cabeza: x hacia delante (negativo = atrás), y hacia arriba, z hacia la izquierda (negativo = derecha). «Medido» es hasta dónde llegó la cabeza en el modo cabina con los límites de entonces. Un avión sin bloque propio en Server.lua usa los de su Views.lua: con «Cambiar su caja» se copia aquí para poder cambiarlos.')],
     cfgDir ? [h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn sm', onclick: () => { hdCab = undefined; renderMain(); } }, 'Volver a leer las cabinas medidas'))] : [h('p', { class:'nxsub' }, 'Conecta la carpeta Config para ver las cabinas que ha medido el mod.')]], 'Cómo funciona', true));
   return kids;
@@ -385,13 +420,14 @@ function nxDcs(){
   const n = k => VW[k].cur == null ? 0 : vwChangeList(k).length + vwCustom(k).length + hdChanges(k).length;
   const st = () => (VW.View.dirty || VW.Server.dirty) ? ['sin guardar', 'warn'] : instDir && cfgDir ? ['conectadas', 'on'] : ['sin conectar', ''];
   const grp = (kind, gk, gt) => { const mine = nxVwMine(kind, gk); return { k:kind + '.' + gk, n:gt.replace(/ \(F2.*\)$/, '').replace(' por tipo de vista', ''), tag:VW[kind].a ? String(mine.length) : '', live: () => nxVwN(kind, mine), body: () => nxVwGroup(kind, gk, gt) }; };
+  const full = i => i.tag !== '0';                         // un grupo sin parametros en el archivo cargado no se lista
   const hc = () => { const c = hdChanges('Server').length; return c ? [c + (c === 1 ? ' cambiado' : ' cambiados'), 'warn'] : null; };
   return [
     { k:'carpetas', n:'Carpetas y guardado', live:st, body:nxVwFolders },
     { k:'zoom', n:'Límites del zoom', live: () => nxVwN('View', ['ExternalViewAngleMin', 'ExternalViewAngleMax']), body:nxVwZoom },
     { k:'cabeza', n:'Cabeza en cabina', live:hc, body:nxVwHead },
-    { head:'View.lua' }, ...VW_GROUPS.View.map(([gk, gt]) => grp('View', gk, gt)),
-    { head:'Server.lua' }, ...VW_GROUPS.Server.map(([gk, gt]) => grp('Server', gk, gt)),
+    { head:'View.lua' }, ...VW_GROUPS.View.map(([gk, gt]) => grp('View', gk, gt)).filter(full),
+    { head:'Server.lua' }, ...VW_GROUPS.Server.map(([gk, gt]) => grp('Server', gk, gt)).filter(full),
   ];
 }
 /* «Guardar» de la cabecera: los dos archivos, si los dos tienen cambios */

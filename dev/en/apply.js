@@ -22,9 +22,9 @@ for (const t of acorn.tokenizer(js, { ecmaVersion: 2022 })) {
 let j = js; reps.sort((x, y) => y[0] - x[0]); for (const [s, e, v] of reps) j = j.slice(0, s) + v + j.slice(e);
 let pre = html.slice(0, a); const post = html.slice(b);
 const H = [['lang="es"', 'lang="en"'], ['Saltar al contenido', 'Skip to content'],
-  ['Configurador<small>Edita Saved Games\\DCS\\Config\\Camera6DOF.lua sin tocar el código</small>', 'Configurator<small>Edit Saved Games\\DCS\\Config\\Camera6DOF.lua without touching the code</small>'],
-  ['aria-label="Archivo a editar"', 'aria-label="File to edit"'], ['aria-label="Secciones"', 'aria-label="Sections"'],
-  ['aria-label="Curva de respuesta y vista previa del código"', 'aria-label="Response curve and code preview"'],
+  ['Configurador<small>Ejes, botones, marcadores y ajustes de DCS para la cámara libre</small>', 'Configurator<small>Axes, buttons, bookmarks and DCS settings for the free camera</small>'],
+  ['aria-label="Apartados"', 'aria-label="Sections"'],
+  ['aria-label="Curva de respuesta y vista previa del archivo"', 'aria-label="Response curve and file preview"'],
   ['<title>Camera6DOF Configurador</title>', '<title>Camera6DOF Configurator</title>']];
 for (const [x, y] of H) { if (!pre.includes(x)) console.log('NO HTML:', x); pre = pre.split(x).join(y); }
 fs.writeFileSync(out, pre + j + post);

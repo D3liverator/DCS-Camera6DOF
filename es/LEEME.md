@@ -1,4 +1,4 @@
-# Camera6DOF v0.28.0
+# Camera6DOF v0.29.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -40,8 +40,7 @@ funcionan como siempre (ver «Otras vistas de DCS»).
 LEEME.md                          este archivo
 Actualizar.cmd / Actualizar.ps1   instala o actualiza el mod (doble clic; ver «Instalación»)
 Camera6DOF-Configurador.html      configurador (ábrelo con Chrome o Edge)
-Camera6DOF-Configurador-nuevo.html   configurador nuevo, en pruebas (ver «El configurador nuevo»)
-Saved Games/DCS/Config/Camera6DOF.lua   configuración completa del mod, con todas las opciones comentadas
+Saved Games/DCS/Config/Camera6DOF.lua   configuración de partida del mod (sin ejes ni botones: se asignan con el configurador)
 Saved Games/DCS/Scripts/Hooks/Camera6DOF-hook.lua   el mod (lo carga DCS)
 Saved Games/DCS/Scripts/Camera6DOF/      sus módulos, el vigilante de instancias (Camera6DOF-SwitchHelper.cmd)
                                          y la prueba del control remoto (Camera6DOF-RemoteTest.cmd)
@@ -70,106 +69,97 @@ La configuración se relee al empezar cada misión: no hace falta reiniciar DCS 
 en su código**: si falta `Config\Camera6DOF.lua`, lo avisa en el log y la cámara no se mueve (no tiene ejes); si le falta una opción,
 usa un valor seguro (sin ejes ni botones).
 
-El `Camera6DOF.lua` del paquete es una configuración real de cámara de airshow: un **mando** (`Controller`, p. ej. un 8BitDo) para el
-movimiento, el zoom y los botones y **pedales Saitek Pro** para el alabeo; las funciones sin botón (seguimiento, zoom automático,
-cámara en mano…) se manejan desde Touch Portal. Para otros dispositivos, cambia `device_patterns`, los ejes y los botones (con el
-configurador es inmediato).
+El `Camera6DOF.lua` del paquete trae los ajustes de una cámara de airshow (velocidades, suavizado, seguimiento, tiempos de los
+viajes…) pero **ningún eje ni botón asignado**: cada uno tiene sus mandos. Se asignan con el configurador (*Primeros pasos*), moviendo
+cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en mano…) se manejan desde Touch Portal.
 
 ## Primera prueba
 
-1. Para ver qué hace el mod, activa el indicador de depuración: `debug = { overlay = true }` (configurador → *Avanzado y
-   depuración*). Sin él, el movimiento funciona igual y **el mod no muestra ningún texto en pantalla**, ni los avisos (así no sale
-   nada durante una producción); los avisos quedan en `Camera6DOF_Hook.log` y el último en el estado *último aviso* de Touch Portal.
-2. Carga una misión. A los 3 s sale: *«Camera6DOF v0.28.0 listo (entrada OK)»*. Si dice **SIN DATOS**, el mod no ve ningún
-   dispositivo: revisa `device_patterns` y mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`.
-3. Pulsa **F11** y mueve el dispositivo **un movimiento cada vez**:
+1. Carga una misión. Recién instalado, el mod avisa en pantalla: *«Camera6DOF instalado: todavía no hay ningún eje asignado…»*.
+   (Con DCS abierto ya ha apuntado tus mandos en `Config\Camera6DOF_Dispositivos.lua`, que es lo que necesita el configurador.)
+2. Abre **`Camera6DOF-Configurador.html`** con Chrome o Edge y sigue **Primeros pasos**: conectar la carpeta `Saved Games\DCS\Config`,
+   comprobar que salen tus mandos, asignar cada movimiento moviendo su eje y guardar.
+3. Vuelve a cargar la misión, pulsa **F11** y mueve los ejes: adelante / atrás, izquierda / derecha, subir / bajar, girar, mirar
+   arriba / abajo, alabeo y zoom. Si un sentido sale al revés, marca **Invertir** en ese eje (Movimiento → Ejes), guarda y vuelve a
+   cargar la misión.
+4. Ajusta a tu gusto la velocidad y el suavizado (Movimiento → Tacto).
 
-| Movimiento | La cámara debería… | Eje (archivo del paquete) |
-|---|---|---|
-| Adelante | avanzar | `forward` = JOY_Y del mando (invert) |
-| Derecha | ir a la derecha | `right` = JOY_X del mando |
-| Arriba (con el botón *shift*, JOY_BTN9, pulsado) | subir (a media velocidad, `scale = 0.5`) | `up` = JOY_Z del mando (invert, shift) |
-| Mirar arriba / abajo | cabecear | `tilt` = JOY_RY del mando (invert) |
-| Girar | girar a la derecha / izquierda | `pan` = JOY_RX del mando |
-| Alabeo | inclinar la imagen | `roll` = JOY_RZ de los pedales Saitek Pro |
-| Zoom (el mismo eje, sin *shift*) | acercar y alejar | `zoom` = JOY_Z del mando (invert) |
+**Avisos en pantalla.** El mod solo escribe en pantalla cuando no puede mover la cámara: no hay ejes asignados, no llegan datos de
+ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
+(«listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
+configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.29.0 listo (entrada
+OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
+cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
-   Si un sentido sale al revés, activa **Invertir** en ese eje; si un movimiento responde a otro eje, cambia su `src`. Después
-   reinicia la misión.
-4. Ajusta a tu gusto `speed`, `smoothing`, `deadzone` y `expo`.
+## El configurador
 
-## El configurador nuevo (en pruebas)
-
-**`Camera6DOF-Configurador-nuevo.html`** es el configurador que sustituirá al actual: hace lo mismo y escribe el mismo
-`Camera6DOF.lua`, pero ordenado para empezar rápido. Ábrelo con Chrome o Edge.
-
-- **Primeros pasos**: cuatro pasos (carpeta, mandos, ejes, guardar) para mover la cámara en diez minutos.
-- **Movimiento**: los ejes, su tacto y los mandos. **Funciones**: el **botón modificador** y cada función con sus botones y
-  ajustes juntos. **Resumen**: todo lo asignado, por mando.
-- **Marcadores**: cámara libre, cámaras a bordo, recorridos y archivos. Se elige el mapa (o el avión) con una ficha; cada
-  marcador, recorrido o keyframe es una fila corta y sus campos se abren con *Editar*. **Guardar** (arriba) guarda todos los
-  archivos con cambios.
-- **DCS**: carpetas y dónde se guarda, límites del zoom, espacio de la cabeza en cabina (un avión cada vez) y, debajo, los
-  grupos de parámetros de `View.lua` y de `Server.lua`. En *Carpetas y guardado* cada archivo dice cuánto difiere del
-  original de DCS y deja eliminar tu copia de Saved Games o restaurar el original de la instalación.
-  **Guardar copia** (arriba) guarda los dos archivos si los dos tienen cambios.
-- **Asignar moviendo**: pulsa *Asignar* y mueve el eje o pulsa el botón; si mantienes el modificador, queda «con
-  modificador». El navegador no ve los mandos hasta que pulsas un botón de cada uno con la ventana activa. *A mano* deja
-  escribir el nombre (`JOY_X`, `JOY_BTN3`…).
-- **Nombres de los mandos**: el navegador no llama a los mandos como DCS. El mod apunta los que ve DCS, con sus ejes y
-  botones, en `Config\Camera6DOF_Dispositivos.lua` cada vez que arranca; el configurador lo lee al conectar la carpeta y
-  empareja cada mando (si duda, pregunta una vez). Abre DCS una vez con esta versión para que exista el archivo.
-
-Mientras esté en pruebas, el configurador de siempre sigue en el paquete y es el de referencia.
-
-## El configurador HTML
-
-Abre **`Camera6DOF-Configurador.html`** con Chrome o Edge (no necesita internet ni instalación).
+Abre **`Camera6DOF-Configurador.html`** con Chrome o Edge (no necesita internet ni instalación). Todas las pestañas tienen la misma
+forma: una lista a la izquierda y lo elegido a la derecha.
 
 1. Pulsa **«Conectar carpeta Config de DCS»** y elige `Saved Games\DCS\Config` (el navegador lo recuerda). Así abre y guarda
-   `Camera6DOF.lua` directamente y gestiona los **perfiles** (archivos en `Config\Camera6DOF profiles`).
-2. Ajusta los valores; la curva de respuesta y el código Lua generado se actualizan al instante.
-3. Pulsa **Guardar** (Ctrl/Cmd+S) y reinicia la misión.
+   `Camera6DOF.lua` directamente, lee tus mandos y gestiona los perfiles y los marcadores.
+2. Cambia lo que quieras y pulsa **Guardar** (Ctrl/Cmd+S). La configuración del mod vale al volver a cargar la misión.
 
-Si asignas el mismo botón o eje a varias funciones, lo avisa (es solo un aviso). Sin carpeta conectada, o en Firefox y Safari, usa
-**Abrir archivo…** y **Descargar**. Al guardar, el archivo se reescribe entero: **se pierden los comentarios** escritos a mano (las
-opciones que el configurador no conoce se conservan).
+Sin carpeta conectada, o en Firefox y Safari, se puede abrir un archivo y descargarlo (Avanzado → Archivo). Al guardar, el archivo
+se reescribe entero: **se pierden los comentarios** escritos a mano (las opciones que el configurador no conoce se conservan). Las
+ayudas largas se ven enteras con un clic en su texto.
 
-### Pestaña «Marcadores y recorridos»
+- **Primeros pasos:** cuatro pasos (carpeta, mandos, ejes, guardar) para mover la cámara.
+- **Movimiento:** los ejes, su tacto (velocidad, suavizado, curva, zoom) y los mandos.
+- **Funciones:** el **botón modificador** y cada función (seguimiento, zoom automático, cámara en mano, vista de avión, cabina…) con
+  sus botones y sus ajustes en la misma pantalla; lo poco usado, en «Más opciones».
+- **Resumen:** todo lo asignado, por mando, con los repetidos marcados. Si el mismo botón o eje está en varias funciones, lo avisa.
+- **Avanzado:** perfiles (`Config\Camera6DOF profiles`), opciones del mod, grabador y el archivo tal como se guardará.
 
-Edita los marcadores de cámara (los mismos archivos que usan DCS y el mod, en `Config\View\Bookmarks`) y los recorridos de cámara:
+**Asignar moviendo.** Pulsa *Asignar* y mueve el eje o pulsa el botón; si mantienes el modificador mientras tanto, queda «con
+modificador». El navegador no ve un mando hasta que pulsas uno de sus botones con la ventana activa. *A mano* deja escribir el
+nombre (`JOY_X`, `JOY_BTN3`…) y *Quitar* lo desasigna.
 
-- **Cámara libre (F11)**, un archivo por mapa: nombre, coordenadas en metros (X al norte, altitud, Z al este), rumbo, cabeceo y FOV.
-  *Formato DCS (km)* es la posición tal como la escribe DCS: se puede copiar y pegar.
-- **Onboard** (cámaras de la vista de avión), un archivo por tipo de avión, respecto al avión (delante, arriba, derecha).
-- Ordenar, añadir, duplicar, quitar (con *Deshacer*), crear el archivo de otro mapa o unidad, importar y exportar. El número de cada
-  marcador es el de **«Ir a marcador N»**.
-- Los cambios quedan pendientes (en ámbar) hasta **Guardar** o **Guardar todo**; la primera vez se guarda una copia `.c6d_backup`.
-  El mod relee los archivos en cada salto, así que lo guardado vale al momento.
-- **Recorridos de cámara:** nombre, bucle y orden de cada recorrido, y de cada keyframe los segundos del tramo, la posición, rumbo,
-  cabeceo, alabeo y zoom (ver «Recorridos de cámara»).
+**Nombres de los mandos.** El navegador no llama a los mandos como DCS. El mod apunta los que ve DCS, con sus ejes y botones, en
+`Config\Camera6DOF_Dispositivos.lua` cada vez que arranca; el configurador lo lee al conectar la carpeta y empareja cada mando (si
+no puede saberlo, pregunta una vez y lo recuerda). Hace falta haber abierto DCS una vez con el mod instalado.
 
-### Pestaña «View.lua / Server.lua de DCS»
+### Pestaña «Marcadores»
 
-Ajusta parámetros de la cámara que DCS lee de `View.lua` (sensibilidad, velocidades de la cámara libre, temblor…) y de `Server.lua`
-(p. ej. que la cámara no atraviese el terreno). Cambia solo los valores que tocas y lo guarda donde elijas en **«Guardar en:»**:
+Edita los marcadores de cámara (los mismos archivos que usan DCS y el mod, en `Config\View\Bookmarks`) y los recorridos. El mapa o
+el tipo de avión se elige con una ficha; cada marcador, recorrido y keyframe es una fila corta (nombre y resumen) y sus campos se
+abren con *Editar*.
 
-- **Saved Games (recomendado):** una copia completa en `Saved Games\DCS\Config\View`, que DCS usa en lugar del original. La
-  instalación no se toca; para volver al original basta con borrar la copia.
-- **Instalación de DCS:** escribe en la carpeta del juego y guarda antes el original (`.c6d_original`) para poder restaurarlo. Una
-  actualización de DCS lo sustituye (el configurador lo avisa), algunos servidores con comprobación de integridad podrían rechazarlo y,
-  si hay copia en Saved Games, DCS usa la copia. En *Archivos de programa* hace falta ser administrador: usa Saved Games.
-- **Límites de la cabeza en cabina** (en `Server.lua`): la caja en la que DCS deja mover la cabeza en la cabina de cada avión (con
-  TrackIR y con el modo cabina), en metros respecto a la posición normal (x: atrás / delante, y: abajo / arriba, z: derecha /
-  izquierda) y el alabeo máximo. Para cambiarla, el avión necesita su bloque en `Server.lua`, copiado de su `Views.lua` con el nombre
-  interno de su `entry.lua` (el F/A-18C es `FA-18C_hornet`):
-  - **Cabinas medidas por el modo cabina:** cada avión en el que usas el modo cabina aparece con lo que midió de cada lado y, si no
-    tiene bloque, el botón *Cambiar su caja* lo añade con la copia de su `Views.lua` que guardó el mod (ver «Modo cabina»).
+- **Cámara libre**, un archivo por mapa: los botones de los marcadores, el tiempo del viaje y, de cada marcador, nombre, posición
+  en metros (X al norte, altitud, Z al este), rumbo, cabeceo y zoom. *Formato de DCS (km)* es la posición tal como la escribe DCS:
+  se puede copiar y pegar. El número de cada marcador es el de **«Ir a marcador N»**.
+- **Cámaras a bordo** (las de la vista de avión), un archivo por tipo de avión, respecto al avión (delante, arriba, derecha).
+- **Recorridos:** nombre, bucle y orden de cada recorrido y, de cada keyframe, los segundos del tramo, la posición, rumbo, cabeceo,
+  alabeo y zoom (ver «Recorridos de cámara»).
+- **Archivos:** todos los archivos, importar, exportar y volver a leer la carpeta.
+- Subir, bajar, añadir, duplicar y quitar (con *Deshacer*). Los cambios quedan «sin guardar» hasta **Guardar** (arriba), que guarda
+  todos los archivos con cambios; la primera vez se deja una copia `.c6d_backup`. El mod relee los archivos en cada salto, así que
+  lo guardado vale al momento.
+
+### Pestaña «DCS»
+
+Ajusta lo que DCS lee de `View.lua` (sensibilidad, velocidades de la cámara libre, temblor…) y de `Server.lua`. Cambia solo los
+valores que tocas. Vale **al reiniciar DCS entero**.
+
+- **Carpetas y guardado:** conectar la instalación de DCS (para leer los originales) y elegir dónde se guarda:
+  - **Saved Games (recomendado):** una copia completa en `Saved Games\DCS\Config\View`, que DCS usa en lugar del original. La
+    instalación no se toca; para volver al original basta con eliminar la copia.
+  - **Instalación de DCS:** escribe en la carpeta del juego y guarda antes el original (`.c6d_original`) para poder restaurarlo. Una
+    actualización de DCS lo sustituye (el configurador lo avisa), algunos servidores con comprobación de integridad podrían
+    rechazarlo y, si hay copia en Saved Games, DCS usa la copia. En *Archivos de programa* hace falta ser administrador.
+  - Cada archivo tiene su ficha: cuánto difiere del original (con *Volver al original* en cada cambio), descargar, **eliminar tu
+    copia de Saved Games** y **restaurar el original de la instalación**. **Guardar copia** (arriba) guarda los dos archivos.
+- **Límites del zoom:** el zoom más cerrado y más abierto que deja DCS (`ExternalViewAngleMin` / `Max`).
+- **Cabeza en cabina** (en `Server.lua`): la caja en la que DCS deja mover la cabeza en la cabina de cada avión (con TrackIR y con el
+  modo cabina), en metros respecto a la posición normal, y el alabeo máximo. Una ficha por avión:
+  - Los que **ha medido el modo cabina** salen con lo medido en cada lado; si no tienen caja propia, *Cambiar su caja* la añade con
+    la copia de su `Views.lua` que guardó el mod (ver «Modo cabina»).
   - **Añadir un avión** a mano: elígelo de `Mods\aircraft` de la instalación o, si es de la comunidad, elige su `Views.lua` y su
-    `entry.lua`. Los aviones cuyo `Views.lua` usa funciones propias (como el Mi-24P) no se pueden añadir.
-  - Vale **al reiniciar DCS entero**. Con límites grandes la cabeza puede atravesar el asiento o el fuselaje: ajústalos a ojo.
-
-Puedes volver al original por parámetro o restaurarlo todo. Los cambios de `View.lua` y `Server.lua` se aplican al reiniciar DCS.
+    `entry.lua` (el nombre interno sale de ahí: el F/A-18C es `FA-18C_hornet`). Los aviones cuyo `Views.lua` usa funciones propias
+    (como el Mi-24P) no se pueden añadir.
+  - Con límites grandes la cabeza puede atravesar el asiento o el fuselaje: ajústalos a ojo.
+- **View.lua** y **Server.lua:** el resto de parámetros, por grupos.
 
 ## Configuración (`Config\Camera6DOF.lua`)
 
@@ -180,7 +170,7 @@ Puedes volver al original por parámetro o restaurarlo todo. Los cambios de `Vie
 | `deadzone` | 0.01 | Zona muerta (0 a 0.95) |
 | `expo` | 0.10 | Curva (−1 a 1): 0 lineal; positivo = más fino cerca del centro; negativo = más sensible cerca del centro |
 | `axes.<movimiento>` | ver tabla | `src` (eje), `invert`, `device` y opcionales `deadzone`, `expo`, `scale`, `mode`, `minus`, `shift` |
-| `device_patterns` | `{'Controller'}` | Dispositivos por defecto (los ejes sin `device` usan estos) |
+| `device_patterns` | `{}` | Dispositivos por defecto (los ejes sin `device` usan estos) |
 | `cockpit_release` | `true` | Fuera de F11 deja los ejes y botones del mod a DCS (ver «Otras vistas de DCS») |
 | `shift` | sin botón | Botón shift para combinaciones (ver «Botón shift») |
 | `zoom` | campo de visión, 3° a 140° | Zoom (ver «Zoom») |
@@ -204,9 +194,9 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | Opción | Tipo y límites | Paquete | Si falta | Qué hace |
 |---|---|---|---|---|
 | `enabled` | `true` / `false` | `true` | `true` | Activa el mod (`false` lo desactiva sin desinstalarlo) |
-| `device_patterns` | ver texto | `{ 'Controller' }` | — | Fragmentos del nombre de los dispositivos que usan los ejes sin `device` (lista vacía = cualquier mando) |
+| `device_patterns` | ver texto | `{  }` | — | Fragmentos del nombre de los dispositivos que usan los ejes sin `device` (lista vacía = cualquier mando) |
 | `cockpit_release` | `true` / `false` | `true` | `false` | Fuera de la cámara libre (cabina, F2 y demás vistas de DCS, mapa) el mod suelta sus ejes y botones para que los use DCS (sus botones no actúan allí; Touch Portal sí) |
-| `shift` | botón | `JOY_BTN9` | sin botón | Botón shift: mientras se mantiene, los botones y ejes con `shift = true` sustituyen a los normales del mismo control |
+| `shift` | botón | — | sin botón | Botón shift: mientras se mantiene, los botones y ejes con `shift = true` sustituyen a los normales del mismo control |
 | `udp_port` | entero de 1024 a 65535 | 47613 | 47613 | Número base de los puertos de la instancia: el control remoto (Touch Portal) escucha en `udp_port` + 100; cada instancia de DCS necesita el suyo |
 | `smoothing` | número de 0 a 5 | 0.15 | 0.15 | Suavizado del movimiento en segundos (0 = sin suavizado) |
 | `deadzone` | número de 0 a 0.95 | 0.01 | 0.01 | Zona muerta de los ejes |
@@ -218,35 +208,35 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `zoom.fov_min` | número de 3 a 139 | 3 | 5 | FOV mínimo en grados (DCS no baja de 3) |
 | `zoom.fov_max` | número de 4 a 140 | 140 | 120 | FOV máximo en grados (si no es mayor que `fov_min`, se usan 5 y 120) |
 | `zoom.fov_rate` | número de 0.05 a 10 | 1 | 1 | Velocidad del zoom: a fondo, el FOV se divide por e cada 1/`fov_rate` segundos |
-| `boost.move.button` | botón | `JOY_BTN5` | sin botón | Botón del multiplicador de velocidad de traslación |
+| `boost.move.button` | botón | — | sin botón | Botón del multiplicador de velocidad de traslación |
 | `boost.move.factor` | número de 0.05 a 20 | 0.25 | 3 | Multiplicador (menor que 1 = modo lento) |
 | `boost.move.toggle` | `true` / `false` | `true` | `false` | Un pulso activa y otro desactiva (si no, solo mientras se mantiene) |
 | `boost.move.ramp` | número de 0 a 10 | 0.5 | 0.5 | Segundos de transición |
-| `boost.turn.button` | botón | `JOY_BTN6` | sin botón | Botón del multiplicador de velocidad de giro |
+| `boost.turn.button` | botón | — | sin botón | Botón del multiplicador de velocidad de giro |
 | `boost.turn.factor` | número de 0.05 a 20 | 0.12 | 2 | Multiplicador (menor que 1 = modo lento) |
 | `boost.turn.toggle` | `true` / `false` | `true` | `false` | Un pulso activa y otro desactiva |
 | `boost.turn.ramp` | número de 0 a 10 | 0.5 | 0.5 | Segundos de transición |
-| `speed_step.move.up` | botón | `JOY_BTN_POV1_U` | sin botón | Botón que sube la velocidad base de traslación |
-| `speed_step.move.down` | botón | `JOY_BTN_POV1_D` | sin botón | Botón que la baja |
+| `speed_step.move.up` | botón | — | sin botón | Botón que sube la velocidad base de traslación |
+| `speed_step.move.down` | botón | — | sin botón | Botón que la baja |
 | `speed_step.move.step` | número de 1.01 a 4 | 1.25 | 1.25 | Cada pulsación multiplica o divide por este valor |
 | `speed_step.move.min` | número de 0.01 a 100000 | 0.5 | 0.5 | Velocidad mínima (m/s) |
 | `speed_step.move.max` | número de 0.01 a 100000 | 500 | 5000 | Velocidad máxima (m/s) |
 | `speed_step.move.repeat_delay` | número de 0.1 a 2 | 0.4 | 0.4 | Segundos manteniendo el botón hasta que se repite |
 | `speed_step.move.repeat_rate` | número de 0 a 30 | 8 | 8 | Repeticiones por segundo (0 = sin repetición) |
-| `speed_step.turn.up` | botón | `JOY_BTN_POV1_R` | sin botón | Botón que sube la velocidad base de giro |
-| `speed_step.turn.down` | botón | `JOY_BTN_POV1_L` | sin botón | Botón que la baja |
+| `speed_step.turn.up` | botón | — | sin botón | Botón que sube la velocidad base de giro |
+| `speed_step.turn.down` | botón | — | sin botón | Botón que la baja |
 | `speed_step.turn.step` | número de 1.01 a 4 | 1.25 | 1.25 | Cada pulsación multiplica o divide por este valor |
 | `speed_step.turn.min` | número de 0.01 a 100000 | 1 | 1 | Velocidad mínima (°/s) |
 | `speed_step.turn.max` | número de 0.01 a 100000 | 120 | 360 | Velocidad máxima (°/s) |
 | `speed_step.turn.repeat_delay` | número de 0.1 a 2 | 0.4 | 0.4 | Segundos manteniendo el botón hasta que se repite |
 | `speed_step.turn.repeat_rate` | número de 0 a 30 | 8 | 8 | Repeticiones por segundo (0 = sin repetición) |
-| `level.button` | botón | `JOY_BTN4` | sin botón | Botón de nivelar con el horizonte |
+| `level.button` | botón | — | sin botón | Botón de nivelar con el horizonte |
 | `level.toggle` | `true` / `false` | `true` | `true` | Un pulso activa y otro desactiva |
 | `level.roll` | `true` / `false` | `true` | `true` | Lleva el alabeo a 0 (si `roll` y `pitch` son false, se usa `roll`) |
 | `level.pitch` | `true` / `false` | `false` | `false` | Lleva también el cabeceo a 0 |
 | `level.rate` | número de 5 a 720 | 90 | 90 | Giro máximo al nivelar (°/s) |
 | `level.smoothing` | número de 0 a 5 | 0.2 | 0.3 | Segundos de suavizado al empezar y al terminar |
-| `track.button` | botón | `JOY_BTN3` | sin botón | Botón del seguimiento de objetivo |
+| `track.button` | botón | — | sin botón | Botón del seguimiento de objetivo |
 | `track.toggle` | `true` / `false` | `true` | `true` | Un pulso activa y otro desactiva |
 | `track.radius` | número de 20 a 5000 | 150 | 100 | Metros entre aviones para contar como el mismo grupo |
 | `track.smoothing` | número de 0 a 3 | 1 | 0.25 | Segundos de amortiguación del giro hacia el objetivo (0 = de golpe) |
@@ -260,7 +250,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `track.hop_hold` | número de 0 a 600 | 10 | 10 | Segundos que dura el grupo elegido con «avión siguiente» (0 = hasta apagar) |
 | `track.compensate` | número de 0 a 100 | 100 | 100 | Compensación del retraso del giro (%) |
 | `track.offset_frame` | número de 0 a 100 | 80 | 60 | Límite del desplazamiento manual en % de la imagen (0 = usar `offset_max`) |
-| `sticky.button` | botón | `JOY_BTN3` | sin botón | Botón del seguimiento fijo (se queda con el objetivo actual) |
+| `sticky.button` | botón | — | sin botón | Botón del seguimiento fijo (se queda con el objetivo actual) |
 | `sticky.toggle` | `true` / `false` | `true` | `true` | Un pulso activa y otro desactiva |
 | `autozoom.button` | botón | — | sin botón | Botón del zoom automático (con seguimiento) |
 | `autozoom.toggle` | `true` / `false` | `true` | `true` | Un pulso activa y otro desactiva |
@@ -306,13 +296,13 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `views.orbit_free` | botón | — | sin botón | Botón de la órbita libre: la cámara va con el avión o el grupo y los ejes la mueven libremente |
 | `views.cockpit` | botón | — | sin botón | Botón del modo cabina: la cámara de la cabina (F1) del avión propio con los seis ejes (con topes donde DCS no deja mover la cabeza) |
 | `views.cockpit_exit` | `true` / `false` | `true` | `true` | Modo cabina: al empujar contra un tope de la cabina, pasa a la vista onboard de F11 (con la cámara donde está) y vuelve a la cabina al entrar de nuevo en la caja; `false` = la cámara se queda en el tope |
-| `views.next_aircraft` | botón | `JOY_BTN2` | sin botón | Botón de avión siguiente |
-| `views.prev_aircraft` | botón | `JOY_BTN1` | sin botón | Botón de avión anterior |
+| `views.next_aircraft` | botón | — | sin botón | Botón de avión siguiente |
+| `views.prev_aircraft` | botón | — | sin botón | Botón de avión anterior |
 | `views.codes` | ver texto | — | — | Código de comando de DCS forzado para entrar en F11: `{ free = n }` (si no se encuentra solo) |
 | `view_transition.duration` | número de 0 a 30 | 10 | 0.8 | Segundos del viaje al encender la vista de avión o cambiar de avión (0 = salto instantáneo) |
 | `view_transition.duration_long` | número de 0 a 60 | 15 | = `view_transition.duration` | Segundos en `max_distance` (los viajes de más de 1 km tardan más, hasta este valor) |
 | `view_transition.max_distance` | número de 10 a 100000 | 20000 | 3000 | Metros a partir de los cuales no hay viaje (salto directo) |
-| `instance.switch` | botón | `JOY_BTN10` | sin botón | Botón que pasa el foco a la siguiente instancia de DCS (con Camera6DOF-SwitchHelper.cmd en marcha) |
+| `instance.switch` | botón | — | sin botón | Botón que pasa el foco a la siguiente instancia de DCS (con Camera6DOF-SwitchHelper.cmd en marcha) |
 | `instance.autostart` | ver texto | — | — | `true` = DCS lanza Camera6DOF-SwitchHelper.cmd al empezar |
 | `remote.enabled` | `true` / `false` | — | `true` | Control remoto UDP (Touch Portal); se desactiva solo si su puerto coincide con otro del mod |
 | `remote.port` | ver texto | — | — | Puerto del control remoto (por defecto `udp_port` + 100) |
@@ -408,8 +398,8 @@ axes = {
 ```
 
 Un botón sin combinación con shift funciona igual con o sin él. Un eje con `shift = true` solo mueve con shift pulsado y, mientras
-tanto, el eje normal del mismo control se queda quieto. En el configurador: *Botones* → «Botón shift», la casilla **+ shift** de cada
-botón y «Solo con el botón shift» en las opciones del eje.
+tanto, el eje normal del mismo control se queda quieto. En el configurador se llama **botón modificador**: Funciones → Botón
+modificador, y la casilla «Con modificador» de cada eje y cada botón (o mantenerlo pulsado mientras se asigna).
 
 ### Otras vistas de DCS
 
@@ -438,7 +428,7 @@ Guarda posiciones de cámara y vuelve a ellas con viaje suave, en la cámara lib
 
 ## Seguimiento de objetivo
 
-`track` (configurador → *Botones* → «Seguimiento de objetivo»; el paquete no le pone botón: se activa desde Touch Portal).
+`track` (configurador → Funciones → Seguimiento; el paquete no le pone botón: se activa desde Touch Portal).
 
 - La cámara **apunta** a un avión o helicóptero (nunca a unidades de tierra, barcos ni armas) sin moverse de sitio. Si hay aviones a
   menos de `radius` metros unos de otros (en cadena), apunta al **centro del grupo**.
@@ -456,7 +446,7 @@ Guarda posiciones de cámara y vuelve a ellas con viaje suave, en la cámara lib
 
 ### Seguimiento fijo
 
-`sticky` (configurador → *Botones* → «Seguimiento fijo»): el seguimiento **se queda con el avión o grupo actual** aunque otro quede
+`sticky` (configurador → Funciones → Seguimiento): el seguimiento **se queda con el avión o grupo actual** aunque otro quede
 más cerca, y el grupo se **congela** con los aviones que tiene en ese momento (si uno se separa sale, si vuelve entra, pero no entra
 ninguno nuevo). Sin él, el grupo elegido con «avión siguiente / anterior» dura `track.hop_hold` segundos y vuelve la elección
 automática.
@@ -532,8 +522,8 @@ La cámara de la **cabina (F1) de tu avión** con los seis ejes: te mueves por l
 que DCS deja mover la cabeza, la cámara **sale sola a la vista onboard** del mismo avión (F11, pegada al avión) y sigue moviéndose
 por fuera; al volver a meterla, **regresa a la cabina**. Todo sin saltos y con la inercia de la cámara.
 
-- **Encenderlo y apagarlo:** Touch Portal → *Producción* → *Tomar Cabina*, o `views.cockpit` (configurador → *Botones* → «Botón
-  Cabina»). Si no estás en la cabina, entra antes. Otra pulsación lo apaga (si estabas fuera, la cámara se queda en la vista
+- **Encenderlo y apagarlo:** Touch Portal → *Producción* → *Tomar Cabina*, o `views.cockpit` (configurador → Funciones → Modo
+  cabina). Si no estás en la cabina, entra antes. Otra pulsación lo apaga (si estabas fuera, la cámara se queda en la vista
   onboard). También se apaga con otro botón de vista o de tomar, o al cambiar de vista con las teclas de DCS. Desde la cabina los
   botones del mando no llegan al mod (`cockpit_release`): usa Touch Portal.
 - **Cómo mueve la cabeza:** con los mismos comandos que TrackIR (posición y giro, los seis a la vez). La primera vez en cada avión
@@ -558,7 +548,7 @@ por fuera; al volver a meterla, **regresa a la cabina**. Todo sin saltos y con l
   copia de su `Views.lua`) se guarda en `Config\Camera6DOF_Cabinas.lua`. La siguiente vez en ese avión no calibra, sale por cada lado
   sin parada y puede volver mirando hacia atrás. Si cambias `Server.lua` o el `Views.lua` del avión, el mod lo nota y mide los topes
   de nuevo. El archivo se puede borrar: se vuelve a medir.
-- **Ampliar la caja:** en el configurador (pestaña *View.lua / Server.lua* → `Server.lua` → *Límites de la cabeza en cabina*) cada
+- **Ampliar la caja:** en el configurador (DCS → Cabeza en cabina) cada
   cabina medida aparece con lo medido de cada lado; *Cambiar su caja* añade su bloque a `Server.lua` y desde ahí cambias los límites.
   Vale al **reiniciar DCS entero**. Con el F/A-18C y `x = {-0.6, 0.8}, y = {-0.6, 0.5}, z = {-0.6, 0.6}` la cabeza llega a unos
   0,6 m a los lados, 0,5 arriba y 0,75 delante.
@@ -590,7 +580,7 @@ grúa o un dron. Son **fijos en el mapa** y van **aparte de los marcadores**.
 - **Seguimiento:** con el seguimiento, la posición va por el recorrido y la cámara mira al avión seguido. Nivelado, cámara en mano y
   zoom automático funcionan como siempre. **Zoom:** si todos los keyframes lo tienen, el recorrido lo lleva; si mueves el zoom, deja
   de mandar en él hasta la próxima vez.
-- **Configurador:** pestaña *Marcadores y recorridos*. El mod relee el archivo cuando cambia, también con la misión en marcha.
+- **Configurador:** Marcadores → Recorridos. El mod relee el archivo cuando cambia, también con la misión en marcha.
 
 ## Elegir y tomar
 
@@ -612,7 +602,7 @@ avión y marcador siguiente / anterior = elegir. Con `'direct'` hacen lo del apa
 
 ## Vistas y cambio de avión
 
-Con `views.buttons = 'direct'`, los botones de `views` (configurador → *Botones* → «Vistas y cambio de avión»):
+Con `views.buttons = 'direct'`, los botones de `views` (configurador → Funciones → Vista de avión):
 
 - `views.f2`: vista de avión en **persecución**; `views.object`: **onboard**; `views.orbit_free`: **órbita libre**; `views.free`: entra
   en F11 o, si ya estás en ella con la vista de avión, la apaga. El F11 del mod es «F11 Jump to free camera» (`iCommandViewFreeJump`):
@@ -787,7 +777,7 @@ no se mueve en un servidor, el servidor bloquearía `LoSetCameraPosition`: enví
 ### Varias instancias de DCS
 
 Cada instancia usa su carpeta de Saved Games (`DCS`, `DCS.instancia1`…) y su `Config\Camera6DOF.lua`. **Pon un `udp_port` distinto en
-cada una** (p. ej. 47613 y 47614; configurador → *Avanzado y depuración*): el control remoto de cada una escucha en `udp_port` + 100,
+cada una** (p. ej. 47613 y 47614; configurador → Avanzado → El mod): el control remoto de cada una escucha en `udp_port` + 100,
 que es como Touch Portal y el vigilante las distinguen.
 
 **Pasar de una instancia a otra con un botón.** Solo la ventana con el foco recibe el mando, así que el mod solo actúa en esa:

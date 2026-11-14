@@ -171,7 +171,7 @@ function mergeConfig(user){
   }
   if(!Array.isArray(cfg.device_patterns)) cfg.device_patterns = clone(DEFAULTS.device_patterns);
   if(isObj(cfg.chase)) delete cfg.chase.hook_onboard;
-  for(const k of ['zoom','views','instance']) if(!isObj(cfg[k])) cfg[k] = {};
+  for(const k of ['axes','zoom','views','instance']) if(!isObj(cfg[k]) || Array.isArray(cfg[k])) cfg[k] = {};   // (una tabla vacia de Lua se lee como lista)
   applyRules(cfg);
   /* lo que no cabe en una regla (igual que en sanitize()) */
   { const n = (x) => typeof x === 'number';

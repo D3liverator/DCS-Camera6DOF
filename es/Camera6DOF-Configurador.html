@@ -380,34 +380,182 @@ input.sw:focus-visible{outline-offset:3px}
 .field.cw input{border-color:var(--amber-fill)}
 #cwBar{margin:12px 0}
 #cwBar b{font-weight:700}
+
+/* =====================================================================
+   Configurador nuevo (nx): una sola estructura en todas las pestanas (lista a la izquierda, detalle a la derecha)
+   ===================================================================== */
+body.nx{padding-bottom:40px}
+body.nx .shell{display:block;max-width:1240px;padding:0 20px 40px}
+body.nx .dock{display:none!important}
+body.nx .backdrop{display:block!important}
+body.nx .scope{display:flex!important;flex-direction:column;gap:12px;position:fixed;left:auto;right:0;top:0;bottom:0;width:min(560px,96vw);height:auto;z-index:50;background:var(--bg);border-left:2px solid var(--ink);border-top:0;padding:14px;margin:0;overflow:auto;transform:translateX(105%);visibility:hidden;transition:transform .2s ease}
+body.nx.sheet .scope{transform:none;visibility:visible}
+body.nx .scope .sheet-h{display:flex!important}
+body.nx .tabs{flex:1 1 520px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+body.nx .tabs::-webkit-scrollbar{display:none}
+body.nx .tab{flex:0 0 auto;max-width:none;padding:10px 12px 9px;white-space:nowrap;margin-bottom:0}
+.nxbar{font-size:12.5px;font-weight:600;text-align:center;padding:4px 12px;background:var(--amber-soft);color:var(--amber);border-bottom:1px solid var(--line)}
+.nxbar.ok{background:var(--accent-soft);color:var(--ink)}
+.nxhead{margin:26px 0 20px}
+.nxhead h2{font:700 28px/1.15 var(--fh);margin:0}
+.nxhead p{color:var(--muted);max-width:70ch;margin:6px 0 0}
+.nxcols{display:grid;grid-template-columns:230px minmax(0,1fr);gap:34px}
+@media (max-width:860px){.nxcols{grid-template-columns:1fr;gap:14px}}
+.nxrail{display:flex;flex-direction:column;gap:2px;align-self:start;position:sticky;top:calc(var(--hh) + 16px)}
+@media (max-width:860px){.nxrail{position:static;flex-direction:row;flex-wrap:wrap}}
+.nxrail button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:none;border:0;border-left:3px solid var(--line2);padding:8px 10px 8px 12px;cursor:pointer;font:600 14.5px var(--fh);color:var(--muted)}
+.nxrail button[aria-current=true]{border-left-color:var(--accent);color:var(--ink);background:var(--surface)}
+.nxrail button:hover{color:var(--ink)}
+.nxtag{white-space:nowrap;font:600 11px var(--fb);border-radius:3px;padding:1px 6px;background:var(--sunk);color:var(--muted)}
+.nxtag.on{background:var(--accent-soft);color:var(--accent)}
+.nxtag.warn{background:var(--amber-soft);color:var(--amber)}
+.nxgroup{border-top:2px solid var(--ink);padding-top:12px;min-width:0}
+.nxgroup>h3.nxt{font:700 21px/1.2 var(--fh);margin:0 0 4px}
+.nxsub{color:var(--muted);font-size:13.5px;margin:0 0 10px;max-width:74ch}
+.nxsec{font:600 15px var(--fh);margin:24px 0 2px;color:var(--muted)}
+.nxbind{display:grid;grid-template-columns:minmax(170px,250px) minmax(0,1fr) auto;gap:6px 18px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line2)}
+.nxbind.is-chg{box-shadow:-3px 0 0 var(--amber-fill)}
+.nxbind .nxlab{font-weight:600;font-size:14.5px;min-width:0}
+.nxbind .nxlab small{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:1px}
+.nxbind .nxmid{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;min-width:0}
+.nxbind .nxact{display:flex;gap:6px;justify-content:flex-end;white-space:nowrap}
+.nxbind .cwarn{grid-column:1/-1}
+.nxbrk{flex-basis:100%;height:0}
+.nxchip{display:inline-flex;align-items:center;gap:6px;font:500 13px var(--fm);background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:3px 8px;white-space:nowrap;max-width:360px}
+.nxchip.none{color:var(--muted);border-style:dashed;font-family:var(--fb)}
+.nxchip i{font-style:normal;color:var(--muted);font-family:var(--fb);font-size:12px;overflow:hidden;text-overflow:ellipsis;max-width:210px}
+.nxmod{font:700 11px var(--fb);background:var(--accent-soft);color:var(--accent);border-radius:3px;padding:1px 6px;white-space:nowrap}
+.nxopt{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap;cursor:pointer}
+.nxopt input{accent-color:var(--accent);width:15px;height:15px;margin:0}
+.nxmeter{position:relative;height:10px;background:var(--sunk);border-radius:5px;width:110px;flex:none;overflow:hidden}
+.nxmeter i{position:absolute;top:0;bottom:0;left:50%;width:0;background:var(--accent)}
+.nxmeter::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--muted);opacity:.5}
+.nxman{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%}
+.nxman input{height:30px;border:1px solid var(--line);border-radius:5px;background:var(--surface);padding:0 8px;font:13px var(--fm);min-width:0;flex:1 1 130px}
+.btn.listen{background:var(--amber-soft);border-color:var(--amber-fill);color:var(--amber)}
+.btn.lnkb{background:none;border-color:transparent;color:var(--accent);padding-left:4px;padding-right:4px}
+details.nxmore{margin-top:6px}
+details.nxmore>summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;padding:8px 0;list-style:none}
+details.nxmore>summary::-webkit-details-marker{display:none}
+details.nxmore>summary::before{content:"＋ "} details.nxmore[open]>summary::before{content:"－ "}
+details.nxmore>div{border-left:3px solid var(--line2);padding-left:14px}
+.nxlist{border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden;margin-top:8px}
+.nxlist>div{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line2)}
+.nxlist>div:last-child{border-bottom:0}
+.nxlist .grow{flex:1;min-width:0} .nxlist small{color:var(--muted);display:block;font-size:12.5px}
+.nxlist select{height:30px;border:1px solid var(--line);border-radius:5px;background:var(--bg);max-width:320px}
+.nxsteps{display:flex;gap:6px;margin:0 0 22px;padding:0;list-style:none;flex-wrap:wrap}
+.nxsteps li{flex:1 1 150px;border-top:4px solid var(--line);padding-top:8px;font:600 14px var(--fh);color:var(--muted);cursor:pointer}
+.nxsteps li b{display:block;font:400 12px var(--fb)}
+.nxsteps li.done{border-top-color:var(--ok);color:var(--ink)} .nxsteps li.cur{border-top-color:var(--accent);color:var(--ink)}
+.nxcard{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px 22px;max-width:900px}
+.nxcard h3{font:700 22px var(--fh);margin:0 0 6px}
+.nxfoot{display:flex;gap:10px;justify-content:space-between;margin-top:22px;flex-wrap:wrap}
+.nxdev{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:6px;padding:10px 12px;cursor:pointer;background:var(--bg);margin-top:8px}
+.nxdev:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.nxdev small{color:var(--muted);display:block;font-size:12.5px}
+.nxsum{width:100%;border-collapse:collapse;table-layout:fixed}
+.nxsum th{font:600 12px var(--fb);color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.nxsum th:first-child{width:190px}
+.nxsum td{padding:7px 8px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.nxsum .ctl{font:500 13px var(--fm)} .nxsum .empty{color:var(--line)}
+.nxsum a{color:inherit;text-decoration:none;border-bottom:1px dotted var(--muted);cursor:pointer}
+.nxold>.sec{margin-top:8px} .nxold>.sec>.sec-h{display:none}
+dialog.nxdlg{border:2px solid var(--ink);border-radius:8px;background:var(--surface);color:var(--ink);padding:18px 20px;max-width:520px}
+dialog.nxdlg::backdrop{background:rgba(0,0,0,.45)}
+
+.nxbind:has(+ details.nxmore){border-bottom:0;padding-bottom:4px}
+.nxbind + details.nxmore{margin-top:0;padding-bottom:6px;border-bottom:1px solid var(--line2)}
+
+/* ---------- Marcadores y DCS: fichas de archivo, filas cortas y campos que se abren ---------- */
+.nxrh{font:600 11.5px var(--fb);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:14px 10px 4px 15px}
+.nxrh:empty{padding:6px 0 0}
+@media (max-width:860px){.nxrh{flex-basis:100%;padding:8px 0 0}}
+.nxpick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.nxpk{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font:600 13.5px var(--fb);color:var(--muted);cursor:pointer}
+.nxpk small{font:500 11.5px var(--fb);color:var(--muted)} .nxpk small:empty{display:none}
+.nxpk:hover{color:var(--ink)}
+.nxpk[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)} .nxpk[aria-pressed=true] small{color:var(--bg);opacity:.75}
+.nxpk.add{border-style:dashed;color:var(--accent);background:none}
+.nxpk.add[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.nxdot{width:7px;height:7px;border-radius:50%;background:var(--amber-fill)}
+.nxform{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:12px 14px;margin:0 0 12px}
+.nxform>div{display:flex;gap:8px;flex-wrap:wrap}
+.nxform input{flex:1 1 220px;height:34px;border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:0 10px;min-width:0}
+.nxform .nxsub{margin:8px 0 0}
+.nxrows{border-top:1px solid var(--line2)}
+.nxrow{display:grid;grid-template-columns:2.1em minmax(120px,1.1fr) minmax(0,1.4fr) auto;gap:6px 12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line2)}
+.nxrow.key{grid-template-columns:2.1em minmax(0,1fr) auto}
+.nxrow.open{border-bottom-color:transparent}
+.nxnum{display:inline-grid;place-items:center;height:26px;border-radius:5px;background:var(--accent-soft);color:var(--ink);font:700 13px var(--fm)}
+.nxrow.key .nxnum{background:var(--sunk)}
+.nxname{height:32px;border:1px solid transparent;border-radius:5px;background:none;padding:0 8px;font:600 14.5px var(--fb);color:var(--ink);min-width:0;width:100%}
+.nxname:hover{border-color:var(--line)} .nxname:focus{border-color:var(--accent);background:var(--surface)}
+.nxrsum{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nxract{display:flex;gap:5px;align-items:center;justify-content:flex-end;white-space:nowrap}
+.nxract .nxopt{margin-right:6px}
+.nxtog[aria-expanded=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.nxedit{border-left:3px solid var(--accent);background:var(--surface);padding:12px 14px;margin:0 0 10px calc(2.1em + 12px);border-radius:0 6px 6px 0;border-bottom:1px solid var(--line2)}
+.nxedit.route{background:none;padding:2px 0 10px 14px}
+.nxedit .nxkeys{border-top:0}
+.nxedit .nxsub{margin:8px 0 0}
+.nxgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 10px}
+.nxgrid.g8{grid-template-columns:repeat(8,minmax(0,1fr))}
+@media (max-width:1100px){.nxgrid.g8{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:700px){.nxgrid,.nxgrid.g8{grid-template-columns:repeat(2,minmax(0,1fr))}.nxrow{grid-template-columns:2.1em minmax(0,1fr) auto}.nxrow .nxrsum{grid-column:2/-1;grid-row:2}.nxedit{margin-left:0}}
+.nxedge{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-top:10px}
+.nxedge span{font-size:12px;color:var(--muted);white-space:nowrap}
+.nxedge .bmedge{font:12px var(--fm);height:30px;border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:0 8px;min-width:0}
+.nxeact{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.nxfbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.nxpath{font:12px var(--fm);color:var(--muted);margin-left:auto;overflow-wrap:anywhere}
+.nxhd .bme{border:0;background:none;padding:0;margin:0}
+.nxhd .hdh{display:none}
+.nxhd .bme-f,.nxhd .bme .bmsum{margin-left:0}
+.nxfile{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:12px 14px;margin-top:10px}
+.nxfh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nxfh b{font:700 16px var(--fh);margin-right:auto}
+.nxfile .nxsub{margin:4px 0 8px;max-width:none}
+.nxfile .btnrow{margin:6px 0 0}
+.nxfile .note{margin:8px 0}
+.nxfile .codebox{max-height:420px;min-height:120px}
+.nxgrid.g7{grid-template-columns:repeat(7,minmax(0,1fr));margin:10px 0}
+@media (max-width:1100px){.nxgrid.g7{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:700px){.nxgrid.g7{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nxfs{font-size:11.5px;color:var(--muted);min-height:1.3em}
+.nxhdh{margin-top:6px}
+/* ayudas: dos lineas a la vista; un clic en el texto lo despliega entero */
+body.nx .f-l .hint{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;cursor:pointer}
+body.nx .f-l .hint.open{display:block;cursor:auto}
+body.nx .f-l .hint[hidden]{display:none}
 </style>
 </head>
-<body>
+<body class="nx">
 <a class="skip" href="#main">Saltar al contenido</a>
 
 <header class="top" id="top">
+  <div class="nxbar" id="padBar" role="status"></div>
   <div class="brandrow">
     <h1 class="brand">
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4v24M4 16h24M7.5 7.5l17 17"/><path d="M12.5 7.5 16 4l3.5 3.5M24.5 12.5 28 16l-3.5 3.5"/></svg>
-      <span>Camera6DOF · Configurador<small>Edita Saved Games\DCS\Config\Camera6DOF.lua sin tocar el código</small></span>
+      <span>Camera6DOF · Configurador<small>Ejes, botones, marcadores y ajustes de DCS para la cámara libre</small></span>
     </h1>
     <div class="spacer"></div>
     <div class="status" id="status" aria-live="polite"></div>
     <button class="btn cfg" id="btnCfg" type="button" aria-pressed="false"></button>
   </div>
   <div class="barrow">
-    <div class="tabs" role="tablist" aria-label="Archivo a editar" id="tabs"></div>
+    <div class="tabs" role="tablist" aria-label="Apartados" id="tabs"></div>
     <div class="actions" id="actions"></div>
   </div>
 </header>
 
 <div class="shell" id="shell">
-  <nav class="rail" id="rail" aria-label="Secciones"></nav>
   <main id="main" tabindex="-1"></main>
-  <aside class="scope" id="scope" aria-label="Curva de respuesta y vista previa del código"></aside>
+  <aside class="scope" id="scope" aria-label="Curva de respuesta y vista previa del archivo"></aside>
 </div>
-
-<div class="dock" id="dock"></div>
+<nav id="rail" hidden></nav>
+<div class="dock" id="dock" hidden></div>
 <div class="backdrop" id="backdrop"></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -417,42 +565,33 @@ input.sw:focus-visible{outline-offset:3px}
 /* Valores por defecto = Config\Camera6DOF.lua del paquete */
 const DEFAULTS = {
   enabled: true,
-  device_patterns: ['Controller'],
+  device_patterns: [],
   cockpit_release: true,
   speed: { move: 160, turn: 55 },
   smoothing: 0.15,
   deadzone: 0.01,
   expo: 0.1,
-  axes: {
-    forward: { src: 'JOY_Y', invert: true },
-    right: { src: 'JOY_X', invert: false },
-    up: { src: 'JOY_Z', invert: true, shift: true, scale: 0.5 },
-    tilt: { src: 'JOY_RY', invert: true },
-    roll: { src: 'JOY_RZ', device: 'Saitek Pro', invert: false, deadzone: 0.05 },
-    pan: { src: 'JOY_RX', invert: false },
-    zoom: { src: 'JOY_Z', invert: true, deadzone: 0, expo: 0 }
-  },
+  axes: {},
   zoom: { mode: 'fov', fov_min: 3, fov_max: 140, fov_rate: 1 },
-  shift: { src: 'JOY_BTN9' },
   boost: {
-    move: { button: { src: 'JOY_BTN5' }, factor: 0.25, toggle: true, ramp: 0.5 },
-    turn: { button: { src: 'JOY_BTN6' }, factor: 0.12, toggle: true, ramp: 0.5 }
+    move: { factor: 0.25, toggle: true, ramp: 0.5 },
+    turn: { factor: 0.12, toggle: true, ramp: 0.5 }
   },
   speed_step: {
-    move: { up: { src: 'JOY_BTN_POV1_U' }, down: { src: 'JOY_BTN_POV1_D' }, step: 1.25, min: 0.5, max: 500, repeat_delay: 0.4, repeat_rate: 8 },
-    turn: { up: { src: 'JOY_BTN_POV1_R' }, down: { src: 'JOY_BTN_POV1_L' }, step: 1.25, min: 1, max: 120, repeat_delay: 0.4, repeat_rate: 8 }
+    move: { step: 1.25, min: 0.5, max: 500, repeat_delay: 0.4, repeat_rate: 8 },
+    turn: { step: 1.25, min: 1, max: 120, repeat_delay: 0.4, repeat_rate: 8 }
   },
-  level: { button: { src: 'JOY_BTN4' }, toggle: true, roll: true, pitch: false, rate: 90, smoothing: 0.2 },
-  track: { button: { src: 'JOY_BTN3' }, toggle: true, radius: 150, smoothing: 1, rate: 180, lead: 0.15, offset_max: 10, offset_return: 1.5, stabilize: 0, approach: 4, switch_margin: 25, hop_hold: 10, compensate: 100, offset_frame: 80 },
-  sticky: { button: { src: 'JOY_BTN3', shift: true }, toggle: true },
+  level: { toggle: true, roll: true, pitch: false, rate: 90, smoothing: 0.2 },
+  track: { toggle: true, radius: 150, smoothing: 1, rate: 180, lead: 0.15, offset_max: 10, offset_return: 1.5, stabilize: 0, approach: 4, switch_margin: 25, hop_hold: 10, compensate: 100, offset_frame: 80 },
+  sticky: { toggle: true },
   autozoom: { toggle: true, auto: false, strength: 75, smoothing: 1, fit: 75 },
   group_fit: { toggle: true, auto: false },
   shake: { toggle: true, amplitude: 0.1, position: 0, frequency: 0.15, ramp: 2, onboard_gain: 0.6, onboard_frequency: 2.5, onboard_damping: 0.3 },
   chase: { toggle: true, distance: 60, elevation: 8, azimuth: 180, frame: 'heading', lag: 0.6, orbit_rate: 60, zoom_rate: 1, min_distance: 10, max_distance: 3000, onboard_speed: 5, onboard_turn: 45 },
   bookmarks: { duration: 10, route_time: 5 },
-  views: { next_aircraft: { src: 'JOY_BTN2' }, prev_aircraft: { src: 'JOY_BTN1' }, cockpit_exit: true },
+  views: { cockpit_exit: true },
   view_transition: { duration: 10, duration_long: 15, max_distance: 20000 },
-  instance: { switch: { src: 'JOY_BTN10' } },
+  instance: {},
   debug: { overlay: false, record: false, record_minutes: 10, record_radius: 20000, record_keep: 10 },
   udp_port: 47613
 };
@@ -809,7 +948,7 @@ function mergeConfig(user){
   }
   if(!Array.isArray(cfg.device_patterns)) cfg.device_patterns = clone(DEFAULTS.device_patterns);
   if(isObj(cfg.chase)) delete cfg.chase.hook_onboard;
-  for(const k of ['zoom','views','instance']) if(!isObj(cfg[k])) cfg[k] = {};
+  for(const k of ['axes','zoom','views','instance']) if(!isObj(cfg[k]) || Array.isArray(cfg[k])) cfg[k] = {};   // (una tabla vacia de Lua se lee como lista)
   applyRules(cfg);
   /* lo que no cabe en una regla (igual que en sanitize()) */
   { const n = (x) => typeof x === 'number';
@@ -3319,8 +3458,8 @@ function renderMain(focusId){
   }
   if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'Al guardar un archivo de marcadores, la primera vez que se reescribe uno que no era de Camera6DOF se guarda una copia como .c6d_backup. Sin carpeta conectada, «Guardar» descarga el archivo: cópialo a Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11), \\CameraObject (onboard) o, los recorridos, a Bookmarks. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda todo.')));
   else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.28.0 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
-    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.28.0. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
+    ? [h('span', {}, 'Al guardar, el archivo se reescribe entero con todos los valores explícitos; '), h('b', {}, 'se pierden los comentarios'), ' que hubiera escrito a mano. Las opciones que este configurador no conoce se conservan. Hecho para Camera6DOF v0.29.0 (las curvas negativas y los botones requieren versiones recientes del mod). ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]
+    : ['Aquí el texto de tu copia se conserva tal cual (comentarios, funciones y parámetros desconocidos): solo se sustituyen los valores que cambias. El archivo de la instalación solo se modifica si eliges «Guardar en: instalación de DCS» (antes se guarda el original como .c6d_original). Los cambios de View.lua y Server.lua son del juego, no del mod, y se aplican al reiniciar DCS. Hecho para Camera6DOF v0.29.0. ', h('span', { class:'hint' }, 'Atajo: Ctrl/Cmd+S guarda.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });
@@ -3528,33 +3667,1084 @@ function derived(){
   updateStatus(); updateRail(); updateCurve(); updateCode(); updateDcsMeta(); updateActions(); spy();
 }
 
-/* ---------- arranque ---------- */
+/* =====================================================================
+   Campos de las opciones del mod, por su ruta (generado una vez desde ui_b.js; ahora se edita aqui).
+   FLD['track.radius']() devuelve la fila del campo, enlazada a state.
+   ===================================================================== */
+const FLD = {
+  'speed.move': () => numField('speed.move', 'Velocidad de traslación', 0, 500, 1, 'Metros por segundo con el eje a fondo. El deslizador llega a 500; el cuadro numérico admite hasta 100000.', { unit:'m/s', hard:[0, 100000] }),
+  'speed.turn': () => numField('speed.turn', 'Velocidad de giro', 0, 360, 1, 'Grados por segundo con el eje a fondo. El deslizador llega a 360; el cuadro numérico, a 3600.', { unit:'°/s', hard:[0, 3600] }),
+  'smoothing': () => numField('smoothing', 'Suavizado', 0, 1.5, 0.01, 'Segundos que tarda en responder. 0 = sin suavizado. El deslizador llega a 1.5; el cuadro, a 5.', { unit:'s', hard:[0, 5] }),
+  'deadzone': () => numField('deadzone', 'Zona muerta', 0, 0.5, 0.01, 'Parte central del eje que se ignora. El deslizador llega a 0.5; el cuadro admite hasta 0.95.', { hard:[0, 0.95] }),
+  'expo': () => numField('expo', 'Curva (expo)', -1, 1, 0.01, '0 = lineal. Positivo: más fino cerca del centro (1 = cúbica). Negativo: más sensible cerca del centro (−1 = máximo).', { hard:[-1, 1] }),
+  'zoom.mode': () => selField('zoom.mode', 'Modo', [['fov', 'Campo de visión'], ['off', 'Desactivado']],
+      'El eje cambia el FOV real de la cámara: suave y proporcional. «Desactivado» quita el zoom aunque haya un eje asignado.', { id:'zoomMode', re:true }),
+  'zoom.fov_rate': () => numField('zoom.fov_rate', 'Velocidad', 0.1, 4, 0.05, 'Con el eje a fondo, el FOV se divide por e (~2,7) cada 1/velocidad segundos. 1 = ~1 s; sube para hacer zoom más rápido.', { hard:[0.05, 10] }),
+  'zoom.fov_min': () => numField('zoom.fov_min', 'FOV mínimo', 3, 60, 0.1, 'Zoom máximo (grados). Más bajo = más acercamiento. 3° es el mínimo que permite DCS: por debajo el motor no acerca más, aunque se cambie View.lua. Cerca de 3° es un teleobjetivo fuerte: cualquier temblor se nota, así que conviene subir la estabilización y la amortiguación del seguimiento.', { unit:'°', hard:[3, 139] }),
+  'zoom.fov_max': () => numField('zoom.fov_max', 'FOV máximo', 30, 140, 1, 'Zoom mínimo (grados). DCS admite hasta 140.', { unit:'°', hard:[4, 140] }),
+  'boost.move.factor': () => numField('boost.move.factor', 'Multiplicador', 0.1, 20, 0.1, '3 = tres veces más rápido. Menor que 1 = modo lento. Deslizador de 0.1 a 20; el cuadro admite desde 0.05.', { unit:'×', hard:[0.05, 20] }),
+  'boost.move.ramp': () => numField('boost.move.ramp', 'Rampa', 0, 5, 0.05, 'Segundos en pasar de la velocidad normal a la aumentada (0 = de golpe). El deslizador llega a 5; el cuadro, a 10.', { unit:'s', hard:[0, 10] }),
+  'boost.move.toggle': () => boolField('boost.move.toggle', 'Toggle (un pulso activa, otro desactiva)', ''),
+  'boost.turn.factor': () => numField('boost.turn.factor', 'Multiplicador', 0.1, 20, 0.1, '2 = el doble de rápido.', { unit:'×', hard:[0.05, 20] }),
+  'boost.turn.ramp': () => numField('boost.turn.ramp', 'Rampa', 0, 5, 0.05, 'Segundos en pasar de la velocidad normal a la aumentada. El deslizador llega a 5; el cuadro, a 10.', { unit:'s', hard:[0, 10] }),
+  'boost.turn.toggle': () => boolField('boost.turn.toggle', 'Toggle (un pulso activa, otro desactiva)', ''),
+  'level.toggle': () => boolField('level.toggle', 'Toggle (un pulso activa, otro desactiva)', ''),
+  'level.roll': () => boolField('level.roll', 'Forzar el alabeo (roll) a 0', 'Imagen sin inclinar.'),
+  'level.pitch': () => boolField('level.pitch', 'Forzar también el cabeceo (tilt) a 0', 'Mirar al horizonte.'),
+  'level.rate': () => numField('level.rate', 'Velocidad de nivelado', 5, 720, 5, 'Grados por segundo con los que la cámara se endereza (velocidad máxima).', { unit:'°/s', hard:[5, 720] }),
+  'level.smoothing': () => numField('level.smoothing', 'Suavizado', 0, 3, 0.05, 'Segundos de suavizado, como el global: el nivelado acelera poco a poco al empezar y frena poco a poco al llegar al horizonte o al soltar el botón. 0 = sin suavizado. El deslizador llega a 3; el cuadro, a 5.', { unit:'s', hard:[0, 5] }),
+  'track.toggle': () => boolField('track.toggle', 'Toggle (un pulso activa, otro desactiva)', ''),
+  'track.radius': () => numField('track.radius', 'Radio del grupo', 20, 2000, 10, 'Dos aviones a menos de esta distancia (en cadena) cuentan como el mismo grupo y la cámara apunta a su centro (por defecto 100 m).', { unit:'m', hard:[20, 5000] }),
+  'track.smoothing': () => numField('track.smoothing', 'Amortiguación', 0, 2, 0.05, 'Segundos de amortiguación del giro hacia el objetivo. Más alto = movimiento más suave y sin saltos (con la compensación del retraso, la cámara no se queda detrás); también hace más suave el giro al cambiar de grupo. 0 = apunta de golpe.', { unit:'s', hard:[0, 3] }),
+  'track.stabilize': () => numField('track.stabilize', 'Estabilización', 0, 1, 0.05, 'Segundos de filtrado de la posición del objetivo. 0 (sin filtro) es lo más estable en un jugador; súbelo solo si en multijugador los aviones llegan a saltos. Más alto = más estable ante saltos, pero reacciona algo más tarde a giros bruscos.', { unit:'s', hard:[0, 2] }),
+  'track.compensate': () => numField('track.compensate', 'Compensación del retraso', 0, 100, 5, 'La cámara gira por sí sola con la velocidad a la que se mueve el objetivo y la amortiguación solo corrige lo que falta: así puedes poner una amortiguación alta (movimiento muy suave, sin saltos) sin que la cámara se quede detrás del avión. 100 % = sin retraso; 0 % = como en versiones anteriores (cuanto más suave, más detrás).', { unit:'%', hard:[0, 100] }),
+  'track.lead': () => numField('track.lead', 'Anticipación', 0, 1, 0.05, 'Segundos de anticipación: la cámara apunta a donde estará el objetivo (velocidad estimada × este tiempo), es decir, deja aire por delante del avión en el encuadre. 0 = centrado. Con la compensación del retraso ya no hace falta para no ir detrás.', { unit:'s', hard:[0, 2] }),
+  'track.offset_frame': () => numField('track.offset_frame', 'Desplazamiento máximo del encuadre', 0, 100, 5, 'Hasta dónde pueden pan / tilt llevar el avión desde el centro, en % del camino hasta el borde de la imagen (60 % = puede quedar a un 60 % del centro al borde). Es igual con cualquier zoom: con mucho zoom el avión nunca se sale. 0 = modo antiguo en grados (campo siguiente).', { unit:'%', hard:[0, 100] }),
+  'track.offset_max': () => numField('track.offset_max', 'Desplazamiento máximo en grados (modo antiguo)', 0, 90, 1, 'Solo si el campo anterior está a 0: hasta cuántos grados pueden pan / tilt separar la mira del objetivo. Con mucho zoom unos pocos grados ya sacan el avión de la imagen.', { unit:'°', hard:[0, 90] }),
+  'track.offset_return': () => numField('track.offset_return', 'Retorno del encuadre', 0, 5, 0.1, 'Segundos que tarda el desplazamiento en volver al objetivo al soltar los ejes. 0 = el desplazamiento se queda.', { unit:'s', hard:[0, 10] }),
+  'track.rate': () => numField('track.rate', 'Giro máximo', 10, 720, 10, 'Velocidad máxima de giro hacia el objetivo.', { unit:'°/s', hard:[5, 720] }),
+  'track.approach': () => numField('track.approach', 'Previsión (aviones que se acercan)', 0, 10, 0.5, 'El objetivo es el avión que estará más cerca de la cámara dentro de estos segundos, según su velocidad: se prefieren los que se acercan (los que van a entrar en la caja de exhibición) a los que ya se alejan. 0 = solo la distancia actual.', { unit:'s', hard:[0, 15] }),
+  'track.switch_margin': () => numField('track.switch_margin', 'Margen para cambiar de objetivo', 0, 60, 5, 'Con distancias parecidas se queda el objetivo actual: otro grupo tiene que estar al menos este porcentaje más cerca (contando la previsión) para cambiar. Además, un objetivo recién elegido se mantiene 2 s.', { unit:'%', hard:[0, 90] }),
+  'track.hop_hold': () => numField('track.hop_hold', 'Grupo elegido con «avión siguiente»', 0, 60, 1, 'En F11, «avión siguiente/anterior» fija ese grupo como objetivo durante estos segundos y después vuelve la elección automática. 0 = hasta apagar el seguimiento. Con el seguimiento fijo se queda siempre.', { unit:'s', hard:[0, 600] }),
+  'sticky.toggle': () => boolField('sticky.toggle', 'Toggle (un pulso activa, otro desactiva)', ''),
+  'autozoom.toggle': () => boolField('autozoom.toggle', 'Toggle (un pulso activa, otro desactiva)', ''),
+  'autozoom.auto': () => boolField('autozoom.auto', 'Siempre con el seguimiento', 'Activo siempre que haya seguimiento, sin necesidad de botón.'),
+  'autozoom.strength': () => numField('autozoom.strength', 'Intensidad', 0, 100, 5, '0 % = sin efecto (el tamaño en pantalla cambia con la distancia como siempre). 100 % = el objetivo ocupa siempre lo mismo. Entre medias, el tamaño varía con la distancia, pero menos (50 % ≈ a doble distancia se ve un 70 % del tamaño).', { unit:'%', hard:[0, 100] }),
+  'autozoom.smoothing': () => numField('autozoom.smoothing', 'Suavizado', 0, 5, 0.1, 'Segundos de suavizado del cambio de zoom.', { unit:'s', hard:[0, 10] }),
+  'group_fit.toggle': () => boolField('group_fit.toggle', 'Toggle (un pulso activa, otro desactiva)', ''),
+  'group_fit.auto': () => boolField('group_fit.auto', 'Siempre con el seguimiento', 'Activo siempre que haya seguimiento, sin necesidad de botón.'),
+  'autozoom.fit': () => numField('autozoom.fit', 'Tamaño máximo del grupo', 0, 100, 5, 'Porcentaje central de la imagen en el que tiene que caber todo el grupo. Abre rápido y cierra con el suavizado del zoom automático. 0 = desactivado.', { unit:'%', hard:[0, 100] }),
+  'shake.toggle': () => boolField('shake.toggle', 'Toggle (un pulso activa, otro desactiva)', ''),
+  'shake.amplitude': () => numField('shake.amplitude', 'Giro', 0, 3, 0.05, 'Amplitud del balanceo en grados (cabeceo y giro; el alabeo, la mitad).', { unit:'°', hard:[0, 10] }),
+  'shake.position': () => numField('shake.position', 'Desplazamiento', 0, 2, 0.05, 'Amplitud del vaivén de posición en metros.', { unit:'m', hard:[0, 10] }),
+  'shake.frequency': () => numField('shake.frequency', 'Ritmo', 0.05, 2, 0.05, 'Frecuencia principal del movimiento. Bajo = lento y suave; alto = nervioso.', { unit:'Hz', hard:[0.02, 5] }),
+  'shake.ramp': () => numField('shake.ramp', 'Entrada / salida', 0, 5, 0.1, 'Segundos en que el efecto aparece y desaparece al pulsar el botón.', { unit:'s', hard:[0, 10] }),
+  'shake.onboard_gain': () => numField('shake.onboard_gain', 'Onboard: cesión del soporte', 0, 3, 0.05, 'En la vista onboard la cámara en mano es otra: la cámara está en un soporte que cede con la aceleración del avión (tirones, virajes, turbulencia) y rebota. Grados de giro y cabeceo por cada g de más o de menos. 0 = sin efecto.', { unit:'°/g', hard:[0, 10] }),
+  'shake.onboard_frequency': () => numField('shake.onboard_frequency', 'Onboard: rigidez del soporte', 0.5, 8, 0.1, 'Frecuencia propia del soporte: bajo = blando y lento; alto = rígido y rápido.', { unit:'Hz', hard:[0.2, 15] }),
+  'shake.onboard_damping': () => numField('shake.onboard_damping', 'Onboard: amortiguación', 0.05, 1.5, 0.05, 'Cuánto rebota el soporte: bajo = rebota varias veces; 1 = vuelve sin rebotar.', { unit:'', hard:[0.02, 2] }),
+  'chase.toggle': () => boolField('chase.toggle', 'Toggle (un pulso activa, otro desactiva)', ''),
+  'chase.distance': () => numField('chase.distance', 'Distancia al empezar', 5, 500, 1, 'Metros del avión a la cámara.', { unit:'m', hard:[5, 5000] }),
+  'chase.elevation': () => numField('chase.elevation', 'Altura al empezar', -80, 80, 1, 'Grados por encima del avión (negativo = por debajo).', { unit:'°', hard:[-80, 80] }),
+  'chase.azimuth': () => numField('chase.azimuth', 'Ángulo al empezar', -180, 180, 5, '180 = detrás, 0 = delante, 90 = a la derecha.', { unit:'°', hard:[-180, 180] }),
+  'chase.frame': () => selField('chase.frame', 'Referencia', [['heading', 'Rumbo del avión'], ['world', 'Fija respecto al mapa'], ['attitude', 'El avión entero (también su alabeo)']], 'Con «Rumbo del avión» la cámara se queda detrás aunque el avión gire, sin inclinarse con él.'),
+  'chase.lag': () => numField('chase.lag', 'Retraso', 0, 3, 0.05, 'Segundos con que la cámara sigue los giros del avión. 0 = rígida.', { unit:'s', hard:[0, 10] }),
+  'chase.orbit_rate': () => numField('chase.orbit_rate', 'Velocidad de órbita', 1, 180, 1, 'Grados por segundo con el eje a fondo.', { unit:'°/s', hard:[1, 360] }),
+  'chase.zoom_rate': () => numField('chase.zoom_rate', 'Velocidad de acercamiento', 0.05, 3, 0.05, 'Factor por segundo con el eje adelante a fondo.', { hard:[0.05, 10] }),
+  'chase.min_distance': () => numField('chase.min_distance', 'Distancia mínima', 1, 200, 1, '', { unit:'m', hard:[1, 1000] }),
+  'chase.max_distance': () => numField('chase.max_distance', 'Distancia máxima', 100, 10000, 50, '', { unit:'m', hard:[10, 50000] }),
+  'chase.onboard_speed': () => numField('chase.onboard_speed', 'Onboard: velocidad al mover la cámara', 0.5, 30, 0.5, 'Con el botón de la vista de objeto (onboard), la cámara va fija en el avión, en sus marcadores (los de la vista de objeto de DCS). Los ejes la mueven respecto al avión: metros por segundo con el eje a fondo.', { unit:'m/s', hard:[0.1, 200] }),
+  'chase.onboard_turn': () => numField('chase.onboard_turn', 'Onboard: velocidad de giro', 5, 180, 5, 'Grados por segundo con el eje a fondo al girar la cámara onboard respecto al avión.', { unit:'°/s', hard:[1, 360] }),
+  'views.buttons': () => selField('views.buttons', 'Qué hacen los botones', [['select', 'Elegir y tomar (como Touch Portal)'], ['direct', 'Directos (como antes de la v0.12.0)']], '«Elegir y tomar»: avión siguiente / anterior y marcador siguiente / anterior solo ELIGEN (el avión, el marcador de F11; lo elegido se ve en Touch Portal); F2 = Órbita (persecución del avión elegido), Ctrl der.+F2 = Onboard (en la cámara onboard elegida) y F11 = Libre (al marcador elegido; con el seguimiento, el objetivo es el avión elegido). «Directos»: cada botón mueve la cámara al pulsarlo, como se describe abajo.'),
+  'views.cockpit_exit': () => boolField('views.cockpit_exit', 'Modo cabina: salir a onboard en los topes', 'Al empujar contra un tope de la cabina, la cámara pasa a la vista onboard de F11 (sigue pegada al avión y gira con él) desde donde está, y al volver a entrar en la caja de la cabina regresa a la cabina. Apagado, la cámara se queda en el tope. En el cambio se nota el modelo exterior y el sonido de fuera.'),
+  'view_transition.duration': () => numField('view_transition.duration', 'Viaje de la vista de avión', 0, 30, 0.1, 'Al encender la vista de avión o cambiar de avión, la cámara viaja suavemente hasta él durante estos segundos (hasta 1 km). 0 = salto instantáneo.', { unit:'s', hard:[0, 30] }),
+  'view_transition.duration_long': () => numField('view_transition.duration_long', 'Viaje largo', 0, 60, 0.1, 'Duración cuando el avión está a la distancia máxima. Entre 1 km y la distancia máxima la duración crece poco a poco desde la de arriba hasta esta, para que los viajes largos no vayan disparados. Igual que la de arriba = siempre la misma duración.', { unit:'s', hard:[0, 60] }),
+  'view_transition.max_distance': () => numField('view_transition.max_distance', 'Distancia máxima del viaje', 100, 50000, 100, 'Más lejos que esto, la cámara salta al avión sin viaje.', { unit:'m', hard:[10, 100000] }),
+  'instance.autostart': () => boolField('instance.autostart', 'Que DCS lance el vigilante (no recomendado)', 'Si lo activas, DCS lanza el vigilante al abrirse, sin necesidad de Camera6DOF-SwitchHelper.cmd. Puede bloquear DCS unos segundos al arrancar y no funciona en todas las instalaciones.', { stack:true, on:'DCS lo lanza', off:'Lo arrancas tú' }),
+  'bookmarks.duration': () => numField('bookmarks.duration', 'Duración de la transición', 0, 5, 0.1, 'Segundos que tarda la cámara en llegar al marcador (también el zoom). 0 = salto instantáneo. Mover un eje durante el viaje lo cancela.', { unit:'s', hard:[0, 30] }),
+  'bookmarks.route_time': () => numField('bookmarks.route_time', 'Recorridos: tramo de un keyframe nuevo', 1, 30, 0.5, 'Segundos que se tarda en llegar a cada keyframe que añades a un recorrido desde Touch Portal (desde el anterior; el del primero es el viaje desde donde esté la cámara). Luego se puede cambiar keyframe a keyframe en la pestaña Recorridos.', { unit:'s', hard:[0.2, 600] }),
+  'device_patterns': () => chipList('device_patterns', 'Dispositivos por defecto', 'Fragmentos del nombre del dispositivo, sin distinguir mayúsculas. Los ejes sin «Dispositivo» propio usan estos.',
+      DEVICE_HINTS.map(v => [v, v]), 'Lista vacía: el mod usa cualquier dispositivo (salvo teclado y ratón).'),
+  'cockpit_release': () => boolField('cockpit_release', 'Fuera de F11, dejar los ejes y botones a DCS', 'El mod solo mueve la cámara en la cámara libre (F11). Fuera de ella (cabina, F2 y demás vistas de DCS, mapa) sigue «robando» los ejes de sus mandos y sus botones, salvo con esto activado: medio segundo después de salir de F11 los suelta y DCS los recibe como si el mod no estuviera; al volver a F11 los vuelve a tomar. Mientras tanto, los botones del mod no hacen nada (Touch Portal sí funciona).', { on:'Sí', off:'No' }),
+  'enabled': () => boolField('enabled', 'Mod activado', 'Desmarcar desactiva el control sin desinstalar nada.'),
+  'debug.overlay': () => boolField('debug.overlay', 'Indicador en pantalla (depuración)', 'Mensajes del mod sobre el juego (lecturas de los ejes, avisos, velocidad, vista…). Apagado, el mod no muestra ningún texto en pantalla (para producción); los avisos quedan en el log. Desactivado por defecto.', { on:'Visible', off:'Oculto' }),
+  'debug.record': () => boolField('debug.record', 'Grabador: grabar cada misión', 'Graba, fotograma a fotograma, lo que el mod lee de DCS y lo que hace, en Logs\\Camera6DOF_Rec_<fecha>.c6r (sirve para diagnosticar fallos: mándalo junto con los logs). También se enciende y apaga desde Touch Portal (acción Cámara → Grabador). Unos 5-20 MB por minuto.', { on:'Sí', off:'No' }),
+  'debug.record_minutes': () => numField('debug.record_minutes', 'Grabador: minutos máximos', 1, 60, 1, 'Cada grabación se para sola al llegar a este tiempo.', { unit:'min', hard:[1, 120] }),
+  'debug.record_radius': () => numField('debug.record_radius', 'Grabador: radio de las aeronaves', 1000, 50000, 500, 'Se graban las aeronaves a menos de esta distancia de la cámara (los demás objetos, a 3 km).', { unit:'m', hard:[1000, 100000] }),
+  'debug.record_keep': () => numField('debug.record_keep', 'Grabador: grabaciones que se guardan', 1, 100, 1, 'Al empezar una grabación nueva se borran las más antiguas de Logs y quedan como mucho estas (contando la nueva).', { hard:[1, 500] }),
+  'udp_port': () => numField('udp_port', 'Puerto base de la instancia', 1024, 65535, 1, 'El control remoto (Touch Portal) escucha en este número + 100 (47713 con 47613). Si ejecutas varias instancias de DCS a la vez, cada una (cada carpeta de Saved Games) necesita un número distinto. Este valor es el de la configuración que estás editando. Desde la v0.16.0 el mod ya no abre este puerto ni este + 200 (sus dos partes se hablan sin UDP).', { hard:[1024, 65535] }),
+};
+/* =====================================================================
+   Configurador nuevo (nx): mandos. El navegador dice QUE eje o boton se ha movido; el nombre del mando sale de DCS
+   (Config\Camera6DOF_Dispositivos.lua, que escribe el mod con los nombres de Windows).
+   ===================================================================== */
+const NX = { view:'inicio', item:{}, step:0, devs:[], devDate:'', pair:{}, last:'', touched:false };
+try{ NX.pair = JSON.parse(localStorage.getItem('c6d_pads') || '{}') || {}; }catch(e){ NX.pair = {}; }
+const nxClean = n => String(n == null ? '' : n).replace(/\s*\{[0-9A-Fa-f-]{8,}\}\s*$/, '').trim();
+const nxArr = v => Array.isArray(v) ? v : isObj(v) ? Object.values(v) : [];
+async function nxLoadDevs(){
+  NX.devs = []; NX.devDate = '';
+  if(!cfgDir) return;
+  try{
+    const f = await (await cfgDir.getFileHandle('Camera6DOF_Dispositivos.lua')).getFile();
+    const t = parseLua(await f.text());
+    NX.devs = nxArr(t && t.dispositivos).filter(isObj).map(d => ({ name:nxClean(d.nombre), axes:nxArr(d.ejes).map(String), btns:nxArr(d.botones).map(String) })).filter(d => d.name);
+    NX.devDate = String((t && t.fecha) || '');
+  }catch(e){ /* aun no existe: el mod lo escribe al abrir DCS */ }
+}
+/* mando tipo Xbox (XInput): correspondencia fija con los nombres de DCS; los demas, en el orden de DirectInput */
+const NX_STD_AX = ['JOY_X', 'JOY_Y', 'JOY_RX', 'JOY_RY'];
+const NX_STD_BTN = { 0:'JOY_BTN1', 1:'JOY_BTN2', 2:'JOY_BTN3', 3:'JOY_BTN4', 4:'JOY_BTN5', 5:'JOY_BTN6', 8:'JOY_BTN7', 9:'JOY_BTN8', 10:'JOY_BTN9', 11:'JOY_BTN10',
+  12:'JOY_BTN_POV1_U', 13:'JOY_BTN_POV1_D', 14:'JOY_BTN_POV1_L', 15:'JOY_BTN_POV1_R' };
+const NX_DI_AX = ['JOY_X', 'JOY_Y', 'JOY_Z', 'JOY_RX', 'JOY_RY', 'JOY_RZ', 'JOY_SLIDER1', 'JOY_SLIDER2'];
+let nxPadErr = '';
+function nxPads(){ try{ return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean); }catch(e){ nxPadErr = String(e && e.message || e); return []; } }
+const nxPadName = p => p.id.replace(/\s*\((STANDARD GAMEPAD\s*)?Vendor:.*$/i, '').replace(/\s*\(.*?\)\s*$/, '').trim() || p.id;
+const nxIsStd = p => p.mapping === 'standard';
+const nxAxisName = (p, i) => nxIsStd(p) ? NX_STD_AX[i] : NX_DI_AX[i];
+const nxBtnName = (p, i) => nxIsStd(p) ? NX_STD_BTN[i] : 'JOY_BTN' + (i + 1);
+/* nombre de DCS de un mando del navegador: el que dijo el usuario; tipo Xbox = "Controller (...)"; nombre parecido; el unico que queda */
+function nxGuess(p){
+  const names = NX.devs.map(d => d.name);
+  const saved = NX.pair[p.id];
+  if(saved && (!names.length || names.includes(saved))) return saved;
+  if(!names.length) return null;
+  if(nxIsStd(p)){ const c = names.filter(n => /^Controller \(/i.test(n) || /xbox/i.test(n)); if(c.length === 1) return c[0]; return null; }
+  const w = nxPadName(p).toLowerCase().split(/\s+/).filter(x => x.length > 2 && x !== 'unknown' && x !== 'gamepad');
+  const hit = names.filter(n => !/^Controller \(/i.test(n) && w.length && w.slice(0, 2).every(x => n.toLowerCase().includes(x)));
+  return hit.length === 1 ? hit[0] : null;
+}
+function nxDcsName(p){
+  const g = nxGuess(p); if(g) return g;
+  const P = nxPads(), taken = P.filter(q => q !== p).map(nxGuess).filter(Boolean);
+  const free = NX.devs.map(d => d.name).filter(n => !taken.includes(n));
+  const unp = P.filter(q => !nxGuess(q));
+  if(free.length === 1 && unp.length === 1) return free[0];        // por eliminacion
+  return null;
+}
+function nxSetPair(p, name){ if(name) NX.pair[p.id] = name; else delete NX.pair[p.id]; try{ localStorage.setItem('c6d_pads', JSON.stringify(NX.pair)); }catch(e){} }
+/* fragmento de nombre que se guarda en la configuracion: vacio si el mando ya es de los "por defecto" */
+function nxDevFrag(name){
+  if(!name) return '';
+  const pats = (state.device_patterns || []).map(x => String(x).trim().toLowerCase()).filter(Boolean);
+  return pats.some(x => name.toLowerCase().includes(x)) ? '' : name;
+}
+function nxPadMatches(p, device){
+  const dn = (nxDcsName(p) || nxPadName(p)).toLowerCase();
+  if(device) return dn.includes(String(device).toLowerCase());
+  const pats = (state.device_patterns || []).map(x => String(x).trim().toLowerCase()).filter(Boolean);
+  return !pats.length || pats.some(x => dn.includes(x));
+}
+function nxModHeld(){
+  const m = state.shift; if(!isObj(m) || !m.src) return false;
+  const want = String(m.src).toUpperCase();
+  for(const p of nxPads()){ if(!nxPadMatches(p, m.device)) continue; for(let i = 0; i < p.buttons.length; i++) if(p.buttons[i].pressed && nxBtnName(p, i) === want) return true; }
+  return false;
+}
+const nxSnap = () => nxPads().map(p => ({ a:[...p.axes], b:p.buttons.map(x => x.value) }));
+let nxListen = null;
+function nxStartListen(kind, btn, done){
+  if(nxListen) nxListen.cancel();
+  const old = btn.textContent;
+  btn.textContent = kind === 'axis' ? 'Mueve el eje…' : 'Pulsa el botón…'; btn.classList.add('listen');
+  const stop = () => { btn.textContent = old; btn.classList.remove('listen'); nxListen = null; clearTimeout(tm); };
+  const tm = setTimeout(() => { stop(); if(!nxPads().length) toast('El navegador no ve ningún mando: pulsa antes un botón del mando, o asígnalo a mano'); }, 15000);
+  nxListen = { kind, base:nxSnap(), cancel:stop, done };
+}
+function nxFinish(p, r){
+  const L = nxListen; if(!L) return;
+  L.cancel();
+  const dev = nxDcsName(p);
+  if(dev || !NX.devs.length){ r.dev = dev || (nxIsStd(p) ? '' : nxPadName(p)); L.done(r); return; }
+  nxAskPair(p, name => { r.dev = name; L.done(r); });
+}
+function nxPoll(){
+  const L = nxListen; if(!L) return;
+  const P = nxPads(), B = L.base;
+  for(let pi = 0; pi < P.length; pi++){
+    const p = P[pi], b = B[pi]; if(!b){ L.base = nxSnap(); return; }
+    const mod = L.kind !== 'mod' && nxModHeld();
+    if(L.kind === 'axis'){
+      for(let i = 0; i < p.axes.length; i++){
+        const d = p.axes[i] - (b.a[i] || 0);
+        if(Math.abs(d) > 0.4 && nxAxisName(p, i)) return nxFinish(p, { src:nxAxisName(p, i), neg:d < 0, mod });
+      }
+      if(nxIsStd(p)) for(const [bi, sign] of [[6, 1], [7, -1]]){           // los gatillos de un mando tipo Xbox son el eje Z de DCS
+        if(p.buttons[bi] && p.buttons[bi].value - (b.b[bi] || 0) > 0.4) return nxFinish(p, { src:'JOY_Z', neg:sign < 0, mod });
+      }
+    } else {
+      const ms = isObj(state.shift) && state.shift.src ? String(state.shift.src).toUpperCase() : null;
+      for(let i = 0; i < p.buttons.length; i++){
+        if(!p.buttons[i].pressed || b.b[i] > 0.5) continue;
+        if(nxIsStd(p) && (i === 6 || i === 7)) continue;
+        const nm = nxBtnName(p, i); if(!nm) continue;
+        if(L.kind === 'button' && nm === ms && nxPadMatches(p, state.shift.device)) continue;      // el modificador no se asigna como boton
+        return nxFinish(p, { src:nm, mod });
+      }
+    }
+  }
+}
+/* valor en vivo del eje de la configuracion (para la barra) */
+function nxLive(a){
+  if(!isObj(a) || !a.src) return 0;
+  const src = String(a.src).toUpperCase();
+  for(const p of nxPads()){
+    if(!nxPadMatches(p, a.device)) continue;
+    let v = null;
+    if(src === 'JOY_Z' && nxIsStd(p)) v = (p.buttons[6] ? p.buttons[6].value : 0) - (p.buttons[7] ? p.buttons[7].value : 0);
+    else { const i = (nxIsStd(p) ? NX_STD_AX : NX_DI_AX).indexOf(src); if(i >= 0 && i < p.axes.length) v = p.axes[i]; }
+    if(v == null) continue;
+    if(a.mode === 'unsigned') v = (v + 1) / 2;
+    return a.invert ? -v : v;
+  }
+  return 0;
+}
+let nxPrev = null;
+function nxTrack(){
+  const P = nxPads(), S = nxSnap();
+  if(nxPrev && nxPrev.length === S.length) P.forEach((p, pi) => {
+    const nm = nxDcsName(p) || nxPadName(p);
+    p.axes.forEach((v, i) => { if(Math.abs(v) > 0.5 && Math.abs(v - (nxPrev[pi].a[i] || 0)) > 0.01) NX.last = nm + ' · ' + (nxAxisName(p, i) || 'eje ' + i); });
+    p.buttons.forEach((b, i) => { if(b.pressed && !(nxPrev[pi].b[i] > 0.5)) NX.last = nm + ' · ' + (nxBtnName(p, i) || 'botón ' + i); });
+  });
+  nxPrev = S;
+}
+function nxPadStatus(){
+  const bar = $('#padBar'); if(!bar) return;
+  const P = nxPads(); let t, ok = false;
+  if(!navigator.getGamepads) t = 'Este navegador no puede leer mandos: los ejes y botones se asignan a mano. Con Chrome o Edge se asignan moviéndolos.';
+  else if(nxPadErr || (window.top !== window.self && !P.length)) t = 'Vista previa incrustada: aquí el navegador no enseña los mandos. Abre el archivo directamente en Chrome o Edge.';
+  else if(!P.length) t = 'Para asignar moviendo: pulsa un botón de cada mando con esta ventana activa (el navegador no los ve hasta entonces).';
+  else { ok = true; t = 'Mandos: ' + P.map(p => nxDcsName(p) || (nxPadName(p) + ' (sin emparejar)')).join(' · ') + (nxModHeld() ? '   |   MODIFICADOR pulsado' : '') + (NX.last ? '   |   último: ' + NX.last : ''); }
+  if(bar.textContent !== t){ bar.textContent = t; bar.className = 'nxbar' + (ok ? ' ok' : ''); if(typeof measure === 'function') measure(); }
+}
+/* pregunta una vez que mando de DCS es un mando del navegador que no se ha podido emparejar */
+function nxAskPair(p, cb){
+  const d = h('dialog', { class:'nxdlg' });
+  const taken = nxPads().filter(q => q !== p).map(nxDcsName).filter(Boolean);
+  const close = name => { d.close(); d.remove(); if(name){ nxSetPair(p, name); cb(name); } };
+  d.append(h('h3', { style:'margin:0 0 6px;font:700 19px var(--fh)' }, '¿Qué mando es este?'),
+    h('p', { class:'nxsub' }, 'El navegador lo llama «' + nxPadName(p) + '». Elige cómo se llama en DCS (solo te lo pregunto una vez):'),
+    ...NX.devs.map(x => h('label', { class:'nxdev' }, h('input', { type:'radio', name:'nxpair', onchange: () => close(x.name) }), h('div', {}, h('b', {}, x.name), h('small', {}, x.axes.length + ' ejes · ' + x.btns.length + ' botones' + (taken.includes(x.name) ? ' · ya emparejado con otro' : ''))))),
+    h('div', { class:'nxfoot' }, h('span'), h('button', { type:'button', class:'btn', onclick: () => close(null) }, 'Cancelar')));
+  document.body.append(d); d.showModal();
+}
+/* =====================================================================
+   Configurador nuevo (nx): Marcadores y DCS con el mismo esquema que el resto.
+   La logica (leer, escribir, mover, deshacer) es la de ui_bm.js, ui_rt.js, ui_d.js y ui_hd.js; aqui solo va la pintura:
+   se elige un archivo (mapa, avion) con fichas, cada elemento es una fila corta y sus campos se abren con «Editar».
+   ===================================================================== */
+NX.bm = { free:null, obj:null, rt:null, form:null };       // archivo elegido de cada tipo y formulario de archivo nuevo abierto
+NX.hd = null;                                              // avion elegido en «Cabeza en cabina»
+const NXO = new WeakSet();                                 // filas abiertas (marcadores, recorridos, keyframes)
+const nxR = (v, d) => String(+(+v).toFixed(d));
+const nxSp = s => String(s).replace(/_/g, ' ');
+
+/* ---------- piezas comunes ---------- */
+function nxBmEnsure(){
+  if(bmGroups !== null) return;
+  if(cfgDir && !bmErr){ if(!bmLoading) bmRefresh(); } else bmGroups = [];
+}
+function nxBmTop(){
+  const k = [];
+  if(!hasFS) k.push(note('warn', 'info', BM.noFS));
+  else if(!cfgDir) k.push(note('warn', 'info', h('div', {}, BM.needDir), h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn primary', onclick:pfConnect }, svg('folder'), pfNeedsPerm ? 'Reconectar carpeta (permiso)…' : 'Conectar carpeta Config…'))));
+  if(bmErr) k.push(note('err', 'warn', bmErr));
+  return k;
+}
+/* fichas para elegir un archivo */
+function nxPick(list, cur, label, count, onPick, addLabel, onAdd, addOn){
+  return h('div', { class:'nxpick', role:'group' },
+    ...list.map(x => h('button', { type:'button', class:'nxpk', 'aria-pressed':String(x === cur), onclick: () => onPick(x) },
+      label(x), h('small', {}, String(count(x))), x.dirty ? h('span', { class:'nxdot', title:'Con cambios sin guardar' }) : null)),
+    addLabel ? h('button', { type:'button', class:'nxpk add', 'aria-pressed':String(!!addOn), onclick:onAdd }, addLabel) : null);
+}
+function nxNewForm(ph, listId, hint, onOk, onCancel){
+  const nm = h('input', { type:'text', id:'nxNewName', list:listId, autocomplete:'off', spellcheck:'false', placeholder:ph, 'aria-label':ph });
+  nm.addEventListener('keydown', ev => { if(ev.key === 'Enter') onOk(nm.value); if(ev.key === 'Escape') onCancel(); });
+  return h('div', { class:'nxform' },
+    h('div', {}, nm, h('button', { type:'button', class:'btn primary', id:'nxNewOk', onclick: () => onOk(nm.value) }, 'Crear'), h('button', { type:'button', class:'btn', onclick:onCancel }, 'Cancelar')),
+    hint ? h('p', { class:'nxsub' }, hint) : null);
+}
+const nxB = (t, tip, fn, cls, dis) => h('button', { type:'button', class:'btn sm' + (cls ? ' ' + cls : ''), title:tip, 'aria-label':tip, disabled:dis, onclick:fn }, t);
+function nxToggle(obj, what){
+  const open = NXO.has(obj);
+  return h('button', { type:'button', class:'btn sm nxtog', 'aria-expanded':String(open), 'aria-label':(open ? 'Cerrar ' : 'Editar ') + what, onclick: () => { if(open) NXO.delete(obj); else NXO.add(obj); renderMain(); } }, open ? 'Cerrar' : 'Editar');
+}
+/* barra de un archivo: anadir, descartar, exportar y su ruta */
+function nxFileBar(o){
+  const tag = h('span', { class:'nxtag warn', hidden:!o.f.dirty }, 'sin guardar');
+  const ds = h('button', { type:'button', class:'btn sm', disabled:!o.f.dirty, onclick:o.discard }, 'Descartar cambios');
+  bmMarkFns.push(() => { tag.hidden = !o.f.dirty; ds.disabled = !o.f.dirty; });
+  return h('div', { class:'nxfbar' },
+    h('button', { type:'button', class:'btn sm primary', id:o.addId, onclick:o.add }, o.addLabel), ds,
+    h('button', { type:'button', class:'btn sm', onclick:o.exp }, svg('down'), 'Exportar'),
+    h('span', { class:'nxpath' }, o.path), tag);
+}
+
+/* ---------- marcadores (camara libre y a bordo) ---------- */
+function nxBmSum(g, e){
+  if(!e.pos) return e.legacy ? 'formato antiguo: el mod lo convierte al usarlo' : 'sin posición válida';
+  const a = bmAngles(e.dir), zoom = e.fov === undefined ? '' : ' · zoom ' + nxR(e.fov, 1) + '°';
+  return g.kind === 'free'
+    ? 'altitud ' + nxR(e.pos[1] * 1000, 0) + ' m · rumbo ' + nxR(a.hd, 0) + '°' + zoom
+    : 'Delante ' + nxR(e.pos[0] * 1000, 2) + ' · arriba ' + nxR(e.pos[1] * 1000, 2) + ' · derecha ' + nxR(e.pos[2] * 1000, 2) + ' m' + zoom;
+}
+function nxBmRow(g, e, i){
+  const free = g.kind === 'free', open = NXO.has(e) && !!e.pos, n = i + 1;
+  const nm = h('input', { type:'text', value:e.name, 'aria-label':'Nombre del marcador ' + n, autocomplete:'off', spellcheck:'false', class:'nxname' });
+  nm.addEventListener('input', () => { if(e.name === nm.value) return; e.name = nm.value; bmTouch(g); });
+  const sum = h('small', { class:'nxrsum' }, nxBmSum(g, e));
+  bmMarkFns.push(() => { sum.textContent = nxBmSum(g, e); });
+  const row = h('div', { class:'nxrow' + (open ? ' open' : '') },
+    h('span', { class:'nxnum', title:free ? 'Número para «Ir a marcador N» (Touch Portal)' : 'Posición en la lista' }, String(n)), nm, sum,
+    h('span', { class:'nxract' },
+      nxB('↑', 'Subir el marcador ' + n, () => bmMove(g, i, -1), '', i === 0), nxB('↓', 'Bajar el marcador ' + n, () => bmMove(g, i, 1), '', i === g.entries.length - 1),
+      e.pos ? nxToggle(e, 'el marcador ' + n) : nxB('Quitar', 'Quitar el marcador ' + n, () => bmDel(g, i), 'danger')));
+  if(!open) return [row];
+  const edge = h('input', { type:'text', value:bmEdge(e), class:'bmedge', autocomplete:'off', spellcheck:'false', 'aria-label':'Posición en formato de DCS del marcador ' + n });
+  const P = k => v => { if(Math.abs(e.pos[k] * 1000 - v) < 1e-6) return; e.pos[k] = v / 1000; edge.value = bmEdge(e); edge.removeAttribute('aria-invalid'); bmTouch(g); };
+  const A = k => v => { const a = bmAngles(e.dir); if(Math.abs(a[k] - v) < 1e-6) return; a[k] = v; e.dir = bmDir(a.hd, a.pt); edge.value = bmEdge(e); bmTouch(g); };
+  const ang = bmAngles(e.dir);
+  edge.addEventListener('change', () => {
+    const p = bmParseEdge(edge.value);
+    edge.setAttribute('aria-invalid', String(!p));
+    if(!p){ toast('Formato: -camera x y z -cameradir dx dy dz (posición en km)'); return; }
+    if(bmEdge({ pos:p.pos, dir:p.dir }) === bmEdge(e)) return;
+    e.pos = p.pos; e.dir = p.dir; g.dirty = true; bmPaint(); derived();
+  });
+  return [row, h('div', { class:'nxedit' },
+    h('div', { class:'nxgrid' },
+      bmNum(free ? 'X (norte)' : 'Delante', nxR(e.pos[0] * 1000, 2), 'any', P(0), { unit:'m' }),
+      bmNum(free ? 'Altitud' : 'Arriba', nxR(e.pos[1] * 1000, 2), 'any', P(1), { unit:'m' }),
+      bmNum(free ? 'Z (este)' : 'Derecha', nxR(e.pos[2] * 1000, 2), 'any', P(2), { unit:'m' }),
+      bmNum(free ? 'Rumbo' : 'Rumbo (rel.)', nxR(ang.hd, 2), 'any', A('hd'), { unit:'°', min:-360, max:360 }),
+      bmNum('Cabeceo', nxR(ang.pt, 2), 'any', A('pt'), { unit:'°', min:-90, max:90 }),
+      bmNum('Zoom (FOV)', e.fov === undefined ? '' : nxR(e.fov, 2), 'any', v => { if(e.fov === v) return; e.fov = v; edge.value = bmEdge(e); bmTouch(g); }, { unit:'°', min:1, max:170 })),
+    h('div', { class:'nxedge' }, h('span', {}, 'Formato de DCS (km)'), edge,
+      nxB('Copiar', 'Copiar la posición al portapapeles (formato de DCS)', async () => { try{ await navigator.clipboard.writeText(bmEdge(e)); toast('Posición copiada'); }catch(err){ toast('No se pudo copiar: ' + err.message); } }),
+      nxB('Pegar', 'Pegar una posición copiada de DCS', async () => { try{ const t = await navigator.clipboard.readText(); edge.value = t.trim(); edge.dispatchEvent(new Event('change')); }catch(err){ edge.focus(); edge.select(); toast('Pega la posición en el campo con Ctrl+V'); } })),
+    h('div', { class:'nxeact' }, nxB('Duplicar', 'Duplicar el marcador ' + n, () => bmDup(g, i)), nxB('Quitar', 'Quitar el marcador ' + n, () => bmDel(g, i), 'danger')))];
+}
+function nxBmKind(kind){
+  nxBmEnsure();
+  const free = kind === 'free', L = (bmGroups || []).filter(g => g.kind === kind);
+  const g = L.find(x => x.name === NX.bm[kind]) || L[0] || null;
+  NX.bm[kind] = g ? g.name : null;
+  const form = NX.bm.form === kind, kids = nxBmTop();
+  if(bmGroups === null){ kids.push(nxSub('Leyendo los marcadores…')); return kids; }
+  kids.push(nxPick(L, g, x => nxSp(x.label), x => x.entries.length, x => { NX.bm[kind] = x.name; NX.bm.form = null; renderMain(); },
+    free ? '＋ Otro mapa' : '＋ Otro avión', () => { NX.bm.form = form ? null : kind; renderMain('nxNewName'); }, form));
+  if(form) kids.push(nxNewForm(free ? 'Mapa (p. ej. Caucasus)' : 'Tipo de avión (p. ej. F-16C_50)', free ? 'dl-maps' : null,
+    free ? 'El nombre del mapa como lo llama DCS (Caucasus, PersianGulf, Syria, Nevada, Normandy, SinaiMap, Kola…): el de los archivos CameraBookmarks<Mapa>.lua.'
+         : 'El tipo de unidad como lo llama DCS (p. ej. F-16C_50 o FA-18C_hornet): el nombre de su archivo en CameraObject.',
+    v => { if(bmCreate(kind, v)){ const x = bmGroups.find(q => bmKey(q.kind, q.name) === bmKey(kind, bmFileOf(kind, String(v).trim()))); if(x){ NX.bm[kind] = x.name; x.entries.forEach(e => NXO.add(e)); } NX.bm.form = null; renderMain(); } },
+    () => { NX.bm.form = null; renderMain(); }));
+  if(!g){ kids.push(nxSub(free ? 'No hay marcadores de cámara libre. Guárdalos en el juego con el botón «Guardar marcador», o crea aquí el archivo de un mapa.' : 'No hay cámaras a bordo. Guárdalas en el juego desde la vista a bordo, o crea aquí el archivo de un avión.')); return kids; }
+  kids.push(g.entries.length ? h('div', { class:'nxrows', id:'nxRows' }, ...g.entries.flatMap((e, i) => nxBmRow(g, e, i))) : nxSub('Sin marcadores. Al guardar queda la lista vacía.'),
+    nxFileBar({ f:g, addId:'nxBmAdd', addLabel:'＋ Añadir marcador', path:BM_SUB[g.kind] + '\\' + g.name + (g.legacyFile ? ' · formato antiguo' : ''),
+      add: () => { const e = bmBlank(g); g.entries.push(e); NXO.add(e); g.dirty = true; renderMain(); const r = $$('#nxRows .nxname'); const l = r[r.length - 1]; if(l){ l.focus(); l.select(); } },
+      discard: () => bmDiscard(g), exp: () => bmExport(g) }));
+  return kids;
+}
+
+/* ---------- recorridos ---------- */
+function nxRtKeySum(r, k, i){
+  const a = rtAngles(k);
+  return (i === 0 ? (r.loop ? 'viaje y cierre ' : 'viaje inicial ') : 'tramo ') + rtShort(k.t) + ' s · altitud ' + nxR(k.pos[1], 0) + ' m · rumbo ' + nxR(a.hd, 0) + '°' + (k.fov === undefined ? '' : ' · zoom ' + nxR(k.fov, 1) + '°');
+}
+function nxRtRouteSum(r){
+  const n = r.keys.length;
+  return n + (n === 1 ? ' keyframe' : ' keyframes') + (n >= 2 ? ' · ' + rtShort(rtLen(r)) + ' s' + (r.loop ? ' por vuelta' : '') : n === 1 ? ' · va a él como a un marcador' : ' · añádelos en el juego (Touch Portal) o aquí');
+}
+function nxRtKey(f, r, k, i){
+  const open = NXO.has(k), n = i + 1;
+  const sum = h('small', { class:'nxrsum' }, nxRtKeySum(r, k, i));
+  bmMarkFns.push(() => { sum.textContent = nxRtKeySum(r, k, i); });
+  const row = h('div', { class:'nxrow key' + (open ? ' open' : '') },
+    h('span', { class:'nxnum', title:'Keyframe ' + n }, String(n)), sum,
+    h('span', { class:'nxract' },
+      nxB('↑', 'Subir el keyframe ' + n, () => rtMove(r.keys, i, -1, f), '', i === 0), nxB('↓', 'Bajar el keyframe ' + n, () => rtMove(r.keys, i, 1, f), '', i === r.keys.length - 1),
+      nxToggle(k, 'el keyframe ' + n)));
+  if(!open) return [row];
+  const P = j => v => { if(Math.abs(k.pos[j] - v) < 1e-6) return; k.pos[j] = v; rtTouch(f); };
+  const A = w => v => { const a = rtAngles(k); if(Math.abs(a[w] - v) < 1e-6) return; a[w] = v; rtSetAngles(k, a.hd, a.pt, a.rl); rtTouch(f); };
+  const ang = rtAngles(k);
+  return [row, h('div', { class:'nxedit' },
+    h('div', { class:'nxgrid g8' },
+      bmNum(i === 0 ? (r.loop ? 'Viaje y cierre' : 'Viaje inicial') : 'Tramo', nxR(k.t, 3), 'any', v => { if(k.t === v) return; k.t = v; rtTouch(f); }, { unit:'s', min:0.2, max:3600 }),
+      bmNum('X (norte)', nxR(k.pos[0], 2), 'any', P(0), { unit:'m' }),
+      bmNum('Altitud', nxR(k.pos[1], 2), 'any', P(1), { unit:'m' }),
+      bmNum('Z (este)', nxR(k.pos[2], 2), 'any', P(2), { unit:'m' }),
+      bmNum('Rumbo', nxR(ang.hd, 2), 'any', A('hd'), { unit:'°', min:-360, max:360 }),
+      bmNum('Cabeceo', nxR(ang.pt, 2), 'any', A('pt'), { unit:'°', min:-89.9, max:89.9 }),
+      bmNum('Alabeo', nxR(ang.rl, 2), 'any', A('rl'), { unit:'°', min:-180, max:180 }),
+      bmNum('Zoom (FOV)', k.fov === undefined ? '' : nxR(k.fov, 2), 'any', v => { if(k.fov === v) return; k.fov = v; rtTouch(f); }, { unit:'°', min:1, max:170 })),
+    h('p', { class:'nxsub' }, i === 0 ? (r.loop ? '«Viaje y cierre»: segundos desde donde esté la cámara hasta este keyframe y, en bucle, desde el último.' : '«Viaje inicial»: segundos desde donde esté la cámara hasta este keyframe.') : '«Tramo»: segundos para llegar desde el keyframe ' + i + '.'),
+    h('div', { class:'nxeact' }, nxB('Duplicar', 'Duplicar el keyframe ' + n, () => { const c = rtCopyKey(k); r.keys.splice(i + 1, 0, c); rtChange(f); }), nxB('Quitar', 'Quitar el keyframe ' + n, () => rtDel(r.keys, i, f, 'Keyframe ' + n), 'danger')))];
+}
+function nxRtRoute(f, r, ri){
+  const open = NXO.has(r), n = ri + 1;
+  const nm = h('input', { type:'text', value:r.name, 'aria-label':'Nombre del recorrido ' + n, autocomplete:'off', spellcheck:'false', class:'nxname' });
+  nm.addEventListener('input', () => { if(r.name === nm.value) return; r.name = nm.value; rtTouch(f); });
+  const sum = h('small', { class:'nxrsum' }, nxRtRouteSum(r));
+  bmMarkFns.push(() => { sum.textContent = nxRtRouteSum(r); });
+  const lp = h('input', { type:'checkbox', checked:r.loop });
+  lp.addEventListener('change', () => { r.loop = lp.checked; rtChange(f); });
+  const row = h('div', { class:'nxrow' + (open ? ' open' : '') },
+    h('span', { class:'nxnum', title:'Número del recorrido (orden de «Recorrido siguiente / anterior» en Touch Portal)' }, String(n)), nm, sum,
+    h('span', { class:'nxract' }, h('label', { class:'nxopt', title:'Al llegar al último keyframe vuelve al primero y sigue' }, lp, 'Bucle'),
+      nxB('↑', 'Subir el recorrido ' + n, () => rtMove(f.routes, ri, -1, f), '', ri === 0), nxB('↓', 'Bajar el recorrido ' + n, () => rtMove(f.routes, ri, 1, f), '', ri === f.routes.length - 1),
+      nxToggle(r, 'el recorrido ' + n)));
+  if(!open) return [row];
+  return [row, h('div', { class:'nxedit route' },
+    r.keys.length ? h('div', { class:'nxrows nxkeys' }, ...r.keys.flatMap((k, i) => nxRtKey(f, r, k, i))) : nxSub('Sin keyframes.'),
+    h('div', { class:'nxeact' }, nxB('＋ Añadir keyframe', 'Añadir un keyframe al recorrido ' + n, () => { rtAddKey(f, r); NXO.add(r.keys[r.keys.length - 1]); renderMain(); }, 'primary'),
+      nxB('Duplicar recorrido', 'Duplicar el recorrido ' + n, () => { f.routes.splice(ri + 1, 0, { name:r.name + ' (copia)', loop:r.loop, keys:r.keys.map(rtCopyKey) }); rtChange(f); }),
+      nxB('Quitar recorrido', 'Quitar el recorrido ' + n, () => rtDel(f.routes, ri, f, 'Recorrido «' + r.name + '»'), 'danger')))];
+}
+function nxRtView(){
+  nxBmEnsure();
+  const f = rtFiles.find(x => x.name === NX.bm.rt) || rtFiles[0] || null;
+  NX.bm.rt = f ? f.name : null;
+  const form = NX.bm.form === 'rt', kids = nxBmTop();
+  if(bmGroups === null){ kids.push(nxSub('Leyendo los recorridos…')); return kids; }
+  kids.push(nxPick(rtFiles, f, x => nxSp(x.map), x => x.routes.length, x => { NX.bm.rt = x.name; NX.bm.form = null; renderMain(); },
+    '＋ Otro mapa', () => { NX.bm.form = form ? null : 'rt'; renderMain('nxNewName'); }, form));
+  if(form) kids.push(nxNewForm('Mapa (p. ej. Caucasus)', 'dl-maps', 'El nombre del mapa como lo llama DCS.',
+    v => { if(rtCreate(v)){ const x = rtFiles.find(q => q.name.toLowerCase() === rtFileOf(String(v).trim()).toLowerCase()); if(x){ NX.bm.rt = x.name; x.routes.forEach(r => NXO.add(r)); } NX.bm.form = null; renderMain(); derived(); } },
+    () => { NX.bm.form = null; renderMain(); }));
+  if(!f){ kids.push(nxSub('No hay recorridos. Créalos en el juego con Touch Portal (Recorridos → «Añadir keyframe» en la cámara libre) o crea aquí el archivo de un mapa.')); return kids; }
+  if(f.bad) kids.push(note('warn', 'warn', f.bad + ' keyframe(s) no válidos en el archivo: se quitan al guardar.'));
+  kids.push(f.routes.length ? h('div', { class:'nxrows', id:'nxRows' }, ...f.routes.flatMap((r, ri) => nxRtRoute(f, r, ri))) : nxSub('Sin recorridos.'),
+    nxFileBar({ f, addId:'nxRtAdd', addLabel:'＋ Nuevo recorrido', path:'Bookmarks\\' + f.name,
+      add: () => { const r = { name:'Recorrido ' + (f.routes.length + 1), loop:false, keys:[] }; f.routes.push(r); NXO.add(r); rtChange(f); },
+      discard: () => rtDiscard(f), exp: () => { triggerDownload(rtSerialize(f), f.name); toast('Exportado ' + f.name); } }));
+  return kids;
+}
+
+/* ---------- archivos ---------- */
+function nxBmFiles(){
+  nxBmEnsure();
+  const kids = nxBmTop(), G = bmGroups || [];
+  const inp = h('input', { type:'file', accept:'.lua,text/plain', multiple:true, hidden:true, id:'nxBmIn' });
+  inp.addEventListener('change', async ev => {
+    const fs = [...ev.target.files]; ev.target.value = ''; if(!fs.length) return;
+    const rt = [], bm = [];
+    for(const f of fs) (/Camera6DOF_Recorridos\s*=/.test(await f.text()) ? rt : bm).push(f);
+    if(bm.length) await bmImport(bm);
+    if(rt.length) await rtImport(rt);
+  });
+  if(cfgDir) kids.push(nxSub('Carpeta: ' + cfgDir.name + '\\View\\Bookmarks'));
+  kids.push(h('div', { class:'btnrow' },
+    cfgDir ? h('button', { type:'button', class:'btn sm', id:'bmRefresh', onclick:bmRefresh }, 'Volver a leer la carpeta') : null,
+    h('button', { type:'button', class:'btn sm', id:'bmImport', onclick: () => inp.click() }, svg('open'), 'Importar archivos…'),
+    h('button', { type:'button', class:'btn sm', id:'bmExportAll', onclick: async () => { await bmExportAll(); for(const f of rtFiles){ triggerDownload(rtSerialize(f), f.name); await new Promise(r => setTimeout(r, 250)); } } }, svg('down'), 'Exportar todos'), inp));
+  const row = (name, what, path, n, f, go, exp, dis) => h('div', {},
+    h('div', { class:'grow' }, h('b', {}, name), h('small', {}, what + ' · ' + n + ' · ' + path)),
+    f.dirty ? h('span', { class:'nxtag warn' }, f.isNew ? 'nuevo, sin guardar' : 'sin guardar') : null,
+    f.dirty ? h('button', { type:'button', class:'btn sm', onclick:dis }, 'Descartar') : null,
+    h('button', { type:'button', class:'btn sm', onclick:exp }, 'Exportar'), h('button', { type:'button', class:'btn sm', onclick:go }, 'Abrir'));
+  const open = (it, key, name) => () => { NX.item.marcadores = it; NX.bm[key] = name; renderMain(); };
+  const rows = [
+    ...G.filter(g => g.kind === 'free').map(g => row(nxSp(g.label), 'Cámara libre', 'terrains\\' + g.name, g.entries.length + ' marcador(es)', g, open('libre', 'free', g.name), () => bmExport(g), () => bmDiscard(g))),
+    ...G.filter(g => g.kind === 'obj').map(g => row(nxSp(g.label), 'Cámaras a bordo', 'CameraObject\\' + g.name, g.entries.length + ' cámara(s)', g, open('bordo', 'obj', g.name), () => bmExport(g), () => bmDiscard(g))),
+    ...rtFiles.map(f => row(nxSp(f.map), 'Recorridos', f.name, f.routes.length + ' recorrido(s)', f, open('rutas', 'rt', f.name), () => { triggerDownload(rtSerialize(f), f.name); toast('Exportado ' + f.name); }, () => rtDiscard(f)))];
+  kids.push(rows.length ? h('div', { class:'nxlist' }, ...rows) : nxSub('No hay ningún archivo todavía.'),
+    nxSub('Son archivos de DCS (en su formato): los marcadores de la cámara libre, uno por mapa; las cámaras a bordo, uno por tipo de avión, los mismos que usa la vista de objeto de DCS; y los recorridos, uno por mapa. La primera vez que se guarda uno que no era del mod, se deja una copia (.c6d_backup).'));
+  return kids;
+}
+const nxBmCount = k => bmGroups ? bmGroups.filter(g => g.kind === k).reduce((a, g) => a + g.entries.length, 0) : null;
+const nxBmLive = test => () => test() ? ['sin guardar', 'warn'] : null;
+function nxMarcadores(){
+  const cnt = v => v == null ? '' : String(v);
+  return [
+    { k:'libre', n:'Cámara libre', tag:cnt(nxBmCount('free')), live:nxBmLive(() => (bmGroups || []).some(g => g.kind === 'free' && g.dirty)), body: () => [h('h3', { class:'nxt' }, 'Marcadores de la cámara libre'),
+      nxSub('Posiciones guardadas en el mapa, un archivo por mapa. La cámara viaja de una a otra; el número de cada una es el de «Ir a marcador N» en Touch Portal.'),
+      nxSec('Botones'), ...NX_BM_BTN.map(p => nxBtn(p)), nxSec('Ajustes'), nxF(['bookmarks.duration', 'Tiempo del viaje a un marcador']),
+      nxSec('Marcadores guardados'), ...nxBmKind('free'),
+      nxMore([[h('p', { class:'nxsub' }, 'Posición en metros en el mundo de DCS: X hacia el norte, altitud sobre el nivel del mar y Z hacia el este. Rumbo en grados desde el norte (90 = este); cabeceo negativo = mirando hacia abajo. La cámara llega nivelada (sin alabeo). «Formato de DCS» es la misma posición en kilómetros, como la escribe DCS: se puede pegar ahí una copiada del juego.')]], 'Qué significa cada campo', true)] },
+    { k:'bordo', n:'Cámaras a bordo', tag:cnt(nxBmCount('obj')), live:nxBmLive(() => (bmGroups || []).some(g => g.kind === 'obj' && g.dirty)), body: () => [h('h3', { class:'nxt' }, 'Cámaras a bordo'),
+      nxSub('Posiciones fijas en el avión, un archivo por tipo de avión. Son las de la vista «A bordo» (Funciones → Vista de avión). En esa vista, los botones de los marcadores guardan y recorren estas cámaras.'),
+      nxSec('Cámaras guardadas'), ...nxBmKind('obj'),
+      nxMore([[h('p', { class:'nxsub' }, 'Posición respecto al avión, en metros (delante, arriba, derecha), y orientación respecto a él.')]], 'Qué significa cada campo', true)] },
+    { k:'rutas', n:'Recorridos', tag:rtFiles.length ? String(rtFiles.reduce((a, f) => a + f.routes.length, 0)) : '', live:nxBmLive(() => rtFiles.some(f => f.dirty)), body: () => [h('h3', { class:'nxt' }, 'Recorridos'),
+      nxSub('La cámara pasa sola por una lista de keyframes con una curva suave, un archivo por mapa. Se crean en el juego desde Touch Portal; aquí se retocan.'),
+      nxSec('Ajustes'), nxF(['bookmarks.route_time', 'Tiempo entre keyframes de un recorrido nuevo']), nxSec('Recorridos guardados'), ...nxRtView(),
+      nxMore([[h('p', { class:'nxsub' }, 'Cada keyframe guarda la posición, la orientación (con alabeo) y el zoom, y los segundos que se tarda en llegar a él desde el anterior. El tiempo del primero es el viaje desde donde esté la cámara y, en bucle, también el tramo del último al primero.')]], 'Qué significa cada campo', true)] },
+    { k:'archivos', n:'Archivos', tag:bmGroups ? String(bmGroups.length + rtFiles.length) : '', body: () => [h('h3', { class:'nxt' }, 'Archivos de marcadores'), nxSub('Todos los archivos de marcadores y recorridos: importar, exportar y volver a leer.'), ...nxBmFiles()] },
+  ];
+}
+
+/* ---------- DCS: View.lua y Server.lua ---------- */
+function nxVwNames(kind){
+  const F = VW[kind], seen = new Set(), names = [];
+  if(F.a) for(const it of F.a.items) if(!seen.has(it.name) && (typeof it.value === 'number' || typeof it.value === 'boolean')){ seen.add(it.name); names.push(it.name); }
+  return names;
+}
+function nxVwMine(kind, gk){
+  const cat = VW_CAT[kind], order = Object.keys(cat);
+  const mine = nxVwNames(kind).filter(n => (cat[n] ? cat[n][0] : 'other') === gk);
+  if(gk !== 'other') mine.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  return mine;
+}
+const nxVwGo = () => h('button', { type:'button', class:'lnk', onclick: () => { NX.item.dcs = 'carpetas'; renderMain(); } }, 'Carpetas y guardado');
+function nxVwNeed(kind){
+  return VW[kind].a ? null : note('warn', 'info', h('b', {}, 'Falta ' + VW_FILES[kind] + '. '), 'Conecta la instalación de DCS (para leer el original) o la carpeta Config (si ya tienes una copia) en ', nxVwGo(), '.');
+}
+const nxVwN = (kind, names) => { const n = vwChangeList(kind).filter(c => names.includes(c.name)).length; return n ? [n + (n === 1 ? ' cambiado' : ' cambiados'), 'warn'] : null; };
+function nxVwGroup(kind, gk, gt){
+  vwKind = kind;
+  const cat = VW_CAT[kind], mine = nxVwMine(kind, gk);
+  return [h('h3', { class:'nxt' }, gt), nxSub(VW_GDESC[gk] + ' Son de ' + VW_FILES[kind] + ', del juego: valen al reiniciar DCS.'), nxVwNeed(kind),
+    ...mine.map(n => vwRow(kind, n, cat[n] || ['other', n, '', null, null, null])),
+    VW[kind].a && !mine.length ? nxSub('Este archivo no tiene parámetros de este grupo.') : null];
+}
+/* un archivo de DCS (View.lua o Server.lua): como esta, que se puede hacer con el y que difiere del original */
+function nxVwFile(kind){
+  const F = VW[kind], file = VW_FILES[kind], cat = VW_CAT[kind];
+  const act = fn => () => { vwKind = kind; fn(); };
+  const ch = F.cur == null ? [] : vwChangeList(kind), cu = F.cur == null ? [] : vwCustom(kind), hc = F.cur == null ? [] : hdChanges(kind), n = ch.length + cu.length + hc.length;
+  const kids = [h('div', { class:'nxfh' }, h('b', {}, file),
+    F.dirty ? h('span', { class:'nxtag warn' }, 'sin guardar') : null,
+    h('span', { class:'nxtag' + (n ? ' on' : '') }, F.cur == null ? 'sin leer' : !F.base ? 'sin original para comparar' : n ? n + (n === 1 ? ' cambio' : ' cambios') + ' respecto al original' : 'igual que el original'))];
+  kids.push(h('p', { class:'nxsub' },
+    'Instalación: ' + (!instDir ? 'sin conectar' : !F.base ? 'no encontrado (Config\\View\\' + file + ')' : F.instMod ? 'modificado por ti (original guardado en ' + file + '.c6d_original)' : 'original') +
+    ' · Saved Games: ' + (!cfgDir ? 'sin conectar' : F.savedText != null ? 'hay copia tuya (DCS usa esa)' : 'sin copia (DCS usa el de la instalación)')));
+  if(F.cur == null) return h('div', { class:'nxfile', 'data-k':kind }, ...kids);
+  /* avisos: copia desfasada, funciones propias */
+  const d = vwDrift(kind), lst = a => a.slice(0, 8).join(', ') + (a.length > 8 ? ' … (+' + (a.length - 8) + ')' : '');
+  if(d){
+    if(d.stale || d.missing.length) kids.push(note('warn', 'warn', h('b', {}, 'Tu copia está desfasada respecto al original. '),
+      d.stale ? 'DCS ha cambiado ' + file + ' desde que guardaste tu copia. ' : '',
+      d.missing.length ? 'Faltan en tu copia ' + d.missing.length + ' parámetros del original: ' + lst(d.missing) + '. ' : '',
+      d.extra.length ? 'Y tiene otros que ya no existen en el original: ' + lst(d.extra) + '. ' : '',
+      'Mientras exista tu copia, DCS ignora las novedades del original. ',
+      h('div', { class:'btnrow', style:'margin-top:8px' }, h('button', { type:'button', class:'btn', onclick:act(vwRebuild) }, 'Reconstruir desde el original conservando mis valores'))));
+    else if(d.extra.length) kids.push(note('warn', 'warn', 'Tu copia tiene parámetros que no existen en el original: ' + lst(d.extra) + '.'));
+    if(d.custom.length) kids.push(note('', 'info', 'Tu copia incluye funciones propias (' + d.custom.join(', ') + '): no se editan aquí, pero se conservan al guardar y al reconstruir.'));
+  }
+  if(ui.vwNote && ui.vwNote.kind === kind && ui.vwNote.text) kids.push(note('warn', 'warn', ui.vwNote.text));
+  kids.push(h('div', { class:'btnrow' },
+    F.dirty ? h('button', { type:'button', class:'btn sm', onclick:act(vwDiscard) }, 'Descartar lo no guardado') : null,
+    F.base && n ? h('button', { type:'button', class:'btn sm', onclick:act(vwRestoreAllToOrig) }, 'Dejar todo como el original') : null,
+    h('button', { type:'button', class:'btn sm', onclick: () => vwDownload(kind) }, svg('down'), 'Descargar'),
+    F.savedText != null ? h('button', { type:'button', class:'btn sm danger', 'data-a':'delcopy', onclick: () => vwDelCopy(kind) }, 'Eliminar mi copia de Saved Games') : null,
+    F.instMod ? h('button', { type:'button', class:'btn sm danger', 'data-a':'restinst', onclick: () => vwRestoreInst(kind) }, 'Restaurar original de la instalación') : null));
+  /* lo que difiere del original, plegado */
+  if(n){
+    const rows = [];
+    for(const c of ch){
+      const m = cat[c.name], it = F.a.last.get(c.name), bi = F.base && F.base.last.get(c.name), canRev = bi && it && bi.expr !== it.expr;
+      rows.push(h('div', { class:'chg' }, h('div', {}, h('b', {}, m ? m[1] : c.name), m ? h('code', {}, c.name) : null),
+        h('div', { class:'vals' }, h('s', {}, fshow(c.from)), ' → ', h('b', {}, fshow(c.to))),
+        canRev ? h('button', { type:'button', class:'btn sm', 'aria-label':'Volver al original: ' + (m ? m[1] : c.name), onclick: () => { vwSet(kind, c.name, bi.expr); renderMain(); } }, 'Volver al original') : h('span', { class:'hint' }, 'calculado')));
+    }
+    for(const c of hc) rows.push(h('div', { class:'chg' }, h('div', {}, h('b', {}, 'Límites de la cabeza'), h('code', {}, c.name)),
+      h('div', { class:'vals' }, c.added ? 'bloque añadido' : 'cambiado', c.lim ? ' · x ' + c.lim.x.map(hdF).join('/') + ' y ' + c.lim.y.map(hdF).join('/') + ' z ' + c.lim.z.map(hdF).join('/') : ''),
+      h('button', { type:'button', class:'btn sm', onclick: () => hdRevert(c.name) }, c.added ? 'Quitar' : 'Volver al original')));
+    for(const fn of cu) rows.push(h('div', { class:'chg' }, h('div', {}, h('b', {}, 'Función propia'), h('code', {}, fn + '()')), h('div', { class:'vals' }, 'se conserva'), h('span', {})));
+    const key = 'vwchg_' + kind, dl = h('details', { class:'nxmore' }, h('summary', {}, 'Ver ' + (n === 1 ? 'el cambio' : 'los ' + n + ' cambios') + ' respecto al original'), h('div', {}, ...rows));
+    dl.open = !!ui.open[key]; dl.addEventListener('toggle', () => { ui.open[key] = dl.open; });
+    kids.push(dl);
+  }
+  /* el archivo que se guardaria */
+  const pre = h('pre', { class:'codebox', tabindex:'0', 'aria-label':'Archivo resultante: ' + file });
+  const pv = h('details', { class:'nxmore' }, h('summary', {}, 'Ver el archivo resultante'), h('div', { class:'mfd' }, h('div', { class:'mfd-h' }, h('span', {}, file), h('small', {}, F.baseText != null ? 'líneas distintas del original resaltadas' : 'sin original para comparar')), pre));
+  pv.addEventListener('toggle', () => { if(!pv.open) return;
+    const out = vwOutText(kind).split(/\r?\n/), base = new Set(F.baseText != null ? F.baseText.split(/\r?\n/) : []), hasB = F.baseText != null;
+    pre.innerHTML = out.map((l, i) => '<span class="l' + (hasB && i > 0 && !base.has(l) ? ' diff' : '') + '">' + (hl(l) || ' ') + '</span>').join(''); });
+  kids.push(pv);
+  return h('div', { class:'nxfile', 'data-k':kind }, ...kids);
+}
+function nxVwFolders(){
+  return [h('h3', { class:'nxt' }, 'Carpetas y guardado'),
+    nxSub('DCS carga View.lua y Server.lua de su instalación; si hay una copia completa en Saved Games\\DCS\\Config\\View, usa esa en su lugar.'),
+    h('div', { id:'vwMsg', role:'alert', hidden:true }),
+    nxSec('Carpetas'),
+    h('div', { class:'nxlist' },
+      h('div', {}, h('div', { class:'grow' }, h('b', {}, 'Instalación de DCS'), h('small', {}, !hasFS ? 'Este navegador no permite acceder a carpetas. Usa Chrome o Edge.' : instNeedsPerm ? 'Carpeta recordada: pulsa «Reconectar» y acepta el permiso.' : !instDir ? 'La carpeta de DCS (p. ej. M:\\Juegos\\DCS World). Solo se lee, salvo que guardes en la instalación.' : instDir.name)),
+        h('button', { type:'button', class:'btn sm' + (instDir ? '' : ' primary'), id:'vwInstBtn', onclick:vwConnectInst }, svg('folder'), instNeedsPerm ? 'Reconectar…' : instDir ? 'Cambiar…' : 'Conectar…')),
+      h('div', {}, h('div', { class:'grow' }, h('b', {}, 'Carpeta Config de Saved Games'), h('small', {}, !cfgDir ? 'La misma Saved Games\\DCS\\Config de la configuración del mod.' : cfgDir.name + '\\View')),
+        h('button', { type:'button', class:'btn sm' + (cfgDir ? '' : ' primary'), id:'vwCfgBtn', onclick: () => pfConnect() }, svg('folder'), cfgDir ? 'Cambiar…' : 'Conectar…'))),
+    nxSec('Dónde se guarda'),
+    h('div', { class:'seg', id:'vwDest', role:'group', 'aria-label':'Dónde guardar' },
+      h('button', { type:'button', 'aria-pressed':String(vwDest === 'saved'), onclick: () => vwSetDest('saved') }, 'Saved Games (recomendado)'),
+      h('button', { type:'button', 'aria-pressed':String(vwDest === 'inst'), onclick: () => vwSetDest('inst') }, 'Instalación de DCS')),
+    vwDest === 'inst'
+      ? note('warn', 'warn', h('b', {}, 'Se escribe en el archivo de la instalación de DCS. '), 'Antes de la primera escritura se guarda el original (.c6d_original) y se puede restaurar aquí abajo. Una actualización o reparación de DCS lo sobrescribe, y los servidores con comprobación de integridad podrían rechazar el archivo cambiado. Si existe una copia en Saved Games, DCS usa esa.')
+      : note('', 'lock', h('b', {}, 'El archivo de la instalación no se modifica. '), 'Se guarda una copia completa en Saved Games y DCS la usa en lugar del original al reiniciar. Para volver al original basta eliminar tu copia (aquí abajo).'),
+    nxSec('Los dos archivos'),
+    nxSub('«Guardar copia» (arriba) guarda los que tengan cambios.'),
+    nxVwFile('View'), nxVwFile('Server')];
+}
+function nxVwZoom(){
+  vwKind = 'View';
+  const zr = n => VW.View.a && VW.View.a.last.get(n) ? vwRow('View', n, VW_CAT.View[n] || ['other', n, '', null, null, null]) : null;
+  return [h('h3', { class:'nxt' }, 'Límites del zoom'),
+    nxSub('DCS no deja cerrar ni abrir el zoom de la cámara más allá de estos dos límites (el mínimo real es 3°). Para un teleobjetivo más largo, baja el mínimo. Son de View.lua: valen al reiniciar DCS.'),
+    nxVwNeed('View'), zr('ExternalViewAngleMin'), zr('ExternalViewAngleMax')];
+}
+/* la caja de un avion: seis lados y el alabeo (la logica de hdBlockView, de ui_hd.js) */
+function nxHdBlock(b, base){
+  const F = VW.Server, l = b.lim || hdDefault(F.cur), bl = base && base.lim, c = hdCabOf(b.name);
+  const set = (k, i) => v => {
+    const now = hdBlocks(F.cur).find(x => x.name === b.name), cl = (now && now.lim) || l;
+    const n = { x:cl.x.slice(), y:cl.y.slice(), z:cl.z.slice(), roll:cl.roll };
+    if(i == null) n[k] = v; else n[k][i] = v;
+    if(now && now.lim && hdLimText(n) === hdLimText(now.lim)) return;
+    F.cur = hdSetLimits(F.cur, b.name, n); vwReeval('Server'); F.dirty = true; derived(); upd();
+  };
+  const changed = () => { const now = hdBlocks(F.cur).find(x => x.name === b.name); return !base || !now || base.text !== now.text; };
+  const tag = h('span', { class:'nxtag' }), rv = h('button', { type:'button', class:'btn sm', onclick: () => hdRevert(b.name) }, base ? 'Volver al original' : 'Quitar de Server.lua');
+  const upd = () => { const ch = changed(); tag.textContent = !base ? 'añadido' : ch ? 'cambiado' : 'como el original'; tag.className = 'nxtag' + (ch ? ' warn' : ''); rv.hidden = !ch; };
+  upd();
+  const SIDE = { x:['Atrás', 'Delante'], y:['Abajo', 'Arriba'], z:['Derecha', 'Izquierda'] };
+  const fld = (k, i) => { const m = hdMeas(c, k, i), o = bl ? hdF(bl[k][i]) : null;
+    const f = bmNum(SIDE[k][i], hdF(l[k][i]), 0.01, set(k, i), { unit:'m', min:-3, max:3 });
+    f.append(h('small', { class:'nxfs' }, [m == null ? (c ? 'sin medir' : null) : 'medido ' + hdF(m), o == null ? null : 'original ' + o].filter(Boolean).join(' · ')));
+    return f; };
+  const roll = bmNum('Alabeo', l.roll == null ? '' : hdF(l.roll), 1, set('roll'), { unit:'°', min:0, max:180 });
+  roll.append(h('small', { class:'nxfs' }, bl && bl.roll != null ? 'original ' + hdF(bl.roll) : ''));
+  return [h('div', { class:'nxfh nxhdh' }, h('b', {}, b.name), tag, rv),
+    b.lim ? null : nxSub('Este avión no tiene caja propia en Server.lua: usa la de serie (la que ves). Si cambias un valor, se le añade.'),
+    h('div', { class:'nxgrid g7', id:'nxHdGrid' }, fld('x', 0), fld('x', 1), fld('y', 0), fld('y', 1), fld('z', 0), fld('z', 1), roll),
+    nxSub('Metros desde la posición normal de la cabeza.' + (c ? ' «Medido»: hasta dónde llegó la cabeza en el modo cabina' + (c.fecha ? ' (' + c.fecha + ')' : '') + ', con los límites de entonces.' : ' El modo cabina todavía no ha medido este avión.'))];
+}
+/* un avion medido por el modo cabina que aun no tiene caja en Server.lua */
+function nxHdMeasured(n){
+  const c = hdCabOf(n), r = c.views ? hdFromViews(c.views) : null, lim = r && !r.err ? r.lim : null;
+  return [h('div', { class:'nxfh nxhdh' }, h('b', {}, n), h('span', { class:'nxtag' }, 'de serie'),
+      lim ? h('button', { type:'button', class:'btn sm primary', onclick: () => hdAddMeasured(n) }, 'Cambiar su caja') : null),
+    nxSub('Medido por el modo cabina' + (c.fecha ? ' (' + c.fecha + ')' : '') + ': ' + hdMeasText(c) + '.'),
+    lim ? nxSub('Límites de serie (' + (c.carpeta || 'Views.lua') + '): x ' + lim.x.map(hdF).join(' / ') + ' · y ' + lim.y.map(hdF).join(' / ') + ' · z ' + lim.z.map(hdF).join(' / ') + (lim.roll != null ? ' · alabeo ' + hdF(lim.roll) : '') + '. «Cambiar su caja» los copia a Server.lua para poder ampliarlos.') : null,
+    !c.views ? nxSub('El mod no encontró el Views.lua de este avión: añádelo con «＋ Añadir un avión».') : (r && r.err ? nxSub('No se puede copiar su Views.lua: ' + r.err + '.') : null)];
+}
+/* cabeza en cabina: un avion cada vez */
+function nxVwHead(){
+  vwKind = 'Server';
+  const F = VW.Server;
+  const kids = [h('h3', { class:'nxt' }, 'Espacio para mover la cabeza en cabina'),
+    nxSub('DCS no deja que la cabeza salga de una caja en la cabina de cada avión (con TrackIR y con el modo cabina del mod). El modo cabina mide esa caja en cada avión que usas; si se queda corta, aquí se amplía. Es de Server.lua: vale al reiniciar DCS.'),
+    nxVwNeed('Server')];
+  if(F.cur == null) return kids;
+  if(cfgDir && hdCab === undefined) setTimeout(hdCabLoad, 0);
+  if(hdCabErr) kids.push(note('warn', 'warn', hdCabErr));
+  const base = new Map(hdBlocks(F.baseText).map(b => [b.name, b]));
+  const blocks = hdBlocks(F.cur).filter(b => b.editable), inS = new Set(blocks.map(b => b.name));
+  const meas = Object.keys(hdCab || {}).filter(n => hdCabOf(n) && !inS.has(n)).sort((a, b) => a.localeCompare(b));
+  const all = [...blocks.map(b => ({ n:b.name, b, dirty:!base.get(b.name) || base.get(b.name).text !== b.text })), ...meas.map(n => ({ n, m:true }))];
+  const add = NX.hd === '+';
+  const cur = add ? null : all.find(x => x.n === NX.hd) || all[0] || null;
+  if(!add) NX.hd = cur ? cur.n : null;
+  kids.push(nxSec('Aviones'), nxPick(all, cur, x => x.n, x => x.m ? 'medido' : hdCabOf(x.n) ? 'medido' : '', x => { NX.hd = x.n; renderMain(); },
+    '＋ Añadir un avión', () => { NX.hd = add ? null : '+'; renderMain(); }, add));
+  if(add) kids.push(h('div', { class:'nxold nxhd' }, ...hdAddKids().slice(1)));
+  else if(!cur) kids.push(nxSub('Server.lua no tiene todavía ningún avión y el modo cabina no ha medido ninguno. Añade uno, o usa el modo cabina en el juego.'));
+  else if(cur.b) kids.push(...nxHdBlock(cur.b, base.get(cur.n)));
+  else kids.push(...nxHdMeasured(cur.n));
+  kids.push(nxMore([[h('p', { class:'nxsub' }, 'La caja son los «limits_6DOF» del avión, en metros respecto a la posición normal de la cabeza: x hacia delante (negativo = atrás), y hacia arriba, z hacia la izquierda (negativo = derecha). «Medido» es hasta dónde llegó la cabeza en el modo cabina con los límites de entonces. Un avión sin bloque propio en Server.lua usa los de su Views.lua: con «Cambiar su caja» se copia aquí para poder cambiarlos.')],
+    cfgDir ? [h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn sm', onclick: () => { hdCab = undefined; renderMain(); } }, 'Volver a leer las cabinas medidas'))] : [h('p', { class:'nxsub' }, 'Conecta la carpeta Config para ver las cabinas que ha medido el mod.')]], 'Cómo funciona', true));
+  return kids;
+}
+function nxDcs(){
+  const n = k => VW[k].cur == null ? 0 : vwChangeList(k).length + vwCustom(k).length + hdChanges(k).length;
+  const st = () => (VW.View.dirty || VW.Server.dirty) ? ['sin guardar', 'warn'] : instDir && cfgDir ? ['conectadas', 'on'] : ['sin conectar', ''];
+  const grp = (kind, gk, gt) => { const mine = nxVwMine(kind, gk); return { k:kind + '.' + gk, n:gt.replace(/ \(F2.*\)$/, '').replace(' por tipo de vista', ''), tag:VW[kind].a ? String(mine.length) : '', live: () => nxVwN(kind, mine), body: () => nxVwGroup(kind, gk, gt) }; };
+  const full = i => i.tag !== '0';                         // un grupo sin parametros en el archivo cargado no se lista
+  const hc = () => { const c = hdChanges('Server').length; return c ? [c + (c === 1 ? ' cambiado' : ' cambiados'), 'warn'] : null; };
+  return [
+    { k:'carpetas', n:'Carpetas y guardado', live:st, body:nxVwFolders },
+    { k:'zoom', n:'Límites del zoom', live: () => nxVwN('View', ['ExternalViewAngleMin', 'ExternalViewAngleMax']), body:nxVwZoom },
+    { k:'cabeza', n:'Cabeza en cabina', live:hc, body:nxVwHead },
+    { head:'View.lua' }, ...VW_GROUPS.View.map(([gk, gt]) => grp('View', gk, gt)).filter(full),
+    { head:'Server.lua' }, ...VW_GROUPS.Server.map(([gk, gt]) => grp('Server', gk, gt)).filter(full),
+  ];
+}
+/* «Guardar» de la cabecera: los dos archivos, si los dos tienen cambios */
+async function nxVwSaveAll(){
+  const d = Object.keys(VW_FILES).filter(k => VW[k].dirty);
+  if(!d.length) return vwSave(vwKind);
+  for(const k of d) await vwSave(k);
+}
+/* =====================================================================
+   Configurador nuevo (nx): piezas comunes, apartados y render. Sustituye a renderHeader / renderMain / derived de ui_e.js
+   (el resto de ui_*.js se usa tal cual: campos enlazados a state, archivos, marcadores, View.lua / Server.lua).
+   ===================================================================== */
+const NX_HOW = { forward:'empuja hacia delante', right:'mueve a la derecha', up:'mueve hacia arriba', pan:'gira a la derecha', tilt:'mira hacia arriba', roll:'inclina a la derecha', zoom:'acerca' };
+const NX_AXT = { forward:'Adelante / atrás', right:'Izquierda / derecha', up:'Subir / bajar', pan:'Girar', tilt:'Mirar arriba / abajo', roll:'Inclinar (alabeo)', zoom:'Zoom' };
+const NX_AXK = ['forward', 'right', 'up', 'pan', 'tilt', 'roll', 'zoom'];
+/* nombre de cada boton (tambien en el resumen) */
+const NX_BL = { 'shift':'Botón modificador', 'track.button':'Seguimiento', 'sticky.button':'Seguimiento fijo', 'autozoom.button':'Zoom automático', 'group_fit.button':'Encuadre de grupo',
+  'shake.button':'Cámara en mano', 'level.button':'Nivelar horizonte', 'boost.move.button':'Traslación: velocidad alternativa', 'boost.turn.button':'Giro: velocidad alternativa',
+  'speed_step.move.up':'Subir velocidad de traslación', 'speed_step.move.down':'Bajar velocidad de traslación', 'speed_step.turn.up':'Subir velocidad de giro', 'speed_step.turn.down':'Bajar velocidad de giro',
+  'views.next_aircraft':'Avión siguiente', 'views.prev_aircraft':'Avión anterior', 'views.f2':'Órbita', 'views.object':'A bordo', 'views.orbit_free':'Órbita libre', 'views.free':'Cámara libre',
+  'chase.button':'Vista de avión (encender / apagar)', 'views.cockpit':'Modo cabina', 'instance.switch':'Pasar a la otra instancia de DCS',
+  'bookmarks.save':'Guardar marcador', 'bookmarks.next':'Marcador siguiente', 'bookmarks.prev':'Marcador anterior', 'bookmarks.delete':'Borrar marcador' };
+const nxSec = t => h('h3', { class:'nxsec' }, t);
+const nxSub = (...k) => h('p', { class:'nxsub' }, ...k);
+function nxF(p){                      // campo por su ruta; [ruta, 'otra etiqueta'] le cambia la etiqueta
+  if(typeof p === 'function') return p();
+  const path = Array.isArray(p) ? p[0] : p, f = FLD[path];
+  if(!f) return null;
+  const r = f();
+  if(Array.isArray(p)){ const l = r.querySelector('label, .lbl'); if(l) l.textContent = p[1]; }
+  return r;
+}
+function nxMore(list, title, plain){
+  const kids = list.flatMap(p => Array.isArray(p) && typeof p[0] !== 'string' ? p : [nxF(p)]).filter(Boolean);
+  if(!kids.length) return null;
+  const key = 'more_' + NX.view + '_' + (NX.item[NX.view] || '') + '_' + (title || '');
+  const d = h('details', { class:'nxmore' }, h('summary', {}, (title || 'Más opciones') + (plain ? '' : ' (' + kids.length + ')')), h('div', {}, ...kids));
+  d.open = !!ui.open[key]; d.addEventListener('toggle', () => { ui.open[key] = d.open; });
+  return d;
+}
+const NXM = [];        // barras en vivo: [ruta del eje, elemento]
+/* Una asignacion (eje, boton o el modificador): la misma fila en todos los apartados */
+function nxBind(path, label, o){
+  o = o || {};
+  const axis = o.kind === 'axis', isMod = path === 'shift';
+  const c = getPath(state, path), has = isObj(c) && typeof c.src === 'string' && c.src.trim() !== '';
+  const put = v => { set(path, v); renderMain(); };
+  const cur = () => { const x = getPath(state, path); return isObj(x) ? clone(x) : {}; };
+  const chip = has ? h('span', { class:'nxchip' }, c.src, h('i', { title:c.device || 'mando por defecto' }, c.device || '')) : h('span', { class:'nxchip none' }, axis ? 'Sin asignar' : isMod ? 'Sin botón modificador' : 'Sin botón (Touch Portal)');
+  const mid = h('div', { class:'nxmid' }, chip, has && c.shift === true ? h('span', { class:'nxmod' }, '+ modificador') : null);
+  if(axis){ const m = h('div', { class:'nxmeter', title:'El eje en vivo' }, h('i')); NXM.push([path, m.firstChild]); mid.append(m); }
+  const opt = (text, on, fn) => { const i = h('input', { type:'checkbox' }); i.checked = !!on; i.addEventListener('change', () => fn(i.checked)); return h('label', { class:'nxopt' }, i, text); };
+  if(has && !o.wizard){
+    mid.append(h('span', { class:'nxbrk' }));
+    if(axis) mid.append(opt('Invertir', c.invert === true, v => { const a = cur(); a.invert = v; put(a); }));
+    if(!isMod) mid.append(opt('Con modificador', c.shift === true, v => { const a = cur(); if(v) a.shift = true; else delete a.shift; put(a); }));
+  }
+  const asg = h('button', { type:'button', class:'btn sm', title:axis ? 'Pulsa y ' + (NX_HOW[o.key] || 'mueve el eje') : 'Pulsa y después el botón del mando' }, has ? 'Cambiar' : 'Asignar');
+  asg.addEventListener('click', () => nxStartListen(axis ? 'axis' : isMod ? 'mod' : 'button', asg, r => {
+    const a = cur(); a.src = r.src;
+    const frag = nxDevFrag(r.dev); if(frag) a.device = frag; else delete a.device;
+    if(!isMod){ if(r.mod) a.shift = true; else delete a.shift; }
+    if(axis) a.invert = !!r.neg;
+    put(a);
+  }));
+  /* a mano: nombre del eje o boton y mando, como los llama DCS (sin mando que el navegador vea, o para un nombre que no detecta) */
+  const mk = 'man_' + path;
+  const man = h('button', { type:'button', class:'btn sm lnkb', title:'Escribir el nombre a mano' }, 'A mano');
+  man.addEventListener('click', () => { ui.open[mk] = !ui.open[mk]; renderMain(); });
+  if(ui.open[mk]){
+    const nm = h('input', { type:'text', list:axis ? 'dl-axes' : 'dl-btn', placeholder:axis ? 'eje (JOY_X…)' : 'botón (JOY_BTN1…)', value:has ? c.src : '', autocomplete:'off', spellcheck:'false', 'aria-label':label + ': nombre' });
+    const dv = h('input', { type:'text', list:'dl-nxdev', placeholder:'mando (vacío = por defecto)', value:(has && c.device) || '', autocomplete:'off', spellcheck:'false', 'aria-label':label + ': mando' });
+    const upd = () => { const a = cur(), s = nm.value.trim(); if(!s){ set(path, undefined); return; } a.src = s; if(dv.value.trim()) a.device = dv.value.trim(); else delete a.device; set(path, a); };
+    nm.addEventListener('input', upd); dv.addEventListener('input', upd);
+    nm.addEventListener('change', () => renderMain()); dv.addEventListener('change', () => renderMain());
+    mid.append(h('div', { class:'nxman' }, nm, dv));
+  }
+  const rem = has && !o.wizard ? h('button', { type:'button', class:'btn sm lnkb', onclick: () => put(undefined) }, 'Quitar') : null;
+  const hint = o.wizard ? 'Para asignar: ' + NX_HOW[o.key] : (o.hint || '');
+  const row = h('div', { class:'nxbind', 'data-path':path }, h('div', { class:'f-l nxlab' }, label, hint ? h('small', {}, hint) : null), mid, h('div', { class:'nxact' }, asg, man, rem));
+  marks.push(() => { row.classList.toggle('is-chg', !deq(getPath(state, path), getPath(saved, path))); });
+  return cwReg(row, axis ? path + '.src' : path);
+}
+const nxBtn = (path, hint) => nxBind(path, NX_BL[path] || path, { hint });
+/* opciones propias de un eje (las de «Opciones del eje» del configurador anterior) */
+function nxAxisMore(key){
+  const a = state.axes[key]; if(!isObj(a)) return null;
+  const P = 'axes.' + key + '.', id = 'nxax_' + key;
+  const msw = swControl(P + 'minus', { id:id + '_minus', on:'Activo', off:'No', get: () => !!(state.axes[key] && state.axes[key].minus),
+    onchange: on => { if(on) state.axes[key].minus = { src:'JOY_Z', mode:'unsigned' }; else delete state.axes[key].minus; renderMain(id + '_minus'); } });
+  const kids = [
+    selField(P + 'mode', 'Tipo de eje', [['full', 'Completo (−1 a 1)'], ['unsigned', 'Gatillo (reposa en −1)']], 'Los gatillos y deslizadores suelen reposar en −1.', { seg:true, stack:true, def:'full', delDef:true }),
+    numField(P + 'scale', 'Escala', -5, 5, 0.1, 'Multiplica la salida del eje (negativo = invierte).', { hard:[-100, 100], def:1, delDef:true }),
+    ovField(P + 'deadzone', 'Zona muerta propia', 0, 0.5, 0.01, 'Sustituye a la general solo para este eje.', { hard:[0, 0.95], glob:'deadzone' }),
+    ovField(P + 'expo', 'Curva propia', -1, 1, 0.01, 'Sustituye a la general solo para este eje.', { hard:[-1, 1], glob:'expo' }),
+    shell('Segundo eje que resta (dos gatillos)', 'Un eje suma y este otro resta.', msw, P + 'minus', { stack:true })];
+  if(isObj(a.minus)) kids.push(h('div', { class:'subpanel' }, h('div', { class:'axgrid' },
+      textField(P + 'minus.device', 'Mando', 'Vacío = por defecto.', { stack:true, list:'dl-nxdev', ph:'por defecto', del:true, aria:'Mando del eje que resta' }),
+      cwReg(textField(P + 'minus.src', 'Eje', 'Nombre DCS del eje.', { stack:true, list:'dl-axes', req:true, aria:'Eje que resta' }), P + 'minus.src')),
+    selField(P + 'minus.mode', 'Tipo de eje', [['full', 'Completo'], ['unsigned', 'Gatillo']], '', { seg:true, stack:true, def:'full', delDef:true })));
+  return nxMore([kids], 'Más opciones de «' + NX_AXT[key] + '»');
+}
+const nxAxisRows = wizard => NX_AXK.flatMap(k => [nxBind('axes.' + k, NX_AXT[k], { kind:'axis', key:k, wizard }), wizard ? null : nxAxisMore(k)]).filter(Boolean);
+
+/* ---------- funciones ---------- */
+const NX_FN = [
+  { k:'track', n:'Seguimiento', d:'La cámara mira sola al avión o a la formación más cercana a donde apuntas.',
+    btns:[['track.button'], ['sticky.button', 'Se queda con el avión actual aunque otro pase más cerca']],
+    basic:[['track.smoothing', 'Suavidad'], ['track.radius', 'Distancia entre aviones de un grupo']],
+    more:[['track.toggle', 'Seguimiento: alternar (un pulso enciende, otro apaga)'], ['sticky.toggle', 'Seguimiento fijo: alternar'], 'track.rate', 'track.lead', 'track.compensate', 'track.stabilize', 'track.offset_frame', 'track.offset_max', 'track.offset_return', 'track.approach', 'track.switch_margin', 'track.hop_hold'] },
+  { k:'autozoom', n:'Zoom automático', need:'Seguimiento', d:'Mantiene el avión del mismo tamaño en pantalla aunque se acerque o se aleje.',
+    btns:[['autozoom.button']], basic:['autozoom.auto', 'autozoom.strength', 'autozoom.smoothing'], more:[['autozoom.toggle', 'Alternar (un pulso enciende, otro apaga)']] },
+  { k:'fit', n:'Encuadre de grupo', need:'Seguimiento', d:'Abre el zoom lo justo para que toda la formación quepa en la imagen.',
+    btns:[['group_fit.button']], basic:['group_fit.auto', 'autozoom.fit'], more:[['group_fit.toggle', 'Alternar (un pulso enciende, otro apaga)']] },
+  { k:'shake', n:'Cámara en mano', d:'Un vaivén suave, como una cámara al hombro. A bordo del avión, el soporte cede con las g.',
+    btns:[['shake.button']], basic:['shake.amplitude', 'shake.frequency'], more:[['shake.toggle', 'Alternar (un pulso enciende, otro apaga)'], 'shake.position', 'shake.ramp', 'shake.onboard_gain', 'shake.onboard_frequency', 'shake.onboard_damping'] },
+  { k:'level', n:'Nivelar horizonte', d:'Endereza la cámara con el horizonte mientras está encendido.',
+    btns:[['level.button']], basic:['level.rate'], more:[['level.toggle', 'Alternar (un pulso enciende, otro apaga)'], 'level.roll', 'level.pitch', 'level.smoothing'] },
+  { k:'speed', n:'Cambios de velocidad', d:'Ir más despacio o más deprisa sobre la marcha: una velocidad alternativa con un botón, y subir o bajar la velocidad base paso a paso.',
+    btns:[['boost.move.button'], ['boost.turn.button'], ['speed_step.move.up'], ['speed_step.move.down'], ['speed_step.turn.up'], ['speed_step.turn.down']],
+    basic:[['boost.move.factor', 'Traslación: velocidad alternativa'], ['boost.turn.factor', 'Giro: velocidad alternativa']],
+    more:[['boost.move.toggle', 'Traslación alternativa: alternar'], ['boost.move.ramp', 'Traslación alternativa: rampa'], ['boost.turn.toggle', 'Giro alternativo: alternar'], ['boost.turn.ramp', 'Giro alternativo: rampa'],
+      () => nxSec('Subir / bajar la velocidad de traslación'), () => stepFields('move', 'm/s', 100, 5000, 0.5, 10).slice(2), () => nxSec('Subir / bajar la velocidad de giro'), () => stepFields('turn', '°/s', 60, 720, 1, 10).slice(2)] },
+  { k:'chase', n:'Vista de avión', d:'La cámara va con un avión: en órbita a su alrededor, fija a bordo, o libre junto a él.',
+    btns:[['views.next_aircraft'], ['views.prev_aircraft'], ['views.f2', 'La cámara sigue al avión y los ejes la orbitan'], ['views.object', 'Cámaras fijas en el avión'], ['views.orbit_free', 'Va con el avión y se mueve con los seis ejes'], ['views.free', 'Suelta el avión'], ['chase.button']],
+    basic:['chase.distance', ['view_transition.duration', 'Tiempo del viaje hasta el avión'], ['chase.onboard_speed', 'A bordo: velocidad al mover la cámara']],
+    more:['views.buttons', ['chase.toggle', 'Vista de avión: alternar'], 'chase.elevation', 'chase.azimuth', 'chase.frame', 'chase.lag', 'chase.orbit_rate', 'chase.zoom_rate', 'chase.min_distance', 'chase.max_distance', ['chase.onboard_turn', 'A bordo: velocidad de giro'], 'view_transition.duration_long', 'view_transition.max_distance'] },
+  { k:'cockpit', n:'Modo cabina', d:'Mueve la cabeza dentro de la cabina con los seis ejes. Al llegar al borde, la cámara sale a la vista a bordo y vuelve.',
+    btns:[['views.cockpit']], basic:['views.cockpit_exit'], more:[] },
+  { k:'inst', n:'Dos instancias de DCS', d:'Con dos DCS abiertos, un botón pasa el mando de uno a otro.',
+    btns:[['instance.switch']], basic:['instance.autostart'], more:['udp_port'] },
+];
+const NX_BM_BTN = ['bookmarks.save', 'bookmarks.next', 'bookmarks.prev', 'bookmarks.delete'];
+const nxHas = p => { const c = getPath(state, p); return isObj(c) && !!c.src; };
+function nxFnBody(f){
+  return [h('h3', { class:'nxt' }, f.n), nxSub(f.d), f.need ? note('', 'info', 'Solo actúa con el ', h('b', {}, f.need), ' encendido.') : null,
+    nxSec(f.btns.length > 1 ? 'Botones' : 'Botón'), ...f.btns.map(b => nxBtn(b[0], b[1])),
+    f.basic.length ? nxSec('Ajustes') : null, ...f.basic.map(nxF), nxMore(f.more)];
+}
+/* ---------- resumen ---------- */
+function nxSummary(devKey){
+  const L = cwList().filter(b => nxDevKey(b) === devKey), ctl = {};
+  L.forEach(b => { (ctl[b.show.toUpperCase()] = ctl[b.show.toUpperCase()] || { src:b.show, axis:b.path.startsWith('axes.'), n:[], m:[] })[b.sh ? 'm' : 'n'].push(b); });
+  const ord = r => (r.axis ? '0' : '1') + r.src.toUpperCase().replace(/\d+/g, x => x.padStart(3, '0'));
+  const rows = Object.values(ctl).sort((a, b) => ord(a) < ord(b) ? -1 : 1);
+  const lab = b => b.path.startsWith('axes.') ? (NX_AXT[b.path.split('.')[1]] || b.label) + (b.path.endsWith('minus.src') ? ' (resta)' : '') : (NX_BL[b.path] || b.label);
+  const cell = list => list.length ? h('td', {}, ...list.flatMap((b, i) => [i ? ', ' : null, h('a', { onclick: () => nxGoto(b.path) }, lab(b))]), list.length > 1 ? h('span', { class:'nxtag warn', style:'margin-left:8px' }, 'repetido') : null) : h('td', { class:'empty' }, '—');
+  const tbl = (t, list) => list.length ? [nxSec(t), h('table', { class:'nxsum' }, h('tr', {}, h('th', {}, 'Control'), h('th', {}, 'Normal'), h('th', {}, 'Con modificador')), ...list.map(r => h('tr', {}, h('td', { class:'ctl' }, r.src), cell(r.n), cell(r.m))))] : [];
+  return [h('h3', { class:'nxt' }, devKey || 'Mando por defecto'), nxSub(devKey ? 'Lo que el mod usa de este mando.' : 'Ejes y botones sin mando propio: usan ' + ((state.device_patterns || []).length ? '«' + state.device_patterns.join('», «') + '»' : 'cualquier mando') + '.'),
+    ...tbl('Ejes', rows.filter(r => r.axis)), ...tbl('Botones', rows.filter(r => !r.axis))];
+}
+const nxDevKey = b => { const c = getPath(state, b.path.replace(/\.src$/, '')); return (isObj(c) && c.device) || ''; };
+/* donde se configura cada asignacion */
+function nxWhere(path){
+  if(path.startsWith('axes.')) return ['movimiento', 'ejes'];
+  if(path === 'shift') return ['funciones', 'mod'];
+  if(NX_BM_BTN.includes(path)) return ['marcadores', 'libre'];
+  const f = NX_FN.find(x => x.btns.some(b => b[0] === path));
+  return f ? ['funciones', f.k] : ['resumen', ''];
+}
+function nxGoto(path){ const w = nxWhere(path); NX.item[w[0]] = w[1]; nxGo(w[0]); }
+
+/* ---------- apartados ---------- */
+const NXV = {
+  inicio:{ t:'Primeros pasos' },
+  movimiento:{ t:'Movimiento', lead:'Qué palanca mueve la cámara, y con qué tacto.', items: () => [
+    { k:'ejes', n:'Ejes', tag:NX_AXK.filter(k => nxHas('axes.' + k)).length + ' de 7', body: () => [h('h3', { class:'nxt' }, 'Ejes'),
+      nxSub('Pulsa ', h('b', {}, 'Asignar'), ' y mueve el eje en el sentido que se indica al pasar el ratón; si mantienes el modificador mientras lo mueves, queda «con modificador». La barra lo muestra en vivo.'), ...nxAxisRows(false)] },
+    { k:'tacto', n:'Tacto', body: () => [h('h3', { class:'nxt' }, 'Tacto'), nxSub('Vale para todos los ejes; cada eje puede llevar su zona muerta y su curva en sus «Más opciones».'),
+      nxF('speed.move'), nxF('speed.turn'), nxF('smoothing'),
+      h('div', { class:'peekrow' }, h('button', { type:'button', class:'btn sm', onclick: () => openSheet(true) }, svg('curve'), 'Ver la curva de respuesta')),
+      nxMore(['deadzone', 'expo', 'zoom.mode', ['zoom.fov_rate', 'Zoom: velocidad'], ['zoom.fov_min', 'Zoom más cerrado'], ['zoom.fov_max', 'Zoom más abierto']])] },
+    { k:'mandos', n:'Mandos', tag:String(NX.devs.length || nxPads().length), body: nxMandos },
+  ] },
+  funciones:{ t:'Funciones', lead:'Cada función, con su botón y sus ajustes en el mismo sitio. Sin botón, se maneja desde Touch Portal.',
+    items: () => [
+  { k:'mod', n:'Botón modificador', tag:nxHas('shift') ? String(state.shift.src).replace(/^JOY_/, '') : 'sin botón', tagOn:nxHas('shift'), body: () => {
+      const w = cwList().filter(b => b.sh);
+      return [h('h3', { class:'nxt' }, 'Botón modificador'),
+        nxSub('Un botón que, mientras lo mantienes, da una segunda función a los demás: un mismo eje puede ser el zoom y, con el modificador, subir y bajar. Es el «shift» del mando; él solo no hace nada.'),
+        nxBind('shift', 'Botón modificador'), nxSec('Lo que tienes con modificador'),
+        w.length ? h('div', { class:'nxlist' }, ...w.map(b => h('div', {}, h('div', { class:'grow' }, h('b', {}, b.path.startsWith('axes.') ? NX_AXT[b.path.split('.')[1]] || b.label : NX_BL[b.path] || b.label), h('small', {}, b.show + ' + modificador')), h('button', { type:'button', class:'btn sm', onclick: () => nxGoto(b.path) }, 'Ir'))))
+          : nxSub('Nada todavía. Marca «Con modificador» en un eje o en un botón, o mantén el modificador mientras lo asignas.')]; } },
+      ].concat(NX_FN.map(f => ({ k:f.k, n:f.n, tag:f.btns.some(b => nxHas(b[0])) ? 'con botón' : 'Touch Portal', tagOn:f.btns.some(b => nxHas(b[0])), body: () => nxFnBody(f) }))) },
+  marcadores:{ t:'Marcadores', tab:'bm', lead:'Posiciones de cámara guardadas y recorridos entre ellas.', items: () => nxMarcadores() },
+  dcs:{ t:'DCS', tab:'view', lead:'Límites y ajustes que pone DCS, no el mod. Se guardan como copia en tu Saved Games (no tocan la instalación) y valen al reiniciar DCS.', items: () => nxDcs() },
+  resumen:{ t:'Resumen', lead:'Qué hace cada eje y cada botón de cada mando. Pulsa una función para ir a donde se configura.', items: () => {
+    const L = cwList(), keys = [...new Set(L.map(nxDevKey))].sort();
+    const free = Object.keys(NX_BL).filter(p => !nxHas(p) && p !== 'shift');
+    return [...keys.map(k => ({ k:'d:' + k, n:k || 'Mando por defecto', tag:String(L.filter(b => nxDevKey(b) === k).length), body: () => nxSummary(k) })),
+      { k:'none', n:'Sin botón', tag:String(free.length), body: () => [h('h3', { class:'nxt' }, 'Funciones sin botón'), nxSub('Se manejan desde Touch Portal. Pulsa una para ponerle botón.'),
+        h('div', { class:'nxlist' }, ...free.map(p => h('div', {}, h('div', { class:'grow' }, h('b', {}, NX_BL[p])), h('button', { type:'button', class:'btn sm', onclick: () => nxGoto(p) }, 'Ir'))))] }]; } },
+  avanzado:{ t:'Avanzado', lead:'Perfiles, puertos y diagnóstico. Lo normal es no tocar nada aquí.', items: () => {
+    const extra = Object.keys(state).filter(k => !KNOWN_KEYS.includes(k));
+    return [
+      { k:'perfiles', n:'Perfiles', body: () => [h('h3', { class:'nxt' }, 'Perfiles'), nxSub('Cada perfil es una configuración completa guardada con un nombre (en Config\\Camera6DOF profiles). Cargar uno no cambia el archivo de DCS hasta que pulses «Guardar».'), h('div', { id:'pfBody' })] },
+      { k:'mod', n:'El mod', body: () => [h('h3', { class:'nxt' }, 'El mod'), nxF('enabled'), nxF('cockpit_release'), nxF('debug.overlay'), nxF('udp_port'),
+        extra.length ? note('', 'info', 'Opciones que este configurador no conoce y se conservan al guardar: ', h('code', { class:'k' }, extra.join(', '))) : null] },
+      { k:'rec', n:'Grabador', body: () => [h('h3', { class:'nxt' }, 'Grabador'), nxSub('Para diagnosticar un fallo: graba lo que el mod lee de DCS y lo que hace.'), nxF('debug.record'), nxF('debug.record_minutes'), nxF('debug.record_radius'), nxF('debug.record_keep')] },
+      { k:'archivo', n:'Archivo', body: () => [h('h3', { class:'nxt' }, 'Archivo de configuración'), nxSub('Abrir otro Camera6DOF.lua, descargar una copia o empezar de cero.'),
+        h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn', id:'btnOpen', onclick:openFile }, svg('open'), 'Abrir archivo…'), h('button', { type:'button', class:'btn', id:'btnDownload', onclick:download }, svg('down'), 'Descargar'),
+          h('button', { type:'button', class:'btn', id:'btnReset', onclick:resetDefaults }, svg('reset'), 'Empezar de cero'), h('button', { type:'button', class:'btn', onclick: () => openSheet(true) }, svg('curve'), 'Ver el archivo'))] },
+    ]; } },
+};
+function nxMandos(){
+  const P = nxPads(), names = NX.devs.map(d => d.name);
+  return [h('h3', { class:'nxt' }, 'Mandos'),
+    nxSub('Mientras estás en la cámara libre, DCS no recibe los mandos que usa el mod; al volver a la cabina, sí.'),
+    nxSec('Mandos que ve DCS'),
+    names.length ? h('div', { class:'nxlist' }, ...NX.devs.map(d => h('div', {}, h('div', { class:'grow' }, h('b', {}, d.name), h('small', {}, d.axes.length + ' ejes · ' + d.btns.length + ' botones')))))
+      : note('warn', 'info', cfgDir ? 'El mod aún no ha anotado tus mandos. Abre DCS una vez con Camera6DOF v0.28.0 o posterior y pulsa «Volver a leer».' : 'Conecta la carpeta Config de DCS para leer los mandos que ve DCS.'),
+    h('div', { class:'btnrow' }, cfgDir ? h('button', { type:'button', class:'btn sm', onclick: async () => { await nxLoadDevs(); renderMain(); toast(NX.devs.length ? NX.devs.length + ' mando(s) leídos' : 'Sin lista de mandos todavía'); } }, 'Volver a leer') : h('button', { type:'button', class:'btn sm primary', onclick: () => pfConnect() }, svg('folder'), 'Conectar carpeta Config…'),
+      NX.devDate ? h('span', { class:'hint' }, 'Anotados por el mod el ' + NX.devDate) : null),
+    nxSec('Mandos que ve el navegador'),
+    P.length ? h('div', { class:'nxlist' }, ...P.map(p => { const cur = nxDcsName(p);
+        const sel = h('select', { 'aria-label':'Mando de DCS' }, h('option', { value:'' }, names.length ? '(sin emparejar)' : '(sin lista de DCS)'), ...names.map(n => h('option', { value:n }, n)));
+        sel.value = cur || ''; sel.addEventListener('change', () => { nxSetPair(p, sel.value); renderMain(); });
+        return h('div', {}, h('div', { class:'grow' }, h('b', {}, nxPadName(p)), h('small', {}, p.axes.length + ' ejes · ' + p.buttons.length + ' botones' + (nxIsStd(p) ? ' · tipo Xbox' : ''))), h('span', { class:'hint' }, 'en DCS es'), sel); }))
+      : nxSub('Ninguno todavía: pulsa un botón de cada mando con esta ventana activa.'),
+    nxSec('Mandos por defecto'), nxF(['device_patterns', 'Mandos por defecto']),
+    nxSub('Los ejes y botones sin mando propio usan estos. Un mando distinto (por ejemplo unos pedales) queda apuntado en su eje al asignarlo.')];
+}
+/* ---------- primeros pasos ---------- */
+const NX_STEPS = [['Carpeta de DCS', 'dónde se guarda'], ['Tu mando', 'cuál vas a usar'], ['Ejes', 'muévelos'], ['Listo', 'a volar']];
+function nxInicio(){
+  const st = NX.step, nav = d => () => { NX.step = Math.max(0, Math.min(3, st + d)); renderMain(); };
+  const foot = (last) => h('div', { class:'nxfoot' }, st ? h('button', { type:'button', class:'btn', onclick:nav(-1) }, 'Atrás') : h('span'),
+    last ? h('button', { type:'button', class:'btn primary', id:'nxFinish', onclick: async () => { await saveFile(); nxGo('movimiento'); } }, svg('save'), 'Guardar y terminar') : h('button', { type:'button', class:'btn primary', id:'nxNext', onclick:nav(1) }, 'Siguiente'));
+  let card;
+  if(st === 0){
+    card = [h('h3', {}, '1 · Conecta tu carpeta de DCS'), nxSub('Es ', h('b', {}, 'Saved Games\\DCS\\Config'), ' (o la de DCS.openbeta). El configurador guarda ahí tu configuración y lee qué mandos ve DCS. Solo hay que hacerlo una vez: se recuerda.'),
+      !hasFS ? note('warn', 'info', 'Este navegador no puede abrir carpetas. Con Chrome o Edge se guarda directamente; con este, puedes seguir y descargar el archivo al final.')
+        : cfgDir ? note('', 'info', h('b', {}, cfgDir.name + ' conectada. '), loadedFromFile ? 'Se ha cargado tu Camera6DOF.lua. ' : 'Aún no hay Camera6DOF.lua: se creará al guardar. ',
+            NX.devs.length ? 'El mod ha anotado ' + NX.devs.length + ' mando(s).' : 'El mod aún no ha anotado tus mandos: abre DCS una vez (basta el menú) con Camera6DOF v0.28.0 o posterior.')
+        : h('button', { type:'button', class:'btn primary', id:'nxConnect', onclick: () => pfConnect() }, svg('folder'), pfNeedsPerm ? 'Reconectar carpeta (permiso)…' : 'Conectar carpeta Config de DCS…')];
+  } else if(st === 1){
+    const P = nxPads(), names = NX.devs.length ? NX.devs.map(d => [d.name, d.axes.length + ' ejes · ' + d.btns.length + ' botones · visto por DCS']) : P.map(p => [nxDcsName(p) || nxPadName(p), 'visto por el navegador']);
+    const pats = (state.device_patterns || []).map(x => String(x).toLowerCase());
+    card = [h('h3', {}, '2 · ¿Con qué vas a mover la cámara?'), nxSub('Marca el mando principal. Podrás usar otro para algún eje (por ejemplo unos pedales para el alabeo): basta con moverlo al asignar ese eje.'),
+      ...(names.length ? names.map(([n, s]) => { const r = h('input', { type:'radio', name:'nxdev' }); r.checked = pats.length === 1 && n.toLowerCase().includes(pats[0]);
+          r.addEventListener('change', () => { set('device_patterns', [n]); renderMain(); }); return h('label', { class:'nxdev' }, r, h('div', {}, h('b', {}, n), h('small', {}, s))); })
+        : [note('warn', 'info', 'Todavía no hay lista de mandos. Abre DCS una vez con el mod instalado para que los anote, o pulsa un botón del mando para que lo vea el navegador. También puedes seguir: al asignar los ejes moviéndolos se apunta el mando.')]),
+      pats.length ? nxSub('Ahora mismo: «' + state.device_patterns.join('», «') + '».') : null];
+  } else if(st === 2){
+    card = [h('h3', {}, '3 · Mueve cada eje'), nxSub('Pulsa ', h('b', {}, 'Asignar'), ' y mueve la palanca o el gatillo que quieras para ese movimiento, en el sentido que se indica. Si un movimiento no lo vas a usar, déjalo sin asignar.'), ...nxAxisRows(true)];
+  } else {
+    card = [h('h3', {}, '4 · Listo'), nxSub('Guarda y abre DCS. En una misión, pulsa ', h('b', {}, 'F11'), ' y mueve el mando.'),
+      h('div', { class:'nxlist' },
+        h('div', {}, h('div', { class:'grow' }, h('b', {}, 'Ajustar cómo se mueve'), h('small', {}, 'Velocidad, suavizado, sentido de cada eje')), h('button', { type:'button', class:'btn sm', onclick: () => nxGo('movimiento') }, 'Movimiento')),
+        h('div', {}, h('div', { class:'grow' }, h('b', {}, 'Seguir a un avión, cámaras a bordo, zoom automático…'), h('small', {}, 'Cada función, con su botón y sus ajustes')), h('button', { type:'button', class:'btn sm', onclick: () => nxGo('funciones') }, 'Funciones')),
+        h('div', {}, h('div', { class:'grow' }, h('b', {}, 'Ver qué hace cada botón de cada mando'), h('small', {}, 'Resumen de todo lo asignado')), h('button', { type:'button', class:'btn sm', onclick: () => nxGo('resumen') }, 'Resumen')))];
+  }
+  return [h('div', { class:'nxhead' }, h('h2', {}, 'Primeros pasos'), h('p', {}, 'Cuatro pasos y la cámara se mueve. Todo lo demás se puede ajustar después, o no tocarse nunca.')),
+    h('ol', { class:'nxsteps' }, ...NX_STEPS.map((s, i) => h('li', { class:i < st ? 'done' : i === st ? 'cur' : '', onclick: () => { NX.step = i; renderMain(); } }, s[0], h('b', {}, s[1])))),
+    h('div', { class:'nxcard' }, ...card.filter(Boolean), foot(st === 3))];
+}
+
+/* ---------- cabecera y render (sustituyen a los de ui_e.js) ---------- */
+function nxGo(v){ NX.view = v; NX.touched = true; ui.q = ''; openSheet(false); renderMain(); window.scrollTo({ top:0, behavior:'instant' }); }
+function switchTab(id){ nxGo(id === 'bm' ? 'marcadores' : id === 'view' ? 'dcs' : 'movimiento'); }
+function renderHeader(){
+  const b = $('#btnCfg'); b.onclick = () => pfConnect(); updateCfgBtn();
+  const T = $('#tabs');                      // las pestanas no se rehacen en cada repintado (un clic en una a medio repintar se perdia)
+  if(!T.children.length) T.replaceChildren(...Object.entries(NXV).map(([id, v]) =>
+    h('button', { type:'button', class:'tab', role:'tab', id:'tab-' + id, 'data-tab':id, onclick: () => nxGo(id) }, v.t)));
+  for(const t of T.children) t.setAttribute('aria-selected', String(NX.view === t.dataset.tab));
+  const sig = ui.tab + '|' + vwDest;
+  if(NX.hdr === sig) return;
+  NX.hdr = sig;
+  const kbd = h('span', { class:'kbd', 'aria-hidden':'true' }, isMac ? '⌘S' : 'Ctrl S');
+  const A = $('#actions');
+  if(ui.tab === 'mod') A.replaceChildren(
+    h('button', { type:'button', class:'btn', id:'btnSheet', onclick: () => openSheet(true) }, svg('curve'), 'Ver archivo'),
+    h('button', { type:'button', class:'btn primary', id:'btnSave', title:'Guardar la configuración', onclick:saveFile }, svg('save'), 'Guardar', kbd));
+  else if(ui.tab === 'bm') A.replaceChildren(
+    h('button', { type:'button', class:'btn', id:'bmExportTop', onclick:bmExportAll }, svg('down'), 'Exportar todos'),
+    h('button', { type:'button', class:'btn primary', id:'bmSaveAll', onclick:nxSaveAll }, svg('save'), 'Guardar', kbd));
+  else A.replaceChildren(
+    h('button', { type:'button', class:'btn primary', id:'vwSave', onclick:nxVwSaveAll }, svg('save'), vwDest === 'inst' ? 'Guardar en instalación' : 'Guardar copia', kbd));
+}
+/* en Marcadores hay opciones del mod (botones, tiempos) y archivos de marcadores: «Guardar» guarda las dos cosas */
+async function nxSaveAll(){ if(modDirty()) await saveFile(); if(bmDirty()) await bmSaveAll(); }
+function renderDock(){}
+function renderRail(){}
+function updateRail(){}
+function spy(){}
+function renderMain(focusId){
+  if(NX.painting){ NX.again = true; return; }        // un campo con el foco lanza «change» al quitarlo: no repintar dentro del repintado
+  NX.painting = true;
+  try{ nxRender(focusId); }finally{ NX.painting = false; }
+  if(NX.again){ NX.again = false; setTimeout(renderMain, 0); }
+}
+function nxRender(focusId){
+  binds = {}; vwBinds = []; marks = []; summaries = []; dgroups = []; cwRegs = []; bmMarkFns = []; NXM.length = 0;
+  const V = NXV[NX.view] || NXV.inicio;
+  ui.tab = V.tab || 'mod';
+  const m = $('#main'), y = window.scrollY;
+  const kids = [h('div', { id:'msgLoad', role:'alert', hidden:true }), h('div', { id:'cwBar', class:'note warn', role:'status', hidden:true })];
+  if(NX.view === 'inicio') kids.push(...nxInicio());
+  else {
+    const items = V.items(), real = items.filter(i => i.k);
+    const cur = real.find(i => i.k === NX.item[NX.view]) || real[0];
+    NX.item[NX.view] = cur.k;
+    const railItem = i => {
+      if(!i.k) return h('div', { class:'nxrh' }, i.head);
+      const tg = h('span', { class:'nxtag' });
+      const up = () => { const r = i.live ? i.live() : null; tg.textContent = r ? r[0] : (i.tag || ''); tg.className = 'nxtag' + (r ? (r[1] ? ' ' + r[1] : '') : i.tagOn ? ' on' : ''); tg.hidden = !tg.textContent; };
+      up(); if(i.live) marks.push(up);
+      return h('button', { type:'button', 'data-item':i.k, 'aria-current':String(i === cur), onclick: () => { NX.item[NX.view] = i.k; renderMain(); window.scrollTo({ top:0, behavior:'instant' }); } }, h('span', {}, i.n), tg);
+    };
+    kids.push(h('div', { class:'nxhead' }, h('h2', {}, V.t), h('p', {}, V.lead)),
+      h('div', { class:'nxcols' },
+        h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
+        h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
+  }
+  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.29.0.'));
+  m.replaceChildren(...kids);
+  renderHeader();
+  paintLoadMsg(); paintProfiles();
+  derived();
+  window.scrollTo({ top:y, behavior:'instant' });
+  if(focusId){ const e = document.getElementById(focusId); if(e) e.focus({ preventScroll:true }); }
+}
+/* en DCS la cabecera habla de los dos archivos (View.lua y Server.lua), no del ultimo que se toco */
+{ const f0 = updateStatus; updateStatus = function(){ f0(); if(ui.tab !== 'view') return;
+    const L = Object.keys(VW_FILES).map(k => VW[k]), dirty = L.some(F => F.dirty);
+    const txt = dirty ? 'Cambios sin guardar' : L.every(F => F.cur == null) ? 'Sin cargar' : L.some(F => F.savedText != null) ? 'Copia guardada' : 'Originales';
+    $('#status').replaceChildren(h('span', {}, h('b', {}, 'View.lua y Server.lua')), h('span', { class:'pill' + (dirty ? ' dirty' : '') }, h('i'), txt)); }; }
+updateActions = function(){ if(ui.tab !== 'view') return; const b = $('#vwSave'); if(b) b.disabled = Object.keys(VW_FILES).every(k => VW[k].cur == null); };
+bmPaint = function(){ if(ui.tab === 'bm') renderMain(); };       // (ui_bm.js y ui_rt.js lo llaman tras cada cambio de la lista)
+{ const f0 = hdAdd; hdAdd = function(){ const n = hdPick && String(hdPick.name || '').trim(); f0(); if(n && hdBlocks(VW.Server.cur).some(b => b.name === n)){ NX.hd = n; renderMain(); } }; }
+{ const f0 = hdAddMeasured; hdAddMeasured = function(name){ f0(name); NX.hd = name; renderMain(); }; }
+function updateConflicts(){               // (el de ui_e.js solo actuaba en la pestaña del mod)
+  const r = cwConflicts();
+  for(const g of cwRegs){
+    const c = r.byPath[g.path];
+    g.row.classList.toggle('cw', !!c);
+    g.warn.hidden = !c;
+    if(c) g.warn.textContent = CW_T.same + c.map(x => x.label + (x.maybe ? CW_T.maybe : '')).join(', ');
+  }
+  const bar = $('#cwBar'); if(!bar) return;
+  bar.hidden = !r.groups.length || NX.view === 'inicio';
+  if(r.groups.length) bar.replaceChildren(svg('warn'), h('div', {}, h('b', {}, String(r.groups.length)), CW_T.bar1,
+    ...r.groups.flatMap((g, i) => [i ? ' · ' : '', h('b', {}, g.show), ' → ' + [...g.labels].join(' / ')])));
+}
+function derived(){
+  marks.forEach(f => f()); summaries.forEach(f => f()); updateConflicts();
+  updateStatus(); updateCurve(); updateCode(); updateDcsMeta(); updateActions();
+}
+function nxFrame(){
+  try{ nxPadStatus(); nxTrack(); nxPoll(); }catch(e){ const b = $('#padBar'); if(b) b.textContent = 'Error en la detección de mandos: ' + e.message; }
+  if(NXM.length){
+    const sh = nxModHeld();
+    for(const [path, bar] of NXM){
+      const a = getPath(state, path); let v = 0;
+      if(isObj(a) && a.src){
+        const rival = NX_AXK.some(k => { const x = state.axes[k]; return x !== a && isObj(x) && x.src === a.src && (x.device || '') === (a.device || '') && (x.shift === true) === sh; });
+        if((a.shift === true) === sh || !rival) v = Math.max(-1, Math.min(1, nxLive(a)));
+      }
+      bar.style.left = (v < 0 ? 50 + v * 50 : 50) + '%'; bar.style.width = Math.abs(v) * 50 + '%';
+    }
+  }
+  requestAnimationFrame(nxFrame);
+}
+
+/* ---------- arranque (como el de ui_e.js, con lo nuevo) ---------- */
+/* Punto de partida neutro: sin los ejes ni los botones de la configuracion de ejemplo del paquete. Asi un usuario nuevo empieza
+   con todo sin asignar, y al cargar un archivo no reaparece un eje o un boton que se quito. */
+for(const [p] of CW_BTN) delPath(DEFAULTS, p);
+delPath(DEFAULTS, 'chase.button');
+DEFAULTS.axes = {}; DEFAULTS.device_patterns = [];
+state = clone(DEFAULTS); saved = clone(DEFAULTS);
+{ const f0 = mergeConfig;       // los ejes del archivo, tal cual: sin rellenar los que falten
+  mergeConfig = function(user){ const c = f0(user); if(!isObj(user.axes)) c.axes = {}; return c; }; }
+{ const f0 = pfAttach;          // al conectar la carpeta: la lista de mandos que anota el mod
+  pfAttach = async function(dir, opts){ await f0(dir, opts); await nxLoadDevs();
+    if(loadedFromFile && Object.keys(state.axes).length && NX.view === 'inicio' && NX.step === 0 && !NX.touched) NX.view = 'movimiento';
+    renderMain(); }; }
 function measure(){ document.documentElement.style.setProperty('--hh', $('#top').offsetHeight + 'px'); }
-addEventListener('resize', () => { measure(); spy(); });
+addEventListener('resize', measure);
 $('#backdrop').addEventListener('click', () => openSheet(false));
+$('#main').addEventListener('click', e => { const t = e.target.closest && e.target.closest('.f-l .hint'); if(t) t.classList.toggle('open'); });   // ayuda completa
 addEventListener('keydown', e => {
   if(e.key === 'Escape' && ui.sheet) openSheet(false);
   if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's'){
     e.preventDefault();
-    if(ui.tab === 'view') vwSave(vwKind); else if(ui.tab === 'bm') bmSaveAll(); else saveFile();
+    if(ui.tab === 'view') nxVwSaveAll(); else if(ui.tab === 'bm') nxSaveAll(); else saveFile();
   }
 });
 addEventListener('beforeunload', e => { if(modDirty() || vwAnyDirty() || bmDirty()){ e.preventDefault(); e.returnValue = ''; } });
+addEventListener('gamepadconnected', () => { if(NX.view === 'movimiento' && NX.item.movimiento === 'mandos') renderMain(); });
 document.body.append(
   h('datalist', { id:'dl-axes' }, AXIS_NAMES.map(v => h('option', { value:v }))),
   h('datalist', { id:'dl-dev' }, DEVICE_HINTS.map(v => h('option', { value:v }))),
+  h('datalist', { id:'dl-nxdev' }),
   h('datalist', { id:'dl-btn' }, BUTTON_NAMES.map(v => h('option', { value:v }))),
   h('datalist', { id:'dl-maps' }, BM_MAPS.map(v => h('option', { value:v }))),
   h('input', { type:'file', id:'fileIn', accept:'.lua,text/plain', hidden:true }));
 $('#fileIn').addEventListener('change', async ev => { const f = ev.target.files[0]; if(f) loadText(await f.text(), f.name, null); ev.target.value = ''; });
-
-renderHeader(); renderScope(); renderMain(); measure();
+renderScope(); renderMain(); measure();
 setTimeout(measure, 150); if(document.fonts) document.fonts.ready.then(measure);
 pfRestore();
 vwRestore();
-
-window.__c6 = { hd:{ blocks:hdBlocks, limits:hdLimits, setLimits:hdSetLimits, fromViews:hdFromViews, names:hdNames, addBlock:hdAddBlock, changes:hdChanges, get pick(){ return hdPick; } }, rt:{ get files(){ return rtFiles; }, parse:rtParse, serialize:rtSerialize, angles:rtAngles, setAngles:rtSetAngles, len:rtLen, create:rtCreate }, bm:{ get groups(){ return bmGroups; }, parse:bmParse, serialize:bmSerialize, edge:bmEdge, angles:bmAngles, dir:bmDir, saveAll:bmSaveAll, refresh:bmRefresh, create:bmCreate, imp:bmImport }, VW, vwApply, vwSaveInst, vwRestoreInst, vwSetDest, get vwDest(){ return vwDest; }, vwSet, vwRenderAll, vwTab, vwChangeList, vwDrift, vwOutText, vwRebuildText, vwRebuild, vwSave, vwLoad, analyze, luaPatch,
-  setDirs(i, c){ instDir = i; cfgDir = c; updateCfgBtn(); }, pfConnect, parseLua, mergeConfig, toLua, get state(){ return state; }, loadText, DEFAULTS };
+requestAnimationFrame(nxFrame);
+window.__c6 = { nx:NX, go:nxGo, get state(){ return state; }, get saved(){ return saved; }, toLua, parseLua, mergeConfig, loadText, DEFAULTS, render:renderMain,
+  setDevs(list){ NX.devs = list; renderMain(); }, setDirs(i, c){ instDir = i; cfgDir = c; updateCfgBtn(); },
+  VW, vwLoad, get bm(){ return bmGroups; }, get rt(){ return rtFiles; }, bmRefresh, get vwKind(){ return vwKind; } };
 </script>
 </body>
 </html>

@@ -1,11 +1,11 @@
-# Configurador nuevo: Marcadores (camara libre, a bordo, recorridos, archivos) y DCS (carpetas, limites del zoom, cabeza en cabina,
+# Configurador: Marcadores (camara libre, a bordo, recorridos, archivos) y DCS (carpetas, limites del zoom, cabeza en cabina,
 # grupos de View.lua y Server.lua, cambios) con el esquema nuevo: fichas de archivo, filas cortas y campos que se abren con «Editar».
 # Carpetas simuladas; lo que se guarda lo lee Lua como lo leeria el mod.
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from c6dpaths import *
 import json, re
 from playwright.sync_api import sync_playwright
 from lupa.lua51 import LuaRuntime
-PAGE = ES + 'Camera6DOF-Configurador-nuevo.html'
+PAGE = NXHTML
 res = []
 def chk(n, ok, i=''):
     res.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (' | ' + str(i)[:400] if i != '' else ''))
@@ -121,16 +121,17 @@ with sync_playwright() as pw:
     chk('D25. grupo «Vistas externas» de View.lua: sus parámetros, sin acordeones', n_ext > 3 and p.locator('#nxDetail .acc, #nxDetail details.grp').count() == 0 and '1 cambiado' in p.inner_text('.nxrail button[data-item="View.ext"]'), n_ext)
     item('cabeza')
     chk('D26. cabeza en cabina: una ficha por avión (los de Server.lua y los medidos) y solo el elegido a la vista',
-        p.locator('.nxpk:not(.add)').count() >= 2 and p.locator('#nxDetail .hdb').count() == 1 and 'FA-18C_hornet' in p.inner_text('.nxpick'), p.inner_text('.nxpick'))
+        p.locator('.nxpk:not(.add)').count() >= 2 and p.locator('#nxHdGrid').count() == 1 and p.locator('#nxDetail .bme, #nxDetail .nxold').count() == 0 and 'FA-18C_hornet' in p.inner_text('.nxpick'), p.inner_text('.nxpick'))
     shot('hd1')
     p.locator('.nxpk', has_text='FA-18C_hornet').click(); p.wait_for_timeout(100)
     chk('D27. avión medido sin bloque: lo medido y «Cambiar su caja»', 'arriba 0.065' in det() and p.locator('#nxDetail button', has_text='Cambiar su caja').count() == 1, det()[:500])
     p.locator('#nxDetail button', has_text='Cambiar su caja').click(); p.wait_for_timeout(200)
-    chk('D28. «Cambiar su caja»: bloque en Server.lua, el avión sigue elegido, con sus 7 campos', 'ViewSettings["FA-18C_hornet"]' in p.evaluate('()=>__c6.VW.Server.cur') and p.locator('.nxpk[aria-pressed=true]').inner_text().startswith('FA-18C_hornet') and p.locator('#nxDetail .hdb input.bmnum').count() == 7)
-    f = p.locator('#nxDetail .hdb input.bmnum').nth(3); f.fill('0.5'); f.dispatch_event('change'); p.wait_for_timeout(100)
-    chk('D29. ampliar «arriba» a 0,5 m', 'y = {-0.3, 0.5}' in p.evaluate('()=>__c6.VW.Server.cur'))
+    chk('D28. «Cambiar su caja»: bloque en Server.lua, el avión sigue elegido, con sus 7 campos', 'ViewSettings["FA-18C_hornet"]' in p.evaluate('()=>__c6.VW.Server.cur') and p.locator('.nxpk[aria-pressed=true]').inner_text().startswith('FA-18C_hornet') and p.locator('#nxHdGrid input.bmnum').count() == 7 and 'medido 0.065' in p.inner_text('#nxHdGrid'))
+    f = p.locator('#nxHdGrid input.bmnum').nth(3); f.fill('0.5'); f.dispatch_event('change'); p.wait_for_timeout(100)
+    chk('D29. ampliar «arriba» a 0,5 m (y sigue el foco en la ficha, sin repintar)', 'y = {-0.3, 0.5}' in p.evaluate('()=>__c6.VW.Server.cur') and p.locator('.nxhdh .nxtag').inner_text() == 'añadido')
+    shot('hd2')
     p.locator('.nxpk.add').click(); p.wait_for_timeout(150)
-    chk('D30. «Añadir un avión»: el formulario en el sitio del avión', 'Avión de la comunidad' in det() and p.locator('#nxDetail .hdb').count() == 0)
+    chk('D30. «Añadir un avión»: el formulario en el sitio del avión', 'Avión de la comunidad' in det() and p.locator('#nxHdGrid').count() == 0)
     item('carpetas')
     fv, fs = p.locator('.nxfile[data-k=View]'), p.locator('.nxfile[data-k=Server]')
     chk('D31. cada archivo dice lo suyo: View.lua 1 cambio, Server.lua 1 cambio, los dos sin guardar', '1 cambio respecto al original' in fv.inner_text() and 'sin guardar' in fv.inner_text() and '1 cambio respecto al original' in fs.inner_text(), fv.inner_text() + ' / ' + fs.inner_text())
