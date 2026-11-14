@@ -134,6 +134,7 @@ select.sel{height:34px;border:1px solid var(--line);border-radius:5px;background
 </style>
 </head>
 <body>
+<div class="maq" id="padBar" style="font-weight:600">Mandos: comprobando…</div>
 <div class="maq">Maqueta de la nueva estructura: no lee ni guarda nada. La detección de mandos sí es de verdad (pulsa un botón del mando para que el navegador lo vea).</div>
 <div class="top"><div class="wrap">
   <div class="brand">Camera6DOF<small>Configurador</small></div>
@@ -205,6 +206,10 @@ select.sel{height:34px;border:1px solid var(--line);border-radius:5px;background
     <details class="more"><summary>Más opciones (3)</summary><div id="feelMore"></div></details>
   </div>
   <div class="group">
+    <h2>Lo que ve el navegador ahora</h2>
+    <p class="sub">Solo en la maqueta, para comprobar la detección: mueve un eje y mira si cambia su número.</p>
+    <pre class="rep" id="rep2"></pre>
+    <button class="btn sm" style="margin:8px 0 26px" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('rep2').textContent)">Copiar informe</button>
     <h2>Mandos que usa el mod</h2>
     <p class="sub">Mientras estás en la cámara libre, DCS no recibe estos mandos; al volver a la cabina, sí.</p>
     <div class="list" id="devList"></div>
@@ -327,7 +332,32 @@ const STD_AX = ['JOY_X', 'JOY_Y', 'JOY_RX', 'JOY_RY'];
 const STD_BTN = { 0: 'JOY_BTN1', 1: 'JOY_BTN2', 2: 'JOY_BTN3', 3: 'JOY_BTN4', 4: 'JOY_BTN5', 5: 'JOY_BTN6', 8: 'JOY_BTN7', 9: 'JOY_BTN8', 10: 'JOY_BTN9', 11: 'JOY_BTN10',
   12: 'JOY_BTN_POV1_U', 13: 'JOY_BTN_POV1_D', 14: 'JOY_BTN_POV1_L', 15: 'JOY_BTN_POV1_R' };
 const DI_AX = ['JOY_X', 'JOY_Y', 'JOY_Z', 'JOY_RX', 'JOY_RY', 'JOY_RZ', 'JOY_SLIDER1', 'JOY_SLIDER2'];
-const pads = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean);
+let padErr = '';
+const pads = () => {
+  try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean); }
+  catch (e) { padErr = String(e && e.message || e); return []; }
+};
+function padStatus() {
+  const P = pads(), bar = $('#padBar');
+  let t, ok = false;
+  if (!navigator.getGamepads) t = 'Este navegador no puede leer mandos. Abre el archivo en Chrome o Edge.';
+  else if (padErr) t = 'El navegador no deja leer los mandos aquí (' + padErr + '). Descarga el archivo y ábrelo directamente en Chrome o Edge, no en la vista previa.';
+  else if (window.top !== window.self && !P.length) t = 'Esto es una vista previa incrustada: aquí el navegador no enseña los mandos. Descarga el archivo y ábrelo directamente en Chrome o Edge.';
+  else if (!P.length) t = 'El navegador aún no ve ningún mando. Con esta ventana activa, pulsa un botón de cada mando (el navegador no los enseña hasta entonces).';
+  else { ok = true; t = 'El navegador ve ' + P.length + (P.length === 1 ? ' mando: ' : ' mandos: ') + P.map(p => padName(p) + ' (' + p.axes.length + ' ejes' + (p.mapping === 'standard' ? ', tipo Xbox' : '') + ')').join(' · ') + (lastMove ? '   |   último movimiento: ' + lastMove : ''); }
+  if (bar.textContent !== t) bar.textContent = t;
+  bar.style.background = ok ? 'var(--ok-soft)' : ''; bar.style.color = ok ? 'var(--ok)' : '';
+}
+// ultimo eje o boton movido, se este asignando o no (para ver que el navegador recibe los movimientos)
+let lastMove = '', prevSnap = null;
+function trackMoves() {
+  const P = pads(), S = snapshot();
+  if (prevSnap && prevSnap.length === S.length) P.forEach((p, pi) => {
+    p.axes.forEach((v, i) => { if (Math.abs(v) > 0.5 && Math.abs(v - (prevSnap[pi].a[i] || 0)) > 0.01) lastMove = padName(p) + ' eje ' + i + ' (' + (axisName(p, i) || '?') + ') ' + v.toFixed(2); });
+    p.buttons.forEach((b, i) => { if (b.pressed && !(prevSnap[pi].b[i] > 0.5)) lastMove = padName(p) + ' botón ' + i; });
+  });
+  prevSnap = S;
+}
 const padName = p => p.id.replace(/\s*\((STANDARD GAMEPAD\s*)?Vendor:.*$/i, '').replace(/\s*\(.*?\)\s*$/, '').trim() || p.id;
 function axisName(p, i) { return p.mapping === 'standard' ? STD_AX[i] : DI_AX[i]; }
 function snapshot() { return pads().map(p => ({ a: [...p.axes], b: p.buttons.map(x => x.value) })); }
@@ -337,7 +367,7 @@ function startListen(kind, btn, done) {
   const old = btn.textContent;
   btn.textContent = kind === 'axis' ? 'Mueve el eje…' : 'Pulsa el botón…'; btn.classList.add('listen');
   const stop = () => { btn.textContent = old; btn.classList.remove('listen'); listen = null; clearTimeout(tm); };
-  const tm = setTimeout(stop, 8000);
+  const tm = setTimeout(stop, 15000);
   listen = { kind, base: snapshot(), cancel: stop, done: r => { stop(); done(r); dirty(); } };
 }
 function pollListen() {
@@ -348,10 +378,10 @@ function pollListen() {
     if (listen.kind === 'axis') {
       for (let i = 0; i < p.axes.length; i++) {
         const d = p.axes[i] - (b.a[i] || 0);
-        if (Math.abs(d) > 0.55 && axisName(p, i)) return listen.done({ src: axisName(p, i), dev: padName(p), neg: d < 0, sure: p.mapping === 'standard' });
+        if (Math.abs(d) > 0.4 && axisName(p, i)) return listen.done({ src: axisName(p, i), dev: padName(p), neg: d < 0, sure: p.mapping === 'standard' });
       }
       if (p.mapping === 'standard') for (const [bi, sign] of [[6, 1], [7, -1]]) {       // gatillos: en DCS son el eje Z
-        if (p.buttons[bi] && p.buttons[bi].value - (b.b[bi] || 0) > 0.55) return listen.done({ src: 'JOY_Z', dev: padName(p), neg: sign < 0, sure: true });
+        if (p.buttons[bi] && p.buttons[bi].value - (b.b[bi] || 0) > 0.4) return listen.done({ src: 'JOY_Z', dev: padName(p), neg: sign < 0, sure: true });
       }
     } else {
       for (let i = 0; i < p.buttons.length; i++) {
@@ -452,7 +482,7 @@ function renderBtns() {
 
 /* ---------- listas estaticas ---------- */
 const DEVS = [['Controller (8BitDo Ultimate)', '6 ejes · 16 botones', true], ['Saitek Pro Flight Rudder Pedals', '3 ejes', false], ['VKB-Sim Gladiator NXT R', '8 ejes · 34 botones', false], ['3Dconnexion SpaceMouse Pro', '6 ejes · 15 botones', false]];
-$('#devs').append(...DEVS.map((d, i) => el('label', { className: 'dev' }, el('input', { type: 'radio', name: 'dev', checked: d[2], on: { change: dirty } }), el('div', {}, el('b', { textContent: d[0] }), el('small', { textContent: d[1] + ' · visto por DCS' })))));
+$('#devs').append(...DEVS.map((d, i) => el('label', { className: 'dev' }, el('input', { type: 'radio', name: 'dev', checked: d[2], on: { change: dirty } }), el('div', {}, el('b', { textContent: d[0] }), el('small', { textContent: d[1] + ' · visto por DCS (ejemplo de la maqueta)' })))));
 $('#devList').append(...DEVS.slice(0, 2).map((d, i) => el('div', {}, el('div', { className: 'grow' }, el('b', { textContent: d[0] }), el('small', { textContent: i ? 'Solo para: Inclinar (alabeo)' : 'Mando principal' })), el('button', { className: 'btn sm', textContent: 'Quitar' }))),
   el('div', {}, el('div', { className: 'grow' }, el('small', { textContent: 'Otros mandos que ve DCS: VKB-Sim Gladiator NXT R, 3Dconnexion SpaceMouse Pro' })), el('button', { className: 'btn sm', textContent: 'Añadir mando…' })));
 $('#bmList').append(...['Torre norte', 'Cabecera 27', 'Pasada baja', 'Público', 'Hangar'].map((n, i) => el('div', {}, el('span', { className: 'tag', textContent: String(i + 1) }), el('div', { className: 'grow' }, el('b', { textContent: n }), el('small', { textContent: 'zoom ' + [35, 12, 60, 28, 45][i] + '°' })), el('button', { className: 'btn sm ghost', textContent: 'Renombrar' }), el('button', { className: 'btn sm ghost', textContent: 'Borrar' }))));
@@ -485,9 +515,10 @@ $('#luaBtn').onclick = () => { $('#drawer').hidden = false; }; $('#luaClose').on
 
 /* ---------- bucle ---------- */
 function frame() {
-  pollListen();
+  try { padStatus(); trackMoves(); pollListen(); } catch (e) { $('#padBar').textContent = 'Error en la detección: ' + e.message; }
   for (const a of AXES) { if (!a._m) continue; const v = a.src ? liveValue(a.src) * (a.inv ? -1 : 1) : 0; for (const m of a._m) { m.style.left = (v < 0 ? 50 + v * 50 : 50) + '%'; m.style.width = Math.abs(v) * 50 + '%'; } }
   if (!$('#v-inicio').hidden && step === 1) $('#rep').textContent = report();
+  if ($('#rep2')) $('#rep2').textContent = report();
   requestAnimationFrame(frame);
 }
 renderAxes(); renderFns(); renderBtns(); renderSteps(); go('inicio'); requestAnimationFrame(frame);
