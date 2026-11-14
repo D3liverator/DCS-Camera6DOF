@@ -168,8 +168,9 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
 - **Codificaciones:** `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2; `switch_instance.ps1` ASCII;
   `*.cmd` CRLF (`.gitattributes`); `LEEME.md` UTF-8.
 - **Plugin de Touch Portal:** al cambiarlo, subir `"version"` en `entry.tp` y el `plugin vN` del log de `plugin.ps1`, y decir al
-  usuario que lo reimporte. Un evento de plugin admite **un** solo desplegable (`$val`). No hay PowerShell en el entorno de Claude: el
-  plugin no se puede ejecutar aquí.
+  usuario que lo reimporte. Un evento de plugin admite **un** solo desplegable (`$val`). El plugin se prueba con PowerShell 7 de
+  Linux (`t_plugin.py`: un Touch Portal y un mod de mentira; cada opción de cada acción manda una orden que el mod conoce y el estado
+  del mod se convierte en estados de `entry.tp`); lo que no se puede probar aquí es Touch Portal de verdad ni PowerShell 5.1.
 - **LEEME:** describe el mod como es hoy, sin «(v0.x)» ni historial (eso va en el CHANGELOG).
 
 ## Datos conocidos de DCS

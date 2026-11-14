@@ -64,6 +64,9 @@ function H.engineStart(why)
         end
         return _G[k]
     end })
+    -- lo de Lua que el motor usa a cada paso, directamente en su entorno (sin pasar por la funcion de arriba en cada acceso)
+    for _, k in ipairs({ 'math', 'string', 'table', 'type', 'pairs', 'ipairs', 'tostring', 'tonumber', 'pcall', 'select', 'unpack', 'next',
+        'rawget', 'rawset', 'setmetatable', 'getmetatable', 'error', 'io', 'os' }) do env[k] = _G[k] end
     if type(rawget(E, 'os')) == 'table' then env.os = rawget(E, 'os') end    -- pruebas (dev/tests): reloj del arnes
     local bus = { inbox = {}, outbox = {} }
     env.__Camera6DOF_bus = bus

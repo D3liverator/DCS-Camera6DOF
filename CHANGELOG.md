@@ -23,6 +23,11 @@ Cambios ya hechos y sin publicar (irán en la próxima versión).
   en su sitio).
 - Prueba nueva `t_fuzz_ordenes.py`: 1550 órdenes del control remoto, movimientos de ejes y aviones que desaparecen al azar, con y
   sin DCS-Depth-of-Field (y con uno que falla): ni un error en los logs ni una cámara no válida.
+- **Plugin de Touch Portal probado por primera vez de verdad** (`t_plugin.py`, con PowerShell 7 y un Touch Portal de mentira): las 94
+  opciones de sus acciones mandan una orden que el mod conoce y el estado del mod llega a estados que existen en `entry.tp`.
+- El motor gasta un 15-25 % menos de tiempo por fotograma (medido en el banco de pruebas): las funciones de Lua que usa a cada paso
+  están directamente en su entorno.
+- Revisión completa del mod en `dev/revision/REVISION-v0.26.3.md` (conclusión: no hace falta ningún cambio grande).
 - `README.md` del repositorio puesto al día (hablaba de `Export.lua` y de las vistas F2 / F4) y tabla de la «Primera prueba» del
   LEEME corregida (el zoom y subir / bajar del archivo del paquete).
 
