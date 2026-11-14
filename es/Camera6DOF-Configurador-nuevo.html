@@ -465,6 +465,52 @@ dialog.nxdlg::backdrop{background:rgba(0,0,0,.45)}
 
 .nxbind:has(+ details.nxmore){border-bottom:0;padding-bottom:4px}
 .nxbind + details.nxmore{margin-top:0;padding-bottom:6px;border-bottom:1px solid var(--line2)}
+
+/* ---------- Marcadores y DCS: fichas de archivo, filas cortas y campos que se abren ---------- */
+.nxrh{font:600 11.5px var(--fb);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:14px 10px 4px 15px}
+.nxrh:empty{padding:6px 0 0}
+@media (max-width:860px){.nxrh{flex-basis:100%;padding:8px 0 0}}
+.nxpick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.nxpk{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font:600 13.5px var(--fb);color:var(--muted);cursor:pointer}
+.nxpk small{font:500 11.5px var(--fb);color:var(--muted)} .nxpk small:empty{display:none}
+.nxpk:hover{color:var(--ink)}
+.nxpk[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)} .nxpk[aria-pressed=true] small{color:var(--bg);opacity:.75}
+.nxpk.add{border-style:dashed;color:var(--accent);background:none}
+.nxpk.add[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.nxdot{width:7px;height:7px;border-radius:50%;background:var(--amber-fill)}
+.nxform{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:12px 14px;margin:0 0 12px}
+.nxform>div{display:flex;gap:8px;flex-wrap:wrap}
+.nxform input{flex:1 1 220px;height:34px;border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:0 10px;min-width:0}
+.nxform .nxsub{margin:8px 0 0}
+.nxrows{border-top:1px solid var(--line2)}
+.nxrow{display:grid;grid-template-columns:2.1em minmax(120px,1.1fr) minmax(0,1.4fr) auto;gap:6px 12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line2)}
+.nxrow.key{grid-template-columns:2.1em minmax(0,1fr) auto}
+.nxrow.open{border-bottom-color:transparent}
+.nxnum{display:inline-grid;place-items:center;height:26px;border-radius:5px;background:var(--accent-soft);color:var(--ink);font:700 13px var(--fm)}
+.nxrow.key .nxnum{background:var(--sunk)}
+.nxname{height:32px;border:1px solid transparent;border-radius:5px;background:none;padding:0 8px;font:600 14.5px var(--fb);color:var(--ink);min-width:0;width:100%}
+.nxname:hover{border-color:var(--line)} .nxname:focus{border-color:var(--accent);background:var(--surface)}
+.nxrsum{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nxract{display:flex;gap:5px;align-items:center;justify-content:flex-end;white-space:nowrap}
+.nxract .nxopt{margin-right:6px}
+.nxtog[aria-expanded=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.nxedit{border-left:3px solid var(--accent);background:var(--surface);padding:12px 14px;margin:0 0 10px calc(2.1em + 12px);border-radius:0 6px 6px 0;border-bottom:1px solid var(--line2)}
+.nxedit.route{background:none;padding:2px 0 10px 14px}
+.nxedit .nxkeys{border-top:0}
+.nxedit .nxsub{margin:8px 0 0}
+.nxgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 10px}
+.nxgrid.g8{grid-template-columns:repeat(8,minmax(0,1fr))}
+@media (max-width:1100px){.nxgrid.g8{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:700px){.nxgrid,.nxgrid.g8{grid-template-columns:repeat(2,minmax(0,1fr))}.nxrow{grid-template-columns:2.1em minmax(0,1fr) auto}.nxrow .nxrsum{grid-column:2/-1;grid-row:2}.nxedit{margin-left:0}}
+.nxedge{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-top:10px}
+.nxedge span{font-size:12px;color:var(--muted);white-space:nowrap}
+.nxedge .bmedge{font:12px var(--fm);height:30px;border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:0 8px;min-width:0}
+.nxeact{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.nxfbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.nxpath{font:12px var(--fm);color:var(--muted);margin-left:auto;overflow-wrap:anywhere}
+.nxhd .bme{border:0;background:none;padding:0;margin:0}
+.nxhd .hdh{display:none}
+.nxhd .bme-f,.nxhd .bme .bmsum{margin-left:0}
 </style>
 </head>
 <body class="nx">
@@ -2627,6 +2673,18 @@ function hdBlockView(b, base){
     bl ? h('p', { class:'hint bmsum' }, 'Original: x ' + bl.x.map(hdF).join(' / ') + ' · y ' + bl.y.map(hdF).join(' / ') + ' · z ' + bl.z.map(hdF).join(' / ') + (bl.roll != null ? ' · alabeo ' + hdF(bl.roll) : '')) : null);
 }
 /* v0.23.0: aviones que ha medido el modo cabina y no tienen bloque en Server.lua */
+function hdCabCard(n){
+  const c = hdCabOf(n);
+  const r = c.views ? hdFromViews(c.views) : null;
+  const lim = r && !r.err ? r.lim : null;
+  return h('div', { class:'bme hdb' },
+    h('div', { class:'bme-h' }, h('span', { class:'bmn', title:'Avión' }, '✈'), h('b', { class:'hdname' }, n),
+      h('span', { class:'bme-b' }, h('span', { class:'tag ok' }, 'de serie'),
+        r && !r.err ? h('button', { type:'button', class:'btn sm', onclick: () => hdAddMeasured(n) }, 'Cambiar su caja (añadir a Server.lua)') : null)),
+    h('p', { class:'hint bmsum' }, 'Medido' + (c.fecha ? ' (' + c.fecha + ')' : '') + ': ' + hdMeasText(c) + '.'),
+    lim ? h('p', { class:'hint bmsum' }, 'Límites de serie (' + (c.carpeta || 'Views.lua') + '): x ' + lim.x.map(hdF).join(' / ') + ' · y ' + lim.y.map(hdF).join(' / ') + ' · z ' + lim.z.map(hdF).join(' / ') + (lim.roll != null ? ' · alabeo ' + hdF(lim.roll) : '')) : null,
+    !c.views ? h('p', { class:'hint bmsum' }, 'El mod no encontró su Views.lua: añádelo con «Añadir un avión» (abajo).') : (r && r.err ? h('p', { class:'hint bmsum' }, 'No se puede copiar su Views.lua: ' + r.err + '.') : null));
+}
 function hdCabSection(inServer){
   const kids = [h('h3', { class:'hdh' }, 'Cabinas medidas por el modo cabina')];
   if(!cfgDir){ kids.push(h('p', { class:'hint' }, 'Abre la carpeta Config (arriba, con la configuración) para ver las cabinas que ha medido el mod.')); return h('div', { class:'hdadd' }, ...kids); }
@@ -2637,18 +2695,38 @@ function hdCabSection(inServer){
   for(const n of names){
     const c = hdCabOf(n);
     if(inServer.has(n)){ kids.push(h('p', { class:'hint' }, h('b', {}, n), ': su caja está arriba (Server.lua).')); continue; }
-    const r = c.views ? hdFromViews(c.views) : null;
-    const lim = r && !r.err ? r.lim : null;
-    kids.push(h('div', { class:'bme hdb' },
-      h('div', { class:'bme-h' }, h('span', { class:'bmn', title:'Avión' }, '✈'), h('b', { class:'hdname' }, n),
-        h('span', { class:'bme-b' }, h('span', { class:'tag ok' }, 'de serie'),
-          r && !r.err ? h('button', { type:'button', class:'btn sm', onclick: () => hdAddMeasured(n) }, 'Cambiar su caja (añadir a Server.lua)') : null)),
-      h('p', { class:'hint bmsum' }, 'Medido' + (c.fecha ? ' (' + c.fecha + ')' : '') + ': ' + hdMeasText(c) + '.'),
-      lim ? h('p', { class:'hint bmsum' }, 'Límites de serie (' + (c.carpeta || 'Views.lua') + '): x ' + lim.x.map(hdF).join(' / ') + ' · y ' + lim.y.map(hdF).join(' / ') + ' · z ' + lim.z.map(hdF).join(' / ') + (lim.roll != null ? ' · alabeo ' + hdF(lim.roll) : '')) : null,
-      !c.views ? h('p', { class:'hint bmsum' }, 'El mod no encontró su Views.lua: añádelo con «Añadir un avión» (abajo).') : (r && r.err ? h('p', { class:'hint bmsum' }, 'No se puede copiar su Views.lua: ' + r.err + '.') : null)));
+    kids.push(hdCabCard(n));
   }
   kids.push(h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn sm', onclick: () => { hdCab = undefined; renderMain(); } }, 'Volver a leer ' + HD_CABFILE)));
   return h('div', { class:'hdadd' }, ...kids);
+}
+function hdAddKids(){
+  const add = [h('h3', { class:'hdh' }, 'Añadir un avión')];
+  if(!instDir) add.push(h('p', { class:'hint' }, 'Conecta la instalación de DCS para elegir el avión de Mods\\aircraft.'));
+  else if(hdMods === null){ add.push(h('p', { class:'hint' }, hdBusy ? 'Buscando aviones…' : '')); if(!hdBusy) setTimeout(hdScan, 0); }
+  else if(hdModsErr) add.push(note('warn', 'warn', hdModsErr));
+  else {
+    const sel = h('select', { id:'hdFolder', 'aria-label':'Avión de la instalación' }, h('option', { value:'' }, 'Elige un avión de Mods\\aircraft (' + hdMods.length + ')…'), ...hdMods.map(x => h('option', { value:x.folder }, x.folder)));
+    if(hdPick && hdPick.folder) sel.value = hdPick.folder;
+    sel.addEventListener('change', () => { if(sel.value) hdLoadFolder(sel.value); });
+    add.push(h('div', { class:'profrow bmform' }, sel));
+  }
+  const inp = h('input', { type:'file', accept:'.lua', multiple:true, hidden:true, id:'hdFiles' });
+  inp.addEventListener('change', async ev => { const fs = [...ev.target.files]; ev.target.value = ''; if(fs.length) await hdImport(fs); });
+  add.push(h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn sm', onclick: () => inp.click() }, svg('open'), 'Avión de la comunidad: elegir su Views.lua (y entry.lua)…'), inp),
+    h('p', { class:'hint' }, 'Los aviones de la comunidad están en Saved Games\\DCS\\Mods\\aircraft\\<avión>: elige a la vez su Views.lua y su entry.lua.'));
+  if(hdPick){
+    const p = hdPick;
+    if(p.err) add.push(note(p.table ? '' : 'warn', p.table ? 'info' : 'warn', p.err));
+    if(p.table){
+      const nm = h('input', { type:'text', id:'hdName', value:p.name, list:'dl-hdnames', autocomplete:'off', spellcheck:'false', 'aria-label':'Nombre interno del avión' });
+      nm.addEventListener('input', () => { p.name = nm.value; });
+      add.push(h('p', { class:'hint' }, 'De ' + p.src + (p.lim ? ' · límites de serie: x ' + p.lim.x.map(hdF).join(' / ') + ', y ' + p.lim.y.map(hdF).join(' / ') + ', z ' + p.lim.z.map(hdF).join(' / ') : '') + '. Nombre interno (el del editor de misiones; sale de make_flyable en su entry.lua' + (p.names.length ? '' : ', que no se ha encontrado: escríbelo') + '):'),
+        h('datalist', { id:'dl-hdnames' }, p.names.map(v => h('option', { value:v }))),
+        h('div', { class:'profrow bmform' }, nm, h('button', { type:'button', class:'btn primary', id:'hdAdd', onclick:hdAdd }, 'Añadir a Server.lua'), h('button', { type:'button', class:'btn', onclick: () => { hdPick = null; renderMain(); } }, 'Cancelar')));
+    }
+  }
+  return add;
 }
 function hdSection(){
   const F = VW.Server;
@@ -2661,33 +2739,7 @@ function hdSection(){
     if(blocks.length) kids.push(...blocks.map(b => hdBlockView(b, base.get(b.name))));
     else kids.push(h('p', { class:'hint' }, 'Server.lua no tiene todavía ningún bloque de avión.'));
     kids.push(hdCabSection(new Set(blocks.map(b => b.name))));
-    // añadir un avión
-    const add = [h('h3', { class:'hdh' }, 'Añadir un avión')];
-    if(!instDir) add.push(h('p', { class:'hint' }, 'Conecta la instalación de DCS para elegir el avión de Mods\\aircraft.'));
-    else if(hdMods === null){ add.push(h('p', { class:'hint' }, hdBusy ? 'Buscando aviones…' : '')); if(!hdBusy) setTimeout(hdScan, 0); }
-    else if(hdModsErr) add.push(note('warn', 'warn', hdModsErr));
-    else {
-      const sel = h('select', { id:'hdFolder', 'aria-label':'Avión de la instalación' }, h('option', { value:'' }, 'Elige un avión de Mods\\aircraft (' + hdMods.length + ')…'), ...hdMods.map(x => h('option', { value:x.folder }, x.folder)));
-      if(hdPick && hdPick.folder) sel.value = hdPick.folder;
-      sel.addEventListener('change', () => { if(sel.value) hdLoadFolder(sel.value); });
-      add.push(h('div', { class:'profrow bmform' }, sel));
-    }
-    const inp = h('input', { type:'file', accept:'.lua', multiple:true, hidden:true, id:'hdFiles' });
-    inp.addEventListener('change', async ev => { const fs = [...ev.target.files]; ev.target.value = ''; if(fs.length) await hdImport(fs); });
-    add.push(h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn sm', onclick: () => inp.click() }, svg('open'), 'Avión de la comunidad: elegir su Views.lua (y entry.lua)…'), inp),
-      h('p', { class:'hint' }, 'Los aviones de la comunidad están en Saved Games\\DCS\\Mods\\aircraft\\<avión>: elige a la vez su Views.lua y su entry.lua.'));
-    if(hdPick){
-      const p = hdPick;
-      if(p.err) add.push(note(p.table ? '' : 'warn', p.table ? 'info' : 'warn', p.err));
-      if(p.table){
-        const nm = h('input', { type:'text', id:'hdName', value:p.name, list:'dl-hdnames', autocomplete:'off', spellcheck:'false', 'aria-label':'Nombre interno del avión' });
-        nm.addEventListener('input', () => { p.name = nm.value; });
-        add.push(h('p', { class:'hint' }, 'De ' + p.src + (p.lim ? ' · límites de serie: x ' + p.lim.x.map(hdF).join(' / ') + ', y ' + p.lim.y.map(hdF).join(' / ') + ', z ' + p.lim.z.map(hdF).join(' / ') : '') + '. Nombre interno (el del editor de misiones; sale de make_flyable en su entry.lua' + (p.names.length ? '' : ', que no se ha encontrado: escríbelo') + '):'),
-          h('datalist', { id:'dl-hdnames' }, p.names.map(v => h('option', { value:v }))),
-          h('div', { class:'profrow bmform' }, nm, h('button', { type:'button', class:'btn primary', id:'hdAdd', onclick:hdAdd }, 'Añadir a Server.lua'), h('button', { type:'button', class:'btn', onclick: () => { hdPick = null; renderMain(); } }, 'Cancelar')));
-      }
-    }
-    kids.push(h('div', { class:'hdadd' }, ...add));
+    kids.push(h('div', { class:'hdadd' }, ...hdAddKids()));
   }
   return h('section', { class:'sec', id:'sec-cabeza', 'aria-labelledby':'h-cabeza' },
     h('div', { class:'sec-h' }, h('h2', { id:'h-cabeza' }, 'Límites de la cabeza en cabina'),
@@ -3849,6 +3901,376 @@ function nxAskPair(p, cb){
   document.body.append(d); d.showModal();
 }
 /* =====================================================================
+   Configurador nuevo (nx): Marcadores y DCS con el mismo esquema que el resto.
+   La logica (leer, escribir, mover, deshacer) es la de ui_bm.js, ui_rt.js, ui_d.js y ui_hd.js; aqui solo va la pintura:
+   se elige un archivo (mapa, avion) con fichas, cada elemento es una fila corta y sus campos se abren con «Editar».
+   ===================================================================== */
+NX.bm = { free:null, obj:null, rt:null, form:null };       // archivo elegido de cada tipo y formulario de archivo nuevo abierto
+NX.hd = null;                                              // avion elegido en «Cabeza en cabina»
+const NXO = new WeakSet();                                 // filas abiertas (marcadores, recorridos, keyframes)
+const nxR = (v, d) => String(+(+v).toFixed(d));
+const nxSp = s => String(s).replace(/_/g, ' ');
+
+/* ---------- piezas comunes ---------- */
+function nxBmEnsure(){
+  if(bmGroups !== null) return;
+  if(cfgDir && !bmErr){ if(!bmLoading) bmRefresh(); } else bmGroups = [];
+}
+function nxBmTop(){
+  const k = [];
+  if(!hasFS) k.push(note('warn', 'info', BM.noFS));
+  else if(!cfgDir) k.push(note('warn', 'info', h('div', {}, BM.needDir), h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn primary', onclick:pfConnect }, svg('folder'), pfNeedsPerm ? 'Reconectar carpeta (permiso)…' : 'Conectar carpeta Config…'))));
+  if(bmErr) k.push(note('err', 'warn', bmErr));
+  return k;
+}
+/* fichas para elegir un archivo */
+function nxPick(list, cur, label, count, onPick, addLabel, onAdd, addOn){
+  return h('div', { class:'nxpick', role:'group' },
+    ...list.map(x => h('button', { type:'button', class:'nxpk', 'aria-pressed':String(x === cur), onclick: () => onPick(x) },
+      label(x), h('small', {}, String(count(x))), x.dirty ? h('span', { class:'nxdot', title:'Con cambios sin guardar' }) : null)),
+    addLabel ? h('button', { type:'button', class:'nxpk add', 'aria-pressed':String(!!addOn), onclick:onAdd }, addLabel) : null);
+}
+function nxNewForm(ph, listId, hint, onOk, onCancel){
+  const nm = h('input', { type:'text', id:'nxNewName', list:listId, autocomplete:'off', spellcheck:'false', placeholder:ph, 'aria-label':ph });
+  nm.addEventListener('keydown', ev => { if(ev.key === 'Enter') onOk(nm.value); if(ev.key === 'Escape') onCancel(); });
+  return h('div', { class:'nxform' },
+    h('div', {}, nm, h('button', { type:'button', class:'btn primary', id:'nxNewOk', onclick: () => onOk(nm.value) }, 'Crear'), h('button', { type:'button', class:'btn', onclick:onCancel }, 'Cancelar')),
+    hint ? h('p', { class:'nxsub' }, hint) : null);
+}
+const nxB = (t, tip, fn, cls, dis) => h('button', { type:'button', class:'btn sm' + (cls ? ' ' + cls : ''), title:tip, 'aria-label':tip, disabled:dis, onclick:fn }, t);
+function nxToggle(obj, what){
+  const open = NXO.has(obj);
+  return h('button', { type:'button', class:'btn sm nxtog', 'aria-expanded':String(open), 'aria-label':(open ? 'Cerrar ' : 'Editar ') + what, onclick: () => { if(open) NXO.delete(obj); else NXO.add(obj); renderMain(); } }, open ? 'Cerrar' : 'Editar');
+}
+/* barra de un archivo: anadir, descartar, exportar y su ruta */
+function nxFileBar(o){
+  const tag = h('span', { class:'nxtag warn', hidden:!o.f.dirty }, 'sin guardar');
+  const ds = h('button', { type:'button', class:'btn sm', disabled:!o.f.dirty, onclick:o.discard }, 'Descartar cambios');
+  bmMarkFns.push(() => { tag.hidden = !o.f.dirty; ds.disabled = !o.f.dirty; });
+  return h('div', { class:'nxfbar' },
+    h('button', { type:'button', class:'btn sm primary', id:o.addId, onclick:o.add }, o.addLabel), ds,
+    h('button', { type:'button', class:'btn sm', onclick:o.exp }, svg('down'), 'Exportar'),
+    h('span', { class:'nxpath' }, o.path), tag);
+}
+
+/* ---------- marcadores (camara libre y a bordo) ---------- */
+function nxBmSum(g, e){
+  if(!e.pos) return e.legacy ? 'formato antiguo: el mod lo convierte al usarlo' : 'sin posición válida';
+  const a = bmAngles(e.dir), zoom = e.fov === undefined ? '' : ' · zoom ' + nxR(e.fov, 1) + '°';
+  return g.kind === 'free'
+    ? 'altitud ' + nxR(e.pos[1] * 1000, 0) + ' m · rumbo ' + nxR(a.hd, 0) + '°' + zoom
+    : 'delante ' + nxR(e.pos[0] * 1000, 2) + ' · arriba ' + nxR(e.pos[1] * 1000, 2) + ' · derecha ' + nxR(e.pos[2] * 1000, 2) + ' m' + zoom;
+}
+function nxBmRow(g, e, i){
+  const free = g.kind === 'free', open = NXO.has(e) && !!e.pos, n = i + 1;
+  const nm = h('input', { type:'text', value:e.name, 'aria-label':'Nombre del marcador ' + n, autocomplete:'off', spellcheck:'false', class:'nxname' });
+  nm.addEventListener('input', () => { if(e.name === nm.value) return; e.name = nm.value; bmTouch(g); });
+  const sum = h('small', { class:'nxrsum' }, nxBmSum(g, e));
+  bmMarkFns.push(() => { sum.textContent = nxBmSum(g, e); });
+  const row = h('div', { class:'nxrow' + (open ? ' open' : '') },
+    h('span', { class:'nxnum', title:free ? 'Número para «Ir a marcador N» (Touch Portal)' : 'Posición en la lista' }, String(n)), nm, sum,
+    h('span', { class:'nxract' },
+      nxB('↑', 'Subir el marcador ' + n, () => bmMove(g, i, -1), '', i === 0), nxB('↓', 'Bajar el marcador ' + n, () => bmMove(g, i, 1), '', i === g.entries.length - 1),
+      e.pos ? nxToggle(e, 'el marcador ' + n) : nxB('Quitar', 'Quitar el marcador ' + n, () => bmDel(g, i), 'danger')));
+  if(!open) return [row];
+  const edge = h('input', { type:'text', value:bmEdge(e), class:'bmedge', autocomplete:'off', spellcheck:'false', 'aria-label':'Posición en formato de DCS del marcador ' + n });
+  const P = k => v => { if(Math.abs(e.pos[k] * 1000 - v) < 1e-6) return; e.pos[k] = v / 1000; edge.value = bmEdge(e); edge.removeAttribute('aria-invalid'); bmTouch(g); };
+  const A = k => v => { const a = bmAngles(e.dir); if(Math.abs(a[k] - v) < 1e-6) return; a[k] = v; e.dir = bmDir(a.hd, a.pt); edge.value = bmEdge(e); bmTouch(g); };
+  const ang = bmAngles(e.dir);
+  edge.addEventListener('change', () => {
+    const p = bmParseEdge(edge.value);
+    edge.setAttribute('aria-invalid', String(!p));
+    if(!p){ toast('Formato: -camera x y z -cameradir dx dy dz (posición en km)'); return; }
+    if(bmEdge({ pos:p.pos, dir:p.dir }) === bmEdge(e)) return;
+    e.pos = p.pos; e.dir = p.dir; g.dirty = true; bmPaint(); derived();
+  });
+  return [row, h('div', { class:'nxedit' },
+    h('div', { class:'nxgrid' },
+      bmNum(free ? 'X (norte)' : 'Delante', nxR(e.pos[0] * 1000, 2), 'any', P(0), { unit:'m' }),
+      bmNum(free ? 'Altitud' : 'Arriba', nxR(e.pos[1] * 1000, 2), 'any', P(1), { unit:'m' }),
+      bmNum(free ? 'Z (este)' : 'Derecha', nxR(e.pos[2] * 1000, 2), 'any', P(2), { unit:'m' }),
+      bmNum(free ? 'Rumbo' : 'Rumbo (rel.)', nxR(ang.hd, 2), 'any', A('hd'), { unit:'°', min:-360, max:360 }),
+      bmNum('Cabeceo', nxR(ang.pt, 2), 'any', A('pt'), { unit:'°', min:-90, max:90 }),
+      bmNum('Zoom (FOV)', e.fov === undefined ? '' : nxR(e.fov, 2), 'any', v => { if(e.fov === v) return; e.fov = v; edge.value = bmEdge(e); bmTouch(g); }, { unit:'°', min:1, max:170 })),
+    h('div', { class:'nxedge' }, h('span', {}, 'Formato de DCS (km)'), edge,
+      nxB('Copiar', 'Copiar la posición al portapapeles (formato de DCS)', async () => { try{ await navigator.clipboard.writeText(bmEdge(e)); toast('Posición copiada'); }catch(err){ toast('No se pudo copiar: ' + err.message); } }),
+      nxB('Pegar', 'Pegar una posición copiada de DCS', async () => { try{ const t = await navigator.clipboard.readText(); edge.value = t.trim(); edge.dispatchEvent(new Event('change')); }catch(err){ edge.focus(); edge.select(); toast('Pega la posición en el campo con Ctrl+V'); } })),
+    h('div', { class:'nxeact' }, nxB('Duplicar', 'Duplicar el marcador ' + n, () => bmDup(g, i)), nxB('Quitar', 'Quitar el marcador ' + n, () => bmDel(g, i), 'danger')))];
+}
+function nxBmKind(kind){
+  nxBmEnsure();
+  const free = kind === 'free', L = (bmGroups || []).filter(g => g.kind === kind);
+  const g = L.find(x => x.name === NX.bm[kind]) || L[0] || null;
+  NX.bm[kind] = g ? g.name : null;
+  const form = NX.bm.form === kind, kids = nxBmTop();
+  if(bmGroups === null){ kids.push(nxSub('Leyendo los marcadores…')); return kids; }
+  kids.push(nxPick(L, g, x => nxSp(x.label), x => x.entries.length, x => { NX.bm[kind] = x.name; NX.bm.form = null; renderMain(); },
+    free ? '＋ Otro mapa' : '＋ Otro avión', () => { NX.bm.form = form ? null : kind; renderMain('nxNewName'); }, form));
+  if(form) kids.push(nxNewForm(free ? 'Mapa (p. ej. Caucasus)' : 'Tipo de avión (p. ej. F-16C_50)', free ? 'dl-maps' : null,
+    free ? 'El nombre del mapa como lo llama DCS (Caucasus, PersianGulf, Syria, Nevada, Normandy, SinaiMap, Kola…): el de los archivos CameraBookmarks<Mapa>.lua.'
+         : 'El tipo de unidad como lo llama DCS (p. ej. F-16C_50 o FA-18C_hornet): el nombre de su archivo en CameraObject.',
+    v => { if(bmCreate(kind, v)){ const x = bmGroups.find(q => bmKey(q.kind, q.name) === bmKey(kind, bmFileOf(kind, String(v).trim()))); if(x){ NX.bm[kind] = x.name; x.entries.forEach(e => NXO.add(e)); } NX.bm.form = null; renderMain(); } },
+    () => { NX.bm.form = null; renderMain(); }));
+  if(!g){ kids.push(nxSub(free ? 'No hay marcadores de cámara libre. Guárdalos en el juego con el botón «Guardar marcador», o crea aquí el archivo de un mapa.' : 'No hay cámaras a bordo. Guárdalas en el juego desde la vista a bordo, o crea aquí el archivo de un avión.')); return kids; }
+  kids.push(g.entries.length ? h('div', { class:'nxrows', id:'nxRows' }, ...g.entries.flatMap((e, i) => nxBmRow(g, e, i))) : nxSub('Sin marcadores. Al guardar queda la lista vacía.'),
+    nxFileBar({ f:g, addId:'nxBmAdd', addLabel:'＋ Añadir marcador', path:BM_SUB[g.kind] + '\\' + g.name + (g.legacyFile ? ' · formato antiguo' : ''),
+      add: () => { const e = bmBlank(g); g.entries.push(e); NXO.add(e); g.dirty = true; renderMain(); const r = $$('#nxRows .nxname'); const l = r[r.length - 1]; if(l){ l.focus(); l.select(); } },
+      discard: () => bmDiscard(g), exp: () => bmExport(g) }));
+  return kids;
+}
+
+/* ---------- recorridos ---------- */
+function nxRtKeySum(r, k, i){
+  const a = rtAngles(k);
+  return (i === 0 ? (r.loop ? 'viaje y cierre ' : 'viaje inicial ') : 'tramo ') + rtShort(k.t) + ' s · altitud ' + nxR(k.pos[1], 0) + ' m · rumbo ' + nxR(a.hd, 0) + '°' + (k.fov === undefined ? '' : ' · zoom ' + nxR(k.fov, 1) + '°');
+}
+function nxRtRouteSum(r){
+  const n = r.keys.length;
+  return n + (n === 1 ? ' keyframe' : ' keyframes') + (n >= 2 ? ' · ' + rtShort(rtLen(r)) + ' s' + (r.loop ? ' por vuelta' : '') : n === 1 ? ' · va a él como a un marcador' : ' · añádelos en el juego (Touch Portal) o aquí');
+}
+function nxRtKey(f, r, k, i){
+  const open = NXO.has(k), n = i + 1;
+  const sum = h('small', { class:'nxrsum' }, nxRtKeySum(r, k, i));
+  bmMarkFns.push(() => { sum.textContent = nxRtKeySum(r, k, i); });
+  const row = h('div', { class:'nxrow key' + (open ? ' open' : '') },
+    h('span', { class:'nxnum', title:'Keyframe ' + n }, String(n)), sum,
+    h('span', { class:'nxract' },
+      nxB('↑', 'Subir el keyframe ' + n, () => rtMove(r.keys, i, -1, f), '', i === 0), nxB('↓', 'Bajar el keyframe ' + n, () => rtMove(r.keys, i, 1, f), '', i === r.keys.length - 1),
+      nxToggle(k, 'el keyframe ' + n)));
+  if(!open) return [row];
+  const P = j => v => { if(Math.abs(k.pos[j] - v) < 1e-6) return; k.pos[j] = v; rtTouch(f); };
+  const A = w => v => { const a = rtAngles(k); if(Math.abs(a[w] - v) < 1e-6) return; a[w] = v; rtSetAngles(k, a.hd, a.pt, a.rl); rtTouch(f); };
+  const ang = rtAngles(k);
+  return [row, h('div', { class:'nxedit' },
+    h('div', { class:'nxgrid g8' },
+      bmNum(i === 0 ? (r.loop ? 'Viaje y cierre' : 'Viaje inicial') : 'Tramo', nxR(k.t, 3), 'any', v => { if(k.t === v) return; k.t = v; rtTouch(f); }, { unit:'s', min:0.2, max:3600 }),
+      bmNum('X (norte)', nxR(k.pos[0], 2), 'any', P(0), { unit:'m' }),
+      bmNum('Altitud', nxR(k.pos[1], 2), 'any', P(1), { unit:'m' }),
+      bmNum('Z (este)', nxR(k.pos[2], 2), 'any', P(2), { unit:'m' }),
+      bmNum('Rumbo', nxR(ang.hd, 2), 'any', A('hd'), { unit:'°', min:-360, max:360 }),
+      bmNum('Cabeceo', nxR(ang.pt, 2), 'any', A('pt'), { unit:'°', min:-89.9, max:89.9 }),
+      bmNum('Alabeo', nxR(ang.rl, 2), 'any', A('rl'), { unit:'°', min:-180, max:180 }),
+      bmNum('Zoom (FOV)', k.fov === undefined ? '' : nxR(k.fov, 2), 'any', v => { if(k.fov === v) return; k.fov = v; rtTouch(f); }, { unit:'°', min:1, max:170 })),
+    h('p', { class:'nxsub' }, i === 0 ? (r.loop ? '«Viaje y cierre»: segundos desde donde esté la cámara hasta este keyframe y, en bucle, desde el último.' : '«Viaje inicial»: segundos desde donde esté la cámara hasta este keyframe.') : '«Tramo»: segundos para llegar desde el keyframe ' + i + '.'),
+    h('div', { class:'nxeact' }, nxB('Duplicar', 'Duplicar el keyframe ' + n, () => { const c = rtCopyKey(k); r.keys.splice(i + 1, 0, c); rtChange(f); }), nxB('Quitar', 'Quitar el keyframe ' + n, () => rtDel(r.keys, i, f, 'Keyframe ' + n), 'danger')))];
+}
+function nxRtRoute(f, r, ri){
+  const open = NXO.has(r), n = ri + 1;
+  const nm = h('input', { type:'text', value:r.name, 'aria-label':'Nombre del recorrido ' + n, autocomplete:'off', spellcheck:'false', class:'nxname' });
+  nm.addEventListener('input', () => { if(r.name === nm.value) return; r.name = nm.value; rtTouch(f); });
+  const sum = h('small', { class:'nxrsum' }, nxRtRouteSum(r));
+  bmMarkFns.push(() => { sum.textContent = nxRtRouteSum(r); });
+  const lp = h('input', { type:'checkbox', checked:r.loop });
+  lp.addEventListener('change', () => { r.loop = lp.checked; rtChange(f); });
+  const row = h('div', { class:'nxrow' + (open ? ' open' : '') },
+    h('span', { class:'nxnum', title:'Número del recorrido (orden de «Recorrido siguiente / anterior» en Touch Portal)' }, String(n)), nm, sum,
+    h('span', { class:'nxract' }, h('label', { class:'nxopt', title:'Al llegar al último keyframe vuelve al primero y sigue' }, lp, 'Bucle'),
+      nxB('↑', 'Subir el recorrido ' + n, () => rtMove(f.routes, ri, -1, f), '', ri === 0), nxB('↓', 'Bajar el recorrido ' + n, () => rtMove(f.routes, ri, 1, f), '', ri === f.routes.length - 1),
+      nxToggle(r, 'el recorrido ' + n)));
+  if(!open) return [row];
+  return [row, h('div', { class:'nxedit route' },
+    r.keys.length ? h('div', { class:'nxrows nxkeys' }, ...r.keys.flatMap((k, i) => nxRtKey(f, r, k, i))) : nxSub('Sin keyframes.'),
+    h('div', { class:'nxeact' }, nxB('＋ Añadir keyframe', 'Añadir un keyframe al recorrido ' + n, () => { rtAddKey(f, r); NXO.add(r.keys[r.keys.length - 1]); renderMain(); }, 'primary'),
+      nxB('Duplicar recorrido', 'Duplicar el recorrido ' + n, () => { f.routes.splice(ri + 1, 0, { name:r.name + ' (copia)', loop:r.loop, keys:r.keys.map(rtCopyKey) }); rtChange(f); }),
+      nxB('Quitar recorrido', 'Quitar el recorrido ' + n, () => rtDel(f.routes, ri, f, 'Recorrido «' + r.name + '»'), 'danger')))];
+}
+function nxRtView(){
+  nxBmEnsure();
+  const f = rtFiles.find(x => x.name === NX.bm.rt) || rtFiles[0] || null;
+  NX.bm.rt = f ? f.name : null;
+  const form = NX.bm.form === 'rt', kids = nxBmTop();
+  if(bmGroups === null){ kids.push(nxSub('Leyendo los recorridos…')); return kids; }
+  kids.push(nxPick(rtFiles, f, x => nxSp(x.map), x => x.routes.length, x => { NX.bm.rt = x.name; NX.bm.form = null; renderMain(); },
+    '＋ Otro mapa', () => { NX.bm.form = form ? null : 'rt'; renderMain('nxNewName'); }, form));
+  if(form) kids.push(nxNewForm('Mapa (p. ej. Caucasus)', 'dl-maps', 'El nombre del mapa como lo llama DCS.',
+    v => { if(rtCreate(v)){ const x = rtFiles.find(q => q.name.toLowerCase() === rtFileOf(String(v).trim()).toLowerCase()); if(x){ NX.bm.rt = x.name; x.routes.forEach(r => NXO.add(r)); } NX.bm.form = null; renderMain(); derived(); } },
+    () => { NX.bm.form = null; renderMain(); }));
+  if(!f){ kids.push(nxSub('No hay recorridos. Créalos en el juego con Touch Portal (Recorridos → «Añadir keyframe» en la cámara libre) o crea aquí el archivo de un mapa.')); return kids; }
+  if(f.bad) kids.push(note('warn', 'warn', f.bad + ' keyframe(s) no válidos en el archivo: se quitan al guardar.'));
+  kids.push(f.routes.length ? h('div', { class:'nxrows', id:'nxRows' }, ...f.routes.flatMap((r, ri) => nxRtRoute(f, r, ri))) : nxSub('Sin recorridos.'),
+    nxFileBar({ f, addId:'nxRtAdd', addLabel:'＋ Nuevo recorrido', path:'Bookmarks\\' + f.name,
+      add: () => { const r = { name:'Recorrido ' + (f.routes.length + 1), loop:false, keys:[] }; f.routes.push(r); NXO.add(r); rtChange(f); },
+      discard: () => rtDiscard(f), exp: () => { triggerDownload(rtSerialize(f), f.name); toast('Exportado ' + f.name); } }));
+  return kids;
+}
+
+/* ---------- archivos ---------- */
+function nxBmFiles(){
+  nxBmEnsure();
+  const kids = nxBmTop(), G = bmGroups || [];
+  const inp = h('input', { type:'file', accept:'.lua,text/plain', multiple:true, hidden:true, id:'nxBmIn' });
+  inp.addEventListener('change', async ev => {
+    const fs = [...ev.target.files]; ev.target.value = ''; if(!fs.length) return;
+    const rt = [], bm = [];
+    for(const f of fs) (/Camera6DOF_Recorridos\s*=/.test(await f.text()) ? rt : bm).push(f);
+    if(bm.length) await bmImport(bm);
+    if(rt.length) await rtImport(rt);
+  });
+  if(cfgDir) kids.push(nxSub('Carpeta: ' + cfgDir.name + '\\View\\Bookmarks'));
+  kids.push(h('div', { class:'btnrow' },
+    cfgDir ? h('button', { type:'button', class:'btn sm', id:'bmRefresh', onclick:bmRefresh }, 'Volver a leer la carpeta') : null,
+    h('button', { type:'button', class:'btn sm', id:'bmImport', onclick: () => inp.click() }, svg('open'), 'Importar archivos…'),
+    h('button', { type:'button', class:'btn sm', id:'bmExportAll', onclick: async () => { await bmExportAll(); for(const f of rtFiles){ triggerDownload(rtSerialize(f), f.name); await new Promise(r => setTimeout(r, 250)); } } }, svg('down'), 'Exportar todos'), inp));
+  const row = (name, what, path, n, f, go, exp, dis) => h('div', {},
+    h('div', { class:'grow' }, h('b', {}, name), h('small', {}, what + ' · ' + n + ' · ' + path)),
+    f.dirty ? h('span', { class:'nxtag warn' }, f.isNew ? 'nuevo, sin guardar' : 'sin guardar') : null,
+    f.dirty ? h('button', { type:'button', class:'btn sm', onclick:dis }, 'Descartar') : null,
+    h('button', { type:'button', class:'btn sm', onclick:exp }, 'Exportar'), h('button', { type:'button', class:'btn sm', onclick:go }, 'Abrir'));
+  const open = (it, key, name) => () => { NX.item.marcadores = it; NX.bm[key] = name; renderMain(); };
+  const rows = [
+    ...G.filter(g => g.kind === 'free').map(g => row(nxSp(g.label), 'Cámara libre', 'terrains\\' + g.name, g.entries.length + ' marcador(es)', g, open('libre', 'free', g.name), () => bmExport(g), () => bmDiscard(g))),
+    ...G.filter(g => g.kind === 'obj').map(g => row(nxSp(g.label), 'Cámaras a bordo', 'CameraObject\\' + g.name, g.entries.length + ' cámara(s)', g, open('bordo', 'obj', g.name), () => bmExport(g), () => bmDiscard(g))),
+    ...rtFiles.map(f => row(nxSp(f.map), 'Recorridos', f.name, f.routes.length + ' recorrido(s)', f, open('rutas', 'rt', f.name), () => { triggerDownload(rtSerialize(f), f.name); toast('Exportado ' + f.name); }, () => rtDiscard(f)))];
+  kids.push(rows.length ? h('div', { class:'nxlist' }, ...rows) : nxSub('No hay ningún archivo todavía.'),
+    nxSub('Son archivos de DCS (en su formato): los marcadores de la cámara libre, uno por mapa; las cámaras a bordo, uno por tipo de avión, los mismos que usa la vista de objeto de DCS; y los recorridos, uno por mapa. La primera vez que se guarda uno que no era del mod, se deja una copia (.c6d_backup).'));
+  return kids;
+}
+const nxBmCount = k => bmGroups ? bmGroups.filter(g => g.kind === k).reduce((a, g) => a + g.entries.length, 0) : null;
+const nxBmLive = test => () => test() ? ['sin guardar', 'warn'] : null;
+function nxMarcadores(){
+  const cnt = v => v == null ? '' : String(v);
+  return [
+    { k:'libre', n:'Cámara libre', tag:cnt(nxBmCount('free')), live:nxBmLive(() => (bmGroups || []).some(g => g.kind === 'free' && g.dirty)), body: () => [h('h3', { class:'nxt' }, 'Marcadores de la cámara libre'),
+      nxSub('Posiciones guardadas en el mapa, un archivo por mapa. La cámara viaja de una a otra; el número de cada una es el de «Ir a marcador N» en Touch Portal.'),
+      nxSec('Botones'), ...NX_BM_BTN.map(p => nxBtn(p)), nxSec('Ajustes'), nxF(['bookmarks.duration', 'Tiempo del viaje a un marcador']),
+      nxSec('Marcadores guardados'), ...nxBmKind('free'),
+      nxMore([[h('p', { class:'nxsub' }, 'Posición en metros en el mundo de DCS: X hacia el norte, altitud sobre el nivel del mar y Z hacia el este. Rumbo en grados desde el norte (90 = este); cabeceo negativo = mirando hacia abajo. La cámara llega nivelada (sin alabeo). «Formato de DCS» es la misma posición en kilómetros, como la escribe DCS: se puede pegar ahí una copiada del juego.')]], 'Qué significa cada campo', true)] },
+    { k:'bordo', n:'Cámaras a bordo', tag:cnt(nxBmCount('obj')), live:nxBmLive(() => (bmGroups || []).some(g => g.kind === 'obj' && g.dirty)), body: () => [h('h3', { class:'nxt' }, 'Cámaras a bordo'),
+      nxSub('Posiciones fijas en el avión, un archivo por tipo de avión. Son las de la vista «A bordo» (Funciones → Vista de avión). En esa vista, los botones de los marcadores guardan y recorren estas cámaras.'),
+      nxSec('Cámaras guardadas'), ...nxBmKind('obj'),
+      nxMore([[h('p', { class:'nxsub' }, 'Posición respecto al avión, en metros (delante, arriba, derecha), y orientación respecto a él.')]], 'Qué significa cada campo', true)] },
+    { k:'rutas', n:'Recorridos', tag:rtFiles.length ? String(rtFiles.reduce((a, f) => a + f.routes.length, 0)) : '', live:nxBmLive(() => rtFiles.some(f => f.dirty)), body: () => [h('h3', { class:'nxt' }, 'Recorridos'),
+      nxSub('La cámara pasa sola por una lista de keyframes con una curva suave, un archivo por mapa. Se crean en el juego desde Touch Portal; aquí se retocan.'),
+      nxSec('Ajustes'), nxF(['bookmarks.route_time', 'Tiempo entre keyframes de un recorrido nuevo']), nxSec('Recorridos guardados'), ...nxRtView(),
+      nxMore([[h('p', { class:'nxsub' }, 'Cada keyframe guarda la posición, la orientación (con alabeo) y el zoom, y los segundos que se tarda en llegar a él desde el anterior. El tiempo del primero es el viaje desde donde esté la cámara y, en bucle, también el tramo del último al primero.')]], 'Qué significa cada campo', true)] },
+    { k:'archivos', n:'Archivos', tag:bmGroups ? String(bmGroups.length + rtFiles.length) : '', body: () => [h('h3', { class:'nxt' }, 'Archivos de marcadores'), nxSub('Todos los archivos de marcadores y recorridos: importar, exportar y volver a leer.'), ...nxBmFiles()] },
+  ];
+}
+
+/* ---------- DCS: View.lua y Server.lua ---------- */
+function nxVwNames(kind){
+  const F = VW[kind], seen = new Set(), names = [];
+  if(F.a) for(const it of F.a.items) if(!seen.has(it.name) && (typeof it.value === 'number' || typeof it.value === 'boolean')){ seen.add(it.name); names.push(it.name); }
+  return names;
+}
+function nxVwMine(kind, gk){
+  const cat = VW_CAT[kind], order = Object.keys(cat);
+  const mine = nxVwNames(kind).filter(n => (cat[n] ? cat[n][0] : 'other') === gk);
+  if(gk !== 'other') mine.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  return mine;
+}
+const nxVwGo = k => h('button', { type:'button', class:'lnk', onclick: () => { NX.item.dcs = k; renderMain(); } }, k === 'carpetas' ? 'Carpetas y guardado' : 'Cambios y archivos');
+function nxVwNeed(kind){
+  return VW[kind].a ? null : note('warn', 'info', h('b', {}, 'Falta ' + VW_FILES[kind] + '. '), 'Conecta la instalación de DCS (para leer el original) o la carpeta Config (si ya tienes una copia) en ', nxVwGo('carpetas'), '.');
+}
+const nxVwN = (kind, names) => { const n = vwChangeList(kind).filter(c => names.includes(c.name)).length; return n ? [n + (n === 1 ? ' cambiado' : ' cambiados'), 'warn'] : null; };
+function nxVwGroup(kind, gk, gt){
+  vwKind = kind;
+  const cat = VW_CAT[kind], mine = nxVwMine(kind, gk);
+  return [h('h3', { class:'nxt' }, gt), nxSub(VW_GDESC[gk] + ' Son de ' + VW_FILES[kind] + ', del juego: valen al reiniciar DCS.'), nxVwNeed(kind),
+    ...mine.map(n => vwRow(kind, n, cat[n] || ['other', n, '', null, null, null])),
+    VW[kind].a && !mine.length ? nxSub('Este archivo no tiene parámetros de este grupo.') : null];
+}
+function nxVwFolders(){
+  const st = k => { const F = VW[k], f = VW_FILES[k]; return h('div', {}, h('div', { class:'grow' }, h('b', {}, f)),
+    h('small', {}, !instDir ? 'sin leer' : !F.base ? 'no encontrado (Config\\View\\' + f + ')' : F.instMod ? 'modificado por ti (original en ' + f + '.c6d_original)' : 'original')); };
+  const sv = k => { const F = VW[k], f = VW_FILES[k]; return h('div', {}, h('div', { class:'grow' }, h('b', {}, f)),
+    h('small', {}, !cfgDir ? 'sin leer' : F.savedText != null ? 'hay copia tuya: DCS usa esa' : 'sin copia: DCS usa el original')); };
+  return [h('h3', { class:'nxt' }, 'Carpetas y guardado'),
+    nxSub('DCS carga View.lua y Server.lua de su instalación; si hay una copia completa en Saved Games\\DCS\\Config\\View, usa esa en su lugar.'),
+    h('div', { id:'vwMsg', role:'alert', hidden:true }),
+    nxSec('Instalación de DCS'),
+    nxSub(!hasFS ? 'Este navegador no permite acceder a carpetas. Usa Chrome o Edge.' : instNeedsPerm ? 'Carpeta recordada: pulsa «Reconectar» y acepta el permiso.' : !instDir ? 'Elige la carpeta de DCS (p. ej. M:\\Juegos\\DCS World). Solo se lee, salvo que guardes en la instalación.' : 'Carpeta: ' + instDir.name),
+    h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn' + (instDir ? '' : ' primary'), id:'vwInstBtn', onclick:vwConnectInst }, svg('folder'), instNeedsPerm ? 'Reconectar instalación (permiso)…' : instDir ? 'Cambiar carpeta de instalación…' : 'Conectar instalación de DCS…')),
+    instDir ? h('div', { class:'nxlist' }, st('View'), st('Server')) : null,
+    nxSec('Carpeta Config de Saved Games'),
+    nxSub(!cfgDir ? 'La misma carpeta Saved Games\\DCS\\Config de la configuración del mod.' : 'Carpeta: ' + cfgDir.name + '\\View'),
+    h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn' + (cfgDir ? '' : ' primary'), id:'vwCfgBtn', onclick: () => pfConnect() }, svg('folder'), cfgDir ? 'Cambiar carpeta Config…' : 'Conectar carpeta Config…')),
+    cfgDir ? h('div', { class:'nxlist' }, sv('View'), sv('Server')) : null,
+    nxSec('Dónde se guarda'),
+    h('div', { class:'seg', id:'vwDest', role:'group', 'aria-label':'Dónde guardar' },
+      h('button', { type:'button', 'aria-pressed':String(vwDest === 'saved'), onclick: () => vwSetDest('saved') }, 'Saved Games (recomendado)'),
+      h('button', { type:'button', 'aria-pressed':String(vwDest === 'inst'), onclick: () => vwSetDest('inst') }, 'Instalación de DCS')),
+    vwDest === 'inst'
+      ? note('warn', 'warn', h('b', {}, 'Se escribe en el archivo de la instalación de DCS. '), 'Antes de la primera escritura se guarda el original (.c6d_original) y se puede restaurar desde ', nxVwGo('cambios'), '. Una actualización o reparación de DCS lo sobrescribe, y los servidores con comprobación de integridad podrían rechazar el archivo cambiado. Si existe una copia en Saved Games, DCS usa esa.')
+      : note('', 'lock', h('b', {}, 'El archivo de la instalación no se modifica. '), 'Se guarda una copia completa en Saved Games y DCS la usa en lugar del original al reiniciar. Para volver al original basta eliminar tu copia (en ', nxVwGo('cambios'), ').')];
+}
+function nxVwChanges(){
+  const kind = vwKind, file = VW_FILES[kind];
+  const prev = h('details', { class:'nxmore', id:'vwPrevD' }, h('summary', {}, 'Ver el archivo resultante'),
+    h('div', { class:'mfd' }, h('div', { class:'mfd-h' }, h('span', {}, file), h('small', { id:'vwPrevSub' }, '')), h('pre', { class:'codebox', id:'vwPreview', tabindex:'0', 'aria-label':'Archivo resultante' })));
+  prev.addEventListener('toggle', () => { if(prev.open) paintVwPreview(); });
+  return [h('h3', { class:'nxt' }, 'Cambios y archivos'), nxSub('Lo que difiere del original de DCS en cada archivo, y qué hacer con él.'),
+    h('div', { id:'vwMsg', role:'alert', hidden:true }),
+    h('div', { class:'seg', id:'vwSeg', role:'group', 'aria-label':'Archivo' },
+      Object.keys(VW_FILES).map(k => h('button', { type:'button', 'data-k':k, 'aria-pressed':String(k === kind), onclick: () => { vwKind = k; renderMain(); } }, ''))),
+    h('div', { class:'facts', id:'facts' }), h('div', { id:'vwDrift' }),
+    nxSec('Cambios respecto al original'), h('div', { id:'vwChanges' }),
+    h('div', { class:'btnrow' },
+      h('button', { type:'button', class:'btn primary', id:'vwSave2', onclick: () => vwSave(vwKind) }, svg('save'), 'Guardar ' + file + (vwDest === 'inst' ? ' en la instalación' : ' en Saved Games')),
+      h('button', { type:'button', class:'btn', id:'vwDownload2', onclick: () => vwDownload(vwKind) }, svg('down'), 'Descargar'),
+      h('button', { type:'button', class:'btn', id:'vwDiscard', onclick:vwDiscard }, 'Descartar cambios'),
+      h('button', { type:'button', class:'btn', id:'vwRestoreAll', onclick:vwRestoreAllToOrig }, 'Todo al original')),
+    h('div', { class:'btnrow' },
+      h('button', { type:'button', class:'btn danger', id:'vwDelCopy', onclick: () => vwDelCopy(vwKind) }, 'Eliminar mi copia de Saved Games'),
+      h('button', { type:'button', class:'btn danger', id:'vwRestInst', onclick: () => vwRestoreInst(vwKind) }, 'Restaurar original de la instalación')),
+    prev];
+}
+function nxVwZoom(){
+  vwKind = 'View';
+  const zr = n => VW.View.a && VW.View.a.last.get(n) ? vwRow('View', n, VW_CAT.View[n] || ['other', n, '', null, null, null]) : null;
+  return [h('h3', { class:'nxt' }, 'Límites del zoom'),
+    nxSub('DCS no deja cerrar ni abrir el zoom de la cámara más allá de estos dos límites (el mínimo real es 3°). Para un teleobjetivo más largo, baja el mínimo. Son de View.lua: valen al reiniciar DCS.'),
+    nxVwNeed('View'), zr('ExternalViewAngleMin'), zr('ExternalViewAngleMax')];
+}
+/* cabeza en cabina: un avion cada vez */
+function nxVwHead(){
+  vwKind = 'Server';
+  const F = VW.Server;
+  const kids = [h('h3', { class:'nxt' }, 'Espacio para mover la cabeza en cabina'),
+    nxSub('DCS no deja que la cabeza salga de una caja en la cabina de cada avión (con TrackIR y con el modo cabina del mod). El modo cabina mide esa caja en cada avión que usas; si se queda corta, aquí se amplía. Es de Server.lua: vale al reiniciar DCS.'),
+    nxVwNeed('Server')];
+  if(F.cur == null) return kids;
+  if(cfgDir && hdCab === undefined) setTimeout(hdCabLoad, 0);
+  if(hdCabErr) kids.push(note('warn', 'warn', hdCabErr));
+  const base = new Map(hdBlocks(F.baseText).map(b => [b.name, b]));
+  const blocks = hdBlocks(F.cur).filter(b => b.editable), inS = new Set(blocks.map(b => b.name));
+  const meas = Object.keys(hdCab || {}).filter(n => hdCabOf(n) && !inS.has(n)).sort((a, b) => a.localeCompare(b));
+  const all = [...blocks.map(b => ({ n:b.name, b, dirty:!base.get(b.name) || base.get(b.name).text !== b.text })), ...meas.map(n => ({ n, m:true }))];
+  const add = NX.hd === '+';
+  const cur = add ? null : all.find(x => x.n === NX.hd) || all[0] || null;
+  if(!add) NX.hd = cur ? cur.n : null;
+  kids.push(nxSec('Aviones'), nxPick(all, cur, x => x.n, x => x.m ? 'medido' : hdCabOf(x.n) ? 'medido' : '', x => { NX.hd = x.n; renderMain(); },
+    '＋ Añadir un avión', () => { NX.hd = add ? null : '+'; renderMain(); }, add));
+  if(add) kids.push(h('div', { class:'nxold nxhd' }, ...hdAddKids().slice(1)));
+  else if(!cur) kids.push(nxSub('Server.lua no tiene todavía ningún avión y el modo cabina no ha medido ninguno. Añade uno, o usa el modo cabina en el juego.'));
+  else if(cur.b) kids.push(h('div', { class:'nxold nxhd' }, hdBlockView(cur.b, base.get(cur.n))));
+  else kids.push(h('div', { class:'nxold nxhd' }, hdCabCard(cur.n)));
+  kids.push(nxMore([[h('p', { class:'nxsub' }, 'La caja son los «limits_6DOF» del avión, en metros respecto a la posición normal de la cabeza: x hacia delante (negativo = atrás), y hacia arriba, z hacia la izquierda (negativo = derecha). «Medido» es hasta dónde llegó la cabeza en el modo cabina con los límites de entonces. Un avión sin bloque propio en Server.lua usa los de su Views.lua: con «Cambiar su caja» se copia aquí para poder cambiarlos.')],
+    cfgDir ? [h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn sm', onclick: () => { hdCab = undefined; renderMain(); } }, 'Volver a leer las cabinas medidas'))] : [h('p', { class:'nxsub' }, 'Conecta la carpeta Config para ver las cabinas que ha medido el mod.')]], 'Cómo funciona', true));
+  return kids;
+}
+function nxDcs(){
+  const n = k => VW[k].cur == null ? 0 : vwChangeList(k).length + vwCustom(k).length + hdChanges(k).length;
+  const dirty = () => (VW.View.dirty || VW.Server.dirty) ? ['sin guardar', 'warn'] : (n('View') + n('Server')) ? [String(n('View') + n('Server')), ''] : null;
+  const grp = (kind, gk, gt) => { const mine = nxVwMine(kind, gk); return { k:kind + '.' + gk, n:gt.replace(/ \(F2.*\)$/, '').replace(' por tipo de vista', ''), tag:VW[kind].a ? String(mine.length) : '', live: () => nxVwN(kind, mine), body: () => nxVwGroup(kind, gk, gt) }; };
+  const hc = () => { const c = hdChanges('Server').length; return c ? [c + (c === 1 ? ' cambiado' : ' cambiados'), 'warn'] : null; };
+  return [
+    { k:'carpetas', n:'Carpetas y guardado', tag:instDir && cfgDir ? 'conectadas' : 'sin conectar', tagOn:!!(instDir && cfgDir), body:nxVwFolders },
+    { k:'zoom', n:'Límites del zoom', live: () => nxVwN('View', ['ExternalViewAngleMin', 'ExternalViewAngleMax']), body:nxVwZoom },
+    { k:'cabeza', n:'Cabeza en cabina', live:hc, body:nxVwHead },
+    { head:'View.lua' }, ...VW_GROUPS.View.map(([gk, gt]) => grp('View', gk, gt)),
+    { head:'Server.lua' }, ...VW_GROUPS.Server.map(([gk, gt]) => grp('Server', gk, gt)),
+    { head:'' }, { k:'cambios', n:'Cambios y archivos', live:dirty, body:nxVwChanges },
+  ];
+}
+/* «Guardar» de la cabecera: los dos archivos, si los dos tienen cambios */
+async function nxVwSaveAll(){
+  const d = Object.keys(VW_FILES).filter(k => VW[k].dirty);
+  if(!d.length) return vwSave(vwKind);
+  for(const k of d) await vwSave(k);
+}
+/* =====================================================================
    Configurador nuevo (nx): piezas comunes, apartados y render. Sustituye a renderHeader / renderMain / derived de ui_e.js
    (el resto de ui_*.js se usa tal cual: campos enlazados a state, archivos, marcadores, View.lua / Server.lua).
    ===================================================================== */
@@ -3872,11 +4294,11 @@ function nxF(p){                      // campo por su ruta; [ruta, 'otra etiquet
   if(Array.isArray(p)){ const l = r.querySelector('label, .lbl'); if(l) l.textContent = p[1]; }
   return r;
 }
-function nxMore(list, title){
+function nxMore(list, title, plain){
   const kids = list.flatMap(p => Array.isArray(p) && typeof p[0] !== 'string' ? p : [nxF(p)]).filter(Boolean);
   if(!kids.length) return null;
   const key = 'more_' + NX.view + '_' + (NX.item[NX.view] || '') + '_' + (title || '');
-  const d = h('details', { class:'nxmore' }, h('summary', {}, (title || 'Más opciones') + ' (' + kids.length + ')'), h('div', {}, ...kids));
+  const d = h('details', { class:'nxmore' }, h('summary', {}, (title || 'Más opciones') + (plain ? '' : ' (' + kids.length + ')')), h('div', {}, ...kids));
   d.open = !!ui.open[key]; d.addEventListener('toggle', () => { ui.open[key] = d.open; });
   return d;
 }
@@ -4024,28 +4446,8 @@ const NXV = {
         w.length ? h('div', { class:'nxlist' }, ...w.map(b => h('div', {}, h('div', { class:'grow' }, h('b', {}, b.path.startsWith('axes.') ? NX_AXT[b.path.split('.')[1]] || b.label : NX_BL[b.path] || b.label), h('small', {}, b.show + ' + modificador')), h('button', { type:'button', class:'btn sm', onclick: () => nxGoto(b.path) }, 'Ir'))))
           : nxSub('Nada todavía. Marca «Con modificador» en un eje o en un botón, o mantén el modificador mientras lo asignas.')]; } },
       ].concat(NX_FN.map(f => ({ k:f.k, n:f.n, tag:f.btns.some(b => nxHas(b[0])) ? 'con botón' : 'Touch Portal', tagOn:f.btns.some(b => nxHas(b[0])), body: () => nxFnBody(f) }))) },
-  marcadores:{ t:'Marcadores', tab:'bm', lead:'Posiciones de cámara guardadas y recorridos entre ellas.', items: () => {
-    const n = k => bmGroups ? bmGroups.filter(g => g.kind === k).reduce((a, g) => a + g.entries.length, 0) : null;
-    const old = show => h('div', { class:'nxold' }, ...renderBm().map(s => { s.hidden = !show.includes(s.id); return s; }));
-    return [
-      { k:'libre', n:'Cámara libre', tag:n('free') == null ? '' : String(n('free')), body: () => [h('h3', { class:'nxt' }, 'Marcadores de la cámara libre'), nxSub('Posiciones guardadas en el mapa (un archivo por mapa). La cámara viaja de una a otra.'),
-        nxSec('Botones'), ...NX_BM_BTN.map(p => nxBtn(p)), nxSec('Ajustes'), nxF(['bookmarks.duration', 'Tiempo del viaje a un marcador']), nxSec('Guardados'), old(['sec-bmlibre'])] },
-      { k:'bordo', n:'Cámaras a bordo', tag:n('obj') == null ? '' : String(n('obj')), body: () => [h('h3', { class:'nxt' }, 'Cámaras a bordo'), nxSub('Posiciones fijas en el avión, por tipo de avión. Son las de la vista «A bordo».'),
-        nxSec('Botones'), nxSub('Usan los mismos botones que los marcadores de la cámara libre: en la vista a bordo, guardan y recorren las cámaras del avión.'), nxSec('Guardadas'), old(['sec-bmobjeto'])] },
-      { k:'rutas', n:'Recorridos', tag:typeof rtFiles !== 'undefined' && rtFiles.length ? String(rtFiles.reduce((a, f) => a + f.routes.length, 0)) : '', body: () => [h('h3', { class:'nxt' }, 'Recorridos'), nxSub('La cámara pasa sola por una lista de puntos, con curva suave. Se crean en el juego desde Touch Portal.'),
-        nxSec('Ajustes'), nxF(['bookmarks.route_time', 'Tiempo entre puntos de un recorrido nuevo']), nxSec('Guardados'), old(['sec-bmrecorridos'])] },
-      { k:'archivos', n:'Archivos', body: () => [h('h3', { class:'nxt' }, 'Archivos de marcadores'), nxSub('Crear el archivo de un mapa o de un avión, importar y exportar.'), old(['sec-bmarchivos'])] },
-    ]; } },
-  dcs:{ t:'DCS', tab:'view', lead:'Límites que pone DCS, no el mod. Se guardan en tu Saved Games (no tocan la instalación) y valen al reiniciar DCS.', items: () => {
-    const old = (kind, show) => { vwKind = kind; return h('div', { class:'nxold' }, ...renderDcs().map(s => { s.hidden = !!show && !show.includes(s.id); return s; })); };
-    const zr = n => VW.View.a && VW.View.a.last.get(n) ? vwRow('View', n, VW_CAT.View[n] || ['other', n, '', null, null, null]) : null;
-    return [
-      { k:'zoom', n:'Límites del zoom', body: () => { const o = old('View', ['sec-conexion']); return [h('h3', { class:'nxt' }, 'Límites del zoom'), nxSub('DCS no deja cerrar el zoom por debajo de su mínimo (3° es el mínimo real). Para teleobjetivo, bájalo.'),
-        nxSec('Ajustes'), zr('ExternalViewAngleMin'), zr('ExternalViewAngleMax'), VW.View.a ? null : nxSub('Conecta la instalación de DCS (abajo) para leer View.lua.'), nxSec('Archivo'), o]; } },
-      { k:'cabeza', n:'Cabeza en cabina', body: () => [h('h3', { class:'nxt' }, 'Espacio para mover la cabeza en cabina'), nxSub('El modo cabina mide cuánto deja DCS mover la cabeza en cada avión. Si se queda corto, amplíalo aquí.'), old('Server', ['sec-conexion', 'sec-cabeza'])] },
-      { k:'view', n:'View.lua completo', body: () => [h('h3', { class:'nxt' }, 'View.lua'), nxSub('Todos los parámetros, para quien los conozca. Lo normal es no tocar nada aquí.'), old('View')] },
-      { k:'server', n:'Server.lua completo', body: () => [h('h3', { class:'nxt' }, 'Server.lua'), nxSub('Todos los parámetros, para quien los conozca.'), old('Server')] },
-    ]; } },
+  marcadores:{ t:'Marcadores', tab:'bm', lead:'Posiciones de cámara guardadas y recorridos entre ellas.', items: () => nxMarcadores() },
+  dcs:{ t:'DCS', tab:'view', lead:'Límites y ajustes que pone DCS, no el mod. Se guardan como copia en tu Saved Games (no tocan la instalación) y valen al reiniciar DCS.', items: () => nxDcs() },
   resumen:{ t:'Resumen', lead:'Qué hace cada eje y cada botón de cada mando. Pulsa una función para ir a donde se configura.', items: () => {
     const L = cwList(), keys = [...new Set(L.map(nxDevKey))].sort();
     const free = Object.keys(NX_BL).filter(p => !nxHas(p) && p !== 'shift');
@@ -4139,7 +4541,7 @@ function renderHeader(){
     h('button', { type:'button', class:'btn primary', id:'bmSaveAll', onclick:nxSaveAll }, svg('save'), 'Guardar', kbd));
   else A.replaceChildren(
     h('button', { type:'button', class:'btn', id:'vwDownload', onclick: () => vwDownload(vwKind) }, svg('down'), 'Descargar'),
-    h('button', { type:'button', class:'btn primary', id:'vwSave', onclick: () => vwSave(vwKind) }, svg('save'), vwDest === 'inst' ? 'Guardar en instalación' : 'Guardar copia', kbd));
+    h('button', { type:'button', class:'btn primary', id:'vwSave', onclick:nxVwSaveAll }, svg('save'), vwDest === 'inst' ? 'Guardar en instalación' : 'Guardar copia', kbd));
 }
 /* en Marcadores hay opciones del mod (botones, tiempos) y archivos de marcadores: «Guardar» guarda las dos cosas */
 async function nxSaveAll(){ if(modDirty()) await saveFile(); if(bmDirty()) await bmSaveAll(); }
@@ -4148,32 +4550,45 @@ function renderRail(){}
 function updateRail(){}
 function spy(){}
 function renderMain(focusId){
-  binds = {}; vwBinds = []; marks = []; summaries = []; dgroups = []; cwRegs = []; NXM.length = 0;
+  if(NX.painting){ NX.again = true; return; }        // un campo con el foco lanza «change» al quitarlo: no repintar dentro del repintado
+  NX.painting = true;
+  try{ nxRender(focusId); }finally{ NX.painting = false; }
+  if(NX.again){ NX.again = false; setTimeout(renderMain, 0); }
+}
+function nxRender(focusId){
+  binds = {}; vwBinds = []; marks = []; summaries = []; dgroups = []; cwRegs = []; bmMarkFns = []; NXM.length = 0;
   const V = NXV[NX.view] || NXV.inicio;
   ui.tab = V.tab || 'mod';
   const m = $('#main'), y = window.scrollY;
   const kids = [h('div', { id:'msgLoad', role:'alert', hidden:true }), h('div', { id:'cwBar', class:'note warn', role:'status', hidden:true })];
   if(NX.view === 'inicio') kids.push(...nxInicio());
   else {
-    const items = V.items();
-    let cur = items.find(i => i.k === NX.item[NX.view]) || items[0];
+    const items = V.items(), real = items.filter(i => i.k);
+    const cur = real.find(i => i.k === NX.item[NX.view]) || real[0];
     NX.item[NX.view] = cur.k;
+    const railItem = i => {
+      if(!i.k) return h('div', { class:'nxrh' }, i.head);
+      const tg = h('span', { class:'nxtag' });
+      const up = () => { const r = i.live ? i.live() : null; tg.textContent = r ? r[0] : (i.tag || ''); tg.className = 'nxtag' + (r ? (r[1] ? ' ' + r[1] : '') : i.tagOn ? ' on' : ''); tg.hidden = !tg.textContent; };
+      up(); if(i.live) marks.push(up);
+      return h('button', { type:'button', 'data-item':i.k, 'aria-current':String(i === cur), onclick: () => { NX.item[NX.view] = i.k; renderMain(); window.scrollTo({ top:0, behavior:'instant' }); } }, h('span', {}, i.n), tg);
+    };
     kids.push(h('div', { class:'nxhead' }, h('h2', {}, V.t), h('p', {}, V.lead)),
       h('div', { class:'nxcols' },
-        h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(i => h('button', { type:'button', 'data-item':i.k, 'aria-current':String(i === cur), onclick: () => { NX.item[NX.view] = i.k; renderMain(); window.scrollTo({ top:0, behavior:'instant' }); } },
-          h('span', {}, i.n), i.tag ? h('span', { class:'nxtag' + (i.tagOn ? ' on' : '') }, i.tag) : null))),
+        h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
         h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
   }
   kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.28.0.'));
   m.replaceChildren(...kids);
   renderHeader();
-  if(ui.tab === 'bm') bmPaint();
-  if(ui.tab === 'view') applyFilter();
   paintLoadMsg(); paintProfiles();
   derived();
   window.scrollTo({ top:y, behavior:'instant' });
   if(focusId){ const e = document.getElementById(focusId); if(e) e.focus({ preventScroll:true }); }
 }
+bmPaint = function(){ if(ui.tab === 'bm') renderMain(); };       // (ui_bm.js y ui_rt.js lo llaman tras cada cambio de la lista)
+{ const f0 = hdAdd; hdAdd = function(){ const n = hdPick && String(hdPick.name || '').trim(); f0(); if(n && hdBlocks(VW.Server.cur).some(b => b.name === n)){ NX.hd = n; renderMain(); } }; }
+{ const f0 = hdAddMeasured; hdAddMeasured = function(name){ f0(name); NX.hd = name; renderMain(); }; }
 function updateConflicts(){               // (el de ui_e.js solo actuaba en la pestaña del mod)
   const r = cwConflicts();
   for(const g of cwRegs){
@@ -4227,7 +4642,7 @@ addEventListener('keydown', e => {
   if(e.key === 'Escape' && ui.sheet) openSheet(false);
   if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's'){
     e.preventDefault();
-    if(ui.tab === 'view') vwSave(vwKind); else if(ui.tab === 'bm') nxSaveAll(); else saveFile();
+    if(ui.tab === 'view') nxVwSaveAll(); else if(ui.tab === 'bm') nxSaveAll(); else saveFile();
   }
 });
 addEventListener('beforeunload', e => { if(modDirty() || vwAnyDirty() || bmDirty()){ e.preventDefault(); e.returnValue = ''; } });
@@ -4246,7 +4661,8 @@ pfRestore();
 vwRestore();
 requestAnimationFrame(nxFrame);
 window.__c6 = { nx:NX, go:nxGo, get state(){ return state; }, get saved(){ return saved; }, toLua, parseLua, mergeConfig, loadText, DEFAULTS, render:renderMain,
-  setDevs(list){ NX.devs = list; renderMain(); }, setDirs(i, c){ instDir = i; cfgDir = c; updateCfgBtn(); } };
+  setDevs(list){ NX.devs = list; renderMain(); }, setDirs(i, c){ instDir = i; cfgDir = c; updateCfgBtn(); },
+  VW, vwLoad, get bm(){ return bmGroups; }, get rt(){ return rtFiles; }, bmRefresh, get vwKind(){ return vwKind; } };
 </script>
 </body>
 </html>

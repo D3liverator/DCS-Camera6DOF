@@ -83,3 +83,49 @@ dialog.nxdlg::backdrop{background:rgba(0,0,0,.45)}
 
 .nxbind:has(+ details.nxmore){border-bottom:0;padding-bottom:4px}
 .nxbind + details.nxmore{margin-top:0;padding-bottom:6px;border-bottom:1px solid var(--line2)}
+
+/* ---------- Marcadores y DCS: fichas de archivo, filas cortas y campos que se abren ---------- */
+.nxrh{font:600 11.5px var(--fb);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:14px 10px 4px 15px}
+.nxrh:empty{padding:6px 0 0}
+@media (max-width:860px){.nxrh{flex-basis:100%;padding:8px 0 0}}
+.nxpick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.nxpk{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font:600 13.5px var(--fb);color:var(--muted);cursor:pointer}
+.nxpk small{font:500 11.5px var(--fb);color:var(--muted)} .nxpk small:empty{display:none}
+.nxpk:hover{color:var(--ink)}
+.nxpk[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)} .nxpk[aria-pressed=true] small{color:var(--bg);opacity:.75}
+.nxpk.add{border-style:dashed;color:var(--accent);background:none}
+.nxpk.add[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.nxdot{width:7px;height:7px;border-radius:50%;background:var(--amber-fill)}
+.nxform{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:12px 14px;margin:0 0 12px}
+.nxform>div{display:flex;gap:8px;flex-wrap:wrap}
+.nxform input{flex:1 1 220px;height:34px;border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:0 10px;min-width:0}
+.nxform .nxsub{margin:8px 0 0}
+.nxrows{border-top:1px solid var(--line2)}
+.nxrow{display:grid;grid-template-columns:2.1em minmax(120px,1.1fr) minmax(0,1.4fr) auto;gap:6px 12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line2)}
+.nxrow.key{grid-template-columns:2.1em minmax(0,1fr) auto}
+.nxrow.open{border-bottom-color:transparent}
+.nxnum{display:inline-grid;place-items:center;height:26px;border-radius:5px;background:var(--accent-soft);color:var(--ink);font:700 13px var(--fm)}
+.nxrow.key .nxnum{background:var(--sunk)}
+.nxname{height:32px;border:1px solid transparent;border-radius:5px;background:none;padding:0 8px;font:600 14.5px var(--fb);color:var(--ink);min-width:0;width:100%}
+.nxname:hover{border-color:var(--line)} .nxname:focus{border-color:var(--accent);background:var(--surface)}
+.nxrsum{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nxract{display:flex;gap:5px;align-items:center;justify-content:flex-end;white-space:nowrap}
+.nxract .nxopt{margin-right:6px}
+.nxtog[aria-expanded=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.nxedit{border-left:3px solid var(--accent);background:var(--surface);padding:12px 14px;margin:0 0 10px calc(2.1em + 12px);border-radius:0 6px 6px 0;border-bottom:1px solid var(--line2)}
+.nxedit.route{background:none;padding:2px 0 10px 14px}
+.nxedit .nxkeys{border-top:0}
+.nxedit .nxsub{margin:8px 0 0}
+.nxgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 10px}
+.nxgrid.g8{grid-template-columns:repeat(8,minmax(0,1fr))}
+@media (max-width:1100px){.nxgrid.g8{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:700px){.nxgrid,.nxgrid.g8{grid-template-columns:repeat(2,minmax(0,1fr))}.nxrow{grid-template-columns:2.1em minmax(0,1fr) auto}.nxrow .nxrsum{grid-column:2/-1;grid-row:2}.nxedit{margin-left:0}}
+.nxedge{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-top:10px}
+.nxedge span{font-size:12px;color:var(--muted);white-space:nowrap}
+.nxedge .bmedge{font:12px var(--fm);height:30px;border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:0 8px;min-width:0}
+.nxeact{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.nxfbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.nxpath{font:12px var(--fm);color:var(--muted);margin-left:auto;overflow-wrap:anywhere}
+.nxhd .bme{border:0;background:none;padding:0;margin:0}
+.nxhd .hdh{display:none}
+.nxhd .bme-f,.nxhd .bme .bmsum{margin-left:0}

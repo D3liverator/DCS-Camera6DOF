@@ -237,6 +237,18 @@ function hdBlockView(b, base){
     bl ? h('p', { class:'hint bmsum' }, 'Original: x ' + bl.x.map(hdF).join(' / ') + ' · y ' + bl.y.map(hdF).join(' / ') + ' · z ' + bl.z.map(hdF).join(' / ') + (bl.roll != null ? ' · alabeo ' + hdF(bl.roll) : '')) : null);
 }
 /* v0.23.0: aviones que ha medido el modo cabina y no tienen bloque en Server.lua */
+function hdCabCard(n){
+  const c = hdCabOf(n);
+  const r = c.views ? hdFromViews(c.views) : null;
+  const lim = r && !r.err ? r.lim : null;
+  return h('div', { class:'bme hdb' },
+    h('div', { class:'bme-h' }, h('span', { class:'bmn', title:'Avión' }, '✈'), h('b', { class:'hdname' }, n),
+      h('span', { class:'bme-b' }, h('span', { class:'tag ok' }, 'de serie'),
+        r && !r.err ? h('button', { type:'button', class:'btn sm', onclick: () => hdAddMeasured(n) }, 'Cambiar su caja (añadir a Server.lua)') : null)),
+    h('p', { class:'hint bmsum' }, 'Medido' + (c.fecha ? ' (' + c.fecha + ')' : '') + ': ' + hdMeasText(c) + '.'),
+    lim ? h('p', { class:'hint bmsum' }, 'Límites de serie (' + (c.carpeta || 'Views.lua') + '): x ' + lim.x.map(hdF).join(' / ') + ' · y ' + lim.y.map(hdF).join(' / ') + ' · z ' + lim.z.map(hdF).join(' / ') + (lim.roll != null ? ' · alabeo ' + hdF(lim.roll) : '')) : null,
+    !c.views ? h('p', { class:'hint bmsum' }, 'El mod no encontró su Views.lua: añádelo con «Añadir un avión» (abajo).') : (r && r.err ? h('p', { class:'hint bmsum' }, 'No se puede copiar su Views.lua: ' + r.err + '.') : null));
+}
 function hdCabSection(inServer){
   const kids = [h('h3', { class:'hdh' }, 'Cabinas medidas por el modo cabina')];
   if(!cfgDir){ kids.push(h('p', { class:'hint' }, 'Abre la carpeta Config (arriba, con la configuración) para ver las cabinas que ha medido el mod.')); return h('div', { class:'hdadd' }, ...kids); }
@@ -247,18 +259,38 @@ function hdCabSection(inServer){
   for(const n of names){
     const c = hdCabOf(n);
     if(inServer.has(n)){ kids.push(h('p', { class:'hint' }, h('b', {}, n), ': su caja está arriba (Server.lua).')); continue; }
-    const r = c.views ? hdFromViews(c.views) : null;
-    const lim = r && !r.err ? r.lim : null;
-    kids.push(h('div', { class:'bme hdb' },
-      h('div', { class:'bme-h' }, h('span', { class:'bmn', title:'Avión' }, '✈'), h('b', { class:'hdname' }, n),
-        h('span', { class:'bme-b' }, h('span', { class:'tag ok' }, 'de serie'),
-          r && !r.err ? h('button', { type:'button', class:'btn sm', onclick: () => hdAddMeasured(n) }, 'Cambiar su caja (añadir a Server.lua)') : null)),
-      h('p', { class:'hint bmsum' }, 'Medido' + (c.fecha ? ' (' + c.fecha + ')' : '') + ': ' + hdMeasText(c) + '.'),
-      lim ? h('p', { class:'hint bmsum' }, 'Límites de serie (' + (c.carpeta || 'Views.lua') + '): x ' + lim.x.map(hdF).join(' / ') + ' · y ' + lim.y.map(hdF).join(' / ') + ' · z ' + lim.z.map(hdF).join(' / ') + (lim.roll != null ? ' · alabeo ' + hdF(lim.roll) : '')) : null,
-      !c.views ? h('p', { class:'hint bmsum' }, 'El mod no encontró su Views.lua: añádelo con «Añadir un avión» (abajo).') : (r && r.err ? h('p', { class:'hint bmsum' }, 'No se puede copiar su Views.lua: ' + r.err + '.') : null)));
+    kids.push(hdCabCard(n));
   }
   kids.push(h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn sm', onclick: () => { hdCab = undefined; renderMain(); } }, 'Volver a leer ' + HD_CABFILE)));
   return h('div', { class:'hdadd' }, ...kids);
+}
+function hdAddKids(){
+  const add = [h('h3', { class:'hdh' }, 'Añadir un avión')];
+  if(!instDir) add.push(h('p', { class:'hint' }, 'Conecta la instalación de DCS para elegir el avión de Mods\\aircraft.'));
+  else if(hdMods === null){ add.push(h('p', { class:'hint' }, hdBusy ? 'Buscando aviones…' : '')); if(!hdBusy) setTimeout(hdScan, 0); }
+  else if(hdModsErr) add.push(note('warn', 'warn', hdModsErr));
+  else {
+    const sel = h('select', { id:'hdFolder', 'aria-label':'Avión de la instalación' }, h('option', { value:'' }, 'Elige un avión de Mods\\aircraft (' + hdMods.length + ')…'), ...hdMods.map(x => h('option', { value:x.folder }, x.folder)));
+    if(hdPick && hdPick.folder) sel.value = hdPick.folder;
+    sel.addEventListener('change', () => { if(sel.value) hdLoadFolder(sel.value); });
+    add.push(h('div', { class:'profrow bmform' }, sel));
+  }
+  const inp = h('input', { type:'file', accept:'.lua', multiple:true, hidden:true, id:'hdFiles' });
+  inp.addEventListener('change', async ev => { const fs = [...ev.target.files]; ev.target.value = ''; if(fs.length) await hdImport(fs); });
+  add.push(h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn sm', onclick: () => inp.click() }, svg('open'), 'Avión de la comunidad: elegir su Views.lua (y entry.lua)…'), inp),
+    h('p', { class:'hint' }, 'Los aviones de la comunidad están en Saved Games\\DCS\\Mods\\aircraft\\<avión>: elige a la vez su Views.lua y su entry.lua.'));
+  if(hdPick){
+    const p = hdPick;
+    if(p.err) add.push(note(p.table ? '' : 'warn', p.table ? 'info' : 'warn', p.err));
+    if(p.table){
+      const nm = h('input', { type:'text', id:'hdName', value:p.name, list:'dl-hdnames', autocomplete:'off', spellcheck:'false', 'aria-label':'Nombre interno del avión' });
+      nm.addEventListener('input', () => { p.name = nm.value; });
+      add.push(h('p', { class:'hint' }, 'De ' + p.src + (p.lim ? ' · límites de serie: x ' + p.lim.x.map(hdF).join(' / ') + ', y ' + p.lim.y.map(hdF).join(' / ') + ', z ' + p.lim.z.map(hdF).join(' / ') : '') + '. Nombre interno (el del editor de misiones; sale de make_flyable en su entry.lua' + (p.names.length ? '' : ', que no se ha encontrado: escríbelo') + '):'),
+        h('datalist', { id:'dl-hdnames' }, p.names.map(v => h('option', { value:v }))),
+        h('div', { class:'profrow bmform' }, nm, h('button', { type:'button', class:'btn primary', id:'hdAdd', onclick:hdAdd }, 'Añadir a Server.lua'), h('button', { type:'button', class:'btn', onclick: () => { hdPick = null; renderMain(); } }, 'Cancelar')));
+    }
+  }
+  return add;
 }
 function hdSection(){
   const F = VW.Server;
@@ -271,33 +303,7 @@ function hdSection(){
     if(blocks.length) kids.push(...blocks.map(b => hdBlockView(b, base.get(b.name))));
     else kids.push(h('p', { class:'hint' }, 'Server.lua no tiene todavía ningún bloque de avión.'));
     kids.push(hdCabSection(new Set(blocks.map(b => b.name))));
-    // añadir un avión
-    const add = [h('h3', { class:'hdh' }, 'Añadir un avión')];
-    if(!instDir) add.push(h('p', { class:'hint' }, 'Conecta la instalación de DCS para elegir el avión de Mods\\aircraft.'));
-    else if(hdMods === null){ add.push(h('p', { class:'hint' }, hdBusy ? 'Buscando aviones…' : '')); if(!hdBusy) setTimeout(hdScan, 0); }
-    else if(hdModsErr) add.push(note('warn', 'warn', hdModsErr));
-    else {
-      const sel = h('select', { id:'hdFolder', 'aria-label':'Avión de la instalación' }, h('option', { value:'' }, 'Elige un avión de Mods\\aircraft (' + hdMods.length + ')…'), ...hdMods.map(x => h('option', { value:x.folder }, x.folder)));
-      if(hdPick && hdPick.folder) sel.value = hdPick.folder;
-      sel.addEventListener('change', () => { if(sel.value) hdLoadFolder(sel.value); });
-      add.push(h('div', { class:'profrow bmform' }, sel));
-    }
-    const inp = h('input', { type:'file', accept:'.lua', multiple:true, hidden:true, id:'hdFiles' });
-    inp.addEventListener('change', async ev => { const fs = [...ev.target.files]; ev.target.value = ''; if(fs.length) await hdImport(fs); });
-    add.push(h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn sm', onclick: () => inp.click() }, svg('open'), 'Avión de la comunidad: elegir su Views.lua (y entry.lua)…'), inp),
-      h('p', { class:'hint' }, 'Los aviones de la comunidad están en Saved Games\\DCS\\Mods\\aircraft\\<avión>: elige a la vez su Views.lua y su entry.lua.'));
-    if(hdPick){
-      const p = hdPick;
-      if(p.err) add.push(note(p.table ? '' : 'warn', p.table ? 'info' : 'warn', p.err));
-      if(p.table){
-        const nm = h('input', { type:'text', id:'hdName', value:p.name, list:'dl-hdnames', autocomplete:'off', spellcheck:'false', 'aria-label':'Nombre interno del avión' });
-        nm.addEventListener('input', () => { p.name = nm.value; });
-        add.push(h('p', { class:'hint' }, 'De ' + p.src + (p.lim ? ' · límites de serie: x ' + p.lim.x.map(hdF).join(' / ') + ', y ' + p.lim.y.map(hdF).join(' / ') + ', z ' + p.lim.z.map(hdF).join(' / ') : '') + '. Nombre interno (el del editor de misiones; sale de make_flyable en su entry.lua' + (p.names.length ? '' : ', que no se ha encontrado: escríbelo') + '):'),
-          h('datalist', { id:'dl-hdnames' }, p.names.map(v => h('option', { value:v }))),
-          h('div', { class:'profrow bmform' }, nm, h('button', { type:'button', class:'btn primary', id:'hdAdd', onclick:hdAdd }, 'Añadir a Server.lua'), h('button', { type:'button', class:'btn', onclick: () => { hdPick = null; renderMain(); } }, 'Cancelar')));
-      }
-    }
-    kids.push(h('div', { class:'hdadd' }, ...add));
+    kids.push(h('div', { class:'hdadd' }, ...hdAddKids()));
   }
   return h('section', { class:'sec', id:'sec-cabeza', 'aria-labelledby':'h-cabeza' },
     h('div', { class:'sec-h' }, h('h2', { id:'h-cabeza' }, 'Límites de la cabeza en cabina'),

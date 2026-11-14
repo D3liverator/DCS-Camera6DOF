@@ -51,6 +51,7 @@ t_motion.py pass=13 fail=0 err=0
 t_nocfg.py pass=2 fail=0 err=0
 t_nodefaults.py pass=6 fail=0 err=0
 t_nx_cfg.py pass=19 fail=0 err=0
+t_nx_datos.py pass=34 fail=0 err=0
 t_off.py pass=4 fail=0 err=0
 t_ofree.py pass=11 fail=0 err=0
 t_onboard.py pass=11 fail=0 err=0

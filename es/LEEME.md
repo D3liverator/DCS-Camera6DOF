@@ -105,7 +105,13 @@ configurador es inmediato).
 
 - **Primeros pasos**: cuatro pasos (carpeta, mandos, ejes, guardar) para mover la cámara en diez minutos.
 - **Movimiento**: los ejes, su tacto y los mandos. **Funciones**: el **botón modificador** y cada función con sus botones y
-  ajustes juntos. **Marcadores** y **DCS**: lo mismo que en el configurador actual. **Resumen**: todo lo asignado, por mando.
+  ajustes juntos. **Resumen**: todo lo asignado, por mando.
+- **Marcadores**: cámara libre, cámaras a bordo, recorridos y archivos. Se elige el mapa (o el avión) con una ficha; cada
+  marcador, recorrido o keyframe es una fila corta y sus campos se abren con *Editar*. **Guardar** (arriba) guarda todos los
+  archivos con cambios.
+- **DCS**: carpetas y dónde se guarda, límites del zoom, espacio de la cabeza en cabina (un avión cada vez) y, debajo, los
+  grupos de parámetros de `View.lua` y de `Server.lua`. *Cambios y archivos* enseña lo que difiere del original de DCS.
+  **Guardar copia** (arriba) guarda los dos archivos si los dos tienen cambios.
 - **Asignar moviendo**: pulsa *Asignar* y mueve el eje o pulsa el botón; si mantienes el modificador, queda «con
   modificador». El navegador no ve los mandos hasta que pulsas un botón de cada uno con la ventana activa. *A mano* deja
   escribir el nombre (`JOY_X`, `JOY_BTN3`…).

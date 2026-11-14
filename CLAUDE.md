@@ -96,11 +96,15 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   lo medido en cada campo y *Cambiar su caja* = `hdAddMeasured` con la copia del `Views.lua`). `ui_rt.js`: recorridos. `ui_bm.js`:
   marcadores.
 - `Camera6DOF-Configurador-nuevo.html` — **configurador nuevo, en pruebas** (generado por el mismo `build.sh`; sustituirá al actual
-  cuando Marcadores y DCS estén rehechos y sus pruebas migradas). Misma lógica y utilidades (`schema_gen.js`, `logic_*.js`,
+  cuando el usuario lo dé por bueno y se migren las pruebas del antiguo). Misma lógica y utilidades (`schema_gen.js`, `logic_*.js`,
   `ui_a.js`…`ui_rt.js` y `ui_e.js` hasta `---------- arranque ----------`) con otra cáscara: `nx_css.css`, `nx_body.html`,
   `nx_fields.js` (`FLD[ruta]` = campo de cada opción), `nx_pads.js` (Gamepad API, `Config\Camera6DOF_Dispositivos.lua`, emparejar
   mando del navegador ↔ nombre de DCS, asignar moviendo, modificador) y `nx_ui.js` (vistas `NXV`, `NX_FN`, `nxBind`, resumen,
-  asistente; quita las asignaciones de `DEFAULTS`: sin archivo cargado no hay ejes ni botones). Pruebas `t_nx_cfg.py`. El mod
+  asistente; quita las asignaciones de `DEFAULTS`: sin archivo cargado no hay ejes ni botones) y `nx_data.js` (Marcadores y DCS:
+  solo la pintura —fichas `nxPick`, filas `nxBmRow` / `nxRtRoute` / `nxRtKey` que se abren con `NXO`, `nxVwHead`, `nxDcs`—; la
+  lógica es la de `ui_bm.js`, `ui_rt.js`, `ui_d.js` y `ui_hd.js`, que repintan con `bmPaint` / `renderMain`, sustituidos en nx).
+  Una entrada de la lista de la izquierda es `{ k, n, tag, live, body }` (`live()` = etiqueta al día) o `{ head }`. Pruebas
+  `t_nx_cfg.py` y `t_nx_datos.py` (carpetas simuladas). El mod
   escribe los mandos con `H.writeDevices` (`hook_input.lua`, en `buildLayer`; `t_dispositivos.py`).
 - `TouchPortal/Camera6DOF.tpp` — **generado** desde `dev/touchportal/Camera6DOF/`. `Camera6DOF-Airshow.tpz2` = página del usuario.
 

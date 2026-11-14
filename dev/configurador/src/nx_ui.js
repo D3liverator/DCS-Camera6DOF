@@ -22,11 +22,11 @@ function nxF(p){                      // campo por su ruta; [ruta, 'otra etiquet
   if(Array.isArray(p)){ const l = r.querySelector('label, .lbl'); if(l) l.textContent = p[1]; }
   return r;
 }
-function nxMore(list, title){
+function nxMore(list, title, plain){
   const kids = list.flatMap(p => Array.isArray(p) && typeof p[0] !== 'string' ? p : [nxF(p)]).filter(Boolean);
   if(!kids.length) return null;
   const key = 'more_' + NX.view + '_' + (NX.item[NX.view] || '') + '_' + (title || '');
-  const d = h('details', { class:'nxmore' }, h('summary', {}, (title || 'Más opciones') + ' (' + kids.length + ')'), h('div', {}, ...kids));
+  const d = h('details', { class:'nxmore' }, h('summary', {}, (title || 'Más opciones') + (plain ? '' : ' (' + kids.length + ')')), h('div', {}, ...kids));
   d.open = !!ui.open[key]; d.addEventListener('toggle', () => { ui.open[key] = d.open; });
   return d;
 }
@@ -174,28 +174,8 @@ const NXV = {
         w.length ? h('div', { class:'nxlist' }, ...w.map(b => h('div', {}, h('div', { class:'grow' }, h('b', {}, b.path.startsWith('axes.') ? NX_AXT[b.path.split('.')[1]] || b.label : NX_BL[b.path] || b.label), h('small', {}, b.show + ' + modificador')), h('button', { type:'button', class:'btn sm', onclick: () => nxGoto(b.path) }, 'Ir'))))
           : nxSub('Nada todavía. Marca «Con modificador» en un eje o en un botón, o mantén el modificador mientras lo asignas.')]; } },
       ].concat(NX_FN.map(f => ({ k:f.k, n:f.n, tag:f.btns.some(b => nxHas(b[0])) ? 'con botón' : 'Touch Portal', tagOn:f.btns.some(b => nxHas(b[0])), body: () => nxFnBody(f) }))) },
-  marcadores:{ t:'Marcadores', tab:'bm', lead:'Posiciones de cámara guardadas y recorridos entre ellas.', items: () => {
-    const n = k => bmGroups ? bmGroups.filter(g => g.kind === k).reduce((a, g) => a + g.entries.length, 0) : null;
-    const old = show => h('div', { class:'nxold' }, ...renderBm().map(s => { s.hidden = !show.includes(s.id); return s; }));
-    return [
-      { k:'libre', n:'Cámara libre', tag:n('free') == null ? '' : String(n('free')), body: () => [h('h3', { class:'nxt' }, 'Marcadores de la cámara libre'), nxSub('Posiciones guardadas en el mapa (un archivo por mapa). La cámara viaja de una a otra.'),
-        nxSec('Botones'), ...NX_BM_BTN.map(p => nxBtn(p)), nxSec('Ajustes'), nxF(['bookmarks.duration', 'Tiempo del viaje a un marcador']), nxSec('Guardados'), old(['sec-bmlibre'])] },
-      { k:'bordo', n:'Cámaras a bordo', tag:n('obj') == null ? '' : String(n('obj')), body: () => [h('h3', { class:'nxt' }, 'Cámaras a bordo'), nxSub('Posiciones fijas en el avión, por tipo de avión. Son las de la vista «A bordo».'),
-        nxSec('Botones'), nxSub('Usan los mismos botones que los marcadores de la cámara libre: en la vista a bordo, guardan y recorren las cámaras del avión.'), nxSec('Guardadas'), old(['sec-bmobjeto'])] },
-      { k:'rutas', n:'Recorridos', tag:typeof rtFiles !== 'undefined' && rtFiles.length ? String(rtFiles.reduce((a, f) => a + f.routes.length, 0)) : '', body: () => [h('h3', { class:'nxt' }, 'Recorridos'), nxSub('La cámara pasa sola por una lista de puntos, con curva suave. Se crean en el juego desde Touch Portal.'),
-        nxSec('Ajustes'), nxF(['bookmarks.route_time', 'Tiempo entre puntos de un recorrido nuevo']), nxSec('Guardados'), old(['sec-bmrecorridos'])] },
-      { k:'archivos', n:'Archivos', body: () => [h('h3', { class:'nxt' }, 'Archivos de marcadores'), nxSub('Crear el archivo de un mapa o de un avión, importar y exportar.'), old(['sec-bmarchivos'])] },
-    ]; } },
-  dcs:{ t:'DCS', tab:'view', lead:'Límites que pone DCS, no el mod. Se guardan en tu Saved Games (no tocan la instalación) y valen al reiniciar DCS.', items: () => {
-    const old = (kind, show) => { vwKind = kind; return h('div', { class:'nxold' }, ...renderDcs().map(s => { s.hidden = !!show && !show.includes(s.id); return s; })); };
-    const zr = n => VW.View.a && VW.View.a.last.get(n) ? vwRow('View', n, VW_CAT.View[n] || ['other', n, '', null, null, null]) : null;
-    return [
-      { k:'zoom', n:'Límites del zoom', body: () => { const o = old('View', ['sec-conexion']); return [h('h3', { class:'nxt' }, 'Límites del zoom'), nxSub('DCS no deja cerrar el zoom por debajo de su mínimo (3° es el mínimo real). Para teleobjetivo, bájalo.'),
-        nxSec('Ajustes'), zr('ExternalViewAngleMin'), zr('ExternalViewAngleMax'), VW.View.a ? null : nxSub('Conecta la instalación de DCS (abajo) para leer View.lua.'), nxSec('Archivo'), o]; } },
-      { k:'cabeza', n:'Cabeza en cabina', body: () => [h('h3', { class:'nxt' }, 'Espacio para mover la cabeza en cabina'), nxSub('El modo cabina mide cuánto deja DCS mover la cabeza en cada avión. Si se queda corto, amplíalo aquí.'), old('Server', ['sec-conexion', 'sec-cabeza'])] },
-      { k:'view', n:'View.lua completo', body: () => [h('h3', { class:'nxt' }, 'View.lua'), nxSub('Todos los parámetros, para quien los conozca. Lo normal es no tocar nada aquí.'), old('View')] },
-      { k:'server', n:'Server.lua completo', body: () => [h('h3', { class:'nxt' }, 'Server.lua'), nxSub('Todos los parámetros, para quien los conozca.'), old('Server')] },
-    ]; } },
+  marcadores:{ t:'Marcadores', tab:'bm', lead:'Posiciones de cámara guardadas y recorridos entre ellas.', items: () => nxMarcadores() },
+  dcs:{ t:'DCS', tab:'view', lead:'Límites y ajustes que pone DCS, no el mod. Se guardan como copia en tu Saved Games (no tocan la instalación) y valen al reiniciar DCS.', items: () => nxDcs() },
   resumen:{ t:'Resumen', lead:'Qué hace cada eje y cada botón de cada mando. Pulsa una función para ir a donde se configura.', items: () => {
     const L = cwList(), keys = [...new Set(L.map(nxDevKey))].sort();
     const free = Object.keys(NX_BL).filter(p => !nxHas(p) && p !== 'shift');
@@ -289,7 +269,7 @@ function renderHeader(){
     h('button', { type:'button', class:'btn primary', id:'bmSaveAll', onclick:nxSaveAll }, svg('save'), 'Guardar', kbd));
   else A.replaceChildren(
     h('button', { type:'button', class:'btn', id:'vwDownload', onclick: () => vwDownload(vwKind) }, svg('down'), 'Descargar'),
-    h('button', { type:'button', class:'btn primary', id:'vwSave', onclick: () => vwSave(vwKind) }, svg('save'), vwDest === 'inst' ? 'Guardar en instalación' : 'Guardar copia', kbd));
+    h('button', { type:'button', class:'btn primary', id:'vwSave', onclick:nxVwSaveAll }, svg('save'), vwDest === 'inst' ? 'Guardar en instalación' : 'Guardar copia', kbd));
 }
 /* en Marcadores hay opciones del mod (botones, tiempos) y archivos de marcadores: «Guardar» guarda las dos cosas */
 async function nxSaveAll(){ if(modDirty()) await saveFile(); if(bmDirty()) await bmSaveAll(); }
@@ -298,32 +278,45 @@ function renderRail(){}
 function updateRail(){}
 function spy(){}
 function renderMain(focusId){
-  binds = {}; vwBinds = []; marks = []; summaries = []; dgroups = []; cwRegs = []; NXM.length = 0;
+  if(NX.painting){ NX.again = true; return; }        // un campo con el foco lanza «change» al quitarlo: no repintar dentro del repintado
+  NX.painting = true;
+  try{ nxRender(focusId); }finally{ NX.painting = false; }
+  if(NX.again){ NX.again = false; setTimeout(renderMain, 0); }
+}
+function nxRender(focusId){
+  binds = {}; vwBinds = []; marks = []; summaries = []; dgroups = []; cwRegs = []; bmMarkFns = []; NXM.length = 0;
   const V = NXV[NX.view] || NXV.inicio;
   ui.tab = V.tab || 'mod';
   const m = $('#main'), y = window.scrollY;
   const kids = [h('div', { id:'msgLoad', role:'alert', hidden:true }), h('div', { id:'cwBar', class:'note warn', role:'status', hidden:true })];
   if(NX.view === 'inicio') kids.push(...nxInicio());
   else {
-    const items = V.items();
-    let cur = items.find(i => i.k === NX.item[NX.view]) || items[0];
+    const items = V.items(), real = items.filter(i => i.k);
+    const cur = real.find(i => i.k === NX.item[NX.view]) || real[0];
     NX.item[NX.view] = cur.k;
+    const railItem = i => {
+      if(!i.k) return h('div', { class:'nxrh' }, i.head);
+      const tg = h('span', { class:'nxtag' });
+      const up = () => { const r = i.live ? i.live() : null; tg.textContent = r ? r[0] : (i.tag || ''); tg.className = 'nxtag' + (r ? (r[1] ? ' ' + r[1] : '') : i.tagOn ? ' on' : ''); tg.hidden = !tg.textContent; };
+      up(); if(i.live) marks.push(up);
+      return h('button', { type:'button', 'data-item':i.k, 'aria-current':String(i === cur), onclick: () => { NX.item[NX.view] = i.k; renderMain(); window.scrollTo({ top:0, behavior:'instant' }); } }, h('span', {}, i.n), tg);
+    };
     kids.push(h('div', { class:'nxhead' }, h('h2', {}, V.t), h('p', {}, V.lead)),
       h('div', { class:'nxcols' },
-        h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(i => h('button', { type:'button', 'data-item':i.k, 'aria-current':String(i === cur), onclick: () => { NX.item[NX.view] = i.k; renderMain(); window.scrollTo({ top:0, behavior:'instant' }); } },
-          h('span', {}, i.n), i.tag ? h('span', { class:'nxtag' + (i.tagOn ? ' on' : '') }, i.tag) : null))),
+        h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
         h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
   }
   kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.28.0.'));
   m.replaceChildren(...kids);
   renderHeader();
-  if(ui.tab === 'bm') bmPaint();
-  if(ui.tab === 'view') applyFilter();
   paintLoadMsg(); paintProfiles();
   derived();
   window.scrollTo({ top:y, behavior:'instant' });
   if(focusId){ const e = document.getElementById(focusId); if(e) e.focus({ preventScroll:true }); }
 }
+bmPaint = function(){ if(ui.tab === 'bm') renderMain(); };       // (ui_bm.js y ui_rt.js lo llaman tras cada cambio de la lista)
+{ const f0 = hdAdd; hdAdd = function(){ const n = hdPick && String(hdPick.name || '').trim(); f0(); if(n && hdBlocks(VW.Server.cur).some(b => b.name === n)){ NX.hd = n; renderMain(); } }; }
+{ const f0 = hdAddMeasured; hdAddMeasured = function(name){ f0(name); NX.hd = name; renderMain(); }; }
 function updateConflicts(){               // (el de ui_e.js solo actuaba en la pestaña del mod)
   const r = cwConflicts();
   for(const g of cwRegs){
@@ -377,7 +370,7 @@ addEventListener('keydown', e => {
   if(e.key === 'Escape' && ui.sheet) openSheet(false);
   if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's'){
     e.preventDefault();
-    if(ui.tab === 'view') vwSave(vwKind); else if(ui.tab === 'bm') nxSaveAll(); else saveFile();
+    if(ui.tab === 'view') nxVwSaveAll(); else if(ui.tab === 'bm') nxSaveAll(); else saveFile();
   }
 });
 addEventListener('beforeunload', e => { if(modDirty() || vwAnyDirty() || bmDirty()){ e.preventDefault(); e.returnValue = ''; } });
@@ -396,4 +389,5 @@ pfRestore();
 vwRestore();
 requestAnimationFrame(nxFrame);
 window.__c6 = { nx:NX, go:nxGo, get state(){ return state; }, get saved(){ return saved; }, toLua, parseLua, mergeConfig, loadText, DEFAULTS, render:renderMain,
-  setDevs(list){ NX.devs = list; renderMain(); }, setDirs(i, c){ instDir = i; cfgDir = c; updateCfgBtn(); } };
+  setDevs(list){ NX.devs = list; renderMain(); }, setDirs(i, c){ instDir = i; cfgDir = c; updateCfgBtn(); },
+  VW, vwLoad, get bm(){ return bmGroups; }, get rt(){ return rtFiles; }, bmRefresh, get vwKind(){ return vwKind; } };
