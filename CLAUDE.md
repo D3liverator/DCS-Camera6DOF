@@ -31,7 +31,11 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     `hook_input.lua`; el plugin los pasa al evento `ev.tpbtn` y no repite el de la otra instancia en 0,5 s; `t_tp_botones.py`).
   - `hook_instance.lua` — cambio de instancia: `H.switchInstance(n)` escribe la señal `%TEMP%\Camera6DOF_switch.trigger` (sin `n`, a
     la siguiente; `instance.to1` / `to2` → ` index=<n>`), cada instancia deja dicho quién es en `%TEMP%\Camera6DOF_inst_<carpeta>.txt`
-    (`port=<puerto de órdenes> inst=<carpeta>`) y `H.focusTick` lee la ventana activa (`Camera6DOF_focus.txt`). Prueba `t_instancia.py`.
+    (`port=<puerto de órdenes> inst=<carpeta>`) y `H.focusTick` lee la ventana activa (`Camera6DOF_focus.txt`, cada 0,1 s): suelta los
+    ejes (`H.inputFocusLost`) si el foco pasa a otra ventana, si `seq` salta 2 (se fue y volvió entre dos lecturas) o si cambia `act`
+    (el vigilante ha activado esta ventana); esta ventana = su puerto, su pid (una vez reconocida) o su carpeta. `H.axisWatch` anota
+    en el log un eje desviado 10 s sin cambiar (`eje quieto:`; pequeño = zona muerta, grande = un cambio que DCS no mandó). Pruebas
+    `t_instancia.py`, `t_focus.py`.
   - `hook_engine.lua` — arranca el motor: carga `engine.lua` en un entorno propio cuyas `Lo*` se buscan en la tabla `Export` del hook
     (o en `_G`: solo en pruebas), con las colas `__Camera6DOF_bus`; `onSimulationStart` → `H.engineStart`, `onSimulationStop` →
     `Camera6DOF_Stop`, cada `onSimulationFrame` después de `tick()` → `Camera6DOF_Frame`.
@@ -103,7 +107,11 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   ventana activa (`%TEMP%\Camera6DOF_focus.txt`). Señal: sola = la siguiente; `index=<n>` = la n-ésima por puerto de órdenes (la 1 =
   el más bajo); `port=` / `target=` (plugin). Reconoce cada proceso por su carpeta (`-w` de su línea de comandos) + lo que dice cada
   instancia (`Camera6DOF_inst_*.txt`), sin preguntar a Windows por los puertos (lento; queda de reserva). Con una ventana que no
-  responde no une las colas de entrada (se quedaría parado). **Va también dentro del `.tpp`** (`build.sh` lo copia): el plugin lo
+  responde no une las colas de entrada (se quedaría parado). **Una ventana que ya está en primer plano no se toca** (reactivarla —Alt
+  simulado, colas unidas, «siempre encima»— hacía que DCS perdiera un instante el mando y un eje se quedaba puesto: v0.33.2); no
+  minimizar ni restaurar nunca DCS. Archivo de ventana activa con `seq=` (cambios de ventana) y `act=` (activaciones propias); mira
+  cada 50 ms. El plugin no manda la señal si esa instancia ya es la activa, lanza el vigilante sin ventana (`CreateNoWindow`) y no
+  lanza otro si existe su mutex. **Va también dentro del `.tpp`** (`build.sh` lo copia): el plugin lo
   lanza oculto con `-Parent <pid>` si hay dos instancias y no está en marcha (un mutex impide que haya dos; `-Parent` lo termina
   con el plugin). Solo se puede probar en Windows: aquí, su sintaxis (pwsh) y `t_instancia.py` I6.
 - `Config/Camera6DOF.lua` — configuración de partida del paquete: todos los ajustes (los del usuario) pero **sin ejes ni botones**
@@ -220,7 +228,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   de grabaciones antiguas (`oldCall`): si cambia el formato, añadir allí la conversión.
 - **Codificaciones:** `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2; `switch_instance.ps1` ASCII;
   `*.cmd` CRLF (`.gitattributes`); `LEEME.md` UTF-8.
-- **Plugin de Touch Portal** (v33, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
+- **Plugin de Touch Portal** (v34, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
   `tablas.ps1` (texto de cada opción → orden del mod, en inglés y con los textos antiguos en español para las páginas viejas; textos
   de los estados; `$STATEDEFS`). `plugin.ps1` (a mano) carga `tablas.ps1`. Al cambiarlo: subir `VERSION` en `gen.py` y decir al
   usuario que lo reimporte. Estructura: subcategorías (`subCategoryId`, API 7) para acciones y eventos; `parentGroup` para los

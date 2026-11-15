@@ -353,6 +353,7 @@ function H.poll()
                     local t = H.raw[info.dev]
                     if not t then t = {}; H.raw[info.dev] = t end
                     t[info.src] = tonumber(a.value) or 0
+                    H.rawT[info.dev .. '|' .. info.src] = nil      -- valor nuevo: vuelve a contar (H.axisWatch)
                 end
             end
         end
@@ -538,6 +539,26 @@ function H.updateBoost(now)
     end
 end
 
+-- v0.33.2, diagnostico: un eje que se queda desviado sin cambiar 10 s se anota en el log una vez. Si la camara se mueve sola, dice
+-- si es el mando (un valor pequeno: el stick no vuelve del todo al centro y hace falta mas zona muerta) o un valor que DCS dejo
+-- de actualizar (uno grande, el de cuando se movia: una perdida del foco que el mod no vio).
+H.rawT = {}
+function H.axisWatch(now)
+    for dev, t in pairs(H.raw) do
+        for src, v in pairs(t) do
+            local k = dev .. '|' .. src
+            local w = H.rawT[k]
+            if math.abs(v) < 0.005 then H.rawT[k] = nil
+            elseif not w then H.rawT[k] = { t = now }
+            elseif not w.said and now - w.t >= 10 then
+                w.said = true
+                H.log(string.format('eje quieto: %s de %s lleva 10 s en %+.3f sin cambiar (si la camara se mueve sola: %s)', src, dev, v,
+                    math.abs(v) < 0.15 and 'el stick no vuelve del todo al centro, sube su zona muerta' or 'DCS no ha mandado el cambio del eje; perdida del foco?'))
+            end
+        end
+    end
+end
+
 function H.zeroTargets()
     for k in pairs(H.targets) do H.targets[k] = 0 end
     H.levelCode = 0
@@ -550,7 +571,7 @@ end
 function H.inputFocusLost(why)
     local any = false
     for _, t in pairs(H.raw) do for _, v in pairs(t) do if math.abs(v) > 0.05 then any = true end end end
-    H.raw = {}
+    H.raw = {}; H.rawT = {}
     for _, f in pairs(H.FEATS) do
         if f.held and not f.rHeld and not f.inst then H.featPress(f, false, why) end
     end

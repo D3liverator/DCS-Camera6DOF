@@ -8,7 +8,12 @@
 # (salvo la senal, un archivo "vivo", el archivo de ventana activa y las lineas de diagnostico que anade al archivo -Log).
 # Ventana activa: cuando cambia la ventana en primer plano (por ejemplo, al hacer clic con el raton en otra instancia de DCS),
 # escribe en -Focus (por defecto Camera6DOF_focus.txt junto a la senal) que instancia es: el plugin de Touch Portal la toma como
-# destino. Formato: "<ticks> dcs=1 pid=<pid> inst=<carpeta> ports=<puertos UDP de 127.0.0.1 del proceso>" o "<ticks> dcs=0".
+# destino. Formato: "<ticks> dcs=1 pid=<pid> inst=<carpeta> ports=<puerto de ordenes del mod> seq=<n>" o "<ticks> dcs=0 pid=<pid> seq=<n>"
+# (seq cuenta los cambios de ventana: el mod ve asi tambien una perdida del foco muy corta), mas " act=<n>" (cuenta las veces que
+# el vigilante ha activado una ventana: el mod suelta los ejes, porque DCS puede perder un cambio del mando mientras). Mira la
+# ventana activa cada 50 ms.
+# v0.33.2: una ventana que ya esta en primer plano no se toca (antes se volvia a activar entera, y en la v0.33.0 incluso se
+# minimizaba y restauraba: DCS perdia un instante el mando y un eje se podia quedar movido).
 # Senal con "index=<n>" (botones del mando "pasar a la instancia 1 / 2"): la n-esima instancia, ordenadas por su puerto de ordenes.
 # -Parent <pid>: lo lanza el plugin de Touch Portal; termina cuando ese proceso deja de existir.
 param([string]$Trigger = '', [string]$Alive = '', [string]$Log = '', [string]$Focus = '', [switch]$Persistent, [int]$Parent = 0)
@@ -112,11 +117,15 @@ public class C6DWin {
         if (-not [C6DWin]::GetGUIThreadInfo($th, [ref]$gi)) { return $false }
         return ($gi.hwndActive -eq $h) -and ($gi.hwndFocus -ne [IntPtr]::Zero)
     }
-    function Done($h) { return ([C6DWin]::GetForegroundWindow() -eq $h) -and (ActiveIn $h) }
+    # hecho = Windows la tiene en primer plano (es lo que mira DCS para leer el mando); lo de activa y con foco solo se anota
+    function Done($h) { return ([C6DWin]::GetForegroundWindow() -eq $h) }
 
     # Trae la ventana h al frente Y la deja activa con el foco del teclado (no basta con dibujarla encima: DCS solo lee
     # teclado y raton en la ventana activa). Despues lleva el puntero del raton dentro de ella si estaba fuera.
     function BringToFront($h, $fg) {
+        if ($h -eq $fg -and -not [C6DWin]::IsIconic($h)) { Note 'ya esta en primer plano: no se toca (activa y con foco=' + (ActiveIn $h) + ')'; return }
+        # se va a activar una ventana: los ejes de las dos se sueltan (el mod lo ve en act= del archivo de ventana activa)
+        $script:actCount++; $script:focusForce = $true
         if ([C6DWin]::IsIconic($h)) { [void][C6DWin]::ShowWindowAsync($h, 9) }
         $dummy = 0
         $fgThread = [C6DWin]::GetWindowThreadProcessId($fg, [ref]$dummy)
@@ -148,7 +157,7 @@ public class C6DWin {
         if ($a1) { [void][C6DWin]::AttachThreadInput($me, $fgThread, $false) }
         Start-Sleep -Milliseconds 150
         $got = Done $h
-        Note ('intento 1 (Alt + colas unidas + SetForegroundWindow/SetActiveWindow/SetFocus): devuelve ' + $ok + ', primer plano=' + [C6DWin]::GetForegroundWindow() + ', activa y con foco=' + $got)
+        Note ('intento 1 (Alt + colas unidas + SetForegroundWindow/SetActiveWindow/SetFocus): devuelve ' + $ok + ', primer plano=' + [C6DWin]::GetForegroundWindow() + ' (conseguido=' + $got + ', activa y con foco=' + (ActiveIn $h) + ')')
         if (-not $got) {
             # intento 2: el mismo camino que Alt+Tab
             [C6DWin]::keybd_event(0x12, 0, 0, [IntPtr]::Zero)
@@ -157,17 +166,6 @@ public class C6DWin {
             Start-Sleep -Milliseconds 200
             $got = Done $h
             Note ('intento 2 (SwitchToThisWindow, como Alt+Tab): primer plano=' + [C6DWin]::GetForegroundWindow() + ', activa y con foco=' + $got)
-        }
-        if (-not $got -and -not $hung) {
-            # intento 3: minimizar y restaurar (Windows deja en primer plano la ventana que se restaura)
-            [void][C6DWin]::ShowWindowAsync($h, 6)
-            Start-Sleep -Milliseconds 120
-            [void][C6DWin]::ShowWindowAsync($h, 9)
-            Start-Sleep -Milliseconds 250
-            [void][C6DWin]::SetForegroundWindow($h)
-            Start-Sleep -Milliseconds 100
-            $got = Done $h
-            Note ('intento 3 (minimizar y restaurar): primer plano=' + [C6DWin]::GetForegroundWindow() + ', activa y con foco=' + $got)
         }
         # el raton: si el puntero esta fuera de la ventana (otra pantalla), se lleva a su centro para que la vista con raton,
         # los clics y la rueda vayan a esta instancia
@@ -219,7 +217,7 @@ public class C6DWin {
     # Ventana en primer plano: si cambia, se anota en el archivo -Focus que instancia de DCS es (o que no es DCS)
     # reloj en ms que no da la vuelta (Environment.TickCount es negativo tras 24,9 dias sin reiniciar Windows y las cuentas fallaban)
     $clock = [Diagnostics.Stopwatch]::StartNew()
-    $focusPid = -1; $focusRetryUntil = 0; $focusNextTry = 0
+    $focusPid = -1; $focusRetryUntil = 0; $focusNextTry = 0; $focusSeq = 0; $actCount = 0; $focusForce = $false
     function FocusCheck {
         if ($Focus -eq '') { return }
         $dummy = [uint32]0
@@ -229,7 +227,8 @@ public class C6DWin {
         $fpid = [int]$dummy
         $now = [long]$clock.ElapsedMilliseconds
         # misma ventana: nada que hacer, salvo que aun no se supiera su puerto (se vuelve a mirar cada segundo)
-        if ($fpid -eq $script:focusPid -and ($now -ge $script:focusRetryUntil -or $now -lt $script:focusNextTry)) { return }
+        if (-not $script:focusForce -and $fpid -eq $script:focusPid -and ($now -ge $script:focusRetryUntil -or $now -lt $script:focusNextTry)) { return }
+        $script:focusForce = $false
         $line = ''
         $p = $null
         try { $p = Get-Process -Id $fpid -ErrorAction Stop } catch {}
@@ -246,7 +245,8 @@ public class C6DWin {
             $line = ('{0} dcs=0 pid={1}' -f [DateTime]::UtcNow.Ticks, $fpid)
             $script:focusRetryUntil = 0
         }
-        if ($fpid -ne $script:focusPid) { Note ('ventana activa: ' + ($line -replace '^\d+ ', '')) }
+        if ($fpid -ne $script:focusPid) { $script:focusSeq++; Note ('ventana activa: ' + ($line -replace '^\d+ ', '')) }
+        $line += (' seq=' + $script:focusSeq + ' act=' + $script:actCount)
         $script:focusPid = $fpid
         try { [IO.File]::WriteAllText($Focus, $line) } catch {}
     }
@@ -282,11 +282,6 @@ public class C6DWin {
                 foreach ($p in $procs) { if (((InstanceOf $p) -replace '\s', '_') -ieq ($target -replace '\s', '_')) { $hit = $p } }
             }   # el mod publica los espacios como _
             if ($null -eq $hit) { Note ('senal: no hay ninguna ventana de DCS de la instancia ' + $target + ' (DCS abiertos: ' + $procs.Count + ')'); return }
-            if ($hit.MainWindowHandle -eq $fg) {
-                # Windows dice que ya esta en primer plano, pero puede estar tapada o sin el foco del teclado (con dos DCS en la
-                # misma pantalla no siempre coinciden): se activa igualmente, completa
-                Note ('senal: la instancia ' + $target + ' ya esta en primer plano segun Windows (activa y con foco=' + (ActiveIn $fg) + '); se activa igualmente')
-            }
             Note ('senal: instancia ' + $target + ' -> pid ' + $hit.Id + ' ventana ' + $hit.MainWindowHandle + ' (primer plano=' + $fg + ')')
             BringToFront $hit.MainWindowHandle $fg
             return
@@ -324,7 +319,7 @@ public class C6DWin {
             $last = $cur
             try { SwitchNow $cur } catch { Note ('error al cambiar: ' + $_.Exception.Message) }
         }
-        Start-Sleep -Milliseconds 100
+        Start-Sleep -Milliseconds 50
     }
 } catch {
     Note ('error: ' + $_.Exception.Message)

@@ -33,7 +33,7 @@ t_dispositivos.py pass=3 fail=0 err=0
 t_dof.py pass=39 fail=0 err=0
 t_engine.py pass=8 fail=0 err=0
 t_ff.py pass=2 fail=0 err=0
-t_focus.py pass=6 fail=0 err=0
+t_focus.py pass=11 fail=0 err=0
 t_fovclamp.py pass=7 fail=0 err=0
 t_fuzz.py pass=1 fail=0 err=0
 t_fuzz_ordenes.py pass=2 fail=0 err=0

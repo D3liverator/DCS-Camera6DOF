@@ -271,18 +271,31 @@ function Ensure-Switcher {
     $now = Get-Date
     if (($now - $switcherLaunch).TotalSeconds -lt 20) { return }
     $script:switcherLaunch = $now
+    # el vigilante puede estar en marcha pero ocupado (su archivo "vivo" se ha quedado atras): si su mutex existe, no se lanza otro
+    $m = $null
+    try {
+        if ([System.Threading.Mutex]::TryOpenExisting(('Local\C6D_' + ($SwitchTrigger -replace '[^A-Za-z0-9]', '_')), [ref]$m)) {
+            $m.Dispose(); Log 'vigilante de cambio de ventana: en marcha pero no ha dado senales en 5 s (ocupado?): no se lanza otro'; return
+        }
+    } catch {}
     $ps1 = Join-Path $PSScriptRoot 'switch_instance.ps1'
     if (-not (Test-Path -LiteralPath $ps1)) { Log ('vigilante de cambio de ventana: falta ' + $ps1); return }
     try {
         $a = @('-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $ps1 + '"'),
                '-Trigger', ('"' + $SwitchTrigger + '"'), '-Alive', ('"' + $SwitchAlive + '"'), '-Log', ('"' + (Join-Path $env:TEMP 'Camera6DOF_SwitchHelper.log') + '"'), '-Parent', [string]$PID)
-        Start-Process -FilePath 'powershell.exe' -ArgumentList $a -WindowStyle Hidden -ErrorAction Stop | Out-Null
+        # sin ventana ninguna (ni minimizada en la barra de tareas): una ventana nueva, aunque se oculte, puede quitarle el foco a DCS
+        $si = New-Object System.Diagnostics.ProcessStartInfo
+        $si.FileName = 'powershell.exe'; $si.Arguments = ($a -join ' ')
+        $si.UseShellExecute = $false; $si.CreateNoWindow = $true; $si.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+        [void][System.Diagnostics.Process]::Start($si)
         Log 'vigilante de cambio de ventana: no estaba en marcha, lanzado por el plugin'
     } catch { Log ('vigilante de cambio de ventana: no se pudo lanzar (' + $_.Exception.Message + '); ejecuta Scripts\Camera6DOF\Camera6DOF-SwitchHelper.cmd') }
 }
 
 # Pasa el foco de ventana a la instancia k: escribe la senal del vigilante (Camera6DOF-SwitchHelper.cmd) con su carpeta
 function Focus-Instance([int]$k) {
+    # v34: si esa instancia ya es la ventana activa no se manda nada (reactivarla le quitaba un instante el mando a DCS)
+    if ($FocusInst -eq $k -and (Switcher-Alive)) { Log ('instancia ' + ($k + 1) + ': ya es la ventana activa, no se cambia de ventana'); return }
     $name = $(if ($Learned[$k] -ne '') { $Learned[$k] } else { $Folders[$k] })
     if ($name -eq '') { Log ('aviso: no se sabe la carpeta de Saved Games de la instancia ' + ($k + 1) + '; se busca solo por su puerto') }
     if (-not (Switcher-Alive)) { Log 'AVISO: el vigilante de cambio de ventana no esta en marcha: la ventana no cambiara (el plugin lo arranca solo con dos instancias; si no, ejecuta Scripts\Camera6DOF\Camera6DOF-SwitchHelper.cmd)' }

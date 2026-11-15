@@ -3,6 +3,22 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.33.2
+
+**Ejes que se quedaban «puestos» (la cámara seguía girando sola): corregido lo que lo empeoró en la v0.33.0.**
+
+Desde la v0.33.0 el vigilante de cambio de ventana está siempre en marcha (lo arranca el plugin). Al pulsar el botón de instancia de la tablet, volvía a activar la ventana de DCS aunque ya estuviera delante (simulando la tecla Alt, uniendo su entrada con la de DCS y poniéndola un momento «siempre encima»), y si no se convencía de haberlo conseguido, la minimizaba y la restauraba. Cada una de esas maniobras hace que DCS pierda un instante el mando: si en ese momento soltabas el stick, DCS no le pasaba al mod la vuelta al centro y el eje se quedaba movido. Pasaba también con una sola instancia.
+
+- **Una ventana que ya está delante no se toca.** El plugin ni siquiera manda la orden si esa instancia ya es la ventana activa. Quitado el intento de minimizar y restaurar.
+- **El mod suelta los ejes cuando el vigilante activa una ventana**, y también cuando la ventana pierde el foco un momento y vuelve (antes, si volvía en menos de medio segundo, no se enteraba). Mira la ventana activa cada 0,1 s en lugar de cada 0,5 s. Soltar los ejes significa que quedan a cero hasta que los vuelvas a mover.
+- **Reconoce mejor su propia ventana** (por su proceso, una vez reconocida), aunque el vigilante aún no sepa su puerto.
+- **El plugin lanza el vigilante sin ninguna ventana** (ya no aparece minimizado en la barra de tareas) y no lanza otro si el que hay está ocupado.
+- **Diagnóstico nuevo en el log:** si un eje lleva 10 s desviado sin cambiar, `Camera6DOF_Hook.log` lo anota (`eje quieto: …`) y dice si parece el stick, que no vuelve del todo al centro (valor pequeño: hace falta más zona muerta), o un cambio que DCS no mandó (valor grande). Si te vuelve a pasar, esa línea dice cuál de las dos es.
+
+**Qué instalar:** el mod (`Actualizar.cmd`) y **reimportar el plugin** (v34). La página no cambia.
+
+**Qué probar:** usar la cámara como en el entrenamiento, pulsando los botones de instancia de la tablet, con una y con dos instancias. Si algún eje se vuelve a quedar puesto, mándame `Logs\Camera6DOF_Hook.log`, `%TEMP%\Camera6DOF_SwitchHelper.log` y `%TEMP%\Camera6DOF_TouchPortal.log`.
+
 ## v0.33.1
 
 **Touch Portal: evento propio para el vigilante de cambio de ventana, y botón en la página.**

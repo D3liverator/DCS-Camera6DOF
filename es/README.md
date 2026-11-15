@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.1
+# Camera6DOF v0.33.2
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -91,7 +91,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.33.1 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.33.2 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -856,7 +856,9 @@ itself to the front. There are two ways to have it running, and there are never 
 
 If DCS runs as administrator, the watcher must run as administrator too (then, with `Camera6DOF-SwitchHelper.cmd`).
 
-The watcher brings the requested DCS window to the front and leaves it **active with the keyboard focus** (and moves the pointer
+A window that is already in front is not touched: pressing the button of the instance that is already active does nothing (it
+used to activate it again, and that made DCS lose the controller for an instant). The watcher brings the requested DCS window to
+the front and leaves it **active with the keyboard focus** (and moves the pointer
 inside if it was outside). With a window in exclusive full screen it may fail: use «borderless window». When the instance
 changes, the axes of the one losing the focus return to 0 until you move them (otherwise a deflected stick would leave it turning
 by itself).
@@ -873,6 +875,16 @@ what Windows answered), and `%TEMP%\Camera6DOF_TouchPortal.log`.
 - **Cockpit (F1):** the mod only moves it with the cockpit mode. **Pause:** the camera also works with the game paused.
 
 ## If something does not work
+
+**The camera moves by itself** (an axis that stays «on»). There are two causes, and the log `Camera6DOF_Hook.log` says which:
+when an axis has been deflected for 10 s without changing, it writes a line `eje quieto: <axis> de <controller> lleva 10 s en
+<value>`.
+
+- **Small value** (under 0.15): the stick does not return fully to the centre. Raise the dead zone of that axis (configurator →
+  Movement → Axes → More options; the general one is `deadzone`).
+- **Large value** (the one it had while you moved it): DCS stopped sending the axis changes because its window lost the focus for
+  a moment. The mod releases the axes when the window switcher sees the window lose the focus or activates it itself; without
+  the switcher running it cannot know. Moving the axis is enough to recover it.
 
 The logs are in `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Engine.log`** and
 **`Camera6DOF_Commands.log`** (written in Spanish). They show which devices were detected, which buttons exist and what the mod

@@ -480,6 +480,7 @@ local function tick()
 
     cockpitTick(now)
     pcall(H.focusTick, now)
+    if H.axisWatch then pcall(H.axisWatch, now) end
     pcall(viewKindTick, now)
     bmTick(now)
     H.remoteTick(now)

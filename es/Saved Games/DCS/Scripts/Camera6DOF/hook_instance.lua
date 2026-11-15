@@ -114,44 +114,53 @@ local function instRegister(now)
     if f then f:write(line); f:close(); REG.said = line; H.log('instancias: ' .. line) end
 end
 -- Ventana activa: el vigilante (switch_instance.ps1) escribe en %TEMP%\Camera6DOF_focus.txt que ventana tiene el foco
--- ("<ticks> dcs=1 pid=<pid> inst=<carpeta> ports=<puertos>" o "<ticks> dcs=0 ..."). Si pasa de esta instancia a otra ventana
--- se sueltan los ejes (H.inputFocusLost). Sin vigilante en marcha no hace nada.
-local FOC = { t = -1e9, line = nil, mine = nil }
+-- ("<ticks> dcs=1 pid=<pid> inst=<carpeta> ports=<puertos> seq=<n>" o "<ticks> dcs=0 pid=<pid> seq=<n>"; seq cuenta los cambios de
+-- ventana; act cuenta las ventanas que ha activado el propio vigilante). Si pasa de esta instancia a otra ventana se sueltan los ejes (H.inputFocusLost): DCS deja de mandar sus cambios y el
+-- ultimo valor se quedaria fijo. Sin vigilante en marcha no hace nada.
+-- v0.33.2: se mira cada 0,1 s (antes 0,5); con seq se ve tambien una perdida del foco que dura menos que eso (otra ventana un
+-- momento y vuelta a esta); esta ventana se reconoce por su puerto, por su proceso (una vez reconocida) o por su carpeta.
+local FOC = { t = -1e9, line = nil, mine = nil, seq = nil, pid = nil, act = nil }
 local function myPorts()
-    -- el unico puerto UDP que abre el mod desde la v0.16.0 es el del control remoto (udp_port + 100); con remote.enabled = false
-    -- no hay ninguno y no se sabe que ventana es esta: no se sueltan los ejes al perder el foco
+    -- el unico puerto UDP que abre el mod es el del control remoto (udp_port + 100); con remote.enabled = false no hay ninguno
     local t = {}
     if H.cfg.remote and H.cfg.remote.enabled ~= false and H.cfg.remote.port then t[H.cfg.remote.port] = true end
     return t
 end
 function H.focusTick(now)
     pcall(instRegister, now)
-    if now - FOC.t < 0.5 then return end
+    if now - FOC.t < 0.1 then return end
     FOC.t = now
     local f = io.open(swDir and (swDir .. '/Camera6DOF_focus.txt') or (swPaths():gsub('switch%.trigger$', 'focus.txt')), 'rb')
     if not f then return end
     local line = f:read('*l'); f:close()
     if not line or line == FOC.line then return end
     FOC.line = line
+    local seq, act = tonumber(line:match('seq=(%d+)')), tonumber(line:match('act=(%d+)'))
+    local pid = line:match('pid=(%d+)')
     local mine
     if line:find('dcs=0', 1, true) then
         mine = false
     else
-        local ports = line:match('ports=([%d,]*)')
         local mp = myPorts()
-        -- v0.16.2: sin control remoto (ningun puerto propio) la ventana se reconoce por la carpeta de Saved Games (inst=)
-        local inst = line:match('inst=(%S+)')
-        if next(mp) == nil and inst and H.RM and H.RM.inst then
-            mine = inst:lower() == tostring(H.RM.inst):lower()
-        else
-            if not ports or ports == '' then return end                -- aun sin puertos: no se sabe
+        local ports = line:match('ports=([%d,]*)')
+        if ports and ports ~= '' and next(mp) then
             mine = false
             for p in ports:gmatch('%d+') do if mp[tonumber(p)] then mine = true end end
+        elseif pid and FOC.pid then
+            mine = (pid == FOC.pid)
+        else
+            local inst = line:match('inst=(%S+)')
+            if not inst then return end                           -- aun no se sabe que instancia es
+            mine = inst:lower() == instName():lower()
         end
     end
-    if FOC.mine == true and mine == false then pcall(H.inputFocusLost, 'la ventana de DCS ya no tiene el foco') end
+    if mine and pid then FOC.pid = pid end
+    local blip = mine and FOC.mine == true and seq and FOC.seq and seq - FOC.seq >= 2
+    if FOC.mine == true and mine == false then pcall(H.inputFocusLost, 'la ventana de DCS ya no tiene el foco')
+    elseif blip then pcall(H.inputFocusLost, 'la ventana de DCS perdio el foco un momento (' .. (seq - FOC.seq) .. ' cambios de ventana)')
+    elseif mine and act and FOC.act and act ~= FOC.act then pcall(H.inputFocusLost, 'el vigilante ha activado esta ventana') end
     if FOC.mine ~= mine and FOC.mine ~= nil then H.log('foco: ' .. (mine and 'esta ventana de DCS vuelve a tener el foco' or 'el foco esta en otra ventana')) end
-    FOC.mine = mine
+    FOC.mine, FOC.seq, FOC.act = mine, seq or FOC.seq, act or FOC.act
 end
 -- al cargar DCS (y al empezar cada mision) se deja el vigilante listo, para que el boton responda al instante
 function H.swEnsureWatcher(why)

@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.1
+# Camera6DOF v0.33.2
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -90,7 +90,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.1 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.2 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -845,7 +845,8 @@ ponerse a sí mismo en primer plano. Hay dos formas de tenerlo en marcha, y nunc
 
 Si DCS va como administrador, el vigilante también tiene que ir como administrador (entonces, con `Camera6DOF-SwitchHelper.cmd`).
 
-El vigilante trae al frente la ventana de DCS pedida y la deja **activa con el foco del teclado** (y lleva el puntero dentro si
+Una ventana que ya está delante no se toca: pulsar el botón de la instancia que ya tienes activa no hace nada (antes la volvía a
+activar, y eso le quitaba un instante el mando a DCS). El vigilante trae al frente la ventana de DCS pedida y la deja **activa con el foco del teclado** (y lleva el puntero dentro si
 estaba fuera). Con una ventana en pantalla completa exclusiva puede fallar: usa «ventana sin bordes». Al cambiar de instancia, los
 ejes de la que pierde el foco vuelven a 0 hasta que los muevas (si no, un stick desviado la dejaría girando sola).
 
@@ -861,6 +862,15 @@ Windows contestó), y `%TEMP%\Camera6DOF_TouchPortal.log`.
 - **Cabina (F1):** el mod solo la mueve con el modo cabina. **Pausa:** la cámara funciona también con el juego en pausa.
 
 ## Si algo no funciona
+
+**La cámara se mueve sola** (un eje que se queda «puesto»). Hay dos causas, y el log `Camera6DOF_Hook.log` dice cuál es: cuando un eje
+lleva 10 s desviado sin cambiar, anota una línea `eje quieto: <eje> de <mando> lleva 10 s en <valor>`.
+
+- **Valor pequeño** (menos de 0,15): el stick no vuelve del todo al centro. Sube la zona muerta de ese eje (configurador →
+  Movimiento → Ejes → Más opciones; la general es `deadzone`).
+- **Valor grande** (el que tenía cuando lo movías): DCS dejó de mandar el cambio del eje porque su ventana perdió el foco un
+  momento. El mod suelta los ejes cuando el vigilante de cambio de ventana ve que la ventana pierde el foco o que él mismo la
+  activa; sin el vigilante en marcha no se entera. Basta con mover el eje para recuperarlo.
 
 Los logs están en `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Engine.log`** y **`Camera6DOF_Commands.log`**.
 Ahí se ve qué dispositivos ha detectado, qué botones existen y qué hace el mod. Con `debug.overlay = true` salen además en pantalla
