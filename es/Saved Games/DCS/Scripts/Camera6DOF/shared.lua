@@ -5,7 +5,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.31.1'
+M.VERSION = '0.31.2'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -79,6 +79,8 @@ local RULES = {
     { 'level.pitch', 'bool', false },
     { 'level.rate', 'num', 90, 5, 720 },
     { 'level.smoothing', 'num', 0.3, 0, 5 },
+    { 'level.vertical_off', 'num', 88.5, 70, 90 },
+    { 'level.vertical_on', 'num', 80, 45, 89 },
     { 'level.in_object', 'removed' },
     { 'track.button', 'button' },
     { 'track.toggle', 'bool', true },
@@ -301,6 +303,7 @@ local function sanitize(cfg)
     -- lo que no cabe en una regla: relaciones entre opciones y estructuras propias
     local z = cfg.zoom
     if z.fov_max <= z.fov_min then z.fov_min, z.fov_max = 5, 120 end
+    if cfg.level.vertical_on > cfg.level.vertical_off - 1 then cfg.level.vertical_on = cfg.level.vertical_off - 1 end
     for _, k in ipairs({ 'move', 'turn' }) do
         local c = cfg.speed_step[k]
         if c.min > c.max then c.min, c.max = c.max, c.min end

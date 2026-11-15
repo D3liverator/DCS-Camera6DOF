@@ -108,7 +108,7 @@ const NX_FN = [
   { k:'shake', n:'Cámara en mano', d:'Un vaivén suave, como una cámara al hombro. A bordo del avión, el soporte cede con las g.',
     btns:[['shake.button']], basic:['shake.amplitude', 'shake.frequency'], more:[['shake.toggle', 'Alternar (un pulso enciende, otro apaga)'], 'shake.position', 'shake.ramp', 'shake.onboard_gain', 'shake.onboard_frequency', 'shake.onboard_damping'] },
   { k:'level', n:'Nivelar horizonte', d:'Endereza la cámara con el horizonte mientras está encendido.',
-    btns:[['level.button']], basic:['level.rate'], more:[['level.toggle', 'Alternar (un pulso enciende, otro apaga)'], 'level.roll', 'level.pitch', 'level.smoothing'] },
+    btns:[['level.button']], basic:['level.rate'], more:[['level.toggle', 'Alternar (un pulso enciende, otro apaga)'], 'level.roll', 'level.pitch', 'level.smoothing', 'level.vertical_off', 'level.vertical_on'] },
   { k:'speed', n:'Cambios de velocidad', d:'Ir más despacio o más deprisa sobre la marcha: una velocidad alternativa con un botón, y subir o bajar la velocidad base paso a paso.',
     btns:[['boost.move.button'], ['boost.turn.button'], ['speed_step.move.up'], ['speed_step.move.down'], ['speed_step.turn.up'], ['speed_step.turn.down']],
     basic:[['boost.move.factor', 'Traslación: velocidad alternativa'], ['boost.turn.factor', 'Giro: velocidad alternativa']],
@@ -305,7 +305,7 @@ function nxRender(focusId){
         h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
         h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
   }
-  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.31.1.'));
+  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.31.2.'));
   m.replaceChildren(...kids);
   renderHeader();
   paintLoadMsg(); paintProfiles();

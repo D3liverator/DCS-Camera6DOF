@@ -35,7 +35,7 @@ return {
         move = { up = { src = 'JOY_BTN_POV1_U' }, down = { src = 'JOY_BTN_POV1_D' }, step = 1.25, min = 0.5, max = 500, repeat_delay = 0.4, repeat_rate = 8 },
         turn = { up = { src = 'JOY_BTN_POV1_R' }, down = { src = 'JOY_BTN_POV1_L' }, step = 1.25, min = 1, max = 120, repeat_delay = 0.4, repeat_rate = 8 },
     },
-    level = { button = { src = 'JOY_BTN4' }, toggle = true, roll = true, pitch = false, rate = 90, smoothing = 0.2 },
+    level = { button = { src = 'JOY_BTN4' }, toggle = true, roll = true, pitch = false, rate = 90, smoothing = 0.2, vertical_off = 88.5, vertical_on = 80 },
     -- seguimiento de objetivo: la camara apunta al avion mas cercano o al centro del grupo (radius = metros entre aviones del grupo)
     -- approach = segundos de prevision (se prefieren los que se acercan), switch_margin = % para cambiar de grupo, hop_hold = segundos del grupo elegido con avion siguiente
     track = { button = { src = 'JOY_BTN3' }, toggle = true, radius = 150, smoothing = 1, rate = 180, lead = 0.15, offset_max = 10, offset_return = 1.5, stabilize = 0, approach = 4, switch_margin = 25, hop_hold = 10, compensate = 100, offset_frame = 80 },

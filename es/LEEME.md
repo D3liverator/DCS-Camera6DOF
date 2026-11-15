@@ -1,4 +1,4 @@
-# Camera6DOF v0.31.1
+# Camera6DOF v0.31.2
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -90,7 +90,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.31.1 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.31.2 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -244,6 +244,8 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `level.pitch` | `true` / `false` | `false` | `false` | Lleva también el cabeceo a 0 |
 | `level.rate` | número de 5 a 720 | 90 | 90 | Giro máximo al nivelar (°/s) |
 | `level.smoothing` | número de 0 a 5 | 0.2 | 0.3 | Segundos de suavizado al empezar y al terminar |
+| `level.vertical_off` | número de 70 a 90 | 88.5 | 88.5 | Cerca de la vertical el nivelado se suspende: grados de cabeceo (hacia arriba o hacia abajo) a partir de los que deja de actuar (90 = nunca) |
+| `level.vertical_on` | número de 45 a 89 | 80 | 80 | Grados de cabeceo por debajo de los que el nivelado vuelve a actuar tras suspenderse (como mucho, `vertical_off` − 1) |
 | `track.button` | botón | — | sin botón | Botón del seguimiento de objetivo |
 | `track.toggle` | `true` / `false` | `true` | `true` | Un pulso activa y otro desactiva |
 | `track.radius` | número de 20 a 5000 | 150 | 100 | Metros entre aviones para contar como el mismo grupo |
@@ -395,11 +397,14 @@ level = { button = { src = 'JOY_BTN4', device = 'gamepad' }, toggle = true, roll
 - **`speed_step`** sube y baja la velocidad **base** mientras vuelas: cada pulsación multiplica o divide por `step` y al mantener se
   repite. Queda entre `min` y `max`, se combina con `boost` y se restablece al empezar cada misión.
 - **`level`** nivela con el horizonte: el alabeo a 0 (`roll`) y, con `pitch = true`, también el cabeceo; `rate` = °/s máximos,
-  `smoothing` = segundos de entrada y salida. Con el alabeo nivelado la cámara va como un **cabezal de trípode** (en la cámara libre,
-  la órbita libre y onboard): el giro a los lados es alrededor de la vertical (mirando hacia abajo, la imagen gira sobre su centro) y
-  el cabeceo puede **cruzar la vertical**: si sigues empujando, la cámara pasa por ella, da media vuelta para dejar el horizonte recto
-  (en el tiempo de `smoothing`) y sigue hacia el otro lado. Lo mismo cuando el seguimiento la lleva a la vertical (un avión que pasa
-  justo por encima o por debajo) o el avión en onboard (un looping). Al soltar el eje y volver a empujar, va con la imagen.
+  `smoothing` = segundos de entrada y salida. **Cerca de la vertical el nivelado se suspende** (en la cámara libre, la órbita libre
+  y onboard): mirando casi recto hacia arriba o hacia abajo, «horizonte recto» deja de tener sentido y un movimiento mínimo haría
+  girar la imagen entera. Desde `vertical_off` grados de cabeceo (88,5) la cámara se mueve como sin nivelar, así que puede **cruzar
+  la vertical**; cuando baja de `vertical_on` (80), por el lado que sea, el nivelado vuelve a actuar y la endereza (media vuelta si
+  la cruzó). Si te paras entre los dos valores después de haber entrado en la zona, sigue sin nivelar hasta que bajes de
+  `vertical_on`. Lo mismo cuando la lleva a la vertical el seguimiento (un avión que pasa justo por encima) o el avión en onboard
+  (un looping). Con el seguimiento, un avión que pasa cerca de la vertical pero fuera de la zona hace girar la imagen deprisa (es
+  lo que exige el horizonte recto): si te pasa, baja los dos valores (por ejemplo 80 y 70). `vertical_off = 90` no lo suspende nunca.
 - **`tp_buttons`** (`b1` … `b8`): **botones para Touch Portal**. Al pulsarlos (y al soltarlos) el plugin dispara su evento
   *Controller button* con el número; en Touch Portal pones en ese evento lo que quieras (OBS, otros plugins…). Admiten `shift`:
   `tp_buttons = { b1 = { src = 'JOY_BTN4', shift = true } }` y el `JOY_BTN4` solo sigue haciendo lo suyo. Como los demás botones

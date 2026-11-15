@@ -145,8 +145,13 @@ local function step()
     -- Mientras un marcador mueve la camara el nivelado se suspende (si no, pelea con la transicion);
     -- al terminar vuelve a subir de forma suave.
     local bmBusy = BM and BM.active()
-    if bmBusy then levelW, C.lastApplied, TK.lres, TK.lflip, TK.lflipV = 0, nil, nil, nil, nil end
+    if bmBusy then levelW, C.lastApplied, TK.lres = 0, nil, nil end
     local lvlWant = active and levelCode ~= 0 and not bmBusy
+    -- v0.31.2: cerca de la vertical el nivelado se suspende (TK.vz: desde level.vertical_off grados de cabeceo, arriba o abajo,
+    -- hasta volver a menos de level.vertical_on; 88,5 y 80): ahi "horizonte recto" no significa nada (un movimiento minimo hace girar la imagen entera) y la camara va como
+    -- sin nivelar. Al salir de la zona, por el lado que sea, el nivelado vuelve a empezar: endereza suave lo que haya (media vuelta
+    -- si se cruzo la vertical)
+    if TK.vz then lvlWant, levelW = false, 0 end
     if lvlWant then levelLast = levelCode end
     local ls = cfg.level.smoothing
     local aL = ls > 0 and (1 - math.exp(-dt / ls)) or 1
@@ -154,7 +159,7 @@ local function step()
     if not lvlWant and levelW < 0.002 then levelW = 0 end
     if not lvlWant and cur.roll ~= 0 then levelW = 0 end     -- v0.16.2: apagado y con el eje de alabeo: manda el eje en el acto
     local leveling = levelW > 0
-    if not leveling or levelLast < 2 then TK.lres, TK.lflip, TK.lflipV, TK.tax = nil, nil, nil, nil end
+    if not leveling or levelLast < 2 then TK.lres = nil end
     local tracking = trackOn and active and BM ~= nil and not bmBusy
     if not trackOn and tgtLive then                 -- sin seguimiento: el control remoto deja de mostrar el objetivo
         tgtLive = false
@@ -273,29 +278,13 @@ local function step()
     if aRoll ~= 0 then
         U = rot(U, F, aRoll)                      -- alabeo a la derecha: arriba se inclina a la derecha
     end
-    -- v0.31.0: con el nivelado del alabeo la camara va como un cabezal de tripode, igual que en onboard: el giro a los lados es
-    -- alrededor de la vertical del mundo (mirando hacia abajo gira la imagen sobre su centro) y el cabeceo, alrededor de la
-    -- horizontal, siguiendo en el mismo sentido al cruzar la vertical (TK.tax, mientras se mueve el eje). Al cruzarla, el nivelado
-    -- da media vuelta suave (TK.lflip). Antes el cabeceo se invertia tras la media vuelta y la camara se quedaba en la vertical.
-    local tripod = leveling and levelLast >= 2
     if aTilt ~= 0 then
         local R2 = cross(F, U)
-        if tripod then
-            local Rh = unit(cross(F, { x = 0, y = 1, z = 0 }))
-            if Rh and TK.tax and dot(Rh, TK.tax) < 0 then Rh = scale(Rh, -1) end
-            Rh = Rh or TK.tax
-            if Rh then R2, TK.tax = Rh, Rh end
-        end
         F = rot(F, R2, aTilt)                     -- cabeceo positivo: mirar hacia arriba
         U = rot(U, R2, aTilt)
-    else TK.tax = nil end
+    end
     if aPan ~= 0 then
-        if tripod then
-            local W = { x = 0, y = 1, z = 0 }
-            F = rot(F, W, aPan); U = rot(U, W, aPan)
-        else
-            F = rot(F, U, aPan)                   -- giro positivo: mirar hacia la derecha
-        end
+        F = rot(F, U, aPan)                       -- giro positivo: mirar hacia la derecha
     end
 
     -- Seguimiento de objetivo: gira hacia el punto (avion o centro del grupo) con amortiguacion; el alabeo lo corrige el nivelado si esta activo
@@ -402,7 +391,13 @@ local function step()
     -- Nivelado con el horizonte (el mundo tiene 'arriba' = +y).
     -- Paso maximo = velocidad * levelW (arranque suave); ademas, cerca del objetivo el paso
     -- se limita a una fraccion del error que falta (frenada exponencial, sin rebasar).
-    if leveling then
+    do
+        local n = math.sqrt(dot(F, F))
+        local ay = n > 0 and math.abs(F.y) / n or 0
+        if TK.vz then if ay < math.sin(math.rad(cfg.level.vertical_on)) then TK.vz = nil end
+        elseif ay > math.sin(math.rad(cfg.level.vertical_off)) then TK.vz = true; levelW = 0; TK.lres = nil end
+    end
+    if leveling and not TK.vz then
         local maxA = cfg.level.rate * levelW * dt * math.pi / 180
         local kb = ls > 0 and (1 - math.exp(-dt / ls)) or 1
         local function stepTo(err)                       -- angulo a girar para reducir 'err' (rad)
@@ -431,19 +426,13 @@ local function step()
                     -- v0.13.0: lo que queda por enderezar al empezar (TK.lres) se quita suave; el alabeo que aparece despues (los giros
                     -- del seguimiento no son alrededor de la vertical y cada fotograma metian un poco: con el paso limitado quedaba
                     -- torcida) se quita entero en el mismo fotograma
-                    local res, fl, fv = TK.lres, TK.lflip or 0, TK.lflipV or 0
+                    local res = TK.lres
                     -- v0.16.2: al apagarlo (bajando levelW) solo el paso suave: lo que aparece no se quita entero (si no, el eje de
                     -- alabeo no hacia nada hasta que levelW llegaba a 0, 1,2 s)
-                    if res == nil or not lvlWant then res, fl, fv = phi, 0, 0 end
-                    local nw = phi - res - fl
-                    nw = nw - 2 * math.pi * math.floor((nw + math.pi) / (2 * math.pi))
-                    -- v0.31.0: un salto de mas de 20 grados en un fotograma (la media vuelta al cruzar la vertical, con el eje o con el
-                    -- seguimiento) se quita suave, en el tiempo del nivelado (level.smoothing), como en onboard
-                    if math.abs(nw) > math.rad(20) then fl, nw = fl + nw, 0 end
+                    if res == nil or not lvlWant or math.abs(phi - res) > math.pi then res = phi end
                     local sr = stepTo(res)
-                    local fl2, fv2 = C.vec.settle(fl, fv, ls, dt)
-                    local d = nw + sr + (fl - fl2)
-                    TK.lres, TK.lflip, TK.lflipV = res - sr, fl2, fv2
+                    local d = (phi - res) + sr
+                    TK.lres = res - sr
                     if d ~= 0 then acted = true end
                     U = rot(U1, F1, d)
                 end

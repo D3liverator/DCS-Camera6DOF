@@ -53,10 +53,14 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   - `director.lua` — cada fotograma (`D.frame`): canal → marcadores → vista de avión → movimiento (solo en F11).
   - `views.lua` — vista de la cámara: `V.kind()` = `'free'` / `'object'` / `'none'` (la que avisa el hook). El mod solo actúa en F11.
   - `freecam.lua` — `FC.step` (ejes, seguimiento, nivelado, cámara en mano), `FC.set` (= `Camera6DOF_Set`), `FC.mul()` (multiplicadores
-    de velocidad). Con el nivelado del alabeo, **cabezal de trípode** (v0.31.0, igual en onboard: `chase_pose.lua` `readAxes` /
-    `applyLevel`): giro a los lados sobre la vertical del mundo, cabeceo sobre la horizontal con el mismo sentido al cruzar la
-    vertical mientras se mueve el eje (`TK.tax` / `CH.tax`), y la media vuelta del horizonte al cruzarla (salto > 20° en un
-    fotograma) se quita con `vec.settle` (amortiguamiento crítico, `level.smoothing`; `TK.lflip` / `CH.lvOff`). Prueba `t_nivel_vertical.py`. `step()` tiene 39 upvalues (Lua 5.1 admite 60): el estado va en tablas (`TK`, `SH`), no en variables sueltas.
+    de velocidad). **Zona de la vertical** (v0.31.2, propuesta del usuario; el «cabezal de trípode» de la v0.31.0, que mantenía el
+    sentido del cabeceo al cruzar, iba errático en DCS y se quitó): desde `level.vertical_off` grados de cabeceo (88,5) hasta bajar
+    de `level.vertical_on` (80) el nivelado no actúa (`TK.vz`: `levelW = 0`; al salir vuelve a empezar y endereza lo que haya, a
+    `level.rate`). En onboard (`chase_pose.lua`, `CH.vz`) la cámara conserva en la zona el giro que tenía respecto a la sin nivelar
+    (`CH.vzD`) y al salir lo que falta (`CH.lvOff`) se quita con `vec.settle` (`level.smoothing`); en la zona y mientras se
+    endereza, el cabeceo y el giro van con los ejes de la imagen (`CH.dispL`), no con los del mundo. Con el eje empujado sin
+    soltar, la cámara cruza, se endereza y vuelve a bajar hacia la vertical (abajo es abajo): es lo esperado. Prueba
+    `t_nivel_vertical.py`. `step()` tiene 39 upvalues (Lua 5.1 admite 60): el estado va en tablas (`TK`, `SH`), no en variables sueltas.
   - `vec.lua` — vectores y cuaterniones. `motion.lua` — modelo de movimiento único: `travel` / `step` llevan a cero el desfase con un
     objetivo (que puede moverse) en el tiempo dado, saliendo con la velocidad de la cámara (`C.camObs`). Todos los viajes van con él.
   - `control.lua` — botones (`Camera6DOF_Btn` → `K.button`): entrar en F11 con `LoSetCommand`, lo pendiente hasta que llega la capa

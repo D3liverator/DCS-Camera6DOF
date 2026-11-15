@@ -46,6 +46,8 @@ EN = {
     'level.pitch': 'Also takes the pitch to 0',
     'level.rate': 'Maximum turn rate while levelling (°/s)',
     'level.smoothing': 'Seconds of smoothing at the start and at the end',
+    'level.vertical_off': 'Near the vertical the levelling is suspended: degrees of pitch (up or down) from which it stops acting (90 = never)',
+    'level.vertical_on': 'Degrees of pitch below which the levelling acts again after being suspended (at most `vertical_off` − 1)',
     'track.button': 'Button of the target tracking',
     'track.toggle': 'One press turns it on and another off',
     'track.radius': 'Metres between aircraft to count as the same group',

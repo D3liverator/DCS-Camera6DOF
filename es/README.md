@@ -1,4 +1,4 @@
-# Camera6DOF v0.31.1
+# Camera6DOF v0.31.2
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -91,7 +91,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.31.1 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.31.2 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -246,6 +246,8 @@ clipped to the limit, both in the mod and in the configurator.
 | `level.pitch` | `true` / `false` | `false` | `false` | Also takes the pitch to 0 |
 | `level.rate` | number from 5 to 720 | 90 | 90 | Maximum turn rate while levelling (°/s) |
 | `level.smoothing` | number from 0 to 5 | 0.2 | 0.3 | Seconds of smoothing at the start and at the end |
+| `level.vertical_off` | number from 70 to 90 | 88.5 | 88.5 | Near the vertical the levelling is suspended: degrees of pitch (up or down) from which it stops acting (90 = never) |
+| `level.vertical_on` | number from 45 to 89 | 80 | 80 | Degrees of pitch below which the levelling acts again after being suspended (at most `vertical_off` − 1) |
 | `track.button` | button | — | no button | Button of the target tracking |
 | `track.toggle` | `true` / `false` | `true` | `true` | One press turns it on and another off |
 | `track.radius` | number from 20 to 5000 | 150 | 100 | Metres between aircraft to count as the same group |
@@ -397,12 +399,14 @@ level = { button = { src = 'JOY_BTN4', device = 'gamepad' }, toggle = true, roll
 - **`speed_step`** raises and lowers the **base** speed while you fly: each press multiplies or divides by `step`, and holding
   repeats. It stays between `min` and `max`, combines with `boost` and resets when each mission starts.
 - **`level`** levels with the horizon: the roll to 0 (`roll`) and, with `pitch = true`, the pitch too; `rate` = maximum °/s,
-  `smoothing` = seconds to ease in and out. With the roll levelled the camera behaves like a **tripod head** (in the free camera,
-  the free orbit and onboard): turning sideways is around the vertical (looking straight down, the image rotates about its
-  centre) and the tilt can **cross the vertical**: if you keep pushing, the camera goes through it, makes a half turn to keep the
-  horizon straight (in the `smoothing` time) and carries on to the other side. The same happens when tracking takes it to the
-  vertical (an aircraft passing right overhead or below) or the aircraft in onboard (a loop). After releasing the axis and
-  pushing again, it goes with the image.
+  `smoothing` = seconds to ease in and out. **Near the vertical the levelling is suspended** (in the free camera, the free orbit
+  and onboard): looking almost straight up or down, «level horizon» stops making sense and the slightest movement would spin the
+  whole image. From `vertical_off` degrees of pitch (88.5) the camera moves as if not levelled, so it can **cross the vertical**;
+  when it drops below `vertical_on` (80), on either side, the levelling acts again and straightens it (a half turn if it crossed).
+  If you stop between the two values after entering the zone, it stays unlevelled until you go below `vertical_on`. The same
+  happens when tracking takes it to the vertical (an aircraft passing right overhead) or the aircraft in onboard (a loop). With
+  tracking, an aircraft passing near the vertical but outside the zone spins the image fast (that is what a level horizon
+  demands): if that happens, lower both values (for example 80 and 70). `vertical_off = 90` never suspends it.
 - **`tp_buttons`** (`b1` … `b8`): **buttons for Touch Portal**. When pressed (and when released) the plugin fires its *Controller
   button* event with the number; in Touch Portal you put whatever you want in that event (OBS, other plugins…). They accept
   `shift`: `tp_buttons = { b1 = { src = 'JOY_BTN4', shift = true } }`, and `JOY_BTN4` alone keeps doing its own thing. Like the

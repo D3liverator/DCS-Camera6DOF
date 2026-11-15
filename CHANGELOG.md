@@ -3,6 +3,25 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.31.2
+
+**Nivelado: se suspende cerca de la vertical (en lugar del «cabezal de trípode» de la v0.31.0).**
+
+- Quitado lo que hacía la v0.31.0 al cruzar la vertical con el nivelado (mantener el sentido del cabeceo y girar a los lados sobre la vertical del mundo): en DCS el movimiento era errático.
+- Ahora, a partir de **88,5°** de cabeceo, hacia arriba o hacia abajo, el nivelado deja de actuar y la cámara se mueve como sin nivelar: cruza la vertical sin saltos. Vuelve a actuar cuando el cabeceo baja de **80°**, por el lado que sea, y endereza la cámara; si cruzó la vertical, con una media vuelta suave. En la cámara libre y la órbita libre, a la velocidad del nivelado (unos 2 s la media vuelta); en onboard, en el tiempo del suavizado del nivelado (menos de 1 s), como pediste.
+- Vale igual cuando la lleva a la vertical el seguimiento (un avión que pasa justo por encima) o el avión en onboard (un looping).
+- Los dos ángulos se pueden cambiar: configurador → Funciones → Nivelar horizonte → Más opciones (`level.vertical_off` y `level.vertical_on`). `vertical_off = 90` no suspende nunca el nivelado. Si tu `Camera6DOF.lua` no los tiene, valen 88,5 y 80.
+
+**Lo que conviene saber**
+
+- Si te paras entre 80° y 88,5° después de haber entrado en la zona, la cámara sigue sin nivelar (boca abajo, si cruzaste) hasta que bajes de 80°.
+- Con el cabeceo empujado sin soltar, la cámara cruza, se endereza y vuelve a bajar hacia la vertical: una vez nivelada, abajo vuelve a ser abajo.
+- Con el seguimiento, un avión que pasa cerca de la vertical pero fuera de la zona (entre 84° y 88,5°, más o menos) sigue haciendo girar la imagen deprisa mientras el nivelado la mantiene recta: es lo que exige el horizonte recto, no un fallo. En la simulación, con un avión a 120 m/s y 300 m por encima: a 80° la imagen gira a 130 °/s; a 84°, a 220 °/s; a 88°, a 660 °/s. Con la zona en 80° / 70° ese caso queda en 130 °/s como mucho. Si lo notas, baja los dos valores.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El plugin (v30) y la página no cambian.
+
+**Qué probar:** con el nivelado encendido, en la cámara libre, la órbita libre y onboard: empujar el cabeceo hasta cruzar la vertical, hacia abajo y hacia arriba; girar a los lados mirando casi en vertical; y seguir a un avión que pase por encima.
+
 ## v0.31.1
 
 **Todo en inglés y limpieza interna. La cámara no cambia.**

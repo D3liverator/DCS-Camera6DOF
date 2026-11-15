@@ -68,7 +68,6 @@ local function readAxes(ax, dt, cfg)
     local a = (C.cfg.smoothing > 0) and (1 - math.exp(-dt / C.cfg.smoothing)) or 1
     for k in pairs(CH.cur) do CH.cur[k] = CH.cur[k] + ((ax and tonumber(ax[k]) or 0) - CH.cur[k]) * a end
     local c = CH.cur
-    if math.abs(c.tilt) < 0.0005 then CH.tax = nil end      -- eje de cabeceo soltado: el siguiente empuje va con la imagen
     if CH.mode == 'onboard' and CH.bm then
         -- v0.21.2: con los multiplicadores de velocidad (velocidad aumentada y ajuste), como la camara libre y el modo cabina
         local mm, tm = 1, 1
@@ -89,7 +88,8 @@ local function readAxes(ax, dt, cfg)
             -- v0.13.0: con el nivelado, el giro (pan / tilt) va con el arriba del mundo y no con el del avion; la traslacion sigue en
             -- los ejes de la camara en el avion
             local fr = CH.curFr
-            local lv = fr and C.BM.worldToLocal and C.free and C.free.level and (C.free.level() or 0) > 0
+            local vz = CH.vz or math.abs(CH.lvOff or 0) > 0.02      -- en la zona de la vertical, o enderezandose al salir de ella
+            local lv = fr and C.BM.worldToLocal and C.free and C.free.level and (C.free.level() or 0) > 0 and not vz
             local wF, wU
             if lv and (c.tilt ~= 0 or c.pan ~= 0) then
                 local _, F1, U1 = C.BM.localToWorld(fr, CH.bm.p, bF, bU)
@@ -97,17 +97,17 @@ local function readAxes(ax, dt, cfg)
             end
             if wF and wU then
                 if c.tilt ~= 0 then
-                    -- v0.31.0: el cabeceo sigue en el mismo sentido al cruzar la vertical (CH.tax, mientras se mueve el eje); antes
-                    -- se invertia al pasarla y la camara se quedaba en ella
                     local Rh = unit(cross(wF, UP))
-                    if Rh and CH.tax and dot(Rh, CH.tax) < 0 then Rh = scale(Rh, -1) end
-                    Rh = Rh or CH.tax
-                    CH.tax = Rh
                     if Rh then wF = rot(wF, Rh, c.tilt * tr); wU = rot(wU, Rh, c.tilt * tr) end
-                else CH.tax = nil end
+                end
                 if c.pan ~= 0 then wF = rot(wF, UP, -c.pan * tr); wU = rot(wU, UP, -c.pan * tr) end
                 local _, lF, lU = C.BM.worldToLocal(fr, fr.p, wF, wU)
                 if lF and lU then bF, bU = lF, lU end
+            elseif vz and dl and dl.id == CH.id and dl.F and dl.U then
+                -- v0.31.2: en la zona de la vertical (nivelado suspendido, ver applyLevel) y mientras se endereza al salir, los giros
+                -- van con la imagen que se ve (con la camara boca abajo, los del mundo irian al reves y la devolverian a la vertical)
+                if c.tilt ~= 0 then local R2 = cross(dl.F, dl.U); bF = rot(bF, R2, c.tilt * tr); bU = rot(bU, R2, c.tilt * tr) end
+                if c.pan ~= 0 then bF = rot(bF, dl.U, -c.pan * tr); bU = rot(bU, dl.U, -c.pan * tr) end
             else
                 if c.tilt ~= 0 then local R2 = cross(bF, bU); bF = rot(bF, R2, c.tilt * tr); bU = rot(bU, R2, c.tilt * tr) end
                 if c.pan ~= 0 then bF = rot(bF, bU, -c.pan * tr) end
@@ -263,7 +263,7 @@ local function applyLevel(dt, F, U)
     local w = (CH.lvlW or 0) + ((want and 1 or 0) - (CH.lvlW or 0)) * aL
     if not want and w < 0.002 then w = 0 end
     CH.lvlW = w
-    if not (w > 0 and CH.bm and C.motion) then CH.lvU, CH.lvOff, CH.lvOffV = nil, nil, nil; return F, U end
+    if not (w > 0 and CH.bm and C.motion) then CH.vz, CH.vzD, CH.lvOff, CH.lvOffV = nil, nil, nil, nil; return F, U end
     local code = CH.lvlCode or 0
     local F2 = F
     if code % 2 == 1 then F2 = unit({ x = F.x, y = 0, z = F.z }) or F end      -- cabeceo a 0
@@ -271,21 +271,28 @@ local function applyLevel(dt, F, U)
     if code >= 2 then U2 = unit(sub(UP, scale(F2, dot(F2, UP)))) end            -- alabeo a 0
     if not U2 then U2 = unit(sub(U, scale(F2, dot(F2, U)))) end
     if not U2 then return F, U end
-    -- v0.31.0: al cruzar la vertical el horizonte da media vuelta; antes de golpe, ahora suave, en el tiempo del nivelado
-    -- (level.smoothing): un salto de mas de 20 grados en un fotograma pasa a CH.lvOff, que se va a cero sin tirones (C.vec.settle)
-    if code >= 2 then
-        local pv = CH.lvU
-        local pu = pv and unit(sub(pv, scale(F2, dot(F2, pv))))
-        if pu then
-            local a = math.atan2(dot(cross(pu, U2), F2), dot(pu, U2))
-            if math.abs(a) > math.rad(20) then CH.lvOff = (CH.lvOff or 0) - a end
-        end
-        CH.lvU = U2
-        if (CH.lvOff or 0) ~= 0 then
+    -- v0.31.2: cerca de la vertical el nivelado se suspende, como en la camara libre (CH.vz: desde level.vertical_off grados de cabeceo, arriba o
+    -- abajo, hasta volver a menos de level.vertical_on; la lleve alli el eje o el avion). En la zona la camara conserva el giro que tenia respecto
+    -- a la camara sin nivelar (CH.vzD): va rigida con el avion y los ejes giran con la imagen. Al salir, lo que le falta para el
+    -- horizonte recto (CH.lvOff; media vuelta si cruzo la vertical) se quita sin tirones en el tiempo del nivelado (C.vec.settle)
+    if code == 2 then
+        local ay = math.abs(F2.y)
+        local lc2 = C.cfg.level
+        if CH.vz then if ay < math.sin(math.rad(lc2.vertical_on)) then CH.vz, CH.vzD = nil, nil end
+        elseif ay > math.sin(math.rad(lc2.vertical_off)) then CH.vz = true end
+        local Ur = unit(sub(U, scale(F2, dot(F2, U))))
+        if CH.vz and Ur then
+            if not CH.vzD then
+                local Ud = rot(U2, F2, CH.lvOff or 0)
+                CH.vzD = math.atan2(dot(cross(Ur, Ud), F2), dot(Ur, Ud))
+            end
+            local Ud = rot(Ur, F2, CH.vzD)
+            CH.lvOff, CH.lvOffV = math.atan2(dot(cross(U2, Ud), F2), dot(U2, Ud)), 0
+        elseif (CH.lvOff or 0) ~= 0 then
             CH.lvOff, CH.lvOffV = C.vec.settle(CH.lvOff, CH.lvOffV or 0, ls, dt)
-            if CH.lvOff ~= 0 then U2 = rot(U2, F2, CH.lvOff) end
         end
-    end
+        if (CH.lvOff or 0) ~= 0 then U2 = rot(U2, F2, CH.lvOff) end
+    else CH.vz, CH.vzD, CH.lvOff, CH.lvOffV = nil, nil, nil, nil end
     local MO = C.motion
     local q0 = quat(F, U)
     local r = MO.qlog(MO.qmul(quat(F2, U2), MO.qconj(q0)))

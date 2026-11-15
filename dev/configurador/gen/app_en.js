@@ -20,7 +20,7 @@ const DEFAULTS = {
     move: { step: 1.25, min: 0.5, max: 500, repeat_delay: 0.4, repeat_rate: 8 },
     turn: { step: 1.25, min: 1, max: 120, repeat_delay: 0.4, repeat_rate: 8 }
   },
-  level: { toggle: true, roll: true, pitch: false, rate: 90, smoothing: 0.2 },
+  level: { toggle: true, roll: true, pitch: false, rate: 90, smoothing: 0.2, vertical_off: 88.5, vertical_on: 80 },
   track: { toggle: true, radius: 150, smoothing: 1, rate: 180, lead: 0.15, offset_max: 10, offset_return: 1.5, stabilize: 0, approach: 4, switch_margin: 25, hop_hold: 10, compensate: 100, offset_frame: 80 },
   sticky: { toggle: true },
   autozoom: { toggle: true, auto: false, strength: 75, smoothing: 1, fit: 75 },
@@ -99,6 +99,8 @@ const RULES = [
   ['level.pitch', 'bool', false],
   ['level.rate', 'num', 90, 5, 720],
   ['level.smoothing', 'num', 0.3, 0, 5],
+  ['level.vertical_off', 'num', 88.5, 70, 90],
+  ['level.vertical_on', 'num', 80, 45, 89],
   ['level.in_object', 'removed'],
   ['track.button', 'button'],
   ['track.toggle', 'bool', true],
@@ -208,7 +210,7 @@ const ORDER = {
   "speed_step": ['move', 'turn'],
   "speed_step.move": ['up', 'down', 'step', 'min', 'max', 'repeat_delay', 'repeat_rate'],
   "speed_step.turn": ['up', 'down', 'step', 'min', 'max', 'repeat_delay', 'repeat_rate'],
-  "level": ['button', 'toggle', 'roll', 'pitch', 'rate', 'smoothing'],
+  "level": ['button', 'toggle', 'roll', 'pitch', 'rate', 'smoothing', 'vertical_off', 'vertical_on'],
   "track": ['button', 'toggle', 'radius', 'smoothing', 'rate', 'lead', 'offset_max', 'offset_return', 'stabilize', 'approach', 'switch_margin', 'hop_hold', 'compensate', 'offset_frame'],
   "sticky": ['button', 'toggle'],
   "autozoom": ['button', 'toggle', 'auto', 'strength', 'smoothing', 'fit'],
@@ -404,7 +406,8 @@ function mergeConfig(user){
   { const n = (x) => typeof x === 'number';
     const z = cfg.zoom; if(n(z.fov_min) && n(z.fov_max) && z.fov_max <= z.fov_min){ z.fov_min = 5; z.fov_max = 120; }
     for(const k of ['move','turn']){ const c = cfg.speed_step && cfg.speed_step[k]; if(isObj(c) && n(c.min) && n(c.max) && c.min > c.max){ const m = c.min; c.min = c.max; c.max = m; } }
-    const l = cfg.level; if(isObj(l) && l.pitch === false && l.roll === false) l.roll = true; }
+    const l = cfg.level; if(isObj(l) && l.pitch === false && l.roll === false) l.roll = true;
+    if(isObj(l) && n(l.vertical_on) && n(l.vertical_off) && l.vertical_on > l.vertical_off - 1) l.vertical_on = l.vertical_off - 1; }
   if(isObj(cfg.views.codes)){ for(const k of Object.keys(cfg.views.codes)){ const n = Number(cfg.views.codes[k]); if(!(Number.isFinite(n) && n > 0 && n < 100000) || !['free'].includes(k)) delete cfg.views.codes[k]; else cfg.views.codes[k] = Math.floor(n); } if(!Object.keys(cfg.views.codes).length) delete cfg.views.codes; } else delete cfg.views.codes;
   if(cfg.instance.autostart !== true) delete cfg.instance.autostart;
   return cfg;
@@ -2376,6 +2379,8 @@ const FLD = {
   'level.roll': () => boolField('level.roll', 'Force roll to 0', 'Untilted image.'),
   'level.pitch': () => boolField('level.pitch', 'Also force pitch (tilt) to 0', 'Look at the horizon.'),
   'level.rate': () => numField('level.rate', 'Levelling speed', 5, 720, 5, 'Degrees per second at which the camera straightens (maximum speed).', { unit:'°/s', hard:[5, 720] }),
+  'level.vertical_off': () => numField('level.vertical_off', 'No levelling near the vertical: from', 70, 90, 0.5, 'Looking almost straight up or down, «level horizon» stops making sense: the slightest movement would spin the whole image. From this pitch the levelling is suspended and the camera moves as if not levelled, so it can cross the vertical. 90 = never suspended.', { unit:'°', hard:[70, 90] }),
+  'level.vertical_on': () => numField('level.vertical_on', 'Levels again below', 45, 89, 1, 'After being suspended, the levelling acts again when the pitch drops below this, on either side, and straightens the camera (a half turn if it crossed the vertical). With tracking, if an aircraft passing almost overhead spins the image very fast, lower both values (for example 80 and 70).', { unit:'°', hard:[45, 89] }),
   'level.smoothing': () => numField('level.smoothing', 'Smoothing', 0, 3, 0.05, 'Smoothing seconds, like the global one: levelling speeds up gradually when it starts and slows down gradually when it reaches the horizon or when you release the button. 0 = no smoothing. The slider goes up to 3; the box, to 5.', { unit:'s', hard:[0, 5] }),
   'track.toggle': () => boolField('track.toggle', 'Toggle (one press turns on, another turns off)', ''),
   'track.radius': () => numField('track.radius', 'Group radius', 20, 2000, 10, 'Two aircraft closer than this distance (chained) count as the same group and the camera points at its centre (default 100 m).', { unit:'m', hard:[20, 5000] }),
@@ -3140,7 +3145,7 @@ const NX_FN = [
   { k:'shake', n:'Handheld camera', d:'A gentle sway, like a shoulder camera. Onboard the aircraft, the mount gives with the g\'s.',
     btns:[['shake.button']], basic:['shake.amplitude', 'shake.frequency'], more:[['shake.toggle', 'Toggle (one press turns it on, another off)'], 'shake.position', 'shake.ramp', 'shake.onboard_gain', 'shake.onboard_frequency', 'shake.onboard_damping'] },
   { k:'level', n:'Level horizon', d:'Straightens the camera with the horizon while it is on.',
-    btns:[['level.button']], basic:['level.rate'], more:[['level.toggle', 'Toggle (one press turns it on, another off)'], 'level.roll', 'level.pitch', 'level.smoothing'] },
+    btns:[['level.button']], basic:['level.rate'], more:[['level.toggle', 'Toggle (one press turns it on, another off)'], 'level.roll', 'level.pitch', 'level.smoothing', 'level.vertical_off', 'level.vertical_on'] },
   { k:'speed', n:'Speed changes', d:'Go slower or faster on the fly: an alternative speed with one button, and raise or lower the base speed step by step.',
     btns:[['boost.move.button'], ['boost.turn.button'], ['speed_step.move.up'], ['speed_step.move.down'], ['speed_step.turn.up'], ['speed_step.turn.down']],
     basic:[['boost.move.factor', 'Translation: alternative speed'], ['boost.turn.factor', 'Turn: alternative speed']],
@@ -3337,7 +3342,7 @@ function nxRender(focusId){
         h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
         h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
   }
-  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.31.1.'));
+  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.31.2.'));
   m.replaceChildren(...kids);
   renderHeader();
   paintLoadMsg(); paintProfiles();

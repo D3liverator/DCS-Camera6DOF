@@ -177,7 +177,8 @@ function mergeConfig(user){
   { const n = (x) => typeof x === 'number';
     const z = cfg.zoom; if(n(z.fov_min) && n(z.fov_max) && z.fov_max <= z.fov_min){ z.fov_min = 5; z.fov_max = 120; }
     for(const k of ['move','turn']){ const c = cfg.speed_step && cfg.speed_step[k]; if(isObj(c) && n(c.min) && n(c.max) && c.min > c.max){ const m = c.min; c.min = c.max; c.max = m; } }
-    const l = cfg.level; if(isObj(l) && l.pitch === false && l.roll === false) l.roll = true; }
+    const l = cfg.level; if(isObj(l) && l.pitch === false && l.roll === false) l.roll = true;
+    if(isObj(l) && n(l.vertical_on) && n(l.vertical_off) && l.vertical_on > l.vertical_off - 1) l.vertical_on = l.vertical_off - 1; }
   if(isObj(cfg.views.codes)){ for(const k of Object.keys(cfg.views.codes)){ const n = Number(cfg.views.codes[k]); if(!(Number.isFinite(n) && n > 0 && n < 100000) || !['free'].includes(k)) delete cfg.views.codes[k]; else cfg.views.codes[k] = Math.floor(n); } if(!Object.keys(cfg.views.codes).length) delete cfg.views.codes; } else delete cfg.views.codes;
   if(cfg.instance.autostart !== true) delete cfg.instance.autostart;
   return cfg;

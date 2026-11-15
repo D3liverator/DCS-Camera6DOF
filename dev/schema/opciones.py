@@ -93,6 +93,8 @@ OPCIONES = [
     dict(p='level.pitch', t='bool', d=False, txt='Lleva también el cabeceo a 0'),
     dict(p='level.rate', t='num', d=90, lo=5, hi=720, txt='Giro máximo al nivelar (°/s)'),
     dict(p='level.smoothing', t='num', d=0.3, lo=0, hi=5, txt='Segundos de suavizado al empezar y al terminar'),
+    dict(p='level.vertical_off', t='num', d=88.5, lo=70, hi=90, txt='Cerca de la vertical el nivelado se suspende: grados de cabeceo (hacia arriba o hacia abajo) a partir de los que deja de actuar (90 = nunca)'),
+    dict(p='level.vertical_on', t='num', d=80, lo=45, hi=89, txt='Grados de cabeceo por debajo de los que el nivelado vuelve a actuar tras suspenderse (como mucho, `vertical_off` − 1)'),
     dict(p='level.in_object', t='removed', txt='Opción de las vistas de DCS (F2, vista de objeto), que el mod ya no usa desde la v0.10.0'),
     # --- seguimiento ---
     dict(p='track.button', t='button', txt='Botón del seguimiento de objetivo'),
