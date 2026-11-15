@@ -12,6 +12,7 @@ const NX_BL = { 'shift':'Botón modificador', 'track.button':'Seguimiento', 'sti
   'views.next_aircraft':'Avión siguiente', 'views.prev_aircraft':'Avión anterior', 'views.f2':'Órbita', 'views.object':'A bordo', 'views.orbit_free':'Órbita libre', 'views.free':'Cámara libre',
   'chase.button':'Vista de avión (encender / apagar)', 'views.cockpit':'Modo cabina', 'instance.switch':'Pasar a la otra instancia de DCS',
   'bookmarks.save':'Guardar marcador', 'bookmarks.next':'Marcador siguiente', 'bookmarks.prev':'Marcador anterior', 'bookmarks.delete':'Borrar marcador' };
+for(let i = 1; i <= 8; i++) NX_BL['tp_buttons.b' + i] = 'Touch Portal ' + i;
 const nxSec = t => h('h3', { class:'nxsec' }, t);
 const nxSub = (...k) => h('p', { class:'nxsub' }, ...k);
 function nxF(p){                      // campo por su ruta; [ruta, 'otra etiqueta'] le cambia la etiqueta
@@ -121,6 +122,8 @@ const NX_FN = [
     btns:[['views.cockpit']], basic:['views.cockpit_exit'], more:[] },
   { k:'inst', n:'Dos instancias de DCS', d:'Con dos DCS abiertos, un botón pasa el mando de uno a otro.',
     btns:[['instance.switch']], basic:['instance.autostart'], more:['udp_port'] },
+  { k:'tp', n:'Botones para Touch Portal', d:'Un botón del mando que dispara acciones de Touch Portal (OBS, otros plugins…): al pulsarlo, el plugin dispara su evento «Controller button» con el número de la casilla. En Touch Portal, pon en ese evento las acciones que quieras (mejor en un Flow, para usarlo también desde un botón de la pantalla). Funciona en la cámara libre (F11), como los demás botones del mod.',
+    btns:[1, 2, 3, 4, 5, 6, 7, 8].map(i => ['tp_buttons.b' + i]), basic:[], more:[] },
 ];
 const NX_BM_BTN = ['bookmarks.save', 'bookmarks.next', 'bookmarks.prev', 'bookmarks.delete'];
 const nxHas = p => { const c = getPath(state, p); return isObj(c) && !!c.src; };
@@ -173,12 +176,12 @@ const NXV = {
         nxBind('shift', 'Botón modificador'), nxSec('Lo que tienes con modificador'),
         w.length ? h('div', { class:'nxlist' }, ...w.map(b => h('div', {}, h('div', { class:'grow' }, h('b', {}, b.path.startsWith('axes.') ? NX_AXT[b.path.split('.')[1]] || b.label : NX_BL[b.path] || b.label), h('small', {}, b.show + ' + modificador')), h('button', { type:'button', class:'btn sm', onclick: () => nxGoto(b.path) }, 'Ir'))))
           : nxSub('Nada todavía. Marca «Con modificador» en un eje o en un botón, o mantén el modificador mientras lo asignas.')]; } },
-      ].concat(NX_FN.map(f => ({ k:f.k, n:f.n, tag:f.btns.some(b => nxHas(b[0])) ? 'con botón' : 'Touch Portal', tagOn:f.btns.some(b => nxHas(b[0])), body: () => nxFnBody(f) }))) },
+      ].concat(NX_FN.map(f => ({ k:f.k, n:f.n, tag:f.btns.some(b => nxHas(b[0])) ? 'con botón' : f.k === 'tp' ? 'sin botón' : 'Touch Portal', tagOn:f.btns.some(b => nxHas(b[0])), body: () => nxFnBody(f) }))) },
   marcadores:{ t:'Marcadores', tab:'bm', lead:'Posiciones de cámara guardadas y recorridos entre ellas.', items: () => nxMarcadores() },
   dcs:{ t:'DCS', tab:'view', lead:'Límites y ajustes que pone DCS, no el mod. Se guardan como copia en tu Saved Games (no tocan la instalación) y valen al reiniciar DCS.', items: () => nxDcs() },
   resumen:{ t:'Resumen', lead:'Qué hace cada eje y cada botón de cada mando. Pulsa una función para ir a donde se configura.', items: () => {
     const L = cwList(), keys = [...new Set(L.map(nxDevKey))].sort();
-    const free = Object.keys(NX_BL).filter(p => !nxHas(p) && p !== 'shift');
+    const free = Object.keys(NX_BL).filter(p => !nxHas(p) && p !== 'shift' && !p.startsWith('tp_buttons.'));   // (los de Touch Portal solo existen con botón)
     return [...keys.map(k => ({ k:'d:' + k, n:k || 'Mando por defecto', tag:String(L.filter(b => nxDevKey(b) === k).length), body: () => nxSummary(k) })),
       { k:'none', n:'Sin botón', tag:String(free.length), body: () => [h('h3', { class:'nxt' }, 'Funciones sin botón'), nxSub('Se manejan desde Touch Portal. Pulsa una para ponerle botón.'),
         h('div', { class:'nxlist' }, ...free.map(p => h('div', {}, h('div', { class:'grow' }, h('b', {}, NX_BL[p])), h('button', { type:'button', class:'btn sm', onclick: () => nxGoto(p) }, 'Ir'))))] }]; } },
@@ -305,7 +308,7 @@ function nxRender(focusId){
         h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
         h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
   }
-  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.30.0.'));
+  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.31.0.'));
   m.replaceChildren(...kids);
   renderHeader();
   paintLoadMsg(); paintProfiles();

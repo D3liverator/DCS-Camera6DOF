@@ -30,6 +30,7 @@ const DEFAULTS = {
   views: { cockpit_exit: true },
   view_transition: { duration: 10, duration_long: 15, max_distance: 20000 },
   instance: {},
+  tp_buttons: {},
   debug: { overlay: false, record: false, record_minutes: 10, record_radius: 20000, record_keep: 10 },
   udp_port: 47613
 };
@@ -176,6 +177,14 @@ const RULES = [
   ['view_transition.look_origin', 'removed'],
   ['view_transition.track_origin', 'removed'],
   ['instance.switch', 'button'],
+  ['tp_buttons.b1', 'button'],
+  ['tp_buttons.b2', 'button'],
+  ['tp_buttons.b3', 'button'],
+  ['tp_buttons.b4', 'button'],
+  ['tp_buttons.b5', 'button'],
+  ['tp_buttons.b6', 'button'],
+  ['tp_buttons.b7', 'button'],
+  ['tp_buttons.b8', 'button'],
   ['remote.enabled', 'bool', true],
   ['remote.notify_port', 'int', 47700, 1024, 65535],
   ['remote.state_hz', 'num', 2, 0.2, 20],
@@ -209,8 +218,9 @@ const ORDER = {
   "views": ['buttons', 'f2', 'object', 'free', 'orbit_free', 'cockpit', 'cockpit_exit', 'next_aircraft', 'prev_aircraft', 'codes'],
   "view_transition": ['duration', 'duration_long', 'max_distance'],
   "instance": ['switch', 'autostart'],
+  "tp_buttons": ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8'],
   "remote": ['enabled', 'port', 'notify_port', 'state_hz'],
   "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
-const KNOWN_KEYS = ['enabled', 'language', 'device_patterns', 'cockpit_release', 'shift', 'udp_port', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
+const KNOWN_KEYS = ['enabled', 'language', 'device_patterns', 'cockpit_release', 'shift', 'udp_port', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'tp_buttons', 'debug'];

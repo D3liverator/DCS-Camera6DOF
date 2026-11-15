@@ -26,7 +26,9 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     aprenden 1,5 s tras un cambio de vista o `H.zoomViewRequested`) y zoom automático (`AZ`).
   - `hook_viewcmd.lua` — `H.sendBtn(nombre, arg)`: los botones de vista, marcadores, ir a marcador N y vista de avión van al motor
     (`Camera6DOF_Btn`) con el FOV, el mapa y el comando de F11 (`vwResolve`). El hook no decide nada de las vistas.
-  - `hook_remote.lua` — control remoto UDP (Touch Portal): órdenes `C6R1`, estado `C6S1`.
+  - `hook_remote.lua` — control remoto UDP (Touch Portal): órdenes `C6R1`, estado `C6S1` y avisos en el acto `C6E1 <puerto> <tipo>
+    <datos>` (`H.remoteEvent`; hoy `tpbtn <1-8> <1|0>`: los **botones para Touch Portal**, `tp_buttons.b1..b8`, FEATS `tp1..tp8` en
+    `hook_input.lua`; el plugin los pasa al evento `ev.tpbtn` y no repite el de la otra instancia en 0,5 s; `t_tp_botones.py`).
   - `hook_instance.lua` — cambio de instancia (`switchInstance`).
   - `hook_engine.lua` — arranca el motor: carga `engine.lua` en un entorno propio cuyas `Lo*` se buscan en la tabla `Export` del hook
     (o en `_G`: solo en pruebas), con las colas `__Camera6DOF_bus`; `onSimulationStart` → `H.engineStart`, `onSimulationStop` →
@@ -51,7 +53,10 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   - `director.lua` — cada fotograma (`D.frame`): canal → marcadores → vista de avión → movimiento (solo en F11).
   - `views.lua` — vista de la cámara: `V.kind()` = `'free'` / `'object'` / `'none'` (la que avisa el hook). El mod solo actúa en F11.
   - `freecam.lua` — `FC.step` (ejes, seguimiento, nivelado, cámara en mano), `FC.set` (= `Camera6DOF_Set`), `FC.mul()` (multiplicadores
-    de velocidad). `step()` tiene 39 upvalues (Lua 5.1 admite 60): el estado va en tablas (`TK`, `SH`), no en variables sueltas.
+    de velocidad). Con el nivelado del alabeo, **cabezal de trípode** (v0.31.0, igual en onboard: `chase_pose.lua` `readAxes` /
+    `applyLevel`): giro a los lados sobre la vertical del mundo, cabeceo sobre la horizontal con el mismo sentido al cruzar la
+    vertical mientras se mueve el eje (`TK.tax` / `CH.tax`), y la media vuelta del horizonte al cruzarla (salto > 20° en un
+    fotograma) se quita con `vec.settle` (amortiguamiento crítico, `level.smoothing`; `TK.lflip` / `CH.lvOff`). Prueba `t_nivel_vertical.py`. `step()` tiene 39 upvalues (Lua 5.1 admite 60): el estado va en tablas (`TK`, `SH`), no en variables sueltas.
   - `vec.lua` — vectores y cuaterniones. `motion.lua` — modelo de movimiento único: `travel` / `step` llevan a cero el desfase con un
     objetivo (que puede moverse) en el tiempo dado, saliendo con la velocidad de la cámara (`C.camObs`). Todos los viajes van con él.
   - `control.lua` — botones (`Camera6DOF_Btn` → `K.button`): entrar en F11 con `LoSetCommand`, lo pendiente hasta que llega la capa
@@ -199,7 +204,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   de grabaciones antiguas (`oldCall`): si cambia el formato, añadir allí la conversión.
 - **Codificaciones:** `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2; `switch_instance.ps1` ASCII;
   `*.cmd` CRLF (`.gitattributes`); `LEEME.md` UTF-8.
-- **Plugin de Touch Portal** (v29, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
+- **Plugin de Touch Portal** (v30, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
   `tablas.ps1` (texto de cada opción → orden del mod, en inglés y con los textos antiguos en español para las páginas viejas; textos
   de los estados; `$STATEDEFS`). `plugin.ps1` (a mano) carga `tablas.ps1`. Al cambiarlo: subir `VERSION` en `gen.py` y decir al
   usuario que lo reimporte. Estructura: subcategorías (`subCategoryId`, API 7) para acciones y eventos; `parentGroup` para los

@@ -159,6 +159,15 @@ wrong = ['%s=%r' % (k, S.get('camera6dof.' + k)) for k, v in want.items() if ('c
 chk('P6. valores: estado, seguimiento, cabina, foco y flechas de la profundidad de campo, eleccion (acentos incluidos)', not wrong, wrong[:8])
 ev = [m['value'] for m in msgs[n0:] if m.get('type') == 'stateUpdate' and m['id'] == 'camera6dof.ev_dofinfo']
 chk('P7. evento de refresco de los textos de la profundidad de campo (A / B)', any(v.startswith('Instance 1: ') for v in ev) and any(v.startswith('Active instance: ') for v in ev), ev[:4])
+# v30: boton del mando para Touch Portal: el aviso C6E1 del mod pasa al estado del evento (Pressed / Released); el mismo aviso de la
+# otra instancia en menos de 0,5 s (las dos leen el mismo mando) no se repite
+n1 = len(msgs)
+for port, n, d in ((P1, 3, 1), (P2, 3, 1), (P1, 3, 0), (P2, 3, 0), (P1, 3, 1)):
+    tx.sendto(('C6E1 %d tpbtn %d %d' % (port, n, d)).encode('ascii'), ('127.0.0.1', PS)); pump(0.15)
+tb = [m['value'] for m in msgs[n1:] if m.get('type') == 'stateUpdate' and m['id'] == 'camera6dof.ev_tpbtn']
+evt = [e for e in cat['events'] if e['id'] == 'camera6dof.ev.tpbtn']
+chk('P7b. boton del mando para Touch Portal: Pressed / Released / Pressed, sin repetir el de la otra instancia, y el evento existe con esos valores',
+    tb == ['3: Pressed', '3: Released', '3: Pressed'] and evt and set(tb) <= set(evt[0]['valueChoices']) and evt[0]['subCategoryId'] == 'camera6dof.sub.pad', tb)
 silent = sorted(i for i in ids if i.startswith('camera6dof.i1.') and i not in S)
 chk('P8. todos los estados de la instancia 1 reciben valor', not silent and len([i for i in ids if i.startswith('camera6dof.i1.')]) > 80, silent[:10])
 evs = {e['valueStateId']: e['valueChoices'] for e in cat['events']}

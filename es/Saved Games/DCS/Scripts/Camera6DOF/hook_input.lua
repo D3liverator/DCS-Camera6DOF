@@ -16,6 +16,7 @@ H.FEAT_LABEL = { boostMove = 'velocidad de traslacion aumentada', boostTurn = 'v
     vw_f2 = 'vista de avion: persecucion (boton F2)', vw_object = 'vista de avion: onboard (boton Ctrl der.+F2)', vw_free = 'vista camara libre (F11)', vw_orbit_free = 'vista de avion: orbita libre', vw_cockpit = 'modo cabina',
     autozoom = 'zoom automatico', groupFit = 'encuadre de grupo', shake = 'camara en mano', sticky = 'seguimiento fijo', chase = 'vista de avion',
     vw_next_aircraft = 'avion siguiente', vw_prev_aircraft = 'avion anterior' }
+for i = 1, 8 do H.FEAT_LABEL['tp' .. i] = 'boton ' .. i .. ' para Touch Portal' end
 H.bookmarkCmd = nil  -- (se define tras la cola hook -> motor)
 H.viewCmd = nil  -- (se define junto al diagnostico de comandos)
 H.switchInstance = nil  -- (se define mas abajo)
@@ -76,6 +77,11 @@ local function setupFeats()
     if H.cfg.instance.switch or all then
         H.FEATS.instSwitch = { name = 'instSwitch', spec = H.cfg.instance.switch, toggle = false, on = false, held = false, inst = true }
     end
+    -- v0.31.0: botones para Touch Portal (solo con boton): al pulsarlos y soltarlos se avisa al plugin en el acto (H.remoteEvent)
+    for i = 1, 8 do
+        local b = H.cfg.tp_buttons and H.cfg.tp_buttons['b' .. i]
+        if b then H.FEATS['tp' .. i] = { name = 'tp' .. i, spec = b, toggle = false, on = false, held = false, tp = i } end
+    end
     -- boton shift: mientras se mantiene, los botones y ejes marcados con shift = true sustituyen a los normales
     if H.cfg.shift then H.FEATS.shift = { name = 'shift', spec = H.cfg.shift, toggle = false, on = false, held = false, isShift = true } end
 end
@@ -100,6 +106,12 @@ function H.featPress(f, down, who)
         if (down and true or false) ~= f.held then
             f.held = down and true or false
             if f.held then H.log('boton ' .. who .. ': shift') end
+        end
+    elseif f.tp then
+        if (down and true or false) ~= f.held then
+            f.held = down and true or false
+            if down then H.log(string.format('boton %s: %s', who, H.FEAT_LABEL[f.name])) end
+            if H.remoteEvent then H.remoteEvent('tpbtn', f.tp, down and 1 or 0) end
         end
     elseif f.inst then
         if down and not f.held then

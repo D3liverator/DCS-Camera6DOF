@@ -31,6 +31,7 @@ const DEFAULTS = {
   views: { cockpit_exit: true },
   view_transition: { duration: 10, duration_long: 15, max_distance: 20000 },
   instance: {},
+  tp_buttons: {},
   debug: { overlay: false, record: false, record_minutes: 10, record_radius: 20000, record_keep: 10 },
   udp_port: 47613
 };
@@ -177,6 +178,14 @@ const RULES = [
   ['view_transition.look_origin', 'removed'],
   ['view_transition.track_origin', 'removed'],
   ['instance.switch', 'button'],
+  ['tp_buttons.b1', 'button'],
+  ['tp_buttons.b2', 'button'],
+  ['tp_buttons.b3', 'button'],
+  ['tp_buttons.b4', 'button'],
+  ['tp_buttons.b5', 'button'],
+  ['tp_buttons.b6', 'button'],
+  ['tp_buttons.b7', 'button'],
+  ['tp_buttons.b8', 'button'],
   ['remote.enabled', 'bool', true],
   ['remote.notify_port', 'int', 47700, 1024, 65535],
   ['remote.state_hz', 'num', 2, 0.2, 20],
@@ -210,11 +219,12 @@ const ORDER = {
   "views": ['buttons', 'f2', 'object', 'free', 'orbit_free', 'cockpit', 'cockpit_exit', 'next_aircraft', 'prev_aircraft', 'codes'],
   "view_transition": ['duration', 'duration_long', 'max_distance'],
   "instance": ['switch', 'autostart'],
+  "tp_buttons": ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8'],
   "remote": ['enabled', 'port', 'notify_port', 'state_hz'],
   "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
-const KNOWN_KEYS = ['enabled', 'language', 'device_patterns', 'cockpit_release', 'shift', 'udp_port', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'debug'];
+const KNOWN_KEYS = ['enabled', 'language', 'device_patterns', 'cockpit_release', 'shift', 'udp_port', 'smoothing', 'deadzone', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'tp_buttons', 'debug'];
 /* ===== LÓGICA DEL MOD (verbatim del configurador actual) ===== */
 /* DEFAULTS, RULES, ORDER y KNOWN_KEYS vienen de schema_gen.js (generado desde dev/schema/opciones.py) */
 const AXIS_INFO = [
@@ -388,7 +398,7 @@ function mergeConfig(user){
   }
   if(!Array.isArray(cfg.device_patterns)) cfg.device_patterns = clone(DEFAULTS.device_patterns);
   if(isObj(cfg.chase)) delete cfg.chase.hook_onboard;
-  for(const k of ['axes','zoom','views','instance']) if(!isObj(cfg[k]) || Array.isArray(cfg[k])) cfg[k] = {};   // (una tabla vacia de Lua se lee como lista)
+  for(const k of ['axes','zoom','views','instance','tp_buttons']) if(!isObj(cfg[k]) || Array.isArray(cfg[k])) cfg[k] = {};   // (una tabla vacia de Lua se lee como lista)
   applyRules(cfg);
   /* lo que no cabe en una regla (igual que en sanitize()) */
   { const n = (x) => typeof x === 'number';
@@ -493,6 +503,8 @@ function toLua(cfg){
   L.push('    view_transition = ' + inl(cfg.view_transition, ORDER.view_transition) + ',');
   L.push('    -- several DCS instances: button that moves the focus to the next instance (needs Camera6DOF-SwitchHelper.cmd running; autostart = DCS launches it)');
   L.push('    instance = ' + inl(cfg.instance, ORDER.instance) + ',');
+  L.push('    -- botones para Touch Portal (b1..b8): al pulsarlos el plugin dispara su evento Controller button (acciones de Touch Portal, OBS...)');
+  L.push('    tp_buttons = ' + inl(cfg.tp_buttons || {}, ORDER.tp_buttons) + ',');
   L.push('');
   L.push('    debug = ' + inl(cfg.debug, ORDER.debug) + ',');
   L.push('');
@@ -2899,8 +2911,8 @@ function renderMain(focusId){
   }
   if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'When saving a bookmark file, the first time one that was not from Camera6DOF is rewritten, a copy is kept as .c6d_backup. Without a connected folder, «Save» downloads the file: copy it to Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11), \\CameraObject (onboard) or, for camera paths, to Bookmarks. ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves everything.')));
   else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'When saving, the file is rewritten in full with every value explicit; '), h('b', {}, 'comments are lost'), ' that you had written by hand. Options this configurator does not know are kept. Made for Camera6DOF v0.30.0 (negative curves and buttons need recent versions of the mod). ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]
-    : ['Here the text of your copy is kept as is (comments, functions and unknown parameters): only the values you change are replaced. The installation file is only modified if you choose «Save to: DCS installation» (the original is saved first as .c6d_original). Changes to View.lua and Server.lua belong to the game, not the mod, and apply when DCS restarts. Made for Camera6DOF v0.30.0. ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]));
+    ? [h('span', {}, 'When saving, the file is rewritten in full with every value explicit; '), h('b', {}, 'comments are lost'), ' that you had written by hand. Options this configurator does not know are kept. Made for Camera6DOF v0.31.0 (negative curves and buttons need recent versions of the mod). ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]
+    : ['Here the text of your copy is kept as is (comments, functions and unknown parameters): only the values you change are replaced. The installation file is only modified if you choose «Save to: DCS installation» (the original is saved first as .c6d_original). Changes to View.lua and Server.lua belong to the game, not the mod, and apply when DCS restarts. Made for Camera6DOF v0.31.0. ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]));
   m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF by Deliverator. May be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0).'));
   renderRail(); derived();
   window.scrollTo({ top:y, behavior:'instant' });
@@ -3054,7 +3066,8 @@ const CW_BTN = [
   ['bookmarks.save', 'Bookmark: save'], ['bookmarks.next', 'Bookmark: next'], ['bookmarks.prev', 'Bookmark: previous'], ['bookmarks.delete', 'Bookmark: delete'],
   ['views.f2', 'F2 view'], ['views.object', 'RCtrl+F2 view'], ['views.free', 'F11 view'], ['views.orbit_free', 'Free orbit'], ['views.cockpit', 'Cabina'],
   ['views.next_aircraft', 'Next aircraft'], ['views.prev_aircraft', 'Previous aircraft'],
-  ['instance.switch', 'Switch to the other instance']];
+  ['instance.switch', 'Switch to the other instance'],
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map(i => ['tp_buttons.b' + i, 'Touch Portal ' + i])];
 const CW_T = { axisOf:'Axis', minus:'(subtracts)', same:'⚠ Same control as: ', maybe:' (different devices that might match)',
   bar1:' control(s) assigned to several functions at once. One press or one axis would trigger all of them: ', barEnd:'' };
 function cwList(){
@@ -3802,6 +3815,7 @@ const NX_BL = { 'shift':'Modifier button', 'track.button':'Tracking', 'sticky.bu
   'views.next_aircraft':'Next aircraft', 'views.prev_aircraft':'Previous aircraft', 'views.f2':'Orbit', 'views.object':'Onboard', 'views.orbit_free':'Free orbit', 'views.free':'Free camera',
   'chase.button':'Aircraft view (on / off)', 'views.cockpit':'Cockpit mode', 'instance.switch':'Switch to the other DCS instance',
   'bookmarks.save':'Save bookmark', 'bookmarks.next':'Next bookmark', 'bookmarks.prev':'Previous bookmark', 'bookmarks.delete':'Delete bookmark' };
+for(let i = 1; i <= 8; i++) NX_BL['tp_buttons.b' + i] = 'Touch Portal ' + i;
 const nxSec = t => h('h3', { class:'nxsec' }, t);
 const nxSub = (...k) => h('p', { class:'nxsub' }, ...k);
 function nxF(p){                      // campo por su ruta; [ruta, 'otra etiqueta'] le cambia la etiqueta
@@ -3911,6 +3925,8 @@ const NX_FN = [
     btns:[['views.cockpit']], basic:['views.cockpit_exit'], more:[] },
   { k:'inst', n:'Two DCS instances', d:'With two DCS open, one button passes control from one to the other.',
     btns:[['instance.switch']], basic:['instance.autostart'], more:['udp_port'] },
+  { k:'tp', n:'Buttons for Touch Portal', d:'A controller button that triggers Touch Portal actions (OBS, other plugins…): when pressed, the plugin fires its «Controller button» event with the number of the slot. In Touch Portal, put the actions you want in that event (better in a Flow, so a screen button can use it too). It works in the free camera (F11), like the other buttons of the mod.',
+    btns:[1, 2, 3, 4, 5, 6, 7, 8].map(i => ['tp_buttons.b' + i]), basic:[], more:[] },
 ];
 const NX_BM_BTN = ['bookmarks.save', 'bookmarks.next', 'bookmarks.prev', 'bookmarks.delete'];
 const nxHas = p => { const c = getPath(state, p); return isObj(c) && !!c.src; };
@@ -3963,12 +3979,12 @@ const NXV = {
         nxBind('shift', 'Modifier button'), nxSec('What you have with modifier'),
         w.length ? h('div', { class:'nxlist' }, ...w.map(b => h('div', {}, h('div', { class:'grow' }, h('b', {}, b.path.startsWith('axes.') ? NX_AXT[b.path.split('.')[1]] || b.label : NX_BL[b.path] || b.label), h('small', {}, b.show + ' + modifier')), h('button', { type:'button', class:'btn sm', onclick: () => nxGoto(b.path) }, 'Go'))))
           : nxSub('Nothing yet. Tick «With modifier» on an axis or a button, or hold the modifier while assigning it.')]; } },
-      ].concat(NX_FN.map(f => ({ k:f.k, n:f.n, tag:f.btns.some(b => nxHas(b[0])) ? 'with button' : 'Touch Portal', tagOn:f.btns.some(b => nxHas(b[0])), body: () => nxFnBody(f) }))) },
+      ].concat(NX_FN.map(f => ({ k:f.k, n:f.n, tag:f.btns.some(b => nxHas(b[0])) ? 'with button' : f.k === 'tp' ? 'no button' : 'Touch Portal', tagOn:f.btns.some(b => nxHas(b[0])), body: () => nxFnBody(f) }))) },
   marcadores:{ t:'Bookmarks', tab:'bm', lead:'Saved camera positions and routes between them.', items: () => nxMarcadores() },
   dcs:{ t:'DCS', tab:'view', lead:'Limits and settings set by DCS, not by the mod. They are saved as a copy in your Saved Games (the installation is not touched) and apply when DCS is restarted.', items: () => nxDcs() },
   resumen:{ t:'Summary', lead:'What each axis and each button of each controller does. Click a function to go to where it is set up.', items: () => {
     const L = cwList(), keys = [...new Set(L.map(nxDevKey))].sort();
-    const free = Object.keys(NX_BL).filter(p => !nxHas(p) && p !== 'shift');
+    const free = Object.keys(NX_BL).filter(p => !nxHas(p) && p !== 'shift' && !p.startsWith('tp_buttons.'));   // (los de Touch Portal solo existen con botón)
     return [...keys.map(k => ({ k:'d:' + k, n:k || 'Default controller', tag:String(L.filter(b => nxDevKey(b) === k).length), body: () => nxSummary(k) })),
       { k:'none', n:'No button', tag:String(free.length), body: () => [h('h3', { class:'nxt' }, 'Functions without a button'), nxSub('They are operated from Touch Portal. Click one to give it a button.'),
         h('div', { class:'nxlist' }, ...free.map(p => h('div', {}, h('div', { class:'grow' }, h('b', {}, NX_BL[p])), h('button', { type:'button', class:'btn sm', onclick: () => nxGoto(p) }, 'Go'))))] }]; } },
@@ -4095,7 +4111,7 @@ function nxRender(focusId){
         h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
         h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
   }
-  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.30.0.'));
+  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.31.0.'));
   m.replaceChildren(...kids);
   renderHeader();
   paintLoadMsg(); paintProfiles();

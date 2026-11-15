@@ -5,7 +5,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.30.0'
+M.VERSION = '0.31.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -158,6 +158,14 @@ local RULES = {
     { 'view_transition.look_origin', 'removed' },
     { 'view_transition.track_origin', 'removed' },
     { 'instance.switch', 'button' },
+    { 'tp_buttons.b1', 'button' },
+    { 'tp_buttons.b2', 'button' },
+    { 'tp_buttons.b3', 'button' },
+    { 'tp_buttons.b4', 'button' },
+    { 'tp_buttons.b5', 'button' },
+    { 'tp_buttons.b6', 'button' },
+    { 'tp_buttons.b7', 'button' },
+    { 'tp_buttons.b8', 'button' },
     { 'remote.enabled', 'bool', true },
     { 'remote.notify_port', 'int', 47700, 1024, 65535 },
     { 'remote.state_hz', 'num', 2, 0.2, 20 },
@@ -277,7 +285,7 @@ local function applyRules(cfg)
 end
 
 local function sanitize(cfg)
-    for _, k in ipairs({ 'axes', 'device_patterns', 'zoom', 'views', 'instance', 'remote' }) do
+    for _, k in ipairs({ 'axes', 'device_patterns', 'zoom', 'views', 'instance', 'tp_buttons', 'remote' }) do
         if type(cfg[k]) ~= 'table' then cfg[k] = {} end
     end
     -- lista de textos: se descartan los elementos que no sean texto (device_patterns vacio = cualquier dispositivo)

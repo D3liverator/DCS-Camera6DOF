@@ -90,6 +90,14 @@ with sync_playwright() as pw:
         and 'JOY_Z' in txt and 'Subir / bajar' in txt and 'Con modificador' in txt and 'Seguimiento fijo' in txt, rail.replace('\n', ' | '))
     p.click('#nxDetail a >> text=Seguimiento fijo'); p.wait_for_timeout(80)
     chk('N15. cada funcion del resumen lleva a donde se configura', p.inner_text('#nxDetail h3.nxt') == 'Seguimiento' and p.get_attribute('#tab-funciones', 'aria-selected') == 'true', p.inner_text('#nxDetail h3.nxt'))
+    # v0.31.0: botones para Touch Portal (Funciones), con el modificador
+    p.click('.nxrail button[data-item="tp"]'); p.wait_for_timeout(60)
+    nb = p.locator('#nxDetail .nxbind').count()
+    p.click('.nxbind[data-path="tp_buttons.b3"] >> text=A mano'); p.wait_for_timeout(60)
+    p.fill('.nxbind[data-path="tp_buttons.b3"] .nxman input >> nth=0', 'JOY_BTN7'); p.keyboard.press('Tab'); p.wait_for_timeout(100)
+    p.locator('.nxbind[data-path="tp_buttons.b3"] label.nxopt:has-text("Con modificador")').click(); p.wait_for_timeout(60)
+    chk('N15b. Funciones: «Botones para Touch Portal» con 8 casillas; el 3 con el modificador', nb == 8 and st()['tp_buttons'].get('b3') == {'src': 'JOY_BTN7', 'shift': True}
+        and "tp_buttons = { b3 = { src = 'JOY_BTN7', shift = true } }" in p.evaluate('window.__c6.toLua(window.__c6.state)'), (nb, st()['tp_buttons']))
     # el Lua que se guardaria: lo lee el propio analizador y coincide
     lua = p.evaluate('window.__c6.toLua(window.__c6.state)')
     back = p.evaluate('t => JSON.parse(JSON.stringify(window.__c6.mergeConfig(window.__c6.parseLua(t))))', lua)

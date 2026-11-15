@@ -171,7 +171,7 @@ function mergeConfig(user){
   }
   if(!Array.isArray(cfg.device_patterns)) cfg.device_patterns = clone(DEFAULTS.device_patterns);
   if(isObj(cfg.chase)) delete cfg.chase.hook_onboard;
-  for(const k of ['axes','zoom','views','instance']) if(!isObj(cfg[k]) || Array.isArray(cfg[k])) cfg[k] = {};   // (una tabla vacia de Lua se lee como lista)
+  for(const k of ['axes','zoom','views','instance','tp_buttons']) if(!isObj(cfg[k]) || Array.isArray(cfg[k])) cfg[k] = {};   // (una tabla vacia de Lua se lee como lista)
   applyRules(cfg);
   /* lo que no cabe en una regla (igual que en sanitize()) */
   { const n = (x) => typeof x === 'number';
@@ -276,6 +276,8 @@ function toLua(cfg){
   L.push('    view_transition = ' + inl(cfg.view_transition, ORDER.view_transition) + ',');
   L.push('    -- varias instancias de DCS: boton que pasa el foco a la siguiente instancia (hace falta Camera6DOF-SwitchHelper.cmd en marcha; autostart = que lo lance DCS)');
   L.push('    instance = ' + inl(cfg.instance, ORDER.instance) + ',');
+  L.push('    -- botones para Touch Portal (b1..b8): al pulsarlos el plugin dispara su evento Controller button (acciones de Touch Portal, OBS...)');
+  L.push('    tp_buttons = ' + inl(cfg.tp_buttons || {}, ORDER.tp_buttons) + ',');
   L.push('');
   L.push('    debug = ' + inl(cfg.debug, ORDER.debug) + ',');
   L.push('');

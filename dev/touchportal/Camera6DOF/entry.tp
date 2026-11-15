@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 29,
+  "version": 30,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -82,6 +82,10 @@
         {
           "id": "camera6dof.sub.inst",
           "name": "Instances"
+        },
+        {
+          "id": "camera6dof.sub.pad",
+          "name": "Controller buttons"
         },
         {
           "id": "camera6dof.sub.st",
@@ -900,6 +904,33 @@
           ],
           "valueStateId": "camera6dof.ev_dofinfo",
           "subCategoryId": "camera6dof.sub.dof"
+        },
+        {
+          "id": "camera6dof.ev.tpbtn",
+          "name": "Controller button (from Camera6DOF)",
+          "format": "When controller button becomes $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "1: Pressed",
+            "1: Released",
+            "2: Pressed",
+            "2: Released",
+            "3: Pressed",
+            "3: Released",
+            "4: Pressed",
+            "4: Released",
+            "5: Pressed",
+            "5: Released",
+            "6: Pressed",
+            "6: Released",
+            "7: Pressed",
+            "7: Released",
+            "8: Pressed",
+            "8: Released"
+          ],
+          "valueStateId": "camera6dof.ev_tpbtn",
+          "subCategoryId": "camera6dof.sub.pad"
         }
       ],
       "states": [
@@ -1970,6 +2001,31 @@
             "Instance 2: B",
             "Active instance: A",
             "Active instance: B"
+          ],
+          "parentGroup": "Camera6DOF · Internal"
+        },
+        {
+          "id": "camera6dof.ev_tpbtn",
+          "type": "choice",
+          "desc": "Internal (used by the events): Controller button (from Camera6DOF)",
+          "default": "",
+          "valueChoices": [
+            "1: Pressed",
+            "1: Released",
+            "2: Pressed",
+            "2: Released",
+            "3: Pressed",
+            "3: Released",
+            "4: Pressed",
+            "4: Released",
+            "5: Pressed",
+            "5: Released",
+            "6: Pressed",
+            "6: Released",
+            "7: Pressed",
+            "7: Released",
+            "8: Pressed",
+            "8: Released"
           ],
           "parentGroup": "Camera6DOF · Internal"
         }

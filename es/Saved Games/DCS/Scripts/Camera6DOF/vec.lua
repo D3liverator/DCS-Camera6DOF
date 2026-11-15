@@ -72,5 +72,17 @@ local function slerp(a, b, t)
 end
 
 M.finite, M.finiteVec, M.dot, M.cross, M.scale, M.sub, M.add3, M.unit, M.rot = finite, finiteVec, dot, cross, scale, sub, add3, unit, rot
-M.quat, M.axes, M.slerp = quat, axes, slerp
+-- Lleva x a 0 sin tirones (amortiguamiento critico; solucion exacta del paso, estable con cualquier dt): x = lo que falta, v = su
+-- velocidad, ts = tiempo del nivelado (level.smoothing; ~95 % en 2,4 * ts, sin rebasar). Devuelve x y v nuevos. ts <= 0: de golpe.
+local function settle(x, v, ts, dt)
+    if not ts or ts <= 0 or not dt or dt <= 0 then return 0, 0 end
+    local w = 2 / ts
+    local e = math.exp(-w * dt)
+    local k = (v + w * x) * dt
+    local x2, v2 = (x + k) * e, (v - w * k) * e
+    if math.abs(x2) < 1e-4 and math.abs(v2) < 1e-3 then return 0, 0 end
+    return x2, v2
+end
+
+M.quat, M.axes, M.slerp, M.settle = quat, axes, slerp, settle
 return M

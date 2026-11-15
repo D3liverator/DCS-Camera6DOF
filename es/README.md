@@ -1,4 +1,4 @@
-# Camera6DOF v0.30.0
+# Camera6DOF v0.31.0
 
 Six-axis control of the DCS World free camera (F11) with a gamepad, pedals, a SpaceMouse or any joystick, made for **airshow camera
 work** (spectator view). By **Deliverator**.
@@ -11,7 +11,8 @@ on-screen notices and the Touch Portal plugin are available in English.
 - Moves the F11 camera smoothly with six axes: forward / back, left / right, up / down, turn, look up / down, roll, plus zoom.
 - **Tracking**: the camera looks at the nearest aircraft or formation by itself; auto zoom, group framing, locked tracking.
 - **Aircraft view**: orbit around an aircraft, fixed onboard cameras, free orbit and **cockpit mode** (six axes inside the cockpit).
-- **Bookmarks** and **routes** (keyframes with a smooth curve), handheld camera, level horizon, speed changes on the fly.
+- **Bookmarks** and **routes** (keyframes with a smooth curve), handheld camera, level horizon (like a tripod head: the camera can
+  go past straight down or up and turns around smoothly), speed changes on the fly.
 - **Touch Portal** plugin and page to run everything from a tablet, with two DCS instances if you use them.
 - Depth of field with the separate mod DCS-Depth-of-Field (focus, aperture and lens from Touch Portal).
 
@@ -62,6 +63,10 @@ Everything else appears only with the debug indicator on (Advanced → The mod).
 Actions are in six groups: **Camera**, **Aircraft view** (*Choose* picks without moving the camera, *Take* goes to what is chosen,
 *Go now* jumps directly), **Bookmarks**, **Routes**, **Depth of field** and **Instances**. Every action ends with the instance:
 *Active instance* (the default), *Instance 1*, *Instance 2* or *Both*.
+
+**Controller buttons for Touch Portal:** assign up to 8 controller buttons (with the modifier if you want) in the configurator
+(Functions → Buttons for Touch Portal). Pressing one fires the plugin event *Controller button* («1: Pressed», «1: Released»), so
+a controller button can run any Touch Portal action (OBS, other plugins…). Put the actions in a *Flow* to share them with a page button.
 
 States are grouped the same way and belong to the active (target) instance. With two instances the plugin also creates the states
 of each one (*Camera6DOF · Instance 1* / *· Instance 2*). There is one event per value («When tracking becomes Instance 1: On») to

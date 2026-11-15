@@ -88,6 +88,7 @@ function Read-Mod {
         $from = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0)
         try { $data = [Text.Encoding]::ASCII.GetString($udp.Receive([ref]$from)) }
         catch { if ($stat.errs++ -lt 20) { Log ('error al recibir el estado: ' + $_.Exception.Message) }; return }
+        if ($data -match '^C6E1 (\d+) tpbtn ([1-8]) ([01])$') { Fire-TpBtn ([int]$Matches[1]) ([int]$Matches[2]) ($Matches[3] -eq '1'); continue }
         if ($data -notmatch '^C6S1 (\d+) (.*)$') { if ($stat.errs++ -lt 20) { Log ('estado no valido: ' + $data.Substring(0, [Math]::Min(80, $data.Length))) }; continue }
         $p = [int]$Matches[1]
         $i = -1
@@ -112,6 +113,20 @@ function Read-Mod {
             Log ('instancia ' + ($i + 1) + ': carpeta de Saved Games = ' + $kv['inst'])
         }
     }
+}
+
+# v30: botón del mando para Touch Portal (tp_buttons del mod). El evento salta cuando cambia el estado interno ev_tpbtn:
+# «N: Pressed» al pulsar y «N: Released» al soltar. Con dos instancias de DCS las dos leen el mismo mando: lo mismo de la otra
+# instancia en menos de 0,5 s no se repite.
+$TpBtnLast = @{}
+function Fire-TpBtn([int]$port, [int]$n, [bool]$down) {
+    $v = [string]$n + ': ' + $(if ($down) { 'Pressed' } else { 'Released' })
+    $now = Get-Date
+    $prev = $TpBtnLast[$v]
+    if ($null -ne $prev -and $prev.port -ne $port -and ($now - $prev.t).TotalSeconds -lt 0.5) { return }
+    $TpBtnLast[$v] = @{ port = $port; t = $now }
+    Log ('boton del mando para Touch Portal (puerto ' + $port + '): ' + $v)
+    if ($null -ne $ns) { Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.ev_tpbtn'); value = $v }; $cache['ev_tpbtn'] = $v }
 }
 
 # ---------------------------------------------------------------------------- Touch Portal

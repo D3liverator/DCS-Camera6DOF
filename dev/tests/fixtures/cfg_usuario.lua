@@ -56,6 +56,8 @@ return {
     view_transition = { duration = 10, duration_long = 15, max_distance = 20000 },
     -- varias instancias de DCS: boton que pasa el foco a la siguiente instancia (hace falta Camera6DOF-SwitchHelper.cmd en marcha; autostart = que lo lance DCS)
     instance = { switch = { src = 'JOY_BTN10' } },
+    -- botones para Touch Portal (b1..b8): al pulsarlos el plugin dispara su evento Controller button (acciones de Touch Portal, OBS...)
+    tp_buttons = {},
 
     debug = { overlay = false, record = false, record_minutes = 10, record_radius = 20000, record_keep = 10 },
 

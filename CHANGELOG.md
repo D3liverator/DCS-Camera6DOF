@@ -3,6 +3,28 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.31.0
+
+**Nivelado como un cabezal de trípode y botones del mando para Touch Portal.**
+
+**Nivelado (cámara libre, órbita libre y onboard)**
+
+- Arreglado: con el nivelado, en la cámara libre la cámara se quedaba clavada mirando recto hacia abajo (o arriba) si se seguía empujando el cabeceo, y en onboard el horizonte daba media vuelta de golpe.
+- Ahora, con el alabeo nivelado, la cámara va como un cabezal de trípode. El cabeceo cruza la vertical: si sigues empujando, pasa por ella, da media vuelta para dejar el horizonte recto y sigue hacia el otro lado. Al soltar y volver a empujar, va con la imagen.
+- La media vuelta es suave, en el tiempo del nivelado (`level.smoothing`), también cuando la provoca el seguimiento (un avión que pasa justo por encima o por debajo) o el avión en onboard (un looping).
+- El giro a los lados es alrededor de la vertical: mirando hacia abajo, la imagen gira sobre su centro en vez de dar bandazos.
+- Sin el nivelado no cambia nada.
+
+**Botones del mando para Touch Portal**
+
+- Configurador → Funciones → **Botones para Touch Portal**: 8 casillas (`tp_buttons.b1` … `b8`) a las que se asigna un botón del mando, con el modificador si se quiere. El mismo botón puede seguir haciendo otra cosa sin el modificador.
+- Al pulsarlo, el mod avisa al plugin en el acto, y el plugin dispara el evento nuevo **Controller button** (grupo *Controller buttons*): «1: Pressed» al pulsar y «1: Released» al soltar. En Touch Portal se pone en ese evento lo que se quiera (OBS, otros plugins…); mejor en un *Flow*, para usarlo también desde un botón de la página.
+- Funcionan en la cámara libre (F11), como los demás botones del mod. Con dos instancias de DCS, el aviso de la segunda no se repite.
+
+**Qué instalar:** el mod (`Actualizar.cmd`) y **reimportar el plugin** (`Camera6DOF.tpp`, v30). La página no cambia.
+
+**Qué probar:** con el nivelado, empujar el cabeceo hacia abajo hasta pasar la vertical (cámara libre, órbita libre y onboard) y girar a los lados mirando hacia abajo; seguir un avión que pase justo por encima. Asignar el botón de OBS (modificador + botón) en Funciones → Botones para Touch Portal, guardar, y en Touch Portal crear el evento *Controller button* → «1: Pressed» con la acción de OBS.
+
 ## v0.30.0
 
 **Inglés y español en un solo paquete, y plugin de Touch Portal rehecho.**

@@ -396,6 +396,17 @@ function H.remoteState(now, force)
     pcall(function() return H.RM.tx:sendto('C6S1 ' .. H.RM.port .. ' ' .. st, '127.0.0.1', H.cfg.remote.notify_port) end)
 end
 
+-- v0.31.0: aviso en el acto al plugin (sin esperar al estado): C6E1 <puerto de ordenes> <tipo> <datos...>. Hoy solo
+-- tpbtn <1-8> <1 pulsado | 0 soltado> (botones del mando para Touch Portal). Sin control remoto no hay a quien avisar.
+function H.remoteEvent(kind, a, b)
+    if not (H.RM.tx and H.RM.port) then
+        if not H.RM.evWarned then H.RM.evWarned = true; H.log('boton para Touch Portal: el control remoto no esta abierto (remote.enabled), no se avisa al plugin') end
+        return
+    end
+    local msg = string.format('C6E1 %d %s %s %s', H.RM.port, tostring(kind), tostring(a), tostring(b))
+    pcall(function() return H.RM.tx:sendto(msg, '127.0.0.1', H.cfg.remote.notify_port) end)
+end
+
 function H.remoteTick(now)
     if not H.remoteOpen(now) then return end
     for _ = 1, 32 do

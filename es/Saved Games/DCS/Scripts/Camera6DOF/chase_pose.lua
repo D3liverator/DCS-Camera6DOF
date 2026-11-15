@@ -68,6 +68,7 @@ local function readAxes(ax, dt, cfg)
     local a = (C.cfg.smoothing > 0) and (1 - math.exp(-dt / C.cfg.smoothing)) or 1
     for k in pairs(CH.cur) do CH.cur[k] = CH.cur[k] + ((ax and tonumber(ax[k]) or 0) - CH.cur[k]) * a end
     local c = CH.cur
+    if math.abs(c.tilt) < 0.0005 then CH.tax = nil end      -- eje de cabeceo soltado: el siguiente empuje va con la imagen
     if CH.mode == 'onboard' and CH.bm then
         -- v0.21.2: con los multiplicadores de velocidad (velocidad aumentada y ajuste), como la camara libre y el modo cabina
         local mm, tm = 1, 1
@@ -96,9 +97,14 @@ local function readAxes(ax, dt, cfg)
             end
             if wF and wU then
                 if c.tilt ~= 0 then
+                    -- v0.31.0: el cabeceo sigue en el mismo sentido al cruzar la vertical (CH.tax, mientras se mueve el eje); antes
+                    -- se invertia al pasarla y la camara se quedaba en ella
                     local Rh = unit(cross(wF, UP))
+                    if Rh and CH.tax and dot(Rh, CH.tax) < 0 then Rh = scale(Rh, -1) end
+                    Rh = Rh or CH.tax
+                    CH.tax = Rh
                     if Rh then wF = rot(wF, Rh, c.tilt * tr); wU = rot(wU, Rh, c.tilt * tr) end
-                end
+                else CH.tax = nil end
                 if c.pan ~= 0 then wF = rot(wF, UP, -c.pan * tr); wU = rot(wU, UP, -c.pan * tr) end
                 local _, lF, lU = C.BM.worldToLocal(fr, fr.p, wF, wU)
                 if lF and lU then bF, bU = lF, lU end
@@ -257,7 +263,7 @@ local function applyLevel(dt, F, U)
     local w = (CH.lvlW or 0) + ((want and 1 or 0) - (CH.lvlW or 0)) * aL
     if not want and w < 0.002 then w = 0 end
     CH.lvlW = w
-    if not (w > 0 and CH.bm and C.motion) then return F, U end
+    if not (w > 0 and CH.bm and C.motion) then CH.lvU, CH.lvOff, CH.lvOffV = nil, nil, nil; return F, U end
     local code = CH.lvlCode or 0
     local F2 = F
     if code % 2 == 1 then F2 = unit({ x = F.x, y = 0, z = F.z }) or F end      -- cabeceo a 0
@@ -265,6 +271,21 @@ local function applyLevel(dt, F, U)
     if code >= 2 then U2 = unit(sub(UP, scale(F2, dot(F2, UP)))) end            -- alabeo a 0
     if not U2 then U2 = unit(sub(U, scale(F2, dot(F2, U)))) end
     if not U2 then return F, U end
+    -- v0.31.0: al cruzar la vertical el horizonte da media vuelta; antes de golpe, ahora suave, en el tiempo del nivelado
+    -- (level.smoothing): un salto de mas de 20 grados en un fotograma pasa a CH.lvOff, que se va a cero sin tirones (C.vec.settle)
+    if code >= 2 then
+        local pv = CH.lvU
+        local pu = pv and unit(sub(pv, scale(F2, dot(F2, pv))))
+        if pu then
+            local a = math.atan2(dot(cross(pu, U2), F2), dot(pu, U2))
+            if math.abs(a) > math.rad(20) then CH.lvOff = (CH.lvOff or 0) - a end
+        end
+        CH.lvU = U2
+        if (CH.lvOff or 0) ~= 0 then
+            CH.lvOff, CH.lvOffV = C.vec.settle(CH.lvOff, CH.lvOffV or 0, ls, dt)
+            if CH.lvOff ~= 0 then U2 = rot(U2, F2, CH.lvOff) end
+        end
+    end
     local MO = C.motion
     local q0 = quat(F, U)
     local r = MO.qlog(MO.qmul(quat(F2, U2), MO.qconj(q0)))

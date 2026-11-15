@@ -1,4 +1,4 @@
-# Camera6DOF v0.30.0
+# Camera6DOF v0.31.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -89,7 +89,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.30.0 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.31.0 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -311,6 +311,14 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `view_transition.max_distance` | número de 10 a 100000 | 20000 | 3000 | Metros a partir de los cuales no hay viaje (salto directo) |
 | `instance.switch` | botón | — | sin botón | Botón que pasa el foco a la siguiente instancia de DCS (con Camera6DOF-SwitchHelper.cmd en marcha) |
 | `instance.autostart` | ver texto | — | — | `true` = DCS lanza Camera6DOF-SwitchHelper.cmd al empezar |
+| `tp_buttons.b1` | botón | — | sin botón | Botón 1 para Touch Portal: al pulsarlo (y al soltarlo) el plugin dispara su evento *Controller button* (para acciones de Touch Portal, OBS…) |
+| `tp_buttons.b2` | botón | — | sin botón | Botón 2 para Touch Portal: al pulsarlo (y al soltarlo) el plugin dispara su evento *Controller button* (para acciones de Touch Portal, OBS…) |
+| `tp_buttons.b3` | botón | — | sin botón | Botón 3 para Touch Portal: al pulsarlo (y al soltarlo) el plugin dispara su evento *Controller button* (para acciones de Touch Portal, OBS…) |
+| `tp_buttons.b4` | botón | — | sin botón | Botón 4 para Touch Portal: al pulsarlo (y al soltarlo) el plugin dispara su evento *Controller button* (para acciones de Touch Portal, OBS…) |
+| `tp_buttons.b5` | botón | — | sin botón | Botón 5 para Touch Portal: al pulsarlo (y al soltarlo) el plugin dispara su evento *Controller button* (para acciones de Touch Portal, OBS…) |
+| `tp_buttons.b6` | botón | — | sin botón | Botón 6 para Touch Portal: al pulsarlo (y al soltarlo) el plugin dispara su evento *Controller button* (para acciones de Touch Portal, OBS…) |
+| `tp_buttons.b7` | botón | — | sin botón | Botón 7 para Touch Portal: al pulsarlo (y al soltarlo) el plugin dispara su evento *Controller button* (para acciones de Touch Portal, OBS…) |
+| `tp_buttons.b8` | botón | — | sin botón | Botón 8 para Touch Portal: al pulsarlo (y al soltarlo) el plugin dispara su evento *Controller button* (para acciones de Touch Portal, OBS…) |
 | `remote.enabled` | `true` / `false` | — | `true` | Control remoto UDP (Touch Portal); se desactiva solo si su puerto coincide con otro del mod |
 | `remote.port` | ver texto | — | — | Puerto del control remoto (por defecto `udp_port` + 100) |
 | `remote.notify_port` | entero de 1024 a 65535 | — | 47700 | Puerto al que se manda el estado (plugin de Touch Portal) |
@@ -386,7 +394,15 @@ level = { button = { src = 'JOY_BTN4', device = 'gamepad' }, toggle = true, roll
 - **`speed_step`** sube y baja la velocidad **base** mientras vuelas: cada pulsación multiplica o divide por `step` y al mantener se
   repite. Queda entre `min` y `max`, se combina con `boost` y se restablece al empezar cada misión.
 - **`level`** nivela con el horizonte: el alabeo a 0 (`roll`) y, con `pitch = true`, también el cabeceo; `rate` = °/s máximos,
-  `smoothing` = segundos de entrada y salida.
+  `smoothing` = segundos de entrada y salida. Con el alabeo nivelado la cámara va como un **cabezal de trípode** (en la cámara libre,
+  la órbita libre y onboard): el giro a los lados es alrededor de la vertical (mirando hacia abajo, la imagen gira sobre su centro) y
+  el cabeceo puede **cruzar la vertical**: si sigues empujando, la cámara pasa por ella, da media vuelta para dejar el horizonte recto
+  (en el tiempo de `smoothing`) y sigue hacia el otro lado. Lo mismo cuando el seguimiento la lleva a la vertical (un avión que pasa
+  justo por encima o por debajo) o el avión en onboard (un looping). Al soltar el eje y volver a empujar, va con la imagen.
+- **`tp_buttons`** (`b1` … `b8`): **botones para Touch Portal**. Al pulsarlos (y al soltarlos) el plugin dispara su evento
+  *Controller button* con el número; en Touch Portal pones en ese evento lo que quieras (OBS, otros plugins…). Admiten `shift`:
+  `tp_buttons = { b1 = { src = 'JOY_BTN4', shift = true } }` y el `JOY_BTN4` solo sigue haciendo lo suyo. Como los demás botones
+  del mod, funcionan en la cámara libre (F11) y necesitan el control remoto (`remote.enabled`, encendido por defecto).
 - `views`, `bookmarks`, `chase`, `track`, `sticky`, `autozoom`, `group_fit`, `shake` e `instance` tienen sus botones en sus apartados.
 
 ### Botón shift
@@ -700,6 +716,11 @@ marcadores, recorridos, modo cabina y profundidad de campo. Los nombres son los 
 Instance 1: On»*). Para los botones de vista usa *Free camera (F11) active*, *Onboard view active*, *External view active* y *Free
 orbit active*: se apagan solos al cambiar de vista. Para el texto: el evento sobre el dato (o los eventos *Refresh text*, A y B) y
 debajo *Change button text* con el valor del estado.
+
+**Botones del mando para Touch Portal.** El evento *Controller button* (grupo *Controller buttons*) salta con *«1: Pressed»* al
+pulsar el botón 1 de `tp_buttons` (configurador → Funciones → Botones para Touch Portal) y con *«1: Released»* al soltarlo. Pon en
+él las acciones que quieras; si son las mismas que las de un botón de la página, mételas en un *Flow* y llámalo desde los dos sitios.
+Con dos instancias de DCS las dos leen el mismo mando: el plugin no repite el aviso de la segunda.
 
 Las instancias solo publican su estado durante una misión. Si un botón no hace nada, mira `%TEMP%\Camera6DOF_TouchPortal.log` y
 `Logs\Camera6DOF_Hook.log` de la instancia (cada orden aparece como `boton remoto: …`).

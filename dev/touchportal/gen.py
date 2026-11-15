@@ -7,14 +7,14 @@
 # Uso: python3 dev/touchportal/gen.py   (lo llama build.sh)
 import json, os, sys, unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/Camera6DOF/'
-VERSION = 29
+VERSION = 30
 P = 'camera6dof'
 
 def fold(s):
     return ''.join(c for c in unicodedata.normalize('NFD', s) if unicodedata.category(c) != 'Mn').lower().strip()
 
 # ---------------------------------------------------------------- grupos (subcategorias de acciones y eventos; grupo de los estados)
-SUB = [('cam', 'Camera'), ('av', 'Aircraft view'), ('bm', 'Bookmarks'), ('rt', 'Routes'), ('dof', 'Depth of field'), ('inst', 'Instances'), ('st', 'Status')]
+SUB = [('cam', 'Camera'), ('av', 'Aircraft view'), ('bm', 'Bookmarks'), ('rt', 'Routes'), ('dof', 'Depth of field'), ('inst', 'Instances'), ('pad', 'Controller buttons'), ('st', 'Status')]
 SUBNAME = dict(SUB)
 
 # ---------------------------------------------------------------- opciones: (texto en ingles, orden del mod, texto antiguo en espanol)
@@ -75,6 +75,7 @@ DOFST = [('-1', 'Not installed'), ('0', 'Off'), ('1', 'On')]
 PHASE = [('auto', 'Automatic'), ('transicion', 'Transition'), ('fijo', 'Fixed'), ('siguiendo', 'Following')]
 GROUPNAME = [('i1', 'Instance 1'), ('i2', 'Instance 2'), ('cur', 'Active instance')]
 DASH = '—'
+TPBTN = ['%d: %s' % (i, x) for i in range(1, 9) for x in ('Pressed', 'Released')]
 
 # ---------------------------------------------------------------- estados de una instancia: (clave, grupo, tipo, descripcion, por defecto, opciones)
 def c(k, g, d, ch, df=None): return (k, g, 'choice', d, df if df is not None else ch[-1], ch)
@@ -167,6 +168,8 @@ def build_entry():
               ev('view', 'st', 'View changes', 'When the view becomes $val', per_group([x for _, x in VIEWS] + [DASH]))]
     events += [ev(k, g, n + ' changes', 'When ' + n[0].lower() + n[1:] + ' becomes $val', per_group(ONOFF)) for k, g, n in EV_ON]
     events += [ev(k, g, n, 'When it changes: ' + n[14:] + ' ($val)', per_group(['A', 'B'])) for k, g, n in EV_INFO]
+    # v30: botones del mando para Touch Portal (tp_buttons del mod): el mod avisa en el acto (C6E1) y el estado alterna Pressed / Released
+    events.append(ev('tpbtn', 'pad', 'Controller button (from Camera6DOF)', 'When controller button becomes $val', TPBTN))
     events[0]['valueStateId'] = P + '.target'
     grp = lambda g: 'Camera6DOF · ' + SUBNAME[g]
     states = [{'id': P + '.target', 'type': 'choice', 'desc': 'Target instance', 'default': 'Instance 1', 'valueChoices': ['Instance 1', 'Instance 2'], 'parentGroup': grp('inst')},
