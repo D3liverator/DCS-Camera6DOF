@@ -180,6 +180,8 @@ const RULES = [
   ['view_transition.look_origin', 'removed'],
   ['view_transition.track_origin', 'removed'],
   ['instance.switch', 'button'],
+  ['instance.to1', 'button'],
+  ['instance.to2', 'button'],
   ['tp_buttons.b1', 'button'],
   ['tp_buttons.b2', 'button'],
   ['tp_buttons.b3', 'button'],
@@ -220,7 +222,7 @@ const ORDER = {
   "bookmarks": ['save', 'next', 'prev', 'delete', 'duration', 'route_time'],
   "views": ['buttons', 'f2', 'object', 'free', 'orbit_free', 'cockpit', 'cockpit_exit', 'next_aircraft', 'prev_aircraft', 'codes'],
   "view_transition": ['duration', 'duration_long', 'max_distance'],
-  "instance": ['switch', 'autostart'],
+  "instance": ['switch', 'to1', 'to2', 'autostart'],
   "tp_buttons": ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8'],
   "remote": ['enabled', 'port', 'notify_port', 'state_hz'],
   "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']
@@ -2317,7 +2319,7 @@ const CW_BTN = [
   ['bookmarks.save', 'Bookmark: save'], ['bookmarks.next', 'Bookmark: next'], ['bookmarks.prev', 'Bookmark: previous'], ['bookmarks.delete', 'Bookmark: delete'],
   ['views.f2', 'F2 view'], ['views.object', 'RCtrl+F2 view'], ['views.free', 'F11 view'], ['views.orbit_free', 'Free orbit'], ['views.cockpit', 'Cabina'],
   ['views.next_aircraft', 'Next aircraft'], ['views.prev_aircraft', 'Previous aircraft'],
-  ['instance.switch', 'Switch to the other instance'],
+  ['instance.switch', 'Switch to the other instance'], ['instance.to1', 'Switch to instance 1'], ['instance.to2', 'Switch to instance 2'],
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(i => ['tp_buttons.b' + i, 'Touch Portal ' + i])];
 const CW_T = { axisOf:'Axis', minus:'(subtracts)', same:'⚠ Same control as: ', maybe:' (different devices that might match)',
   bar1:' control(s) assigned to several functions at once. One press or one axis would trigger all of them: ', barEnd:'' };
@@ -3047,7 +3049,7 @@ const NX_BL = { 'shift':'Modifier button', 'track.button':'Tracking', 'sticky.bu
   'shake.button':'Handheld camera', 'level.button':'Level horizon', 'boost.move.button':'Translation: alternative speed', 'boost.turn.button':'Turn: alternative speed',
   'speed_step.move.up':'Raise translation speed', 'speed_step.move.down':'Lower translation speed', 'speed_step.turn.up':'Raise rotation speed', 'speed_step.turn.down':'Lower rotation speed',
   'views.next_aircraft':'Next aircraft', 'views.prev_aircraft':'Previous aircraft', 'views.f2':'Orbit', 'views.object':'Onboard', 'views.orbit_free':'Free orbit', 'views.free':'Free camera',
-  'chase.button':'Aircraft view (on / off)', 'views.cockpit':'Cockpit mode', 'instance.switch':'Switch to the other DCS instance',
+  'chase.button':'Aircraft view (on / off)', 'views.cockpit':'Cockpit mode', 'instance.switch':'Switch to the other DCS instance', 'instance.to1':'Switch to instance 1', 'instance.to2':'Switch to instance 2',
   'bookmarks.save':'Save bookmark', 'bookmarks.next':'Next bookmark', 'bookmarks.prev':'Previous bookmark', 'bookmarks.delete':'Delete bookmark' };
 for(let i = 1; i <= 8; i++) NX_BL['tp_buttons.b' + i] = 'Touch Portal ' + i;
 const nxSec = t => h('h3', { class:'nxsec' }, t);
@@ -3157,8 +3159,8 @@ const NX_FN = [
     more:['views.buttons', ['chase.toggle', 'Aircraft view: toggle'], 'chase.elevation', 'chase.azimuth', 'chase.frame', 'chase.lag', 'chase.orbit_rate', 'chase.zoom_rate', 'chase.min_distance', 'chase.max_distance', ['chase.onboard_turn', 'Onboard: turn speed'], 'view_transition.duration_long', 'view_transition.max_distance'] },
   { k:'cockpit', n:'Cockpit mode', d:'Moves the head inside the cockpit with the six axes. On reaching the edge, the camera leaves to the onboard view and comes back.',
     btns:[['views.cockpit']], basic:['views.cockpit_exit'], more:[] },
-  { k:'inst', n:'Two DCS instances', d:'With two DCS open, one button passes control from one to the other.',
-    btns:[['instance.switch']], basic:['instance.autostart'], more:['udp_port'] },
+  { k:'inst', n:'Two DCS instances', d:'With two DCS open, a button passes the controller from one to the other, or to a specific one (instance 1 is the one with the lowest base port). Assign the same buttons in the configuration of each instance. It needs the window switcher: the Touch Portal plugin starts it, or you do with Camera6DOF-SwitchHelper.cmd.',
+    btns:[['instance.switch'], ['instance.to1'], ['instance.to2']], basic:['instance.autostart'], more:['udp_port'] },
   { k:'tp', n:'Buttons for Touch Portal', d:'A controller button that triggers Touch Portal actions (OBS, other plugins…): when pressed, the plugin fires its «Controller button» event with the number of the slot. In Touch Portal, put the actions you want in that event (better in a Flow, so a screen button can use it too). It works in the free camera (F11), like the other buttons of the mod.',
     btns:[1, 2, 3, 4, 5, 6, 7, 8].map(i => ['tp_buttons.b' + i]), basic:[], more:[] },
 ];
@@ -3342,7 +3344,7 @@ function nxRender(focusId){
         h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
         h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
   }
-  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.32.0.'));
+  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.33.0.'));
   m.replaceChildren(...kids);
   renderHeader();
   paintLoadMsg(); paintProfiles();

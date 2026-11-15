@@ -9,7 +9,9 @@
 # Ventana activa: cuando cambia la ventana en primer plano (por ejemplo, al hacer clic con el raton en otra instancia de DCS),
 # escribe en -Focus (por defecto Camera6DOF_focus.txt junto a la senal) que instancia es: el plugin de Touch Portal la toma como
 # destino. Formato: "<ticks> dcs=1 pid=<pid> inst=<carpeta> ports=<puertos UDP de 127.0.0.1 del proceso>" o "<ticks> dcs=0".
-param([string]$Trigger = '', [string]$Alive = '', [string]$Log = '', [string]$Focus = '', [switch]$Persistent)
+# Senal con "index=<n>" (botones del mando "pasar a la instancia 1 / 2"): la n-esima instancia, ordenadas por su puerto de ordenes.
+# -Parent <pid>: lo lanza el plugin de Touch Portal; termina cuando ese proceso deja de existir.
+param([string]$Trigger = '', [string]$Alive = '', [string]$Log = '', [string]$Focus = '', [switch]$Persistent, [int]$Parent = 0)
 
 function Note([string]$m) {
     try { Write-Host ((Get-Date -Format 'HH:mm:ss.fff') + '  ' + $m) } catch {}
@@ -19,7 +21,7 @@ function ReadTrigger { try { return [IO.File]::ReadAllText($Trigger) } catch { r
 
 if ($Trigger -eq '' -or $Alive -eq '') { Note 'faltan -Trigger / -Alive: nada que hacer'; exit 1 }
 if ($Focus -eq '') { try { $Focus = Join-Path (Split-Path -Parent $Trigger) 'Camera6DOF_focus.txt' } catch { $Focus = '' } }
-Note ('vigilante iniciado' + $(if ($Persistent) { ' (persistente)' } else { '' }) + ' (PowerShell ' + $PSVersionTable.PSVersion + ', politica ' + (Get-ExecutionPolicy) + ') senal=' + $Trigger)
+Note ('vigilante iniciado' + $(if ($Persistent) { ' (persistente)' } elseif ($Parent -gt 0) { ' (lanzado por el plugin de Touch Portal, pid ' + $Parent + ')' } else { '' }) + ' (PowerShell ' + $PSVersionTable.PSVersion + ', politica ' + (Get-ExecutionPolicy) + ') senal=' + $Trigger)
 
 # un solo vigilante por archivo de senal
 $mutex = New-Object System.Threading.Mutex($false, ('Local\C6D_' + ($Trigger -replace '[^A-Za-z0-9]', '_')))
@@ -34,6 +36,7 @@ public class C6DWin {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int c);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool f);
     [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
@@ -58,7 +61,7 @@ public class C6DWin {
 '@
     Note 'Add-Type correcto'
 
-    $cmdCache = @{}
+    $cmdCache = @{}; $cmdKnown = @{}
     function InstanceOf($p) {
         # carpeta de Saved Games de un proceso DCS, sacada de su linea de comandos (-w <carpeta>); sin -w es "DCS"
         if (-not $cmdCache.ContainsKey($p.Id)) {
@@ -66,6 +69,7 @@ public class C6DWin {
             try { $cl = [string](Get-CimInstance Win32_Process -Filter ('ProcessId=' + $p.Id) -ErrorAction Stop).CommandLine }
             catch { try { $cl = [string](Get-WmiObject Win32_Process -Filter ('ProcessId=' + $p.Id) -ErrorAction Stop).CommandLine } catch {} }
             $name = 'DCS'
+            $cmdKnown[$p.Id] = ($cl -ne '')
             if ($cl -eq '') { Note ('AVISO: no se puede leer la linea de comandos del pid ' + $p.Id + ' (DCS como administrador y el vigilante no?)') }
             if ($cl -match '(?i)(?:^|\s)-w\s+"([^"]+)"') { $name = $Matches[1] }
             elseif ($cl -match '(?i)(?:^|\s)-w\s+(\S+)') { $name = $Matches[1] }
@@ -73,6 +77,30 @@ public class C6DWin {
             Note ('pid ' + $p.Id + ' = instancia ' + $name + ' (' + $cl + ')')
         }
         return $cmdCache[$p.Id]
+    }
+
+    # Lo que cada instancia deja dicho de si misma (hook_instance.lua): Camera6DOF_inst_<carpeta>.txt = "port=<puerto> inst=<carpeta>".
+    # Con la carpeta de cada proceso (su linea de comandos) da su puerto de ordenes sin preguntar a Windows por los puertos (lento).
+    $regDir = ''
+    try { $regDir = Split-Path -Parent $Trigger } catch {}
+    function RegPorts {
+        $r = @{}
+        if ($regDir -eq '') { return $r }
+        try {
+            foreach ($f in @(Get-ChildItem -LiteralPath $regDir -Filter 'Camera6DOF_inst_*.txt' -ErrorAction Stop)) {
+                $t = ''
+                try { $t = [IO.File]::ReadAllText($f.FullName) } catch {}
+                if ($t -match 'port=(\d+)\s+inst=(\S+)') { $r[$Matches[2].ToLower()] = [int]$Matches[1] }
+            }
+        } catch {}
+        return $r
+    }
+    # puerto de ordenes del mod de un proceso DCS (0 = no se sabe)
+    function ModPortOf($p, $reg) {
+        $n = ((InstanceOf $p) -replace '\s', '_').ToLower()
+        if (-not $cmdKnown[$p.Id]) { return 0 }
+        if ($reg.ContainsKey($n)) { return [int]$reg[$n] }
+        return 0
     }
 
     # Hilo de la ventana h y si ese hilo tiene h como ventana activa y con el foco del teclado
@@ -94,21 +122,28 @@ public class C6DWin {
         $fgThread = [C6DWin]::GetWindowThreadProcessId($fg, [ref]$dummy)
         $tgThread = [C6DWin]::GetWindowThreadProcessId($h, [ref]$dummy)
         $me = [C6DWin]::GetCurrentThreadId()
+        # una ventana que no responde (DCS cargando una mision): unir las colas de entrada con ella dejaria al vigilante parado
+        # hasta que responda. Con ella no se unen las colas: solo Alt + SetForegroundWindow y el camino de Alt+Tab
+        $hung = $false
+        try { $hung = [C6DWin]::IsHungAppWindow($h) -or ($fg -ne [IntPtr]::Zero -and [C6DWin]::IsHungAppWindow($fg)) } catch {}
+        if ($hung) { Note 'la ventana de destino o la que esta en primer plano no responde (cargando?): cambio sin unir las colas de entrada' }
         # pulsar y soltar Alt: Windows deja cambiar la ventana en primer plano a quien acaba de "teclear"
         [C6DWin]::keybd_event(0x12, 0, 0, [IntPtr]::Zero)
         [C6DWin]::keybd_event(0x12, 0, 2, [IntPtr]::Zero)
         # colas de entrada unidas (nuestra, la de la ventana en primer plano y la de la ventana destino): asi SetActiveWindow
         # y SetFocus funcionan sobre otro proceso
         $a1 = $false; $a2 = $false
-        if ($fgThread -ne 0 -and $fgThread -ne $me) { $a1 = [C6DWin]::AttachThreadInput($me, $fgThread, $true) }
-        if ($tgThread -ne 0 -and $tgThread -ne $me -and $tgThread -ne $fgThread) { $a2 = [C6DWin]::AttachThreadInput($me, $tgThread, $true) }
+        if (-not $hung -and $fgThread -ne 0 -and $fgThread -ne $me) { $a1 = [C6DWin]::AttachThreadInput($me, $fgThread, $true) }
+        if (-not $hung -and $tgThread -ne 0 -and $tgThread -ne $me -and $tgThread -ne $fgThread) { $a2 = [C6DWin]::AttachThreadInput($me, $tgThread, $true) }
         # arriba del todo en el orden de dibujo (encima y luego normal: no se queda "siempre encima")
         [void][C6DWin]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x0043)
         [void][C6DWin]::SetWindowPos($h, [IntPtr](-2), 0, 0, 0, 0, 0x0043)
         [void][C6DWin]::BringWindowToTop($h)
         $ok = [C6DWin]::SetForegroundWindow($h)
-        [void][C6DWin]::SetActiveWindow($h)
-        [void][C6DWin]::SetFocus($h)
+        if (-not $hung) {
+            [void][C6DWin]::SetActiveWindow($h)
+            [void][C6DWin]::SetFocus($h)
+        }
         if ($a2) { [void][C6DWin]::AttachThreadInput($me, $tgThread, $false) }
         if ($a1) { [void][C6DWin]::AttachThreadInput($me, $fgThread, $false) }
         Start-Sleep -Milliseconds 150
@@ -122,6 +157,17 @@ public class C6DWin {
             Start-Sleep -Milliseconds 200
             $got = Done $h
             Note ('intento 2 (SwitchToThisWindow, como Alt+Tab): primer plano=' + [C6DWin]::GetForegroundWindow() + ', activa y con foco=' + $got)
+        }
+        if (-not $got -and -not $hung) {
+            # intento 3: minimizar y restaurar (Windows deja en primer plano la ventana que se restaura)
+            [void][C6DWin]::ShowWindowAsync($h, 6)
+            Start-Sleep -Milliseconds 120
+            [void][C6DWin]::ShowWindowAsync($h, 9)
+            Start-Sleep -Milliseconds 250
+            [void][C6DWin]::SetForegroundWindow($h)
+            Start-Sleep -Milliseconds 100
+            $got = Done $h
+            Note ('intento 3 (minimizar y restaurar): primer plano=' + [C6DWin]::GetForegroundWindow() + ', activa y con foco=' + $got)
         }
         # el raton: si el puntero esta fuera de la ventana (otra pantalla), se lleva a su centro para que la vista con raton,
         # los clics y la rueda vayan a esta instancia
@@ -188,7 +234,8 @@ public class C6DWin {
         $p = $null
         try { $p = Get-Process -Id $fpid -ErrorAction Stop } catch {}
         if ($null -ne $p -and $p.ProcessName -ieq 'DCS') {
-            $ports = @(UdpPortsOf $fpid)
+            $mp = ModPortOf $p (RegPorts)
+            $ports = $(if ($mp -gt 0) { @($mp) } else { @(UdpPortsOf $fpid) })
             $line = ('{0} dcs=1 pid={1} inst={2} ports={3}' -f [DateTime]::UtcNow.Ticks, $fpid, ((InstanceOf $p) -replace '\s', '_'), ($ports -join ','))
             # recien arrancado (el hook del mod abre su puerto unos 30-40 s despues): se vuelve a mirar cada segundo durante 2 minutos
             if ($ports.Count -eq 0) {
@@ -209,12 +256,25 @@ public class C6DWin {
         $fg = [C6DWin]::GetForegroundWindow()
         $target = ''
         $port = 0
+        $reg = RegPorts
+        if ($signal -match 'index=(\d+)') {
+            # la n-esima instancia: por su puerto de ordenes (la 1 = el mas bajo); las que no lo han dicho, despues, por su carpeta
+            $n = [int]$Matches[1]
+            $ord = @($procs | Sort-Object @{ Expression = { $m = ModPortOf $_ $reg; if ($m -gt 0) { $m } else { 99999 } } }, @{ Expression = { (InstanceOf $_).ToLower() } })
+            if ($n -lt 1 -or $n -gt $ord.Count) { Note ('senal: no hay instancia ' + $n + ' (ventanas de DCS abiertas: ' + $ord.Count + ')'); return }
+            $hit = $ord[$n - 1]
+            Note ('senal: instancia ' + $n + ' -> pid ' + $hit.Id + ' (' + (InstanceOf $hit) + ', puerto ' + (ModPortOf $hit $reg) + ') ventana ' + $hit.MainWindowHandle + ' (primer plano=' + $fg + ')')
+            BringToFront $hit.MainWindowHandle $fg
+            return
+        }
         if ($signal -match 'port=(\d+)') { $port = [int]$Matches[1]; $signal = $signal -replace '\s*port=\d+', '' }
         if ($signal -match 'target=([^\r\n]+)') { $target = $Matches[1].Trim() }
         if ($target -ne '' -or $port -gt 0) {
             $hit = $null
             if ($port -gt 0) {
-                $op = PidOfUdpPort $port
+                $op = 0
+                foreach ($p in $procs) { if ((ModPortOf $p $reg) -eq $port) { $op = $p.Id } }
+                if ($op -eq 0) { $op = PidOfUdpPort $port }
                 foreach ($p in $procs) { if ($p.Id -eq $op) { $hit = $p } }
                 Note ('senal: puerto ' + $port + ' -> pid ' + $op + $(if ($null -ne $hit) { ' (ventana de DCS encontrada)' } else { ' (no es una ventana de DCS: se busca por la carpeta)' }))
             }
@@ -252,7 +312,9 @@ public class C6DWin {
         }
         if ($t - $tProc -ge 3000) {
             $tProc = $t
-            if (-not $Persistent -and @(Get-Process -Name DCS -ErrorAction SilentlyContinue).Count -eq 0) { Note 'ya no hay procesos DCS: el vigilante termina'; break }
+            if ($Parent -gt 0) {
+                if ($null -eq (Get-Process -Id $Parent -ErrorAction SilentlyContinue)) { Note 'el proceso que lanzo el vigilante (plugin de Touch Portal) ya no existe: el vigilante termina'; break }
+            } elseif (-not $Persistent -and @(Get-Process -Name DCS -ErrorAction SilentlyContinue).Count -eq 0) { Note 'ya no hay procesos DCS: el vigilante termina'; break }
         }
         try { FocusCheck } catch { Note ('ventana activa: ' + $_.Exception.Message) }
         $cur = ReadTrigger

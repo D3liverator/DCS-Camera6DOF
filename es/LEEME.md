@@ -1,4 +1,4 @@
-# Camera6DOF v0.32.0
+# Camera6DOF v0.33.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -90,7 +90,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.32.0 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.0 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -313,6 +313,8 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `view_transition.duration_long` | número de 0 a 60 | 15 | = `view_transition.duration` | Segundos en `max_distance` (los viajes de más de 1 km tardan más, hasta este valor) |
 | `view_transition.max_distance` | número de 10 a 100000 | 20000 | 3000 | Metros a partir de los cuales no hay viaje (salto directo) |
 | `instance.switch` | botón | — | sin botón | Botón que pasa el foco a la siguiente instancia de DCS (con Camera6DOF-SwitchHelper.cmd en marcha) |
+| `instance.to1` | botón | — | sin botón | Botón que pasa el foco a la instancia 1 de DCS (la de `udp_port` más bajo), sea cual sea la activa |
+| `instance.to2` | botón | — | sin botón | Botón que pasa el foco a la instancia 2 de DCS |
 | `instance.autostart` | ver texto | — | — | `true` = DCS lanza Camera6DOF-SwitchHelper.cmd al empezar |
 | `tp_buttons.b1` | botón | — | sin botón | Botón 1 para Touch Portal: al pulsarlo (y al soltarlo) el plugin dispara su evento *Controller button* (para acciones de Touch Portal, OBS…) |
 | `tp_buttons.b2` | botón | — | sin botón | Botón 2 para Touch Portal: al pulsarlo (y al soltarlo) el plugin dispara su evento *Controller button* (para acciones de Touch Portal, OBS…) |
@@ -693,8 +695,8 @@ no hay que instalar nada más. **El plugin está en inglés** (Touch Portal no t
 Portal si lo pide. **Al actualizar** a una versión con plugin nuevo hay que reimportarlo (`Actualizar.cmd` lo avisa).
 
 **Ajustes** (*Settings → Plug-ins → Camera6DOF*): puerto de órdenes de la instancia 1 (47713) y de la 2 (47714) —son `udp_port` + 100
-de cada instancia—, puerto de estado (47700), carpeta de Saved Games de cada instancia (la de la 2, vacía si solo usas una) y si el
-destino sigue a la ventana de DCS activa.
+de cada instancia—, puerto de estado (47700), carpeta de Saved Games de cada instancia (la de la 2, vacía si solo usas una), si el
+destino sigue a la ventana de DCS activa y si el plugin arranca el vigilante de cambio de ventana (ver «Varias instancias de DCS»).
 
 **Acciones**, en seis grupos. Todas terminan con la instancia: *Active instance* (la de destino; es la que viene puesta), *Instance
 1*, *Instance 2* o *Both*. Con una sola instancia de DCS no hay que tocarla.
@@ -714,7 +716,8 @@ destino sigue a la ventana de DCS activa.
 *· Instances*): estado de la instancia (*In mission*, *No mission*, *Not responding*, *Disconnected*), vista, interruptores (*On* /
 *Off*), velocidades base, último aviso, objetivo del seguimiento (grupo, tipo, aviones, distancia, altitud, altura y velocidad),
 aeronave en vista y grupos siguiente / anterior, lo elegido y lo que está en cámara (con el anterior y el siguiente de cada lista),
-marcadores, recorridos, modo cabina y profundidad de campo. Los nombres son los del editor de misiones.
+marcadores, recorridos, modo cabina y profundidad de campo; y, en *· Instances*, la ventana de DCS activa y si el vigilante de
+cambio de ventana está en marcha (*Window switcher*). Los nombres son los del editor de misiones.
 
 - Son los de la **instancia de destino** (`camera6dof.cur.…`). Con **una sola instancia** no hay más.
 - Con **dos instancias** (la carpeta de la segunda en los ajustes, o en cuanto la segunda responde una vez) el plugin crea además
@@ -819,18 +822,36 @@ Cada instancia usa su carpeta de Saved Games (`DCS`, `DCS.instancia1`…) y su `
 cada una** (p. ej. 47613 y 47614; configurador → Avanzado → El mod): el control remoto de cada una escucha en `udp_port` + 100,
 que es como Touch Portal y el vigilante las distinguen.
 
-**Pasar de una instancia a otra con un botón.** Solo la ventana con el foco recibe el mando, así que el mod solo actúa en esa:
-1. Asigna el mismo botón en el `Camera6DOF.lua` de **cada** instancia: `instance = { switch = { src = 'JOY_BTN3', device = 'gamepad' } }`.
-2. Ejecuta **una vez** `Scripts\Camera6DOF\Camera6DOF-SwitchHelper.cmd` y déjalo abierto o minimizado (para que arranque con Windows,
-   pon un acceso directo en `shell:startup`). Si DCS va como administrador, el vigilante también.
+**Pasar de una instancia a otra con un botón.** Solo la ventana con el foco recibe el mando, así que el mod solo actúa en esa.
+Asigna los mismos botones en el `Camera6DOF.lua` de **cada** instancia (configurador → Funciones → Dos instancias de DCS):
 
-El vigilante trae al frente la siguiente ventana de DCS y la deja **activa con el foco del teclado** (y lleva el puntero dentro si
+- `instance.switch`: pasa a la **otra** instancia (a la siguiente, si hay más de dos).
+- `instance.to1` e `instance.to2`: pasan a la **instancia 1** o a la **2**, sea cual sea la activa. La 1 es la de `udp_port` más
+  bajo (con los puertos del plugin tal como vienen, la misma que su *Instance 1*).
+
+```lua
+instance = { switch = { src = 'JOY_BTN3' }, to1 = { src = 'JOY_BTN7' }, to2 = { src = 'JOY_BTN8' } },
+```
+
+**El vigilante.** El cambio de ventana lo hace un pequeño programa aparte (PowerShell), el *vigilante*, porque DCS no puede
+ponerse a sí mismo en primer plano. Hay dos formas de tenerlo en marcha, y nunca hay dos a la vez:
+
+- **Con Touch Portal, no hay que hacer nada:** el plugin lo arranca solo (oculto) cuando hay dos instancias y lo vuelve a arrancar
+  si se cierra; termina con Touch Portal. Su estado *Window switcher* (*Running* / *Not running*) dice si está en marcha, y el
+  ajuste *Start the window switcher automatically* lo desactiva.
+- **Sin Touch Portal:** ejecuta `Scripts\Camera6DOF\Camera6DOF-SwitchHelper.cmd` y déjalo abierto o minimizado (para que arranque
+  con Windows, pon un acceso directo en `shell:startup`).
+
+Si DCS va como administrador, el vigilante también tiene que ir como administrador (entonces, con `Camera6DOF-SwitchHelper.cmd`).
+
+El vigilante trae al frente la ventana de DCS pedida y la deja **activa con el foco del teclado** (y lleva el puntero dentro si
 estaba fuera). Con una ventana en pantalla completa exclusiva puede fallar: usa «ventana sin bordes». Al cambiar de instancia, los
 ejes de la que pierde el foco vuelven a 0 hasta que los muevas (si no, un stick desviado la dejaría girando sola).
 
 El vigilante también publica qué ventana está activa: con el ajuste del plugin *Target follows the active DCS window* (*Yes* por defecto),
 la instancia en la que haces clic (o a la que pasas con Alt+Tab) pasa a ser el **destino actual** de Touch Portal. Si no cambia de
-ventana, mira `Logs\Camera6DOF_Switch.log` y `%TEMP%\Camera6DOF_SwitchHelper.log`.
+ventana, mira `Logs\Camera6DOF_Switch.log` y `%TEMP%\Camera6DOF_SwitchHelper.log` (cada cambio queda apuntado, con lo que
+Windows contestó), y `%TEMP%\Camera6DOF_TouchPortal.log`.
 
 ## Limitaciones conocidas
 

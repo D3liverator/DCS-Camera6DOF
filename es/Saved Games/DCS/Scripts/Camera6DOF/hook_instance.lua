@@ -67,13 +67,13 @@ end
 local swCount = 0
 local swHintAt = -1e9
 local swAt = -10
-H.switchInstance = function()
+H.switchInstance = function(index)             -- index = 1 / 2: a esa instancia (la 1 = la de udp_port mas bajo); sin el, a la siguiente
     local now = DCS.getRealTime()
     if now - swAt < 0.6 then return end               -- antirrebote
     swAt = now
     local trig = swPaths()
     local alive = swWatcherAlive()
-    swNote(string.format('boton pulsado | vigilante %s | senal=%s', alive and 'vivo' or 'NO vivo', trig))
+    swNote(string.format('boton pulsado (%s) | vigilante %s | senal=%s', index and ('a la instancia ' .. index) or 'a la siguiente', alive and 'vivo' or 'NO vivo', trig))
     if not alive then
         if H.cfg.instance.autostart then
             swLaunchWatcher('al pulsar: no estaba vivo')
@@ -89,8 +89,29 @@ H.switchInstance = function()
     local f, e = io.open(trig, 'wb')
     if not f then swNote('no se pudo escribir la senal: ' .. tostring(e)); return end
     -- (v0.16.2: con el reloj del proceso, para que dos instancias no escriban la misma senal en el mismo segundo y una se pierda)
-    f:write(string.format('%d %d %d', os.time(), swCount, math.floor((os.clock() * 1000) % 1000000))); f:close()
-    pcall(H.inputFocusLost, 'cambio de instancia')
+    f:write(string.format('%d %d %d%s', os.time(), swCount, math.floor((os.clock() * 1000) % 1000000), index and (' index=' .. index) or '')); f:close()
+    -- a la siguiente: esta ventana pierde el foco seguro. A una concreta puede ser esta misma: los ejes se sueltan cuando el
+    -- vigilante publica que el foco esta en otra ventana (H.focusTick)
+    if not index then pcall(H.inputFocusLost, 'cambio de instancia') end
+end
+-- v0.32.0: cada instancia deja dicho quien es (%TEMP%\Camera6DOF_inst_<carpeta>.txt: "port=<puerto de ordenes> inst=<carpeta>").
+-- El vigilante sabe la carpeta de cada proceso DCS por su linea de comandos (-w) y con esto, su puerto: reconoce las ventanas
+-- sin preguntar a Windows que proceso tiene cada puerto (lento) y puede ordenarlas (instancia 1 = el puerto mas bajo)
+local REG = { t = -1e9, said = nil }
+local function instName()
+    if H.RM and H.RM.inst then return tostring(H.RM.inst) end
+    local w = tostring(H.lfs.writedir() or ''):gsub('\\', '/'):gsub('/+$', '')
+    return (w:match('([^/]+)$') or 'DCS'):gsub('%s', '_')
+end
+local function instRegister(now)
+    if now - REG.t < 5 then return end
+    REG.t = now
+    swPaths()
+    local port = H.cfg.remote and H.cfg.remote.enabled ~= false and H.RM and H.RM.port or 0
+    local line = string.format('port=%d inst=%s', port or 0, instName())
+    if line == REG.said then return end
+    local f = io.open(swDir .. '/Camera6DOF_inst_' .. instName():gsub('[^%w%._%-]', '_') .. '.txt', 'wb')
+    if f then f:write(line); f:close(); REG.said = line; H.log('instancias: ' .. line) end
 end
 -- Ventana activa: el vigilante (switch_instance.ps1) escribe en %TEMP%\Camera6DOF_focus.txt que ventana tiene el foco
 -- ("<ticks> dcs=1 pid=<pid> inst=<carpeta> ports=<puertos>" o "<ticks> dcs=0 ..."). Si pasa de esta instancia a otra ventana
@@ -104,6 +125,7 @@ local function myPorts()
     return t
 end
 function H.focusTick(now)
+    pcall(instRegister, now)
     if now - FOC.t < 0.5 then return end
     FOC.t = now
     local f = io.open(swDir and (swDir .. '/Camera6DOF_focus.txt') or (swPaths():gsub('switch%.trigger$', 'focus.txt')), 'rb')

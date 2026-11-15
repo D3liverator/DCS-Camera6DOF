@@ -11,7 +11,7 @@ H.FEAT_LABEL = { boostMove = 'velocidad de traslacion aumentada', boostTurn = 'v
     moveUp = 'subir velocidad de traslacion', moveDown = 'bajar velocidad de traslacion',
     turnUp = 'subir velocidad de giro', turnDown = 'bajar velocidad de giro',
     bmSave = 'guardar marcador de camara', bmNext = 'marcador siguiente', bmPrev = 'marcador anterior', bmDelete = 'borrar marcador',
-    instSwitch = 'pasar a la otra instancia de DCS', shift = 'shift',
+    instSwitch = 'pasar a la otra instancia de DCS', instTo1 = 'pasar a la instancia 1 de DCS', instTo2 = 'pasar a la instancia 2 de DCS', shift = 'shift',
     track = 'seguimiento de objetivo',
     vw_f2 = 'vista de avion: persecucion (boton F2)', vw_object = 'vista de avion: onboard (boton Ctrl der.+F2)', vw_free = 'vista camara libre (F11)', vw_orbit_free = 'vista de avion: orbita libre', vw_cockpit = 'modo cabina',
     autozoom = 'zoom automatico', groupFit = 'encuadre de grupo', shake = 'camara en mano', sticky = 'seguimiento fijo', chase = 'vista de avion',
@@ -77,6 +77,11 @@ local function setupFeats()
     if H.cfg.instance.switch or all then
         H.FEATS.instSwitch = { name = 'instSwitch', spec = H.cfg.instance.switch, toggle = false, on = false, held = false, inst = true }
     end
+    -- v0.32.0: botones que pasan a una instancia concreta (la 1 = la de udp_port mas bajo)
+    for i = 1, 2 do
+        local b = H.cfg.instance['to' .. i]
+        if b or all then H.FEATS['instTo' .. i] = { name = 'instTo' .. i, spec = b, toggle = false, on = false, held = false, inst = i } end
+    end
     -- v0.31.0: botones para Touch Portal (solo con boton): al pulsarlos y soltarlos se avisa al plugin en el acto (H.remoteEvent)
     for i = 1, 8 do
         local b = H.cfg.tp_buttons and H.cfg.tp_buttons['b' .. i]
@@ -116,7 +121,7 @@ function H.featPress(f, down, who)
     elseif f.inst then
         if down and not f.held then
             H.log(string.format('boton %s: %s', who, H.FEAT_LABEL[f.name]))
-            H.switchInstance()
+            H.switchInstance(type(f.inst) == 'number' and f.inst or nil)
         end
         f.held = down and true or false
     elseif f.btn then

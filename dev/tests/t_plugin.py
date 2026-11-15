@@ -64,7 +64,7 @@ def drain(sock):
 pump(3)
 chk('P1. el plugin arranca, se conecta y se empareja', any(m.get('type') == 'pair' and m.get('id') == 'camera6dof' for m in msgs), msgs[:2])
 SETTINGS = [{'Instance 1: command port': str(P1)}, {'Instance 2: command port': str(P2)}, {'State port': str(PS)},
-    {'Instance 1: Saved Games folder': 'DCS'}, {'Instance 2: Saved Games folder (empty = one instance only)': ''}, {'Target follows the active DCS window (Yes / No)': 'No'}]
+    {'Instance 1: Saved Games folder': 'DCS'}, {'Instance 2: Saved Games folder (empty = one instance only)': ''}, {'Target follows the active DCS window (Yes / No)': 'No'}, {'Start the window switcher automatically (Yes / No)': 'Yes'}]
 chk('P0. los ajustes de la prueba son los de entry.tp', [list(x)[0] for x in SETTINGS] == [x['name'] for x in entry['settings']], [x['name'] for x in entry['settings']])
 tp({'type': 'info', 'tpVersionString': 'prueba', 'settings': SETTINGS})
 pump(1.5); drain(u1); drain(u2)
@@ -177,6 +177,21 @@ subs = set(x['id'] for x in cat['subCategories'])
 chk('P8c. entry.tp: acciones y eventos en una subcategoria que existe; estados con su grupo; textos sin acentos del espanol',
     all(x.get('subCategoryId') in subs for x in cat['actions'] + cat['events']) and all(x.get('parentGroup') for x in cat['states'])
     and not re.search('[áéíóúñ¿¡]', json.dumps(entry, ensure_ascii=False)), [x['id'] for x in cat['actions'] + cat['events'] if x.get('subCategoryId') not in subs][:3])
+# v31: el vigilante de cambio de ventana va con el plugin. Con dos instancias y sin vigilante en marcha, el plugin intenta lanzarlo
+# (aqui no esta junto a plugin.ps1: lo dice) y el estado «Window switcher» dice si esta en marcha (por su archivo "vivo")
+pump(4.0)
+sw0 = [m['value'] for m in msgs if m.get('type') == 'stateUpdate' and m['id'] == 'camera6dof.switcher']
+plog = open(D + '/plugin.log', encoding='utf-8', errors='replace').read()
+n2 = len(msgs)
+t_end = time.time() + 5
+while time.time() < t_end:
+    open(D + '/Camera6DOF_switch.alive', 'w').write(str(time.time())); pump(0.5)
+sw1 = [m['value'] for m in msgs[n2:] if m.get('type') == 'stateUpdate' and m['id'] == 'camera6dof.switcher']
+import zipfile
+names = zipfile.ZipFile(ES + 'TouchPortal/Camera6DOF.tpp').namelist()
+chk('P8d. vigilante de cambio de ventana: sin el, el plugin intenta arrancarlo y el estado dice «Not running»; con el, «Running»; va dentro del .tpp',
+    'Running' not in sw0 and 'vigilante de cambio de ventana: falta' in plog and sw1[-1:] == ['Running'] and 'Camera6DOF/switch_instance.ps1' in names
+    and any(x['id'] == 'camera6dof.switcher' for x in cat['states']) and any('window switcher' in x['name'].lower() for x in entry['settings']), (sw0, sw1, plog[-300:]))
 tp({'type': 'closePlugin', 'pluginId': 'camera6dof'}); pump(0.5)
 try: proc.wait(timeout=10)
 except Exception: proc.kill()

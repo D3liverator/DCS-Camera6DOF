@@ -1,4 +1,4 @@
-# Camera6DOF v0.32.0
+# Camera6DOF v0.33.0
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -91,7 +91,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.32.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.33.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -315,6 +315,8 @@ clipped to the limit, both in the mod and in the configurator.
 | `view_transition.duration_long` | number from 0 to 60 | 15 | = `view_transition.duration` | Seconds at `max_distance` (trips longer than 1 km take longer, up to this value) |
 | `view_transition.max_distance` | number from 10 to 100000 | 20000 | 3000 | Metres beyond which there is no trip (direct jump) |
 | `instance.switch` | button | — | no button | Button that gives the focus to the next DCS instance (with Camera6DOF-SwitchHelper.cmd running) |
+| `instance.to1` | button | — | no button | Button that gives the focus to DCS instance 1 (the one with the lowest `udp_port`), whichever is active |
+| `instance.to2` | button | — | no button | Button that gives the focus to DCS instance 2 |
 | `instance.autostart` | see text | — | — | `true` = DCS starts Camera6DOF-SwitchHelper.cmd when it starts |
 | `tp_buttons.b1` | button | — | no button | Button 1 for Touch Portal: when pressed (and when released) the plugin fires its *Controller button* event (for Touch Portal actions, OBS…) |
 | `tp_buttons.b2` | button | — | no button | Button 2 for Touch Portal: when pressed (and when released) the plugin fires its *Controller button* event (for Touch Portal actions, OBS…) |
@@ -702,8 +704,8 @@ Windows PowerShell: nothing else needs installing. **The plugin is in English**;
 Touch Portal if it asks. **When updating** to a version with a new plugin you have to import it again (`Install.cmd` tells you).
 
 **Settings** (*Settings → Plug-ins → Camera6DOF*): command port of instance 1 (47713) and 2 (47714) — they are `udp_port` + 100
-of each instance —, state port (47700), Saved Games folder of each instance (that of the second, empty if you only use one) and
-whether the target follows the active DCS window.
+of each instance —, state port (47700), Saved Games folder of each instance (that of the second, empty if you only use one),
+whether the target follows the active DCS window and whether the plugin starts the window switcher (see «Several DCS instances»).
 
 **Actions**, in six groups. All end with the instance: *Active instance* (the target one; the default), *Instance 1*, *Instance
 2* or *Both*. With a single DCS instance you do not need to touch it.
@@ -723,7 +725,8 @@ whether the target follows the active DCS window.
 Status*, *· Instances*): state of the instance (*In mission*, *No mission*, *Not responding*, *Disconnected*), view, switches
 (*On* / *Off*), base speeds, last notice, tracking target (group, type, aircraft, distance, altitude, height and speed), aircraft
 in view and next / previous groups, what is chosen and what is on camera (with the previous and next of each list), bookmarks,
-routes, cockpit mode and depth of field. The names are those of the mission editor.
+routes, cockpit mode and depth of field; and, in *· Instances*, the active DCS window and whether the window switcher is
+running (*Window switcher*). The names are those of the mission editor.
 
 - They belong to the **target instance** (`camera6dof.cur.…`). With **a single instance** there are no more.
 - With **two instances** (the folder of the second in the settings, or as soon as the second answers once) the plugin also
@@ -830,19 +833,37 @@ Each instance uses its Saved Games folder (`DCS`, `DCS.instancia1`…) and its `
 `udp_port` + 100, which is how Touch Portal and the watcher tell them apart.
 
 **Switching from one instance to another with a button.** Only the window with the focus gets the controller, so the mod only
-acts in that one:
-1. Assign the same button in the `Camera6DOF.lua` of **each** instance: `instance = { switch = { src = 'JOY_BTN3', device = 'gamepad' } }`.
-2. Run `Scripts\Camera6DOF\Camera6DOF-SwitchHelper.cmd` **once** and leave it open or minimised (to start it with Windows, put a
-   shortcut in `shell:startup`). If DCS runs as administrator, so must the watcher.
+acts in that one. Assign the same buttons in the `Camera6DOF.lua` of **each** instance (configurator → Functions → Two DCS
+instances):
 
-The watcher brings the next DCS window to the front and leaves it **active with the keyboard focus** (and moves the pointer
+- `instance.switch`: switches to the **other** instance (the next one, if there are more than two).
+- `instance.to1` and `instance.to2`: switch to **instance 1** or **2**, whichever is active. Instance 1 is the one with the lowest
+  `udp_port` (with the plugin ports as shipped, the same as its *Instance 1*).
+
+```lua
+instance = { switch = { src = 'JOY_BTN3' }, to1 = { src = 'JOY_BTN7' }, to2 = { src = 'JOY_BTN8' } },
+```
+
+**The watcher.** The window switch is done by a small separate program (PowerShell), the *watcher*, because DCS cannot bring
+itself to the front. There are two ways to have it running, and there are never two at once:
+
+- **With Touch Portal, nothing to do:** the plugin starts it by itself (hidden) when there are two instances and starts it again
+  if it closes; it ends with Touch Portal. Its state *Window switcher* (*Running* / *Not running*) says whether it is running,
+  and the setting *Start the window switcher automatically* turns this off.
+- **Without Touch Portal:** run `Scripts\Camera6DOF\Camera6DOF-SwitchHelper.cmd` and leave it open or minimised (to start it with
+  Windows, put a shortcut in `shell:startup`).
+
+If DCS runs as administrator, the watcher must run as administrator too (then, with `Camera6DOF-SwitchHelper.cmd`).
+
+The watcher brings the requested DCS window to the front and leaves it **active with the keyboard focus** (and moves the pointer
 inside if it was outside). With a window in exclusive full screen it may fail: use «borderless window». When the instance
 changes, the axes of the one losing the focus return to 0 until you move them (otherwise a deflected stick would leave it turning
 by itself).
 
 The watcher also publishes which window is active: with the plugin setting *Target follows the active DCS window* (*Yes* by
 default), the instance you click on (or switch to with Alt+Tab) becomes the **current target** of Touch Portal. If it does not
-change window, look at `Logs\Camera6DOF_Switch.log` and `%TEMP%\Camera6DOF_SwitchHelper.log`.
+change window, look at `Logs\Camera6DOF_Switch.log` and `%TEMP%\Camera6DOF_SwitchHelper.log` (every switch is noted there, with
+what Windows answered), and `%TEMP%\Camera6DOF_TouchPortal.log`.
 
 ## Known limitations
 

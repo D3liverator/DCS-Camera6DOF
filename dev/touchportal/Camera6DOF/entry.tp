@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 31,
+  "version": 32,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -48,6 +48,12 @@
     },
     {
       "name": "Target follows the active DCS window (Yes / No)",
+      "type": "text",
+      "default": "Yes",
+      "readOnly": false
+    },
+    {
+      "name": "Start the window switcher automatically (Yes / No)",
       "type": "text",
       "default": "Yes",
       "readOnly": false
@@ -955,6 +961,17 @@
             "Instance 2",
             "Other window",
             "—"
+          ],
+          "parentGroup": "Camera6DOF · Instances"
+        },
+        {
+          "id": "camera6dof.switcher",
+          "type": "choice",
+          "desc": "Window switcher (brings the DCS window to the front)",
+          "default": "Not running",
+          "valueChoices": [
+            "Running",
+            "Not running"
           ],
           "parentGroup": "Camera6DOF · Instances"
         },

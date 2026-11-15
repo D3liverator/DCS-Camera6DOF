@@ -42,6 +42,10 @@ $SwitchAlive = Join-Path $env:TEMP 'Camera6DOF_switch.alive'
 # al hacer clic con el raton en una instancia de DCS esa pasa a ser el destino de los botones
 $FocusPath = Join-Path $env:TEMP 'Camera6DOF_focus.txt'
 $FollowFocus = $true
+$AutoSwitcher = $true      # arrancar el vigilante de cambio de ventana (switch_instance.ps1, va con el plugin) si no esta en marcha
+$SwitcherOn = $false
+$nextSwitcher = [DateTime]::MinValue
+$switcherLaunch = [DateTime]::MinValue
 $FocusInst = -2          # -2 = sin datos, -1 = otra ventana (no DCS), 0 / 1 = instancia
 $focusSeen = ''
 $nextFocus = [DateTime]::MinValue
@@ -187,6 +191,11 @@ function Apply-Settings($list) {
                 if ($Folders[$k] -ne $f) { $Folders[$k] = $f; $changed = $true }
                 continue
             }
+            if ($n -like 'start the window switcher*') {
+                $as = -not (@('no', '0', 'false', 'off') -contains (Fold ([string]$prop.Value)))
+                if ($AutoSwitcher -ne $as) { $script:AutoSwitcher = $as; $changed = $true }
+                continue
+            }
             if ($n -like 'target follows*' -or $n -like 'destino*') {
                 $ff = -not (@('no', '0', 'false', 'off') -contains (Fold ([string]$prop.Value)))
                 if ($FollowFocus -ne $ff) { $script:FollowFocus = $ff; $changed = $true }
@@ -198,7 +207,7 @@ function Apply-Settings($list) {
             elseif (($n -like 'state*' -or $n -like '*estado*') -and $NotifyPort -ne $v) { $script:NotifyPort = $v; $script:udpReopen = $true; $changed = $true }
         }
     }
-    if ($changed) { $script:inst = @{}; $script:focusSeen = ''; Log ('ajustes: órdenes a ' + ($Ports -join ' / ') + ', estado en ' + $NotifyPort + '; destino = ventana activa: ' + $FollowFocus + '; carpetas: ' + ($Folders -join ' / ')) }
+    if ($changed) { $script:inst = @{}; $script:focusSeen = ''; Log ('ajustes: órdenes a ' + ($Ports -join ' / ') + ', estado en ' + $NotifyPort + '; destino = ventana activa: ' + $FollowFocus + '; arrancar el vigilante: ' + $AutoSwitcher + '; carpetas: ' + ($Folders -join ' / ')) }
 }
 
 function Get-Data($m) {
@@ -248,14 +257,35 @@ function Read-Focus {
     if ($FollowFocus -and $k -ne $Target) { Set-Target $k 'ventana de DCS activa (clic con el raton o cambio de ventana)' }
 }
 
+# Vigilante de cambio de ventana (switch_instance.ps1): trae al frente la ventana de DCS que se le pide y publica cual esta activa.
+# Va tambien dentro del plugin: con dos instancias, si no esta en marcha (su archivo "vivo" tiene mas de 5 s) el plugin lo arranca
+# oculto y el vigilante termina cuando termina el plugin (-Parent). Si ya lo arranco el usuario (Camera6DOF-SwitchHelper.cmd), se
+# usa ese: nunca hay dos (el segundo termina solo).
+function Switcher-Alive {
+    try { return (((Get-Date) - (Get-Item -LiteralPath $SwitchAlive -ErrorAction Stop).LastWriteTime).TotalSeconds -le 5) } catch { return $false }
+}
+function Ensure-Switcher {
+    $on = Switcher-Alive
+    if ($on -ne $SwitcherOn) { $script:SwitcherOn = $on; Log ('vigilante de cambio de ventana: ' + $(if ($on) { 'en marcha' } else { 'NO esta en marcha' })) }
+    if ($on -or -not $AutoSwitcher -or -not $TwoInst) { return }
+    $now = Get-Date
+    if (($now - $switcherLaunch).TotalSeconds -lt 20) { return }
+    $script:switcherLaunch = $now
+    $ps1 = Join-Path $PSScriptRoot 'switch_instance.ps1'
+    if (-not (Test-Path -LiteralPath $ps1)) { Log ('vigilante de cambio de ventana: falta ' + $ps1); return }
+    try {
+        $a = @('-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $ps1 + '"'),
+               '-Trigger', ('"' + $SwitchTrigger + '"'), '-Alive', ('"' + $SwitchAlive + '"'), '-Log', ('"' + (Join-Path $env:TEMP 'Camera6DOF_SwitchHelper.log') + '"'), '-Parent', [string]$PID)
+        Start-Process -FilePath 'powershell.exe' -ArgumentList $a -WindowStyle Hidden -ErrorAction Stop | Out-Null
+        Log 'vigilante de cambio de ventana: no estaba en marcha, lanzado por el plugin'
+    } catch { Log ('vigilante de cambio de ventana: no se pudo lanzar (' + $_.Exception.Message + '); ejecuta Scripts\Camera6DOF\Camera6DOF-SwitchHelper.cmd') }
+}
+
 # Pasa el foco de ventana a la instancia k: escribe la senal del vigilante (Camera6DOF-SwitchHelper.cmd) con su carpeta
 function Focus-Instance([int]$k) {
     $name = $(if ($Learned[$k] -ne '') { $Learned[$k] } else { $Folders[$k] })
     if ($name -eq '') { Log ('aviso: no se sabe la carpeta de Saved Games de la instancia ' + ($k + 1) + '; se busca solo por su puerto') }
-    try {
-        $age = ((Get-Date) - (Get-Item -LiteralPath $SwitchAlive -ErrorAction Stop).LastWriteTime).TotalSeconds
-        if ($age -gt 5) { Log 'AVISO: el vigilante de cambio de ventana no esta en marcha (ejecuta Scripts\Camera6DOF\Camera6DOF-SwitchHelper.cmd)' }
-    } catch { Log 'AVISO: el vigilante de cambio de ventana no esta en marcha (ejecuta Scripts\Camera6DOF\Camera6DOF-SwitchHelper.cmd)' }
+    if (-not (Switcher-Alive)) { Log 'AVISO: el vigilante de cambio de ventana no esta en marcha: la ventana no cambiara (el plugin lo arranca solo con dos instancias; si no, ejecuta Scripts\Camera6DOF\Camera6DOF-SwitchHelper.cmd)' }
     $script:switchCount++
     try {
         # port = puerto de ordenes de esa instancia: el vigilante busca el proceso que lo tiene abierto (lo mas fiable);
@@ -568,6 +598,7 @@ function Update-States {
     if ($TwoInst) { foreach ($i in 0, 1) { foreach ($k in $groups[$i].Keys) { Set-Field ('i' + ($i + 1)) $k $groups[$i][$k] } } }
     foreach ($k in $groups[$Target].Keys) { Set-Field 'cur' $k $groups[$Target][$k] }
     [void](Set-State 'target' ('Instance ' + ($Target + 1)))
+    [void](Set-State 'switcher' $(if ($SwitcherOn) { 'Running' } else { 'Not running' }))
     [void](Set-State 'focus' $(if ($FocusInst -ge 0) { 'Instance ' + ($FocusInst + 1) } elseif ($FocusInst -eq -1) { 'Other window' } else { '—' }))
     if ($TwoInst) {
         foreach ($i in 0, 1) {
@@ -620,6 +651,7 @@ try {
             $nextPing = $now.AddSeconds(2)
         }
         if ($now -ge $nextFocus) { $nextFocus = $now.AddMilliseconds(200); Read-Focus }
+        if ($now -ge $nextSwitcher) { $nextSwitcher = $now.AddSeconds(3); Ensure-Switcher }
         if ($now -ge $nextStates) { Update-States; $nextStates = $now.AddMilliseconds(100) }
       } catch {
         if ($_.Exception.Message -like '*cerrado la conex*') { throw }

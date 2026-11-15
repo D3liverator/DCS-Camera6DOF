@@ -10,7 +10,7 @@ const NX_BL = { 'shift':'Botón modificador', 'track.button':'Seguimiento', 'sti
   'shake.button':'Cámara en mano', 'level.button':'Nivelar horizonte', 'boost.move.button':'Traslación: velocidad alternativa', 'boost.turn.button':'Giro: velocidad alternativa',
   'speed_step.move.up':'Subir velocidad de traslación', 'speed_step.move.down':'Bajar velocidad de traslación', 'speed_step.turn.up':'Subir velocidad de giro', 'speed_step.turn.down':'Bajar velocidad de giro',
   'views.next_aircraft':'Avión siguiente', 'views.prev_aircraft':'Avión anterior', 'views.f2':'Órbita', 'views.object':'A bordo', 'views.orbit_free':'Órbita libre', 'views.free':'Cámara libre',
-  'chase.button':'Vista de avión (encender / apagar)', 'views.cockpit':'Modo cabina', 'instance.switch':'Pasar a la otra instancia de DCS',
+  'chase.button':'Vista de avión (encender / apagar)', 'views.cockpit':'Modo cabina', 'instance.switch':'Pasar a la otra instancia de DCS', 'instance.to1':'Pasar a la instancia 1', 'instance.to2':'Pasar a la instancia 2',
   'bookmarks.save':'Guardar marcador', 'bookmarks.next':'Marcador siguiente', 'bookmarks.prev':'Marcador anterior', 'bookmarks.delete':'Borrar marcador' };
 for(let i = 1; i <= 8; i++) NX_BL['tp_buttons.b' + i] = 'Touch Portal ' + i;
 const nxSec = t => h('h3', { class:'nxsec' }, t);
@@ -120,8 +120,8 @@ const NX_FN = [
     more:['views.buttons', ['chase.toggle', 'Vista de avión: alternar'], 'chase.elevation', 'chase.azimuth', 'chase.frame', 'chase.lag', 'chase.orbit_rate', 'chase.zoom_rate', 'chase.min_distance', 'chase.max_distance', ['chase.onboard_turn', 'A bordo: velocidad de giro'], 'view_transition.duration_long', 'view_transition.max_distance'] },
   { k:'cockpit', n:'Modo cabina', d:'Mueve la cabeza dentro de la cabina con los seis ejes. Al llegar al borde, la cámara sale a la vista a bordo y vuelve.',
     btns:[['views.cockpit']], basic:['views.cockpit_exit'], more:[] },
-  { k:'inst', n:'Dos instancias de DCS', d:'Con dos DCS abiertos, un botón pasa el mando de uno a otro.',
-    btns:[['instance.switch']], basic:['instance.autostart'], more:['udp_port'] },
+  { k:'inst', n:'Dos instancias de DCS', d:'Con dos DCS abiertos, un botón pasa el mando de uno a otro, o a uno concreto (la instancia 1 es la de puerto base más bajo). Asigna los mismos botones en la configuración de cada instancia. Necesita el vigilante de cambio de ventana: lo arranca el plugin de Touch Portal, o tú con Camera6DOF-SwitchHelper.cmd.',
+    btns:[['instance.switch'], ['instance.to1'], ['instance.to2']], basic:['instance.autostart'], more:['udp_port'] },
   { k:'tp', n:'Botones para Touch Portal', d:'Un botón del mando que dispara acciones de Touch Portal (OBS, otros plugins…): al pulsarlo, el plugin dispara su evento «Controller button» con el número de la casilla. En Touch Portal, pon en ese evento las acciones que quieras (mejor en un Flow, para usarlo también desde un botón de la pantalla). Funciona en la cámara libre (F11), como los demás botones del mod.',
     btns:[1, 2, 3, 4, 5, 6, 7, 8].map(i => ['tp_buttons.b' + i]), basic:[], more:[] },
 ];
@@ -305,7 +305,7 @@ function nxRender(focusId){
         h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
         h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
   }
-  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.32.0.'));
+  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.33.0.'));
   m.replaceChildren(...kids);
   renderHeader();
   paintLoadMsg(); paintProfiles();

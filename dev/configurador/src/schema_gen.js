@@ -179,6 +179,8 @@ const RULES = [
   ['view_transition.look_origin', 'removed'],
   ['view_transition.track_origin', 'removed'],
   ['instance.switch', 'button'],
+  ['instance.to1', 'button'],
+  ['instance.to2', 'button'],
   ['tp_buttons.b1', 'button'],
   ['tp_buttons.b2', 'button'],
   ['tp_buttons.b3', 'button'],
@@ -219,7 +221,7 @@ const ORDER = {
   "bookmarks": ['save', 'next', 'prev', 'delete', 'duration', 'route_time'],
   "views": ['buttons', 'f2', 'object', 'free', 'orbit_free', 'cockpit', 'cockpit_exit', 'next_aircraft', 'prev_aircraft', 'codes'],
   "view_transition": ['duration', 'duration_long', 'max_distance'],
-  "instance": ['switch', 'autostart'],
+  "instance": ['switch', 'to1', 'to2', 'autostart'],
   "tp_buttons": ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8'],
   "remote": ['enabled', 'port', 'notify_port', 'state_hz'],
   "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']

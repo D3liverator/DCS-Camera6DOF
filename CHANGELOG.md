@@ -3,6 +3,25 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.33.0
+
+**Cambio de instancia: botones para ir a la 1 o a la 2, y el vigilante lo arranca el plugin de Touch Portal.**
+
+**Nuevo**
+
+- **Botones del mando para pasar a la instancia 1 o a la 2**, además del de «pasar a la otra»: configurador → Funciones → Dos instancias de DCS (`instance.to1`, `instance.to2`). Hay que asignarlos en la configuración de **cada** instancia. La instancia 1 es la de `udp_port` más bajo (en tu caso `DCS`, 47613), la misma que la *Instance 1* del plugin.
+- **El plugin de Touch Portal arranca el vigilante de cambio de ventana.** Hasta ahora, si `Camera6DOF-SwitchHelper.cmd` no estaba abierto (o se había cerrado), los botones de instancia de la tablet cambiaban el destino pero no la ventana, sin avisar. Ahora, con dos instancias, el plugin lo lanza oculto si no está en marcha, lo relanza si se cierra y lo termina al cerrar Touch Portal. `Camera6DOF-SwitchHelper.cmd` sigue sirviendo (sin Touch Portal, o con DCS como administrador); nunca hay dos a la vez.
+- **Estado nuevo en Touch Portal: *Window switcher*** (*Running* / *Not running*), en *Camera6DOF · Instances*, para ver en la tablet si el cambio de ventana está disponible. Ajuste nuevo del plugin: *Start the window switcher automatically* (*Yes*).
+
+**Vigilante más rápido y más difícil de parar**
+
+- Reconoce cada ventana de DCS sin preguntar a Windows qué proceso tiene cada puerto, que era una consulta lenta (de décimas de segundo a más de un segundo con el equipo cargado) en **cada** cambio desde la tablet y cada vez que cambiaba la ventana activa. Ahora cada instancia deja dicho quién es en un archivo y el vigilante lo lee.
+- Si la ventana de destino (o la que está en primer plano) no responde, por ejemplo un DCS cargando una misión, ya no se queda esperándola: antes el vigilante podía quedarse parado ahí, sin atender más cambios ni publicar la ventana activa, hasta que DCS respondía.
+- Tercer intento si Windows no deja activar la ventana (minimizar y restaurar).
+
+**Qué instalar:** el mod (`Actualizar.cmd`) y **reimportar el plugin** (v32): *Settings → Plug-ins → Import plug-in* → `TouchPortal\Camera6DOF.tpp`. La página no cambia. Si tienes `Camera6DOF-SwitchHelper.cmd` en el inicio de Windows puedes dejarlo o quitarlo.
+
+**Qué probar:** con dos instancias y **sin** abrir `Camera6DOF-SwitchHelper.cmd`: que el estado *Window switcher* pasa a *Running* a los pocos segundos de arrancar Touch Portal, que los botones de instancia de la tablet cambian de ventana, y los botones nuevos del mando. Esta parte (Windows, PowerShell 5.1, ventanas de verdad) no la puedo probar aquí.
 ## v0.32.0
 
 **Touch Portal: la distancia focal del zoom actual en el botón de tomar la lente.**

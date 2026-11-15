@@ -115,6 +115,8 @@ EN = {
     'view_transition.duration_long': 'Seconds at `max_distance` (trips longer than 1 km take longer, up to this value)',
     'view_transition.max_distance': 'Metres beyond which there is no trip (direct jump)',
     'instance.switch': 'Button that gives the focus to the next DCS instance (with Camera6DOF-SwitchHelper.cmd running)',
+    'instance.to1': 'Button that gives the focus to DCS instance 1 (the one with the lowest `udp_port`), whichever is active',
+    'instance.to2': 'Button that gives the focus to DCS instance 2',
     'instance.autostart': '`true` = DCS starts Camera6DOF-SwitchHelper.cmd when it starts',
     'remote.enabled': 'UDP remote control (Touch Portal); it turns itself off if its port is the same as another port of the mod',
     'remote.port': 'Port of the remote control (by default `udp_port` + 100)',

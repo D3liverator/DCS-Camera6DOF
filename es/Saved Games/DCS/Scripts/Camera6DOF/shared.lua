@@ -5,7 +5,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.32.0'
+M.VERSION = '0.33.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -160,6 +160,8 @@ local RULES = {
     { 'view_transition.look_origin', 'removed' },
     { 'view_transition.track_origin', 'removed' },
     { 'instance.switch', 'button' },
+    { 'instance.to1', 'button' },
+    { 'instance.to2', 'button' },
     { 'tp_buttons.b1', 'button' },
     { 'tp_buttons.b2', 'button' },
     { 'tp_buttons.b3', 'button' },

@@ -179,6 +179,8 @@ OPCIONES = [
     dict(p='view_transition.look_origin', t='removed', txt='Opción de las vistas de DCS (F2, vista de objeto), que el mod ya no usa desde la v0.10.0'),
     dict(p='view_transition.track_origin', t='removed', txt='Opción de las vistas de DCS (F2, vista de objeto), que el mod ya no usa desde la v0.10.0'),
     dict(p='instance.switch', t='button', txt='Botón que pasa el foco a la siguiente instancia de DCS (con Camera6DOF-SwitchHelper.cmd en marcha)'),
+    dict(p='instance.to1', t='button', txt='Botón que pasa el foco a la instancia 1 de DCS (la de `udp_port` más bajo), sea cual sea la activa'),
+    dict(p='instance.to2', t='button', txt='Botón que pasa el foco a la instancia 2 de DCS'),
     dict(p='instance.autostart', t='custom', txt='`true` = DCS lanza Camera6DOF-SwitchHelper.cmd al empezar'),
     dict(p='tp_buttons.b1', t='button', txt='Botón 1 para Touch Portal: al pulsarlo (y al soltarlo) el plugin dispara su evento *Controller button* (para acciones de Touch Portal, OBS…)'),
     dict(p='tp_buttons.b2', t='button', txt='Botón 2 para Touch Portal: al pulsarlo (y al soltarlo) el plugin dispara su evento *Controller button* (para acciones de Touch Portal, OBS…)'),

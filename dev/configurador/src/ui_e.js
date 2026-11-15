@@ -155,7 +155,7 @@ const CW_BTN = [
   ['bookmarks.save', 'Marcador: guardar'], ['bookmarks.next', 'Marcador: siguiente'], ['bookmarks.prev', 'Marcador: anterior'], ['bookmarks.delete', 'Marcador: borrar'],
   ['views.f2', 'Vista F2'], ['views.object', 'Vista Ctrl der.+F2'], ['views.free', 'Vista F11'], ['views.orbit_free', 'Órbita libre'], ['views.cockpit', 'Cabina'],
   ['views.next_aircraft', 'Avión siguiente'], ['views.prev_aircraft', 'Avión anterior'],
-  ['instance.switch', 'Pasar a la otra instancia'],
+  ['instance.switch', 'Pasar a la otra instancia'], ['instance.to1', 'Pasar a la instancia 1'], ['instance.to2', 'Pasar a la instancia 2'],
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(i => ['tp_buttons.b' + i, 'Touch Portal ' + i])];
 const CW_T = { axisOf:'Eje', minus:'(resta)', same:'⚠ Mismo control que: ', maybe:' (dispositivos distintos que podrían coincidir)',
   bar1:' control(es) asignado(s) a varias funciones a la vez. Una pulsación o un eje activaría todas ellas: ', barEnd:'' };

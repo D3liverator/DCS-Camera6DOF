@@ -7,7 +7,7 @@
 # Uso: python3 dev/touchportal/gen.py   (lo llama build.sh)
 import json, os, sys, unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/Camera6DOF/'
-VERSION = 31
+VERSION = 32
 P = 'camera6dof'
 
 def fold(s):
@@ -174,7 +174,8 @@ def build_entry():
     events[0]['valueStateId'] = P + '.target'
     grp = lambda g: 'Camera6DOF · ' + SUBNAME[g]
     states = [{'id': P + '.target', 'type': 'choice', 'desc': 'Target instance', 'default': 'Instance 1', 'valueChoices': ['Instance 1', 'Instance 2'], 'parentGroup': grp('inst')},
-              {'id': P + '.focus', 'type': 'choice', 'desc': 'Active DCS window', 'default': DASH, 'valueChoices': ['Instance 1', 'Instance 2', 'Other window', DASH], 'parentGroup': grp('inst')}]
+              {'id': P + '.focus', 'type': 'choice', 'desc': 'Active DCS window', 'default': DASH, 'valueChoices': ['Instance 1', 'Instance 2', 'Other window', DASH], 'parentGroup': grp('inst')},
+              {'id': P + '.switcher', 'type': 'choice', 'desc': 'Window switcher (brings the DCS window to the front)', 'default': 'Not running', 'valueChoices': ['Running', 'Not running'], 'parentGroup': grp('inst')}]
     for k, g, ty, d, df, chs in STATES:
         s = {'id': '%s.cur.%s' % (P, k), 'type': ty, 'desc': d, 'default': df, 'parentGroup': grp(g)}
         if chs: s['valueChoices'] = chs
@@ -190,7 +191,8 @@ def build_entry():
         'plugin_start_cmd': 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "%TP_PLUGIN_FOLDER%Camera6DOF\\plugin.ps1"',
         'settings': [num_s('Instance 1: command port', 47713), num_s('Instance 2: command port', 47714), num_s('State port', 47700),
                      txt_s('Instance 1: Saved Games folder', 'DCS'), txt_s('Instance 2: Saved Games folder (empty = one instance only)', ''),
-                     txt_s('Target follows the active DCS window (Yes / No)', 'Yes')],
+                     txt_s('Target follows the active DCS window (Yes / No)', 'Yes'),
+                     txt_s('Start the window switcher automatically (Yes / No)', 'Yes')],
         'categories': [{'id': P + '.cat', 'name': 'Camera6DOF (DCS)', 'imagepath': '%TP_PLUGIN_FOLDER%Camera6DOF/camera6dof.png',
                         'subCategories': [{'id': sid(k), 'name': n} for k, n in SUB],
                         'actions': actions, 'events': events, 'states': states}]}

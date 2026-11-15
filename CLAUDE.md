@@ -29,7 +29,9 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   - `hook_remote.lua` — control remoto UDP (Touch Portal): órdenes `C6R1`, estado `C6S1` y avisos en el acto `C6E1 <puerto> <tipo>
     <datos>` (`H.remoteEvent`; hoy `tpbtn <1-8> <1|0>`: los **botones para Touch Portal**, `tp_buttons.b1..b8`, FEATS `tp1..tp8` en
     `hook_input.lua`; el plugin los pasa al evento `ev.tpbtn` y no repite el de la otra instancia en 0,5 s; `t_tp_botones.py`).
-  - `hook_instance.lua` — cambio de instancia (`switchInstance`).
+  - `hook_instance.lua` — cambio de instancia: `H.switchInstance(n)` escribe la señal `%TEMP%\Camera6DOF_switch.trigger` (sin `n`, a
+    la siguiente; `instance.to1` / `to2` → ` index=<n>`), cada instancia deja dicho quién es en `%TEMP%\Camera6DOF_inst_<carpeta>.txt`
+    (`port=<puerto de órdenes> inst=<carpeta>`) y `H.focusTick` lee la ventana activa (`Camera6DOF_focus.txt`). Prueba `t_instancia.py`.
   - `hook_engine.lua` — arranca el motor: carga `engine.lua` en un entorno propio cuyas `Lo*` se buscan en la tabla `Export` del hook
     (o en `_G`: solo en pruebas), con las colas `__Camera6DOF_bus`; `onSimulationStart` → `H.engineStart`, `onSimulationStop` →
     `Camera6DOF_Stop`, cada `onSimulationFrame` después de `tick()` → `Camera6DOF_Frame`.
@@ -98,7 +100,12 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
 - `Scripts/Camera6DOF/shared.lua` — configuración y saneado, logs, `M.VERSION`, `M.ASPECT` (proporción de la imagen, leída de
   `Config\options.lua` de DCS al cargarse; 16:9 si no se puede).
 - `Scripts/Camera6DOF/switch_instance.ps1` + `Camera6DOF-SwitchHelper.cmd` — vigilante que cambia de ventana de DCS y publica la
-  ventana activa (`%TEMP%\Camera6DOF_focus.txt`).
+  ventana activa (`%TEMP%\Camera6DOF_focus.txt`). Señal: sola = la siguiente; `index=<n>` = la n-ésima por puerto de órdenes (la 1 =
+  el más bajo); `port=` / `target=` (plugin). Reconoce cada proceso por su carpeta (`-w` de su línea de comandos) + lo que dice cada
+  instancia (`Camera6DOF_inst_*.txt`), sin preguntar a Windows por los puertos (lento; queda de reserva). Con una ventana que no
+  responde no une las colas de entrada (se quedaría parado). **Va también dentro del `.tpp`** (`build.sh` lo copia): el plugin lo
+  lanza oculto con `-Parent <pid>` si hay dos instancias y no está en marcha (un mutex impide que haya dos; `-Parent` lo termina
+  con el plugin). Solo se puede probar en Windows: aquí, su sintaxis (pwsh) y `t_instancia.py` I6.
 - `Config/Camera6DOF.lua` — configuración de partida del paquete: todos los ajustes (los del usuario) pero **sin ejes ni botones**
   (`axes = {}`, `device_patterns = {}`): cada usuario los asigna con el configurador. El mod no lleva valores por defecto. La
   configuración real de Arsen, con sus ejes y botones, es `dev/tests/fixtures/cfg_usuario.lua` (la usan las pruebas que necesitan ejes).
@@ -213,7 +220,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   de grabaciones antiguas (`oldCall`): si cambia el formato, añadir allí la conversión.
 - **Codificaciones:** `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2; `switch_instance.ps1` ASCII;
   `*.cmd` CRLF (`.gitattributes`); `LEEME.md` UTF-8.
-- **Plugin de Touch Portal** (v31, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
+- **Plugin de Touch Portal** (v32, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
   `tablas.ps1` (texto de cada opción → orden del mod, en inglés y con los textos antiguos en español para las páginas viejas; textos
   de los estados; `$STATEDEFS`). `plugin.ps1` (a mano) carga `tablas.ps1`. Al cambiarlo: subir `VERSION` en `gen.py` y decir al
   usuario que lo reimporte. Estructura: subcategorías (`subCategoryId`, API 7) para acciones y eventos; `parentGroup` para los
