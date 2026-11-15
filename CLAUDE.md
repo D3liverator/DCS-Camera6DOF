@@ -39,7 +39,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     del avión por `make_flyable("<tipo>")` en `entry.lua` (instalación `Mods`/`CoreMods\aircraft` y Saved Games `Mods\aircraft`);
     `M.sig(tipo)` = fecha:tamaño de `Server.lua` de Saved Games, el de la instalación y ese `Views.lua`. Lo lee el configurador.
   - `hook_dof.lua` (`dof_focus_toggle` = tomar / automático en un botón, o pasar al avión elegido si es otro; plugin v28: estado `dof_focus_on`, anterior / siguiente de cada lista
-    (`dof_sel_prev|next`, `dof_f_prev|next`, `dof_profile_prev|next`), eventos `ev.dof_focus_on` y `ev.dofinfo`; la página
+    (`dof_sel_prev|next`, `dof_f_prev|next`, `dof_profile_prev|next`), eventos `ev.dof_focus_on` y `ev.dofinfo`; plugin v31: `dof_focal`, la distancia focal del zoom actual, de `dof_mm` del estado = sensor de LensDOF / 2 / tan(FOV / 2), redondeada; la página
     `Camera6DOF-Airshow.tpz2` lo usa en sus filas 6-8) — **profundidad de campo** con el mod aparte DCS-Depth-of-Field (tabla global `LensDOF` que crea su DLL en el
     entorno de los hooks): botones remotos `dof_*` (`H.dofCmd`; los del foco van al motor), diafragma y lente elegidos (`H.DOFSEL`)
     y tomados con la transición, `dof_set <0|1> <clave> <valor>` (`H.dofSet`, lo analiza `hook_remote.lua`) y estado `dof=…`
@@ -213,7 +213,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   de grabaciones antiguas (`oldCall`): si cambia el formato, añadir allí la conversión.
 - **Codificaciones:** `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2; `switch_instance.ps1` ASCII;
   `*.cmd` CRLF (`.gitattributes`); `LEEME.md` UTF-8.
-- **Plugin de Touch Portal** (v30, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
+- **Plugin de Touch Portal** (v31, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
   `tablas.ps1` (texto de cada opción → orden del mod, en inglés y con los textos antiguos en español para las páginas viejas; textos
   de los estados; `$STATEDEFS`). `plugin.ps1` (a mano) carga `tablas.ps1`. Al cambiarlo: subir `VERSION` en `gen.py` y decir al
   usuario que lo reimporte. Estructura: subcategorías (`subCategoryId`, API 7) para acciones y eventos; `parentGroup` para los

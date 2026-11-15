@@ -1,4 +1,4 @@
-# Camera6DOF v0.31.2
+# Camera6DOF v0.32.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -90,7 +90,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.31.2 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.32.0 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -662,7 +662,9 @@ de DCS-Depth-of-Field (`transition` en su `LensDOF.cfg`, 2 s):
   cosas en un solo botón: toma el elegido o, si el foco ya está tomado, vuelve al automático (estado *foco tomado* On / Off, con su
   color, para que el botón se ponga verde).
 - **Diafragma:** *abrir / cerrar un paso* elige el número f; *tomar* pasa a él poco a poco.
-- **Lente:** *perfil anterior / siguiente* elige perfil; *tomar* pasa de una lente a otra mezclando sus características.
+- **Lente:** *perfil anterior / siguiente* elige perfil; *tomar* pasa de una lente a otra mezclando sus características. El estado
+  *Focal length for the current zoom* da la distancia focal que corresponde al zoom de la cámara en ese momento (la equivalente
+  en formato completo, o en el sensor que tenga puesto DCS-Depth-of-Field), para verla en el botón de tomar la lente.
 - *Encender / apagar*, *modo de enfoque automático* y *aviso en pantalla* (el de DCS-Depth-of-Field, que se ve también en multijugador).
 
 Cada elección sale en el aviso en pantalla de DCS-Depth-of-Field («Foco elegido: …», «Lente elegida: …», «Diafragma elegido: …»).
@@ -797,6 +799,7 @@ estado: C6S1 <puerto de órdenes> inst=<carpeta> mission=0|1 view=free|object|ex
         rt=<recorridos> rt_cur=<keyframe actual> cockpit=0|1|2 (modo cabina: apagado, dentro, fuera)
         dof=-1|0|1 (profundidad de campo: -1 sin DCS-Depth-of-Field) dof_prof=<perfil> dof_prof_sel=<elegido> dof_f=<número f>
         dof_f_sel=<elegido> dof_focus=<m> dof_src=centro|modelo|externo|fijo dof_mode=0|1|2 dof_osd=0|1 dof_trans=<s>
+        dof_mm=<distancia focal del zoom actual, mm; 0 sin dato>
         dof_sel=<avión elegido> dof_sel_i= dof_sel_n= dof_sel_dist=<m> dof_phase=auto|transicion|fijo|siguiendo
         dof_follow=0|1 (seguir al objetivo) dof_tgt=<avión tomado>
         dof_sel_prev= dof_sel_next= dof_f_prev= dof_f_next= dof_prof_prev= dof_prof_next= (lo que elegirían las flechas)

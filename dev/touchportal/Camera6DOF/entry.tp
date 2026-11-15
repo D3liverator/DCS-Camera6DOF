@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 30,
+  "version": 31,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -1695,6 +1695,13 @@
           "id": "camera6dof.cur.dof_trans",
           "type": "text",
           "desc": "Transition time",
+          "default": "",
+          "parentGroup": "Camera6DOF · Depth of field"
+        },
+        {
+          "id": "camera6dof.cur.dof_focal",
+          "type": "text",
+          "desc": "Focal length for the current zoom",
           "default": "",
           "parentGroup": "Camera6DOF · Depth of field"
         },

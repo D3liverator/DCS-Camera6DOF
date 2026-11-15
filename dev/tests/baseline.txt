@@ -30,7 +30,7 @@ t_conflict.py pass=10 fail=0 err=0
 t_control.py pass=11 fail=0 err=0
 t_dbg.py pass=8 fail=0 err=0
 t_dispositivos.py pass=3 fail=0 err=0
-t_dof.py pass=36 fail=0 err=0
+t_dof.py pass=39 fail=0 err=0
 t_engine.py pass=8 fail=0 err=0
 t_ff.py pass=2 fail=0 err=0
 t_focus.py pass=6 fail=0 err=0

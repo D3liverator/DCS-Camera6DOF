@@ -7,7 +7,7 @@
 # Uso: python3 dev/touchportal/gen.py   (lo llama build.sh)
 import json, os, sys, unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/Camera6DOF/'
-VERSION = 30
+VERSION = 31
 P = 'camera6dof'
 
 def fold(s):
@@ -123,6 +123,7 @@ STATES = [
     t('dof_f_sel', 'dof', 'Chosen f-number'), t('dof_f_prev', 'dof', 'F-number one stop wider'), t('dof_f_next', 'dof', 'F-number one stop narrower'),
     t('dof_profile_sel', 'dof', 'Chosen lens profile'), t('dof_profile_prev', 'dof', 'Previous lens profile'), t('dof_profile_next', 'dof', 'Next lens profile'),
     t('dof_trans', 'dof', 'Transition time'),
+    t('dof_focal', 'dof', 'Focal length for the current zoom'),
 ]
 # ---------------------------------------------------------------- eventos: (clave, grupo, nombre, frase, valores)
 EV_ON = [('track', 'cam', 'Tracking'), ('sticky', 'cam', 'Locked tracking'), ('level', 'cam', 'Level horizon'), ('autozoom', 'cam', 'Auto zoom'),

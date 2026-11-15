@@ -52,7 +52,7 @@ LensDOF={ version='0.7.0',
   osd=function(t) LD.osdT[#LD.osdT+1]=t; return LD.osd end,
   aperture=function(s) return LD.f end,
   info=function() return {version='0.7.0',enabled=LD.enabled,profile=LD.prof[LD.pi],fnumber=LD.f,fopen=1.4,focus=123,source='externo',
-    focus_external=LD.ext,focus_mode=LD.mode,osd=LD.osd,transition=2} end }
+    focus_external=LD.ext,focus_mode=LD.mode,osd=LD.osd,transition=2,fov=LD.fov,sensor_mm=36} end }
 
 -- camara libre mirando al avion #1-1 desde 800 m
 local p1=pos(U[1])
@@ -175,6 +175,12 @@ local stP=state()
 check('D30. estado: avion del foco anterior / siguiente (con Automatico en la lista)', stP:find('dof_sel=%231%20-%20Uno-1 ',1,true)~=nil and stP:find('dof_sel_prev=Automatico dof_sel_next=%231%20-%20Uno-2',1,true)~=nil, stP:match('dof_sel_prev=[^ ]* dof_sel_next=[^ ]*'))
 check('D31. estado: diafragma un paso mas abierto / cerrado y perfil anterior / siguiente', stP:find('dof_f_prev=2.0 dof_f_next=4.0 dof_prof_prev=Helios%2044-2 dof_prof_next=Moderno',1,true)~=nil, stP:match('dof_f_prev.*$'))
 local el=slurp(DIR..'Logs/Camera6DOF_Engine.log'); local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log')
+-- v0.32.0: distancia focal equivalente al zoom (36 mm de sensor): 3 grados = 687,4 -> 685 (de 5 en 5); 40 grados = 49,5 -> 49; sin dato, 0
+check('D34. estado: sin campo de vision de LensDOF, dof_mm=0', st:find(' dof_mm=0 ',1,true)~=nil, st:match('dof_mm=[^ ]*'))
+LD.fov=3; W.frame(30); send('ping'); W.frame(10); local stF=state()
+check('D35. estado: distancia focal del zoom actual, 3 grados = 685 mm', stF:find(' dof_mm=685 ',1,true)~=nil, stF:match('dof_mm=[^ ]*'))
+LD.fov=40; W.frame(30); send('ping'); W.frame(10); stF=state()
+check('D36. ... y 40 grados = 49 mm', stF:find(' dof_mm=49 ',1,true)~=nil, stF:match('dof_mm=[^ ]*'))
 check('D26. el log del motor dice de donde sale el enfoque', el:find('enfoque: vista de avion',1,true)~=nil and el:find('enfoque: seguimiento',1,true)~=nil and el:find('tomar foco: #1 - Uno-1',1,true)~=nil, el:match('profundidad de campo[^\n]*'))
 check('D27. sin errores', not el:find('ERROR') and not hl:find('ERROR'), (el..hl):match('ERROR[^\n]*'))
 """)

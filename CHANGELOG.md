@@ -3,6 +3,18 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.32.0
+
+**Touch Portal: la distancia focal del zoom actual en el botón de tomar la lente.**
+
+- Estado nuevo del plugin, *Focal length for the current zoom* (`dof_focal`, p. ej. «685 mm»): la distancia focal que corresponde al campo de visión de la cámara en ese momento, con el sensor que tenga puesto DCS-Depth-of-Field (36 mm = formato completo). Es la que manda en el desenfoque. Va redondeada (de 5 en 5 mm desde 100 y de 10 en 10 desde 1000) para que el botón no cambie con cada temblor del zoom.
+- La página `Camera6DOF-Airshow.tpz2` la muestra en el botón **LENTE** (tomar la lente) de las dos instancias, en una tercera línea bajo el perfil elegido.
+- El estado del control remoto lleva `dof_mm=<mm>` (0 sin dato). Sin DCS-Depth-of-Field, o sin la profundidad de campo en marcha, queda vacío.
+
+**Reinstalar:** el mod (cambia `hook_dof.lua`) y **reimportar el plugin de Touch Portal (v31)**. Para verlo en el botón: reimportar la página `Camera6DOF-Airshow.tpz2` o, si la página se ha cambiado a mano, añadir `${value:camera6dof.i1.dof_focal}` (o `i2`, o `cur` para el destino actual) al texto del botón en sus dos acciones de «cambiar el texto» (eventos *Depth of field texts changed* A y B).
+
+**Probar:** con DCS-Depth-of-Field encendido, hacer zoom en F11 y ver que el botón LENTE cambia de milímetros (unos 50 mm a 40°, unos 685 mm a 3°).
+
 ## v0.31.2
 
 **Nivelado: se suspende cerca de la vertical (en lugar del «cabezal de trípode» de la v0.31.0).**

@@ -1,4 +1,4 @@
-# Camera6DOF v0.31.2
+# Camera6DOF v0.32.0
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -91,7 +91,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.31.2 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.32.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -671,7 +671,9 @@ of DCS-Depth-of-Field (`transition` in its `LensDOF.cfg`, 2 s):
   automatic focus. *Focus: take / automatic (toggle)* does both with one button: it takes the chosen one or, if the focus is
   already taken, returns to automatic (state *focus taken* On / Off, so the button can turn green).
 - **Aperture:** *open / close one stop* chooses the f-number; *take* moves to it gradually.
-- **Lens:** *previous / next profile* chooses a profile; *take* moves from one lens to the other blending their characteristics.
+- **Lens:** *previous / next profile* chooses a profile; *take* moves from one lens to the other blending their characteristics. The state
+  *Focal length for the current zoom* gives the focal length that matches the camera zoom at that moment (the full-frame
+  equivalent, or for the sensor set in DCS-Depth-of-Field), to show it on the take-lens button.
 - *On / off*, *Autofocus mode* and *On-screen notice* (that of DCS-Depth-of-Field, which is also visible in multiplayer).
 
 Each choice appears in the on-screen notice of DCS-Depth-of-Field («Focus chosen: …», «Lens chosen: …», «Aperture chosen: …»).
@@ -807,6 +809,7 @@ state:  C6S1 <command port> inst=<folder> mission=0|1 view=free|object|external|
         rt=<routes> rt_cur=<current keyframe> cockpit=0|1|2 (cockpit mode: off, inside, outside)
         dof=-1|0|1 (depth of field: -1 without DCS-Depth-of-Field) dof_prof=<profile> dof_prof_sel=<chosen> dof_f=<f-number>
         dof_f_sel=<chosen> dof_focus=<m> dof_src=centro|modelo|externo|fijo dof_mode=0|1|2 dof_osd=0|1 dof_trans=<s>
+        dof_mm=<focal length for the current zoom, mm; 0 = unknown>
         dof_sel=<chosen aircraft> dof_sel_i= dof_sel_n= dof_sel_dist=<m> dof_phase=auto|transicion|fijo|siguiendo
         dof_follow=0|1 (follow the target) dof_tgt=<taken aircraft>
         dof_sel_prev= dof_sel_next= dof_f_prev= dof_f_next= dof_prof_prev= dof_prof_next= (what the arrows would choose)

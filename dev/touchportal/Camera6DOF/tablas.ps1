@@ -1,6 +1,6 @@
 ﻿# Camera6DOF: tablas del plugin de Touch Portal. GENERADO por dev/touchportal/gen.py: no editar a mano.
 # Texto de cada opcion (en ingles y, para las paginas antiguas, en espanol; sin acentos y en minusculas) -> orden del mod.
-$PLUGIN_VERSION = 30
+$PLUGIN_VERSION = 31
 $CAM = @{
     'tracking' = 'track'
     'seguimiento' = 'track'
@@ -365,4 +365,5 @@ $STATEDEFS = @(
     ,@('dof_profile_prev', 'Depth of field: Previous lens profile', '')
     ,@('dof_profile_next', 'Depth of field: Next lens profile', '')
     ,@('dof_trans', 'Depth of field: Transition time', '')
+    ,@('dof_focal', 'Depth of field: Focal length for the current zoom', '')
 )

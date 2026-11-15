@@ -519,6 +519,9 @@ function Get-Group([int]$i) {
     $g['dof_profile_prev'] = $(if ($hasD) { [string]$s.kv['dof_prof_prev'] } else { '' })
     $g['dof_profile_next'] = $(if ($hasD) { [string]$s.kv['dof_prof_next'] } else { '' })
     $g['dof_trans'] = $(if ($hasD) { [string]$s.kv['dof_trans'] + ' s' } else { '' })
+    # v31: distancia focal equivalente al zoom actual (para el boton de tomar la lente)
+    $mm = & $num 'dof_mm'
+    $g['dof_focal'] = $(if ($hasD -and $null -ne $mm -and $mm -gt 0) { $mm.ToString('0', $inv) + ' mm' } else { '' })
     return $g
 }
 # Eventos para refrescar textos de botones: cuando cambian los datos de vista (veh_*, next_*, prev_*) o los del objetivo
@@ -531,7 +534,7 @@ $VKEYS = @('veh_group', 'veh_unit', 'veh_type', 'veh_n', 'next_name', 'next_n', 
            'sel_view_next_name', 'sel_view_next_pos', 'sel_bm_prev_name', 'sel_bm_prev_pos', 'sel_bm_next_name', 'sel_bm_next_pos')
 # v27: datos de la profundidad de campo (foco elegido y tomado, diafragma y lente elegidos y actuales)
 $DKEYS = @('dof_sel', 'dof_sel_dist', 'dof_tgt', 'dof_phase', 'dof_f', 'dof_f_sel', 'dof_profile', 'dof_profile_sel', 'dof_focus',
-           'dof_sel_prev', 'dof_sel_next', 'dof_f_prev', 'dof_f_next', 'dof_profile_prev', 'dof_profile_next')
+           'dof_sel_prev', 'dof_sel_next', 'dof_f_prev', 'dof_f_next', 'dof_profile_prev', 'dof_profile_next', 'dof_focal')
 $TKEYS = @('tgt_name', 'tgt_type', 'tgt_n', 'tgt_dist', 'tgt_alt', 'tgt_agl', 'tgt_spd')
 $tick = @{}
 function Tick-Info([string]$g, [string]$kind, $data, $keys, [bool]$only) {

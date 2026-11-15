@@ -125,7 +125,7 @@ st = ('inst=DCS mission=1 view=object track=1 sticky=0 level=1 boost_move=0 boos
       'vmode=free veh=%s veh_unit=%s veh_type=F-16C veh_n=4 nxt=%s nxt_n=2 prv=%s prv_n=1 bmv_n=5 bmv_cur=2 bmv_ni=3 bmv_next=%s bmv_pi=1 bmv_prev=%s '
       'cam=%s sel_ac=%s sel_ac_i=2 sel_ac_n=6 sel_vw=%s sel_vw_i=1 sel_vw_n=3 sel_bm=%s sel_bm_i=2 sel_bm_n=5 sel_ac_pi=1 sel_ac_prev=%s sel_ac_ni=3 sel_ac_next=%s sel_vw_pi=3 sel_vw_prev=%s sel_vw_ni=2 sel_vw_next=%s sel_bm_pi=1 sel_bm_prev=%s sel_bm_ni=3 sel_bm_next=%s '
       'rt=%s rt_i=1 rt_n=2 rt_keys=4 rt_play=1 rt_loop=0 rt_kf=2 rt_len=20.0 rt_cur=3 cockpit=2 '
-      'dof=1 dof_prof=%s dof_prof_sel=%s dof_f=2.8 dof_f_sel=4.0 dof_focus=812 dof_src=externo dof_mode=1 dof_osd=1 dof_trans=2.0 dof_sel=%s dof_sel_i=2 dof_sel_n=6 dof_sel_dist=812 dof_phase=siguiendo dof_follow=1 dof_tgt=%s '
+      'dof=1 dof_prof=%s dof_prof_sel=%s dof_f=2.8 dof_f_sel=4.0 dof_focus=812 dof_src=externo dof_mode=1 dof_osd=1 dof_trans=2.0 dof_mm=690 dof_sel=%s dof_sel_i=2 dof_sel_n=6 dof_sel_dist=812 dof_phase=siguiendo dof_follow=1 dof_tgt=%s '
       'dof_sel_prev=%s dof_sel_next=%s dof_f_prev=2.8 dof_f_next=5.6 dof_prof_prev=%s dof_prof_next=%s') % tuple(enc(x) for x in (
       'YILDIZ', 'Torre norte', 'YILDIZ', 'Marcador 2/5: Torre norte', 'YILDIZ', 'YILDIZ', 'YILDIZ-2', 'ÁGUILA', 'PATRULLA', 'Pista 27', 'Torre sur',
       '1-2-3-4', 'YILDIZ-2', 'Ala izquierda', 'Torre norte', 'YILDIZ-1', 'YILDIZ-3', 'Cola', 'Morro', 'Torre sur', 'Pista 27', 'Pasada baja',
@@ -153,7 +153,7 @@ unknown = sorted(k for k in S if k not in ids)
 chk('P4. el plugin recibe el estado del mod y publica estados (%d)' % len(S), len(S) > 150, len(S))
 chk('P5. todos los estados que publica existen en entry.tp', not unknown, unknown[:8])
 want = { 'i1.status': 'In mission', 'i1.track': 'On', 'i1.cockpit': None, 'i1.dof_sel': 'YILDIZ-2', 'i1.dof_sel_prev': 'YILDIZ-1', 'i1.dof_sel_next': 'YILDIZ-3',
-         'i1.dof_f_prev': 'f/2.8', 'i1.dof_f_next': 'f/5.6', 'i1.dof_profile_prev': 'Moderno', 'i1.dof_profile_next': 'Jupiter-9', 'i1.dof_focus_on': 'On',
+         'i1.dof_f_prev': 'f/2.8', 'i1.dof_f_next': 'f/5.6', 'i1.dof_profile_prev': 'Moderno', 'i1.dof_profile_next': 'Jupiter-9', 'i1.dof_focus_on': 'On', 'i1.dof_focal': '690 mm', 'cur.dof_focal': '690 mm',
          'cur.dof_sel_next': 'YILDIZ-3', 'i1.sel_ac_name': 'YILDIZ-2', 'i1.sel_bm_name': 'Torre norte', 'i1.sel_ac_next_name': 'YILDIZ-3', 'i2.status': 'Disconnected', 'cur.cockpit': 'Outside', 'cur.dof': 'On', 'cur.dof_phase': 'Following', 'cur.view': 'Onboard', 'cur.rt_kf': '2/4', 'target': 'Instance 1' }
 wrong = ['%s=%r' % (k, S.get('camera6dof.' + k)) for k, v in want.items() if ('camera6dof.' + k) not in S or (v is not None and S['camera6dof.' + k] != v)]
 chk('P6. valores: estado, seguimiento, cabina, foco y flechas de la profundidad de campo, eleccion (acentos incluidos)', not wrong, wrong[:8])
