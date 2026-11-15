@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 32,
+  "version": 33,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -937,6 +937,19 @@
           ],
           "valueStateId": "camera6dof.ev_tpbtn",
           "subCategoryId": "camera6dof.sub.pad"
+        },
+        {
+          "id": "camera6dof.ev.switcher",
+          "name": "Window switcher changes",
+          "format": "When the window switcher becomes $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Running",
+            "Not running"
+          ],
+          "valueStateId": "camera6dof.switcher",
+          "subCategoryId": "camera6dof.sub.inst"
         }
       ],
       "states": [

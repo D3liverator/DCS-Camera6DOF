@@ -7,7 +7,7 @@
 # Uso: python3 dev/touchportal/gen.py   (lo llama build.sh)
 import json, os, sys, unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/Camera6DOF/'
-VERSION = 32
+VERSION = 33
 P = 'camera6dof'
 
 def fold(s):
@@ -180,7 +180,10 @@ def build_entry():
         s = {'id': '%s.cur.%s' % (P, k), 'type': ty, 'desc': d, 'default': df, 'parentGroup': grp(g)}
         if chs: s['valueChoices'] = chs
         states.append(s)
-    for e in events[1:]:
+    # v33: el vigilante de cambio de ventana, con su evento (escucha su estado, como el del destino)
+    events.append(ev('switcher', 'inst', 'Window switcher changes', 'When the window switcher becomes $val', ['Running', 'Not running']))
+    events[-1]['valueStateId'] = P + '.switcher'
+    for e in events[1:-1]:
         states.append({'id': e['valueStateId'], 'type': 'choice', 'desc': 'Internal (used by the events): ' + e['name'], 'default': '', 'valueChoices': e['valueChoices'],
                        'parentGroup': 'Camera6DOF · Internal'})
     num_s = lambda n, d: {'name': n, 'type': 'number', 'default': str(d), 'minValue': 1024, 'maxValue': 65535, 'readOnly': False}

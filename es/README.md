@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.0
+# Camera6DOF v0.33.1
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -91,7 +91,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.33.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.33.1 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -726,7 +726,7 @@ Status*, *· Instances*): state of the instance (*In mission*, *No mission*, *No
 (*On* / *Off*), base speeds, last notice, tracking target (group, type, aircraft, distance, altitude, height and speed), aircraft
 in view and next / previous groups, what is chosen and what is on camera (with the previous and next of each list), bookmarks,
 routes, cockpit mode and depth of field; and, in *· Instances*, the active DCS window and whether the window switcher is
-running (*Window switcher*). The names are those of the mission editor.
+running (*Window switcher*, with its event *Window switcher changes*). The names are those of the mission editor.
 
 - They belong to the **target instance** (`camera6dof.cur.…`). With **a single instance** there are no more.
 - With **two instances** (the folder of the second in the settings, or as soon as the second answers once) the plugin also
@@ -753,7 +753,8 @@ out.tpz2` (from the repository), or redo its events by hand.
 ### «Camera6DOF Airshow» page
 
 `TouchPortal\Camera6DOF-Airshow.tpz2` is a 13 × 8 page (landscape): columns 1–6, instance 2 (*IZQUIERDA*, left); column 7,
-handheld camera and translation and turn boost of both; columns 8–13, instance 1 (*CENTRO*, centre). Import it with *Import page*
+handheld camera and translation and turn boost of both and, at the top, *SWITCHER* (the window switcher: green and *Running*
+if it is running, red and *Not running* if not); columns 8–13, instance 1 (*CENTRO*, centre). Import it with *Import page*
 after the plugin. Its button labels are in Spanish.
 
 | Row | Each instance |

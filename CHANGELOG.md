@@ -3,6 +3,17 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.33.1
+
+**Touch Portal: evento propio para el vigilante de cambio de ventana, y botón en la página.**
+
+- Evento nuevo del plugin (v33), *Window switcher changes* («When the window switcher becomes Running / Not running»), en el grupo *Instances*: sirve para cambiar el color o el texto de un botón, como con los demás datos.
+- Página `Camera6DOF-Airshow.tpz2`: es la que me has mandado, con tu botón de arriba en la columna central ya conectado. Se llama *SWITCHER*, muestra *Running* o *Not running*, y está verde si el vigilante está en marcha y rojo si no.
+
+**Qué instalar:** **reimportar el plugin** (v33) y después la página. El mod no cambia respecto a la v0.33.0 (salvo el número de versión).
+
+**Qué probar:** con dos instancias, que el botón *SWITCHER* pasa a verde y *Running* a los pocos segundos de arrancar Touch Portal sin abrir `Camera6DOF-SwitchHelper.cmd`.
+
 ## v0.33.0
 
 **Cambio de instancia: botones para ir a la 1 o a la 2, y el vigilante lo arranca el plugin de Touch Portal.**

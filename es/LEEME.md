@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.0
+# Camera6DOF v0.33.1
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -90,7 +90,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.0 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.1 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -717,7 +717,7 @@ destino sigue a la ventana de DCS activa y si el plugin arranca el vigilante de 
 *Off*), velocidades base, último aviso, objetivo del seguimiento (grupo, tipo, aviones, distancia, altitud, altura y velocidad),
 aeronave en vista y grupos siguiente / anterior, lo elegido y lo que está en cámara (con el anterior y el siguiente de cada lista),
 marcadores, recorridos, modo cabina y profundidad de campo; y, en *· Instances*, la ventana de DCS activa y si el vigilante de
-cambio de ventana está en marcha (*Window switcher*). Los nombres son los del editor de misiones.
+cambio de ventana está en marcha (*Window switcher*, con su evento *Window switcher changes*). Los nombres son los del editor de misiones.
 
 - Son los de la **instancia de destino** (`camera6dof.cur.…`). Con **una sola instancia** no hay más.
 - Con **dos instancias** (la carpeta de la segunda en los ajustes, o en cuanto la segunda responde una vez) el plugin crea además
@@ -744,7 +744,8 @@ rehacer sus eventos a mano.
 ### Página «Camera6DOF Airshow»
 
 `TouchPortal\Camera6DOF-Airshow.tpz2` es una página de 13 × 8 (horizontal): columnas 1–6, instancia 2 (*IZQUIERDA*); columna 7,
-cámara en mano y boost de traslación y de giro de las dos; columnas 8–13, instancia 1 (*CENTRO*). Se importa con *Importar página*
+cámara en mano y boost de traslación y de giro de las dos y, arriba, *SWITCHER* (el vigilante de cambio de ventana: verde y
+*Running* si está en marcha, rojo y *Not running* si no); columnas 8–13, instancia 1 (*CENTRO*). Se importa con *Importar página*
 después del plugin.
 
 | Fila | Cada instancia |
