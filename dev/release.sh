@@ -12,7 +12,7 @@ chk "es/Saved Games/DCS/Config/Camera6DOF.lua" "Camera6DOF v$V - configuracion"
 chk "es/LEEME.md" "# Camera6DOF v$V"
 chk "es/README.md" "# Camera6DOF v$V"
 chk "es/LEEME.md" "Camera6DOF v$V listo"
-chk "dev/configurador/src/ui_e.js" "Hecho para Camera6DOF v$V"
+chk "es/README.md" "Camera6DOF v$V ready"
 chk "dev/configurador/src/nx_ui.js" "Hecho para Camera6DOF v$V"
 chk "CHANGELOG.md" "## v$V"
 [ $fail -eq 0 ] || exit 1

@@ -11,11 +11,6 @@ const ui = {
   profile:'', pfMode:null, open:{}, q:'', sheet:false,
   loadMsg:null, vwMsg:null, vwNote:null
 };
-const MOD_SECS = [['perfiles','Perfiles'],['movimiento','Movimiento'],['ejes','Ejes'],['zoom','Zoom'],['botones','Botones'],['marcadores','Marcadores'],['dispositivos','Dispositivos'],['avanzado','Avanzado']];
-const SEC_KEYS = {
-  perfiles:[], movimiento:['speed','smoothing','deadzone','expo'], ejes:['axes'], zoom:['zoom'], botones:['shift','boost','speed_step','level','track','sticky','autozoom','group_fit','shake','chase','views','view_transition','instance'], marcadores:['bookmarks'],
-  dispositivos:['device_patterns','cockpit_release'], avanzado:['enabled','debug','udp_port','*']
-};
 
 /* ---------- utilidades ---------- */
 let _id = 0; const uid = p => p + (++_id);
@@ -264,16 +259,3 @@ function chipList(path, label, help, sugg, emptyMsg, o){
 }
 
 /* Filas plegables (ejes y grupos de parámetros) */
-function accordion(id, o){
-  const body = h('div', { class:'acc-body', id:id + '-b', role:'group', 'aria-labelledby':id + '-t' }, o.body);
-  const sumEl = h('span', { class:'acc-s' });
-  const btn = h('button', { type:'button', class:'acc-b', id:id + '-t', 'aria-controls':id + '-b' },
-    o.icon ? h('span', { class:'ico', html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[o.icon] + '</svg>' }) : null,
-    h('span', { style:'min-width:0;flex:1' }, h('span', { class:'acc-t' }, o.title, o.sub ? h('em', {}, o.sub) : null), sumEl),
-    h('span', { class:'chev', html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON.chev + '</svg>' }));
-  const setOpen = v => { ui.open[id] = v; btn.setAttribute('aria-expanded', String(v)); body.hidden = !v; };
-  btn.addEventListener('click', () => setOpen(!ui.open[id]));
-  setOpen(!!(ui.open[id] ?? o.open));
-  const el = h('div', { class:'acc' + (o.cls ? ' ' + o.cls : ''), id }, h('div', { class:'acc-h' }, btn, o.trail || null), body);
-  return { el, sumEl, setOpen, btn, body };
-}

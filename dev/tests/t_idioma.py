@@ -24,6 +24,8 @@ CASOS = [('Marcador 3 guardado: Torre', 'Bookmark 3 saved: Torre'), ('Marcador 2
     ('Automatico', 'Automatic'), ('sin vistas', 'no views'), ('Un nombre de grupo cualquiera', 'Un nombre de grupo cualquiera')]
 bad = [(a, tr(a)) for a, b in CASOS if tr(a) != b]
 chk('I3. avisos con numeros y nombres: se traduce el texto y se conservan los datos', not bad, bad[:3])
+dbg = 'Camera6DOF [camara libre ACTIVA]\nfwd +0.10  right +0.00  up +0.00 | tilt +0.00  roll +0.00  pan +0.00\nentrada pan +0.10 | env 12 err 0 | motor OK\nvel x1.0 giro x2.0 | NIVELADO | SEGUIMIENTO FIJO | ZOOM AUTO | ENCUADRE | EN MANO'
+chk('I3b. el indicador de depuracion (debug.overlay), tambien', tr(dbg) == 'Camera6DOF [free camera ACTIVE]\nfwd +0.10  right +0.00  up +0.00 | tilt +0.00  roll +0.00  pan +0.00\ninput pan +0.10 | sent 12 err 0 | engine OK\nspeed x1.0 turn x2.0 | LEVEL | LOCKED TRACKING | ZOOM AUTO | FRAMING | HANDHELD' and tr(dbg, 'es') == dbg, tr(dbg))
 # todos los textos fijos que el codigo manda a la pantalla tienen traduccion (se buscan en el codigo)
 src = {f: open(D + f, encoding='utf-8').read() for f in os.listdir(D) if f.endswith('.lua')}
 src['hook'] = open(SRC + 'Scripts/Hooks/Camera6DOF-hook.lua', encoding='utf-8').read()

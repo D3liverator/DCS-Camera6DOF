@@ -3,7 +3,7 @@ exec(open('t_nodefaults.py').read().split("R=[]")[0])
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.goto(HTMLURL)
+    pg.goto(HTMLURL_EN)
     gen=pg.evaluate("()=>__c6.toLua(__c6.mergeConfig({}))")
     ld=pg.evaluate("(t)=>JSON.stringify(__c6.mergeConfig(__c6.parseLua(t)))", shipped)
     dj=pg.evaluate("()=>JSON.stringify(__c6.mergeConfig({}))")

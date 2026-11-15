@@ -171,7 +171,6 @@ function luaPatch(src, name, raw){
   return src.slice(0, it.start) + raw + src.slice(it.end);
 }
 function fmtLua(n){ return Number.isInteger(n) ? n.toFixed(1) : String(+n.toFixed(6)); }
-function fmtShow(v){ return typeof v === 'boolean' ? (v ? 'sí' : 'no') : String(+Number(v).toFixed(4)); }
 function valEq(a, b){ return typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)) : a === b; }
 function fnv(s){ s = s.replace(/\r\n/g, '\n').replace(/\s+$/, ''); let h = 0x811c9dc5; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
 const VW_MARK = /^-- \[Camera6DOF\][^\r\n]*base ([0-9a-f]{8})[^\r\n]*\r?\n/;

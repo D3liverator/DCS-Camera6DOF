@@ -129,7 +129,7 @@ with sync_playwright() as pw:
     br = pw.chromium.launch()
     def page(url):
         pg = br.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto(url); return pg, errs
-    pn, en = page(HTMLURL)
+    pn, en = page(HTMLURL_EN)
     # el configurador recorta igual que el mod: cada opcion del esquema que escribe tiene el valor que le daria sanitize()
     pkg = pn.evaluate("()=>__c6.DEFAULTS")
     bad = []

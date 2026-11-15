@@ -136,7 +136,6 @@ function hdCarry(t, cur, baseText){
   }
   return t;
 }
-function hdSetText(t){ const F = VW.Server; F.cur = t; vwReeval('Server'); F.dirty = true; renderMain(); }
 function hdRevert(name){
   const F = VW.Server, b = hdBlocks(F.cur).find(x => x.name === name); if(!b) return;
   const o = hdBlocks(F.baseText).find(x => x.name === name);
@@ -205,65 +204,7 @@ function hdDefault(src){
   return l ? { x:l.x, y:l.y, z:l.z, roll:l.roll } : { x:[-0.05, 0.45], y:[-0.3, 0.1], z:[-0.22, 0.22], roll:90 };
 }
 /* ---------- pintura ---------- */
-function hdBlockView(b, base){
-  const F = VW.Server;
-  const l = b.lim || hdDefault(F.cur);
-  const set = (k, i) => v => {
-    const now = hdBlocks(F.cur).find(x => x.name === b.name), cl = (now && now.lim) || l;   /* lo de ahora (otros campos ya cambiados) */
-    const n = { x:cl.x.slice(), y:cl.y.slice(), z:cl.z.slice(), roll:cl.roll };
-    if(i == null) n[k] = v; else n[k][i] = v;
-    if(now && now.lim && hdLimText(n) === hdLimText(now.lim)) return;
-    F.cur = hdSetLimits(F.cur, b.name, n); vwReeval('Server'); F.dirty = true; derived();
-  };
-  const bl = base && base.lim;
-  const orig = (k, i) => bl ? ' (original ' + hdF(i == null ? bl[k] : bl[k][i]) + ')' : '';
-  const flds = [];
-  const LAB = { x:['x · atrás', 'x · delante'], y:['y · abajo', 'y · arriba'], z:['z · derecha', 'z · izquierda'] };
-  const c = hdCabOf(b.name);
-  const ml = (k, i) => { const v = hdMeas(c, k, i); return v == null ? '' : ' (medido ' + hdF(v) + ')'; };
-  for(const [k] of HD_AX){
-    flds.push(bmNum(LAB[k][0] + ml(k, 0), hdF(l[k][0]), 0.01, set(k, 0), { unit:'m', min:-3, max:3 }));
-    flds.push(bmNum(LAB[k][1] + ml(k, 1), hdF(l[k][1]), 0.01, set(k, 1), { unit:'m', min:-3, max:3 }));
-  }
-  flds.push(bmNum('Alabeo', l.roll == null ? '' : hdF(l.roll), 1, set('roll'), { unit:'°', min:0, max:180 }));
-  const changed = !base || base.text !== b.text;
-  return h('div', { class:'bme hdb' },
-    h('div', { class:'bme-h' }, h('span', { class:'bmn', title:'Avión' }, '✈'), h('b', { class:'hdname' }, b.name),
-      h('span', { class:'bme-b' }, h('span', { class:'tag' + (changed ? '' : ' ok') }, !base ? 'añadido' : changed ? 'cambiado' : 'original'),
-        changed ? h('button', { type:'button', class:'btn sm', onclick: () => hdRevert(b.name) }, base ? 'Volver al original' : 'Quitar') : null)),
-    b.lim ? null : h('p', { class:'hint bmsum' }, 'Este bloque no tiene limits_6DOF: usa los de serie de default_fighter_player (los que ves). Si cambias un valor se añaden al bloque.'),
-    h('div', { class:'bme-f hdf' }, ...flds),
- c ? h('p', { class:'hint bmsum' }, 'Medido por el modo cabina' + (c.fecha ? ' (' + c.fecha + ')' : '') + ': ' + hdMeasText(c) + '. Lo medido es hasta dónde llegó la cabeza con los límites de entonces; «—» = ese lado no se ha medido.') : null,
-    bl ? h('p', { class:'hint bmsum' }, 'Original: x ' + bl.x.map(hdF).join(' / ') + ' · y ' + bl.y.map(hdF).join(' / ') + ' · z ' + bl.z.map(hdF).join(' / ') + (bl.roll != null ? ' · alabeo ' + hdF(bl.roll) : '')) : null);
-}
 /* v0.23.0: aviones que ha medido el modo cabina y no tienen bloque en Server.lua */
-function hdCabCard(n){
-  const c = hdCabOf(n);
-  const r = c.views ? hdFromViews(c.views) : null;
-  const lim = r && !r.err ? r.lim : null;
-  return h('div', { class:'bme hdb' },
-    h('div', { class:'bme-h' }, h('span', { class:'bmn', title:'Avión' }, '✈'), h('b', { class:'hdname' }, n),
-      h('span', { class:'bme-b' }, h('span', { class:'tag ok' }, 'de serie'),
-        r && !r.err ? h('button', { type:'button', class:'btn sm', onclick: () => hdAddMeasured(n) }, 'Cambiar su caja (añadir a Server.lua)') : null)),
-    h('p', { class:'hint bmsum' }, 'Medido' + (c.fecha ? ' (' + c.fecha + ')' : '') + ': ' + hdMeasText(c) + '.'),
-    lim ? h('p', { class:'hint bmsum' }, 'Límites de serie (' + (c.carpeta || 'Views.lua') + '): x ' + lim.x.map(hdF).join(' / ') + ' · y ' + lim.y.map(hdF).join(' / ') + ' · z ' + lim.z.map(hdF).join(' / ') + (lim.roll != null ? ' · alabeo ' + hdF(lim.roll) : '')) : null,
-    !c.views ? h('p', { class:'hint bmsum' }, 'El mod no encontró su Views.lua: añádelo con «Añadir un avión» (abajo).') : (r && r.err ? h('p', { class:'hint bmsum' }, 'No se puede copiar su Views.lua: ' + r.err + '.') : null));
-}
-function hdCabSection(inServer){
-  const kids = [h('h3', { class:'hdh' }, 'Cabinas medidas por el modo cabina')];
-  if(!cfgDir){ kids.push(h('p', { class:'hint' }, 'Abre la carpeta Config (arriba, con la configuración) para ver las cabinas que ha medido el mod.')); return h('div', { class:'hdadd' }, ...kids); }
-  if(hdCab === undefined){ setTimeout(hdCabLoad, 0); kids.push(h('p', { class:'hint' }, 'Leyendo ' + HD_CABFILE + '…')); return h('div', { class:'hdadd' }, ...kids); }
-  if(hdCabErr) kids.push(note('warn', 'warn', hdCabErr));
-  const names = Object.keys(hdCab || {}).filter(n => hdCabOf(n)).sort((a, b) => a.localeCompare(b));
-  if(!names.length){ kids.push(h('p', { class:'hint' }, 'Todavía no hay ninguna: cada vez que usas el modo cabina en un avión, el mod guarda su caja en Config\\' + HD_CABFILE + '.')); }
-  for(const n of names){
-    const c = hdCabOf(n);
-    if(inServer.has(n)){ kids.push(h('p', { class:'hint' }, h('b', {}, n), ': su caja está arriba (Server.lua).')); continue; }
-    kids.push(hdCabCard(n));
-  }
-  kids.push(h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn sm', onclick: () => { hdCab = undefined; renderMain(); } }, 'Volver a leer ' + HD_CABFILE)));
-  return h('div', { class:'hdadd' }, ...kids);
-}
 function hdAddKids(){
   const add = [h('h3', { class:'hdh' }, 'Añadir un avión')];
   if(!instDir) add.push(h('p', { class:'hint' }, 'Conecta la instalación de DCS para elegir el avión de Mods\\aircraft.'));
@@ -291,22 +232,4 @@ function hdAddKids(){
     }
   }
   return add;
-}
-function hdSection(){
-  const F = VW.Server;
-  const kids = [];
-  if(F.cur == null){ kids.push(note('warn', 'info', 'Conecta la instalación de DCS (arriba) para cargar Server.lua.')); }
-  else {
-    const base = new Map(hdBlocks(F.baseText).map(b => [b.name, b]));
-    const blocks = hdBlocks(F.cur).filter(b => b.editable);
-    kids.push(note('', 'info', h('b', {}, 'Cómo funciona. '), 'El modo cabina del mod mide la caja de cada avión que usas y la guarda (abajo, «Cabinas medidas»). DCS no deja que la cabeza salga de una caja en la cabina (con TrackIR y con el modo cabina del mod). Esa caja son los «limits_6DOF» de cada avión, en metros respecto a la posición normal de la cabeza (los negativos: atrás, abajo y a la derecha). Para ampliarla, el avión tiene que tener aquí su bloque (se copia de su Views.lua) con los límites que quieras. Se aplica al ', h('b', {}, 'reiniciar DCS entero'), '. Probado con el F/A-18C, en Saved Games y en la instalación. Con límites grandes la cabeza puede atravesar el asiento o el fuselaje: ajústalos a ojo; el modo cabina del mod mide solo los topes nuevos.'));
-    if(blocks.length) kids.push(...blocks.map(b => hdBlockView(b, base.get(b.name))));
-    else kids.push(h('p', { class:'hint' }, 'Server.lua no tiene todavía ningún bloque de avión.'));
-    kids.push(hdCabSection(new Set(blocks.map(b => b.name))));
-    kids.push(h('div', { class:'hdadd' }, ...hdAddKids()));
-  }
-  return h('section', { class:'sec', id:'sec-cabeza', 'aria-labelledby':'h-cabeza' },
-    h('div', { class:'sec-h' }, h('h2', { id:'h-cabeza' }, 'Límites de la cabeza en cabina'),
-      h('p', {}, 'Hasta dónde deja DCS mover la cabeza en la cabina de cada avión (TrackIR y el modo cabina de Camera6DOF). Se guarda con el resto de Server.lua (botones de abajo) y vale al reiniciar DCS.')),
-    ...kids);
 }

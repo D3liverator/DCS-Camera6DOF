@@ -110,8 +110,22 @@ local T = {
 M.lang = 'en'
 function M.set(lang) M.lang = (lang == 'es') and 'es' or 'en' end
 -- Traduce un texto (o lo deja igual si el idioma es el espanol o no esta en la tabla)
+-- El indicador de depuracion (debug.overlay) es un bloque de datos con unas pocas palabras: se cambian una a una
+local DBG = {
+    { 'camara libre ACTIVA', 'free camera ACTIVE' }, { '\nentrada ', '\ninput ' }, { ' | env ', ' | sent ' }, { 'motor OK', 'engine OK' },
+    { 'motor parado', 'engine stopped' }, { '\nvel x', '\nspeed x' }, { ' giro x', ' turn x' }, { ' | NIVELADO', ' | LEVEL' },
+    { ' | SEGUIMIENTO FIJO', ' | LOCKED TRACKING' }, { ' | SEGUIMIENTO', ' | TRACKING' }, { ' | ENCUADRE', ' | FRAMING' }, { ' | EN MANO', ' | HANDHELD' },
+}
+local function trDebug(text)
+    for i = 1, #DBG do
+        local a, b = text:find(DBG[i][1], 1, true)
+        if a then text = text:sub(1, a - 1) .. DBG[i][2] .. text:sub(b + 1) end
+    end
+    return text
+end
 function M.tr(text)
     if M.lang == 'es' or type(text) ~= 'string' or text == '' then return text end
+    if text:sub(1, 12) == 'Camera6DOF [' then return trDebug(text) end
     for i = 1, #T do
         local out, n = text:gsub(T[i][1], T[i][2], 1)
         if n > 0 then return out end

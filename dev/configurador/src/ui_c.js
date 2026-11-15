@@ -224,7 +224,6 @@ function vwRestoreSnap(kind, s){ const F = VW[kind]; Object.assign(F, s); vwReev
 function vwMsg(kind, text){ ui.vwMsg = text ? { kind, text } : null; paintVwMsg(); }
 function paintVwMsg(){ const m = $('#vwMsg'); if(!m) return; m.replaceChildren(); m.hidden = !ui.vwMsg; if(ui.vwMsg) m.append(note(ui.vwMsg.kind === 'err' ? 'warn err' : 'warn', 'warn', ui.vwMsg.text)); }
 
-async function vwFindFile(dir, file){ const r = await vwFindLoc(dir, file); return r ? r.hd : null; }
 // carpeta de la instalacion que contiene el archivo (Config\View, o la propia carpeta elegida si es esa) y su handle
 async function vwFindLoc(dir, file){
   for(const path of [['Config', 'View'], ['View'], []]){

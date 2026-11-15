@@ -19,7 +19,7 @@ with sync_playwright() as p:
     b=p.chromium.launch()
     pg=b.new_page(viewport={'width':1300,'height':900}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m: errs.append(m.text) if m.type in('error','warning') else None)
-    pg.goto(U); pg.wait_for_timeout(300)
+    pg.goto(U); pg.wait_for_timeout(300); nx_go(pg,'movimiento','tacto')
     # 1500 m/s via UI
     inp=pg.locator('.field',has_text='Velocidad de traslación').locator('input[type=number]').first
     inp.fill('1500'); chk('speed.move 1500 aceptado', pg.evaluate("()=>__c6.state.speed.move")==1500)
@@ -30,19 +30,19 @@ with sync_playwright() as p:
     chk('toLua→parseLua sin pérdida (con desconocidas)', r['same'] and r['same2'], r['t'][-300:] if not r['same'] else '')
     # cargar ese texto en la UI: chips y aviso de desconocidas
     pg.evaluate("(t)=>__c6.loadText(t,'x.lua',null)", r['t'])
-    chk('desconocidas listadas en Avanzado', 'foo' in pg.locator('#sec-avanzado').inner_text() and pg.locator('#sec-ejes').count()==1)
-    chk('patron de dispositivo propio como chip', 'a b' in pg.locator('#sec-dispositivos').inner_text())
+    nx_go(pg,'avanzado','mod'); adv=pg.inner_text('#nxDetail'); nx_go(pg,'movimiento','ejes')
+    chk('desconocidas listadas en Avanzado y los ejes del archivo en Movimiento', 'foo' in adv and 'JOY_SLIDER1' in pg.inner_text('.nxbind[data-path="axes.zoom"]'))
+    nx_go(pg,'movimiento','mandos')
+    chk('patron de dispositivo propio como chip', 'a b' in pg.inner_text('#nxDetail'))
     chk('active_layers (quitada en la v0.10.0) no se conserva', pg.evaluate("()=>__c6.state.active_layers===undefined"))
     # editar patrones
-    pg.locator('#sec-dispositivos .f').nth(0).locator('.chip button').first.click()
+    pg.locator('#nxDetail .chip button').first.click()
     chk('quitar chip actualiza estado', 'a b' not in pg.evaluate("()=>__c6.state.device_patterns"))
     # zoom toggle estructural + minus
     pg.evaluate("()=>{__c6.loadText('return { axes = { zoom = { src = \\'JOY_X\\' } } }','y.lua',null)}")   # el zoom del paquete trae opciones del eje (las abriria ya)
-    pg.locator('#axis_zoom_on').check(); chk('activar zoom crea eje', pg.evaluate("()=>!!__c6.state.axes.zoom"))
-    pg.locator('#axis_forward-t').click() if False else None
-    pg.locator('#axis_zoom-t').click()
-    if pg.evaluate("()=>document.querySelector('#axis_zoom_adv-t').getAttribute('aria-expanded')") != 'true': pg.locator('#axis_zoom_adv-t').click()   # abierta si el zoom del paquete trae opciones del eje
-    pg.locator('#axis_zoom_minus').check(); chk('minus creado', bool(pg.evaluate("()=>__c6.state.axes.zoom.minus && __c6.state.axes.zoom.minus.src")))
+    nx_go(pg,'movimiento','ejes'); nx_hand(pg,'axes.up','JOY_RZ','pedales'); chk('asignar un eje a mano lo crea', pg.evaluate("()=>__c6.state.axes.up")=={'src':'JOY_RZ','device':'pedales'}, pg.evaluate("()=>__c6.state.axes.up"))
+    nx_go(pg,'movimiento','ejes')
+    pg.locator('#nxax_zoom_minus').check(); chk('minus creado', bool(pg.evaluate("()=>__c6.state.axes.zoom.minus && __c6.state.axes.zoom.minus.src")))
     chk('sin errores consola', not errs, errs)
     # perfiles con mock FS
     pg.evaluate("()=>__c6.loadText('return {}','z.lua',null)")
@@ -52,11 +52,12 @@ with sync_playwright() as p:
     # usar pfAttach vía función global no exportada: evaluate en ámbito de página
     pg.evaluate("async()=>{ await pfAttach(window.__mk('Config',window.__cfg)); }")
     chk('carpeta perfiles creada', pg.evaluate("()=>'Camera6DOF profiles' in window.__cfg"))
-    pg.locator('.field',has_text='Velocidad de giro').locator('input[type=number]').first.fill('77')
+    turn=lambda v: (nx_go(pg,'movimiento','tacto'), pg.locator('.field',has_text='Velocidad de giro').locator('input[type=number]').first.fill(v), nx_go(pg,'avanzado','perfiles'), pg.wait_for_timeout(100))
+    turn('77')
     pg.click('#pfSaveAs'); pg.fill('#profName','Caza'); pg.click('#profNameOk'); pg.wait_for_timeout(300)
     pf=pg.evaluate("()=>window.__cfg['Camera6DOF profiles']")
     chk('perfil guardado como archivo', 'Caza.lua' in pf and 'turn = 77' in pf['Caza.lua'], list(pf))
-    pg.locator('.field',has_text='Velocidad de giro').locator('input[type=number]').first.fill('10')
+    turn('10')
     pg.select_option('#profSel','Caza'); pg.click('#pfLoad'); pg.wait_for_timeout(200)
     chk('cargar perfil', pg.evaluate("()=>__c6.state.speed.turn")==77)
     pg.click('#toast button'); pg.wait_for_timeout(100)
@@ -72,6 +73,7 @@ with sync_playwright() as p:
     chk('Guardar crea Camera6DOF.lua en Config', 'return {' in pg.evaluate("()=>window.__cfg['Camera6DOF.lua']||''"))
     chk('estado guardado tras guardar', pg.evaluate("()=>document.querySelector('#status .pill').textContent")=='Guardado')
     # descarga fallback
+    nx_go(pg,'avanzado','archivo')
     with pg.expect_download() as d: pg.click('#btnDownload')
     chk('descarga Camera6DOF.lua', d.value.suggested_filename=='Camera6DOF.lua')
     chk('sin errores consola (2)', not errs, errs)
@@ -85,17 +87,18 @@ with sync_playwright() as p:
             pg.goto(U); pg.add_style_tag(content='html{scroll-behavior:auto!important}'); pg.wait_for_timeout(300)
             pg.screenshot(path=f'{OUT}mod-{w}-{scheme}.png')
             h1=pg.evaluate('document.documentElement.scrollWidth>innerWidth')
-            if w==1280:
-                pg.evaluate("document.querySelector('#sec-ejes').scrollIntoView()"); pg.click('#axis_zoom-t'); pg.evaluate("document.querySelector('#sec-ejes').scrollIntoView()"); pg.wait_for_timeout(200); pg.screenshot(path=f'{OUT}ejes-{w}-{scheme}.png')
-                pg.evaluate("document.querySelector('#sec-botones').scrollIntoView()"); pg.wait_for_timeout(200); pg.screenshot(path=f'{OUT}botones-{w}-{scheme}.png')
+            for v, it in (('movimiento','ejes'),('funciones','speed'),('resumen',None),('avanzado','mod')):
+                nx_go(pg, v, it); pg.wait_for_timeout(100); h1 = h1 or pg.evaluate('document.documentElement.scrollWidth>innerWidth')
+                if w==1280: pg.screenshot(path=f'{OUT}{v}-{w}-{scheme}.png')
             if w<1180:
-                pg.click('#btnSheet'); pg.wait_for_timeout(400); pg.screenshot(path=f'{OUT}sheet-{w}-{scheme}.png'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+                nx_go(pg,'movimiento','tacto'); pg.click('#btnSheet'); pg.wait_for_timeout(400); pg.screenshot(path=f'{OUT}sheet-{w}-{scheme}.png'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
             # DCS con mock completo
             pg.evaluate(MOCK,None)
-            pg.evaluate("""(F)=>{const inst={Config:{View:{'View.lua':F.ov,'Server.lua':F.os}}}; const d=(n,t)=>window.__mk(n,t); window.__inst=inst; __c6.setDirs(d('DCS World',inst), d('Config',window.__cfg)); __c6.vwTab('view'); return __c6.vwLoad(true)}""",{'ov':rd('orig_View.lua'),'os':rd('orig_Server.lua')})
+            pg.evaluate("""(F)=>{const inst={Config:{View:{'View.lua':F.ov,'Server.lua':F.os}}}; const d=(n,t)=>window.__mk(n,t); window.__inst=inst; __c6.setDirs(d('DCS World',inst), d('Config',window.__cfg)); return __c6.vwLoad(true)}""",{'ov':rd('orig_View.lua'),'os':rd('orig_Server.lua')})
+            nx_go(pg,'dcs','carpetas')
             pg.evaluate("([m])=>{__c6.vwSet('View','mouseSpeedCoeff','0.3');__c6.vwSet('View','FreeCameraFluctus','true')}",[0])
             pg.wait_for_timeout(300); pg.screenshot(path=f'{OUT}dcs-{w}-{scheme}.png')
-            pg.evaluate("document.querySelector('#sec-cambios').scrollIntoView()"); pg.wait_for_timeout(200); pg.screenshot(path=f'{OUT}dcs-cambios-{w}-{scheme}.png')
+            pg.evaluate("()=>__c6.render()"); nx_go(pg,'dcs','zoom'); pg.wait_for_timeout(100)
             h2=pg.evaluate('document.documentElement.scrollWidth>innerWidth')
             chk(f'sin scroll horizontal {scheme} {w}', not h1 and not h2, (h1,h2))
             chk(f'sin errores consola {scheme} {w}', not e2, e2)

@@ -9,15 +9,15 @@ for lang,f in (('es',HTML),):
   with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1280,'height':900})
     errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.goto('file://'+f)
+    pg.goto('file://'+f+'?lang=es')
     pg.evaluate("""()=>{const s=__c6.state; s.speed_step.move.up={src:'JOY_BTN_POV1_U',device:'gamepad'}; s.speed_step.move.down={src:'JOY_BTN_POV1_D'}; s.speed_step.turn.step=1.5; s.speed_step.turn.up={src:'JOY_BTN7'};}""")
     lua=pg.evaluate("()=>__c6.toLua(__c6.state)")
     back=pg.evaluate("(t)=>{const c=__c6.mergeConfig(__c6.parseLua(t)); return c.speed_step}",lua)
     chk(lang+' ida y vuelta speed_step', back['move']['up']['src']=='JOY_BTN_POV1_U' and back['move']['down']['src']=='JOY_BTN_POV1_D' and back['turn']['step']==1.5 and back['turn']['up']['src']=='JOY_BTN7', back)
     # UI: escribir en el campo del boton
-    pg.evaluate("()=>{document.querySelector('#sec-botones, [id*=botones]')}")
-    inp=pg.locator('input[list=dl-btn]')
-    chk(lang+' campos de botones (3 + 4)', inp.count()>=7, inp.count())
+    pg.evaluate("()=>__c6.render()"); nx_go(pg,'funciones','speed')
+    inp=pg.locator('#nxDetail .nxbind')
+    chk(lang+' los seis botones de velocidad, con lo asignado', inp.count()==6 and 'POV1_U' in pg.locator('.nxbind[data-path="speed_step.move.up"]').inner_text(), inp.count())
     pg.screenshot(path=OUT+f'ss_{lang}.png',full_page=False)
     # el mod lo lee
     d=tempfile.mkdtemp(); os.makedirs(d+'/Config'); open(d+'/Config/Camera6DOF.lua','w').write(lua)

@@ -687,7 +687,6 @@ function luaPatch(src, name, raw){
   return src.slice(0, it.start) + raw + src.slice(it.end);
 }
 function fmtLua(n){ return Number.isInteger(n) ? n.toFixed(1) : String(+n.toFixed(6)); }
-function fmtShow(v){ return typeof v === 'boolean' ? (v ? 'yes' : 'no') : String(+Number(v).toFixed(4)); }
 function valEq(a, b){ return typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)) : a === b; }
 function fnv(s){ s = s.replace(/\r\n/g, '\n').replace(/\s+$/, ''); let h = 0x811c9dc5; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
 const VW_MARK = /^-- \[Camera6DOF\][^\r\n]*base ([0-9a-f]{8})[^\r\n]*\r?\n/;
@@ -762,11 +761,6 @@ const ui = {
   tab:'mod', codeView:'gen', curve:'global', probe:0.6,
   profile:'', pfMode:null, open:{}, q:'', sheet:false,
   loadMsg:null, vwMsg:null, vwNote:null
-};
-const MOD_SECS = [['perfiles','Profiles'],['movimiento','Movement'],['ejes','Axes'],['zoom','Zoom'],['buttons','Buttons'],['marcadores','Bookmarks'],['dispositivos','Devices'],['avanzado','Advanced']];
-const SEC_KEYS = {
-  perfiles:[], movimiento:['speed','smoothing','deadzone','expo'], ejes:['axes'], zoom:['zoom'], botones:['shift','boost','speed_step','level','track','sticky','autozoom','group_fit','shake','chase','views','view_transition','instance'], marcadores:['bookmarks'],
-  dispositivos:['device_patterns','cockpit_release'], avanzado:['enabled','debug','udp_port','*']
 };
 
 /* ---------- utilidades ---------- */
@@ -1016,134 +1010,13 @@ function chipList(path, label, help, sugg, emptyMsg, o){
 }
 
 /* Filas plegables (ejes y grupos de parámetros) */
-function accordion(id, o){
-  const body = h('div', { class:'acc-body', id:id + '-b', role:'group', 'aria-labelledby':id + '-t' }, o.body);
-  const sumEl = h('span', { class:'acc-s' });
-  const btn = h('button', { type:'button', class:'acc-b', id:id + '-t', 'aria-controls':id + '-b' },
-    o.icon ? h('span', { class:'ico', html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[o.icon] + '</svg>' }) : null,
-    h('span', { style:'min-width:0;flex:1' }, h('span', { class:'acc-t' }, o.title, o.sub ? h('em', {}, o.sub) : null), sumEl),
-    h('span', { class:'chev', html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON.chev + '</svg>' }));
-  const setOpen = v => { ui.open[id] = v; btn.setAttribute('aria-expanded', String(v)); body.hidden = !v; };
-  btn.addEventListener('click', () => setOpen(!ui.open[id]));
-  setOpen(!!(ui.open[id] ?? o.open));
-  const el = h('div', { class:'acc' + (o.cls ? ' ' + o.cls : ''), id }, h('div', { class:'acc-h' }, btn, o.trail || null), body);
-  return { el, sumEl, setOpen, btn, body };
-}
 /* =====================================================================
    Pestaña del mod: secciones
    ===================================================================== */
-function sec(id, title, desc, ...kids){
-  return h('section', { class:'sec', id:'sec-' + id, 'aria-labelledby':'h-' + id },
-    h('div', { class:'sec-h' }, h('h2', { id:'h-' + id }, title), h('span', { class:'dot', title:'There are unsaved changes in this section' }), desc ? h('p', {}, desc) : null), ...kids);
-}
-const subHead = (t, trail) => h('div', { class:'sub' }, h('h3', {}, t), trail || null);
 const note = (kind, icon, ...kids) => h('div', { class:'note' + (kind ? ' ' + kind : '') }, svg(icon), h('div', {}, ...kids));
 
 /* ---------- Ejes ---------- */
-const AXIS_ICON = { forward:'forward', right:'right', up:'up', tilt:'tilt', roll:'roll', pan:'pan', zoom:'zoom' };
-function axisSummary(k){
-  const a = state.axes[k];
-  if(!a) return 'Off';
-  const parts = [a.src];
-  if(a.invert) parts.push('inverted');
-  if(a.shift === true) parts.push('with shift');
-  if(a.device) parts.push(a.device);
-  if(a.mode === 'unsigned') parts.push('trigger');
-  if(a.scale != null && Number(a.scale) !== 1) parts.push('×' + rnd(a.scale, 4));
-  if(isObj(a.minus) && a.minus.src) parts.push('subtracts with ' + a.minus.src);
-  const ov = ['deadzone', 'expo'].filter(x => typeof a[x] === 'number').length;
-  if(ov) parts.push(ov + (ov === 1 ? ' custom setting' : ' custom settings'));
-  return parts.join(' · ');
-}
-function axisCard(key, title, desc){
-  const P = 'axes.' + key + '.';
-  const id = 'axis_' + key;
-  const a = state.axes[key];
-  const isZoom = key === 'zoom';
-  let body, trail = null;
-  if(!a){
-    body = [h('p', { class:'hint' }, desc), h('p', { class:'hint' }, 'Turn zoom on with the switch on the right to assign it an axis.')];
-  } else {
-    const grid = h('div', { class:'axgrid' },
-      textField(P + 'device', 'Device', 'Empty = the default devices.', { stack:true, list:'dl-dev', ph:'default', del:true, aria:'Device' }),
-      cwReg(textField(P + 'src', 'Axis', 'DCS name of the axis.', { stack:true, list:'dl-axes', req:true, aria:'Axis' }), P + 'src'),
-      boolField(P + 'invert', 'Invert direction', '', { stack:true, on:'Inverted', off:'Normal' }));
-    const hasAdv = !!(a.mode || (a.scale != null && Number(a.scale) !== 1) || a.deadzone != null || a.expo != null || a.minus || a.shift);
-    const minusOn = isObj(a.minus);
-    const minusKids = [];
-    const msw = swControl(P + 'minus', { id:id + '_minus', on:'Active', off:'No', get: () => !!(state.axes[key] && state.axes[key].minus),
-      onchange: on => { if(on) state.axes[key].minus = { src:'JOY_Z', mode:'unsigned' }; else delete state.axes[key].minus; renderMain(id + '_minus'); } });
-    const mrow = shell('Second axis that subtracts (two triggers)', 'One axis adds and this other one subtracts; useful with a gamepad’s triggers («Trigger» type).', msw, P + 'minus', { stack:true });
-    minusKids.push(mrow);
-    if(minusOn) minusKids.push(h('div', { class:'subpanel' },
-      h('div', { class:'axgrid' },
-        textField(P + 'minus.device', 'Device', 'Empty = default.', { stack:true, list:'dl-dev', ph:'default', del:true, aria:'Device of the subtracting axis' }),
-        cwReg(textField(P + 'minus.src', 'Axis', 'DCS name of the axis.', { stack:true, list:'dl-axes', req:true, aria:'Subtracting axis' }), P + 'minus.src')),
-      selField(P + 'minus.mode', 'Axis type', [['full', 'Full'], ['unsigned', 'Trigger']], '', { seg:true, stack:true, def:'full', delDef:true })));
-    const adv = accordion(id + '_adv', { title:'Axis options', cls:'adv', open:hasAdv, body:[
-      selField(P + 'mode', 'Axis type', [['full', 'Full (−1 to 1)'], ['unsigned', 'Trigger (rests at −1)']], 'Triggers and sliders usually rest at −1.', { seg:true, stack:true, def:'full', delDef:true }),
-      numField(P + 'scale', 'Scale', -5, 5, 0.1, 'Multiplies the axis output (accepts −100 to 100; negative = inverts).', { hard:[-100, 100], def:1, delDef:true }),
-      ovField(P + 'deadzone', 'Own dead zone', 0, 0.5, 0.01, 'Replaces the global one for this axis only.', { hard:[0, 0.95], glob:'deadzone' }),
-      ovField(P + 'expo', 'Own curve', -1, 1, 0.01, 'Replaces the global one for this axis only.', { hard:[-1, 1], glob:'expo' }),
-      swField(P + 'shift', 'Only with the shift button', 'Shift + axis: this axis only moves with the shift button held, and meanwhile the normal axis of the same control stays still (e.g. yaw on JOY_RX and zoom on JOY_RX with shift).'),
-      ...minusKids ] });
-    body = [h('p', { class:'hint' }, desc), grid, adv.el];
-  }
-  if(isZoom){
-    const sw = swControl('axes.zoom', { id:'axis_zoom_on', hideText:true, get: () => !!state.axes.zoom,
-      onchange: on => { if(on) state.axes.zoom = { src:'JOY_SLIDER1', device:'', invert:false }; else delete state.axes.zoom; renderMain('axis_zoom_on'); } });
-    sw.main.setAttribute('aria-label', 'Enable the zoom axis');
-    const t = h('span', { class:'swt' }, a ? 'Active' : 'Off');
-    trail = h('span', { class:'swrap trail' }, sw.el, t);
-  }
-  const acc = accordion(id, { title, sub:key, icon:AXIS_ICON[key], body, trail, open:key === 'forward', cls:isZoom && !a ? 'off' : '' });
-  const upd = () => { acc.sumEl.textContent = axisSummary(key); acc.sumEl.title = acc.sumEl.textContent; };
-  summaries.push(upd); upd();
-  acc.el.addEventListener('focusin', () => { if(state.axes[key] && ui.curve !== key){ ui.curve = key; syncCurveSel(); updateCurve(); } });
-  return acc;
-}
 
-function renderPerfiles(){
-  const body = h('div', { id:'pfBody' });
-  const s = sec('perfiles', 'Profiles', 'Each profile is a .lua file inside Saved Games\\DCS\\Config\\Camera6DOF profiles, with the same format as Camera6DOF.lua. Loading a profile does not touch the DCS file until you press «Save».', body);
-  return s;
-}
-function renderMovimiento(){
-  const s = sec('movimiento', 'Movement and response', 'They apply to every axis. Each axis can have its own dead zone and curve in «Axis options».',
-    numField('speed.move', 'Translation speed', 0, 500, 1, 'Metres per second at full axis. The slider goes up to 500; the number box accepts up to 100000.', { unit:'m/s', hard:[0, 100000] }),
-    numField('speed.turn', 'Rotation speed', 0, 360, 1, 'Degrees per second at full axis. The slider goes up to 360; the number box, to 3600.', { unit:'°/s', hard:[0, 3600] }),
-    numField('smoothing', 'Smoothing', 0, 1.5, 0.01, 'Seconds it takes to respond. 0 = no smoothing. The slider goes up to 1.5; the box, to 5.', { unit:'s', hard:[0, 5] }),
-    numField('deadzone', 'Dead zone', 0, 0.5, 0.01, 'Central part of the axis that is ignored. The slider goes up to 0.5; the box accepts up to 0.95.', { hard:[0, 0.95] }),
-    numField('expo', 'Curve (expo)', -1, 1, 0.01, '0 = linear. Positive: finer near the centre (1 = cubic). Negative: more sensitive near the centre (−1 = maximum).', { hard:[-1, 1] }));
-  s.append(h('div', { class:'peekrow' }, h('button', { type:'button', class:'btn sm', onclick: () => openSheet(true) }, svg('curve'), 'Show curve and code')));
-  return s;
-}
-function renderEjes(){
-  const cards = AXIS_INFO.map(([k, t, d]) => axisCard(k, t, d));
-  const list = h('div', { class:'axlist' }, cards.map(c => c.el));
-  const tools = h('div', { class:'tools' },
-    h('button', { type:'button', class:'btn sm', onclick: () => cards.forEach(c => c.setOpen(true)) }, 'Expand all'),
-    h('button', { type:'button', class:'btn sm', onclick: () => cards.forEach(c => c.setOpen(false)) }, 'Collapse all'));
-  const extra = Object.keys(state.axes).filter(k => !AXIS_INFO.some(i => i[0] === k));
-  return sec('ejes', 'Axes', 'Which physical axis moves each thing. «Device»: part of the name as DCS sees it (case-insensitive); empty = the default devices. The exact names appear in Camera6DOF_Hook.log (line «capa construida»).',
-    tools, list, extra.length ? note('warn', 'warn', 'Axes the configurator does not show but are kept: ' + extra.join(', ')) : null);
-}
-function renderZoom(){
-  const fov = state.zoom.mode === 'fov';
-  const items = [
-    selField('zoom.mode', 'Mode', [['fov', 'Field of view'], ['off', 'Off']],
-      'The axis changes the camera’s real FOV: smooth and proportional. «Off» removes the zoom even if an axis is assigned.', { id:'zoomMode', re:true })
-  ];
-  if(fov){
-    items.push(
-      numField('zoom.fov_rate', 'Speed', 0.1, 4, 0.05, 'With the axis at full, the FOV is divided by e (~2.7) every 1/speed seconds. 1 = ~1 s; raise it for faster zoom.', { hard:[0.05, 10] }),
-      numField('zoom.fov_min', 'Minimum FOV', 3, 60, 0.1, 'Maximum zoom (degrees). Lower = closer. 3° is the minimum DCS allows: below that the engine does not zoom further, even if View.lua is changed. Near 3° it is a strong telephoto: any shake shows, so raise the tracking stabilization and damping.', { unit:'°', hard:[3, 139] }),
-      numField('zoom.fov_max', 'Maximum FOV', 30, 140, 1, 'Minimum zoom (degrees). DCS allows up to 140.', { unit:'°', hard:[4, 140] }));
-  }
-  const s = sec('zoom', 'Zoom', 'The axis changes the camera’s field of view (DCS.setCurrentFOV) continuously. Assign an axis on the «Zoom» row of Axes; positive axis = zoom in (use «invert» if it goes the wrong way).', ...items);
-  if(state.zoom.mode === 'off') s.classList.add('dim');
-  return s;
-}
 
 /* Botón asignado: nombre del botón + dispositivo (sin botón, la función está desactivada) */
 /* Aviso de conflicto de asignación: cada campo de botón/eje se registra aquí y updateConflicts() (ui_e.js) rellena el aviso */
@@ -1171,23 +1044,6 @@ function btnAssign(base, label, help, key){
   const ctl = { el:h('div', { class:sh ? 'two shrow' : 'two' }, nm, dv, shWrap), id:nm.id, main:nm };
   return cwReg(shell(label, help, ctl, base + key, {}), base + key);
 }
-function featGroup(title, base, kids){
-  const tag = h('span', { class:'tag ok' });
-  // sin botón la función sigue disponible desde Touch Portal (control remoto), salvo con remote.enabled = false
-  const upd = () => { const b = getPath(state, base + '.button'), auto = getPath(state, base + '.auto') === true;
-    const remote = !(state.remote && state.remote.enabled === false);
-    tag.className = 'tag ' + ((b && b.src) || auto ? 'ok' : 'off');
-    tag.textContent = b && b.src ? 'Button ' + b.src : auto ? 'Always with tracking' : remote ? 'No button: Touch Portal only' : 'No button: disabled'; };
-  summaries.push(upd); upd();
-  return h('div', { class:'grp' }, subHead(title, tag), kids);
-}
-function stepGroup(title, base, kids){
-  const tag = h('span', { class:'tag ok' });
-  const upd = () => { const u = getPath(state, base + '.up'), d = getPath(state, base + '.down'); const n = (u && u.src ? 1 : 0) + (d && d.src ? 1 : 0);
-    tag.className = 'tag ' + (n ? 'ok' : 'off'); tag.textContent = n === 2 ? 'Up and down assigned' : n ? 'Only one button assigned' : (state.remote && state.remote.enabled === false) ? 'No buttons: disabled' : 'No buttons: Touch Portal only'; };
-  summaries.push(upd); upd();
-  return h('div', { class:'grp' }, subHead(title, tag), kids);
-}
 function stepFields(k, unit, minSl, maxSl, minStep, maxStep){
   const P = 'speed_step.' + k + '.';
   return [
@@ -1199,140 +1055,8 @@ function stepFields(k, unit, minSl, maxSl, minStep, maxStep){
     numField(P + 'repeat_delay', 'Repeat delay', 0.1, 2, 0.05, 'Seconds holding the button before it starts repeating.', { unit:'s', hard:[0.1, 2] }),
     numField(P + 'repeat_rate', 'Repeats per second', 0, 30, 1, 'Rate while holding the button. 0 = no repeat (one step per press).', { unit:'/s', hard:[0, 30] })];
 }
-function shiftGroup(){
-  const tag = h('span', { class:'tag ok' });
-  const upd = () => { const b = state.shift; tag.className = 'tag ' + (b && b.src ? 'ok' : 'off'); tag.textContent = b && b.src ? 'Button ' + b.src : 'No shift'; };
-  summaries.push(upd); upd();
-  return h('div', { class:'grp' }, subHead('Shift button (combinations)', tag), [
-    btnAssign('', 'Shift button', 'While you hold it, buttons marked «+ shift» perform their function instead of the normal one of the same button (shift + button), and axes marked «Only with shift» replace the normal axis on the same control (shift + axis). A button without a shift combination works the same with or without shift. The shift button does nothing on its own.', 'shift')]);
-}
-function renderBotones(){
-  return sec('buttons', 'Buttons', 'Optional functions on a button. Type the button name as DCS sees it (JOY_BTN1, JOY_BTN2…; the hat is JOY_BTN_POV1_U/_R/_D/_L). Without a button, the function can only be used from Touch Portal (remote control). The button is only «stolen» from DCS on the given device. Tick «+ shift» so that a button only acts with the shift button held.',
-    shiftGroup(),
-    featGroup('Boosted translation speed', 'boost.move', [
-      btnAssign('boost.move', 'Button', 'Multiplies the movement speed while the button is held (or with one press, if you enable «toggle»).'),
-      numField('boost.move.factor', 'Multiplier', 0.1, 20, 0.1, '3 = three times faster. Less than 1 = slow mode. Slider from 0.1 to 20; the box accepts from 0.05.', { unit:'×', hard:[0.05, 20] }),
-      numField('boost.move.ramp', 'Ramp', 0, 5, 0.05, 'Seconds to go from the normal to the boosted speed (0 = instantly). The slider goes up to 5; the box, to 10.', { unit:'s', hard:[0, 10] }),
-      boolField('boost.move.toggle', 'Toggle (one press turns on, another turns off)', '')]),
-    featGroup('Boosted rotation speed', 'boost.turn', [
-      btnAssign('boost.turn', 'Button', 'The same, for the rotation speed (pitch, roll and yaw).'),
-      numField('boost.turn.factor', 'Multiplier', 0.1, 20, 0.1, '2 = twice as fast.', { unit:'×', hard:[0.05, 20] }),
-      numField('boost.turn.ramp', 'Ramp', 0, 5, 0.05, 'Seconds to go from the normal to the boosted speed. The slider goes up to 5; the box, to 10.', { unit:'s', hard:[0, 10] }),
-      boolField('boost.turn.toggle', 'Toggle (one press turns on, another turns off)', '')]),
-    stepGroup('Base translation speed: up / down', 'speed_step.move', stepFields('move', 'm/s', 100, 5000, 0.5, 10)),
-    stepGroup('Base rotation speed: up / down', 'speed_step.turn', stepFields('turn', '°/s', 60, 720, 1, 10)),
-    featGroup('Level with the horizon', 'level', [
-      btnAssign('level', 'Button', 'Forces roll to 0: the image stays untilted. While active, the axes of the forced rotations are ignored; the other movements stay free.'),
-      boolField('level.toggle', 'Toggle (one press turns on, another turns off)', ''),
-boolField('level.roll', 'Force roll to 0', 'Untilted image.'),
-      boolField('level.pitch', 'Also force pitch (tilt) to 0', 'Look at the horizon.'),
-      numField('level.rate', 'Levelling speed', 5, 720, 5, 'Degrees per second at which the camera straightens (maximum speed).', { unit:'°/s', hard:[5, 720] }),
-      numField('level.smoothing', 'Smoothing', 0, 3, 0.05, 'Smoothing seconds, like the global one: levelling speeds up gradually when it starts and slows down gradually when it reaches the horizon or when you release the button. 0 = no smoothing. The slider goes up to 3; the box, to 5.', { unit:'s', hard:[0, 5] })]),
-    featGroup('Target tracking', 'track', [
-      btnAssign('track', 'Button', 'The camera points, with damping, at an aircraft or, if there are aircraft within the radius of each other, at the centre of that group. It picks the one that will be closest (prefers those approaching the camera and, at similar distances, keeps the current one). It does not move the position. The pan / tilt axes do not turn the camera: they offset the framing from the target and return by themselves when released; translation, roll and zoom stay free. With «Level with the horizon» on, roll is levelled the same, but pitch to 0 is suspended while tracking.'),
-      boolField('track.toggle', 'Toggle (one press turns on, another turns off)', ''),
-numField('track.radius', 'Group radius', 20, 2000, 10, 'Two aircraft closer than this distance (chained) count as the same group and the camera points at its centre (default 100 m).', { unit:'m', hard:[20, 5000] }),
-      numField('track.smoothing', 'Damping', 0, 2, 0.05, 'Damping seconds of the turn towards the target. Higher = smoother movement without jumps (with lag compensation the camera does not fall behind); it also smooths the turn when changing group. 0 = points instantly.', { unit:'s', hard:[0, 3] }),
-      numField('track.stabilize', 'Stabilization', 0, 1, 0.05, 'Seconds of filtering of the target position. 0 (no filter) is the most stable in single player; raise it only if in multiplayer the aircraft arrive in jumps. Higher = more stable against jumps, but reacts a bit later to sharp turns.', { unit:'s', hard:[0, 2] }),
-      numField('track.compensate', 'Lag compensation', 0, 100, 5, 'The camera turns by itself with the speed at which the target moves and the damping only corrects what is missing: so you can set high damping (very smooth movement, no jumps) without the camera falling behind the aircraft. 100 % = no lag; 0 % = as in earlier versions (the smoother, the further behind).', { unit:'%', hard:[0, 100] }),
-      numField('track.lead', 'Lead', 0, 1, 0.05, 'Lead seconds: the camera points where the target will be (estimated speed × this time), i.e. it leaves room ahead of the aircraft in the frame. 0 = centred. With lag compensation it is no longer needed to avoid falling behind.', { unit:'s', hard:[0, 2] }),
-      numField('track.offset_frame', 'Maximum framing offset', 0, 100, 5, 'How far pan / tilt can move the aircraft from the centre, in % of the way to the edge of the image (60 % = it can sit 60 % of the way from centre to edge). The same at any zoom: with a lot of zoom the aircraft never leaves the image. 0 = old mode in degrees (next field).', { unit:'%', hard:[0, 100] }),
-      numField('track.offset_max', 'Maximum offset in degrees (old mode)', 0, 90, 1, 'Only if the previous field is 0: how many degrees pan / tilt can separate the aim from the target. With a lot of zoom a few degrees already take the aircraft out of the image.', { unit:'°', hard:[0, 90] }),
-      numField('track.offset_return', 'Framing return', 0, 5, 0.1, 'Seconds the offset takes to return to the target when the axes are released. 0 = the offset stays.', { unit:'s', hard:[0, 10] }),
-      numField('track.rate', 'Maximum turn rate', 10, 720, 10, 'Maximum turning speed towards the target.', { unit:'°/s', hard:[5, 720] }),
-      numField('track.approach', 'Look-ahead (approaching aircraft)', 0, 10, 0.5, 'The target is the aircraft that will be closest to the camera within these seconds, according to its speed: those approaching (about to enter the display box) are preferred to those already moving away. 0 = current distance only.', { unit:'s', hard:[0, 15] }),
-      numField('track.switch_margin', 'Margin to change target', 0, 60, 5, 'At similar distances the current target is kept: another group must be at least this percentage closer (counting the look-ahead) to switch. Also, a newly chosen target is kept for 2 s.', { unit:'%', hard:[0, 90] }),
-      numField('track.hop_hold', 'Group picked with «next aircraft»', 0, 60, 1, 'In F11, «next/previous aircraft» locks that group as the target for these seconds and then automatic selection returns. 0 = until tracking is turned off. With sticky tracking it stays for good.', { unit:'s', hard:[0, 600] })]),
-    featGroup('Sticky tracking', 'sticky', [
-      btnAssign('sticky', 'Button', 'While active, tracking keeps the current aircraft or group (or the one you pick with «next/previous aircraft») even if another gets closer, also when changing view. When turned off, automatic selection returns. With tracking off it does nothing.'),
-      boolField('sticky.toggle', 'Toggle (one press turns on, another turns off)', '')]),
-    featGroup('Auto zoom (with tracking)', 'autozoom', [
-      btnAssign('autozoom', 'Button', 'With tracking on, the field of view adjusts with the distance to the target: it closes (zooms) as the target moves away and opens as it gets closer. When turned on, or when you stop zooming by hand, the framing at that moment is taken as reference.'),
-      boolField('autozoom.toggle', 'Toggle (one press turns on, another turns off)', ''),
-      boolField('autozoom.auto', 'Always with tracking', 'Active whenever tracking is on, no button needed.'),
-      numField('autozoom.strength', 'Strength', 0, 100, 5, '0 % = no effect (the on-screen size changes with distance as usual). 100 % = the target always takes up the same size. In between, the size varies with distance, but less (50 % ≈ at twice the distance it looks 70 % of the size).', { unit:'%', hard:[0, 100] }),
-      numField('autozoom.smoothing', 'Smoothing', 0, 5, 0.1, 'Smoothing seconds of the zoom change.', { unit:'s', hard:[0, 10] })]),
-    featGroup('Group framing (with tracking)', 'group_fit', [
-      btnAssign('group_fit', 'Button', 'Its own switch, independent of auto zoom: keeps the whole tracked group in shot. If the aircraft separate (break, open formation, another aircraft joins) or you offset the framing, the zoom opens just enough for them to fit; when they come together again, the zoom returns gradually (to the distance-based one if auto zoom is on; otherwise, to the framing you had).'),
-      boolField('group_fit.toggle', 'Toggle (one press turns on, another turns off)', ''),
-      boolField('group_fit.auto', 'Always with tracking', 'Active whenever tracking is on, no button needed.'),
-      numField('autozoom.fit', 'Maximum group size', 0, 100, 5, 'Central percentage of the image the whole group must fit in. Opens fast and closes with the auto zoom smoothing. 0 = disabled.', { unit:'%', hard:[0, 100] })]),
-    featGroup('Handheld camera', 'shake', [
-      btnAssign('shake', 'Button', 'Adds a smooth, organic sway, like a hand-held camera. Also works with tracking and levelling (it adds to them).'),
-      boolField('shake.toggle', 'Toggle (one press turns on, another turns off)', ''),
-      numField('shake.amplitude', 'Yaw', 0, 3, 0.05, 'Sway amplitude in degrees (pitch and yaw; roll, half).', { unit:'°', hard:[0, 10] }),
-      numField('shake.position', 'Position', 0, 2, 0.05, 'Amplitude of the position sway in metres.', { unit:'m', hard:[0, 10] }),
-      numField('shake.frequency', 'Rhythm', 0.05, 2, 0.05, 'Main frequency of the movement. Low = slow and smooth; high = nervous.', { unit:'Hz', hard:[0.02, 5] }),
-      numField('shake.ramp', 'Fade in / out', 0, 5, 0.1, 'Seconds for the effect to appear and disappear when pressing the button.', { unit:'s', hard:[0, 10] }),
-      numField('shake.onboard_gain', 'Onboard: mount give', 0, 3, 0.05, 'In the onboard view the handheld camera is different: the camera sits on a mount that gives with the aircraft’s acceleration (pulls, turns, turbulence) and bounces. Degrees of yaw and pitch per g above or below 1. 0 = no effect.', { unit:'°/g', hard:[0, 10] }),
-      numField('shake.onboard_frequency', 'Onboard: mount stiffness', 0.5, 8, 0.1, 'Natural frequency of the mount: low = soft and slow; high = stiff and fast.', { unit:'Hz', hard:[0.2, 15] }),
-      numField('shake.onboard_damping', 'Onboard: damping', 0.05, 1.5, 0.05, 'How much the mount bounces: low = bounces several times; 1 = returns without bouncing.', { unit:'', hard:[0.02, 2] })]),
-    featGroup('Aircraft view', 'chase', [
-      btnAssign('chase', 'Button', 'In the free camera (F11), the camera follows the aircraft it is looking at (or the tracked one) without using F2: it sits behind and above and always looks at it. Yaw and pitch orbit around the aircraft; forward / back move closer and further. «Next / previous aircraft» go to the leader of the next / previous group (name order). With it, the bookmarks are the aircraft’s ones (those of the DCS object view). A group jump or leaving F11 turns it off. Also from Touch Portal (Camera → Aircraft view).'),
-      boolField('chase.toggle', 'Toggle (one press turns on, another turns off)', ''),
-      numField('chase.distance', 'Starting distance', 5, 500, 1, 'Metres from the aircraft to the camera.', { unit:'m', hard:[5, 5000] }),
-      numField('chase.elevation', 'Starting height', -80, 80, 1, 'Degrees above the aircraft (negative = below).', { unit:'°', hard:[-80, 80] }),
-      numField('chase.azimuth', 'Starting angle', -180, 180, 5, '180 = behind, 0 = in front, 90 = to the right.', { unit:'°', hard:[-180, 180] }),
-      selField('chase.frame', 'Reference', [['heading', 'Aircraft heading'], ['world', 'Fixed to the map'], ['attitude', 'The whole aircraft (including its roll)']], 'With «Aircraft heading» the camera stays behind even when the aircraft turns, without banking with it.'),
-      numField('chase.lag', 'Lag', 0, 3, 0.05, 'Seconds with which the camera follows the aircraft’s turns. 0 = rigid.', { unit:'s', hard:[0, 10] }),
-      numField('chase.orbit_rate', 'Orbit speed', 1, 180, 1, 'Degrees per second at full axis.', { unit:'°/s', hard:[1, 360] }),
-      numField('chase.zoom_rate', 'Approach speed', 0.05, 3, 0.05, 'Factor per second with the forward axis at full.', { hard:[0.05, 10] }),
-      numField('chase.min_distance', 'Minimum distance', 1, 200, 1, '', { unit:'m', hard:[1, 1000] }),
-      numField('chase.max_distance', 'Maximum distance', 100, 10000, 50, '', { unit:'m', hard:[10, 50000] }),
-      numField('chase.onboard_speed', 'Onboard: camera movement speed', 0.5, 30, 0.5, 'With the object view button (onboard), the camera is fixed on the aircraft, at its bookmarks (those of the DCS object view). The axes move it relative to the aircraft: metres per second at full axis.', { unit:'m/s', hard:[0.1, 200] }),
-      numField('chase.onboard_turn', 'Onboard: rotation speed', 5, 180, 5, 'Degrees per second at full axis when rotating the onboard camera relative to the aircraft.', { unit:'°/s', hard:[1, 360] })]),
-    h('div', { class:'grp' }, subHead('Views and aircraft change'),
-      selField('views.buttons', 'What the buttons do', [['select', 'Pick and take (like Touch Portal)'], ['direct', 'Direct (as before v0.12.0)']], '«Pick and take»: next / previous aircraft and next / previous bookmark only PICK (the aircraft, the F11 bookmark; the selection shows in Touch Portal); F2 = Orbit (chase of the picked aircraft), RCtrl+F2 = Onboard (at the picked onboard camera) and F11 = Free (to the picked bookmark; with tracking, the target is the picked aircraft). «Direct»: each button moves the camera when pressed, as described below.'),
-      btnAssign('views', '«F2 view» button (aircraft view: chase)', 'Does not use the DCS F2: turns on the aircraft view in chase mode in the free camera (if you are not in F11, it enters it first; it starts on the aircraft you are looking at). The bookmarks are the F11 ones.', '.f2'),
-      btnAssign('views', '«RCtrl+F2» button (onboard)', 'Does not use the DCS object view: cameras fixed on the aircraft (its RCtrl+F2 bookmarks), at the last one you used on that aircraft. Next / previous bookmark switch camera; the axes move it relative to the aircraft.', '.object'),
-      btnAssign('views', '«Free orbit» button', 'Aircraft view in free orbit (v0.14.0): the camera moves with the aircraft (or with the group centre, with group orbit), but the axes move it freely in all six axes, as in F11. With «Pick and take», on the picked aircraft; otherwise, on the one you are looking at.', '.orbit_free'),
-      btnAssign('views', '«Cockpit» button', 'Cockpit mode (v0.17.0): in your aircraft\'s cockpit (F1) the six axes move the camera as in the free orbit; where DCS no longer lets the head move there is a stop (and, with the option below, pushing against it switches to the onboard view). Another press turns it off. Outside F11 the controller buttons do not reach the mod (cockpit_release): to turn it on from the cockpit, use Touch Portal.', '.cockpit'),
-      boolField('views.cockpit_exit', 'Cockpit mode: leave to onboard at the stops', 'Pushing against a cockpit stop switches the camera to the F11 onboard view (it stays attached to the aircraft and turns with it) from where it is, and going back inside the cockpit box returns to the cockpit. Off, the camera stays at the stop. The exterior model and outside sound are noticeable in the switch.'),
-      btnAssign('views', '«F11» button (free camera)', 'Enters the free camera; if you are already in it with the aircraft view, turns it off (the camera stays where it is).', '.free'),
-      btnAssign('views', '«Next aircraft» button', 'In the free camera (F11) turns the camera towards the nearest group of aircraft/helicopters to the RIGHT of the current one (if there are no more to the right, wraps around to the leftmost) and locks it as tracking target (a few seconds, or for good with sticky tracking). With the aircraft view, goes to the leader of the next group (natural name order). Outside F11 (cockpit or a DCS view), switches to F11 with the aircraft view on the leader of the next group.', '.next_aircraft'),
-      btnAssign('views', '«Previous aircraft» button', 'In F11, the same towards the LEFT (if there are no more to the left, wraps around to the rightmost). With the aircraft view and outside F11, to the leader of the previous group.', '.prev_aircraft'),
-      numField('view_transition.duration', 'Aircraft view travel', 0, 30, 0.1, 'When turning on the aircraft view or changing aircraft, the camera travels smoothly to it during these seconds (up to 1 km). 0 = instant jump.', { unit:'s', hard:[0, 30] }),
-      numField('view_transition.duration_long', 'Long travel', 0, 60, 0.1, 'Duration when the aircraft is at the maximum distance. Between 1 km and the maximum distance the duration grows gradually from the one above up to this one, so long trips are not too fast. Same as the one above = always the same duration.', { unit:'s', hard:[0, 60] }),
-      numField('view_transition.max_distance', 'Maximum travel distance', 100, 50000, 100, 'Further than this, the camera jumps to the aircraft without travelling.', { unit:'m', hard:[10, 100000] })),
-    h('div', { class:'grp' }, subHead('Several DCS instances'),
-      btnAssign('instance', '«Switch to the other instance» button', 'Only the DCS window with focus receives the controller, so this button moves the focus to the next instance (the button only writes a signal; the window switch is done by a PowerShell watcher you start once with Scripts\\Camera6DOF\\Camera6DOF-SwitchHelper.cmd). Assign it the same way in each instance’s configuration. With a single instance it does nothing. The diagnostics go to Logs\\Camera6DOF_Switch.log.', '.switch'),
-      boolField('instance.autostart', 'Let DCS launch the watcher (not recommended)', 'If enabled, DCS launches the watcher when it opens, without needing Camera6DOF-SwitchHelper.cmd. It may freeze DCS for a few seconds at startup and does not work on every installation.', { stack:true, on:'DCS launches it', off:'You start it' })));
-}
-function renderMarcadores(){
-  const body = h('div', { id:'bmModInfo', class:'bmmodinfo' });
-  return sec('marcadores', 'Camera bookmarks', 'Save camera positions and return to them with a button, with smooth travel. Works in the free camera (F11, one file per map) and in the onboard aircraft view (the aircraft’s cameras: one file per unit type, those of the DCS object view). These settings go in Camera6DOF.lua; saved bookmarks are separate files and are edited in the «Bookmarks» tab.',
-    numField('bookmarks.duration', 'Transition duration', 0, 5, 0.1, 'Seconds the camera takes to reach the bookmark (zoom too). 0 = instant jump. Moving an axis during the trip cancels it.', { unit:'s', hard:[0, 30] }),
-    numField('bookmarks.route_time', 'Routes: segment of a new keyframe', 1, 30, 0.5, 'Seconds it takes to reach each keyframe you add to a camera path from Touch Portal (from the previous one; for the first, the trip from wherever the camera is). You can change it keyframe by keyframe later in the Paths section.', { unit:'s', hard:[0.2, 600] }),
-    btnAssign('bookmarks', '«Save» button', 'Saves the current view as a new bookmark (with its zoom). In F11; in onboard it saves an aircraft camera.', '.save'),
-    btnAssign('bookmarks', '«Next» button', 'Goes to the next bookmark (wraps around at the end). In onboard, to the aircraft’s next camera.', '.next'),
-    btnAssign('bookmarks', '«Previous» button', 'Goes to the previous bookmark.', '.prev'),
-    btnAssign('bookmarks', '«Delete» button', 'Deletes the current bookmark (the one you just went to with next or previous).', '.delete'),
-    h('div', { class:'grp' }, subHead('Saved bookmarks'), note('', 'info', body)));
-}
-function renderDispositivos(){
-  return sec('dispositivos', 'Devices and views', 'Which devices the mod listens to. It only moves the camera in the free camera (F11).',
-    chipList('device_patterns', 'Default devices', 'Parts of the device name, case-insensitive. Axes without their own «Device» use these.',
-      DEVICE_HINTS.map(v => [v, v]), 'Empty list: the mod uses any device (except keyboard and mouse).'),
-    boolField('cockpit_release', 'Outside F11, leave the axes and buttons to DCS', 'The mod only moves the camera in the free camera (F11). Outside it (cockpit, F2 and other DCS views, map) it keeps «stealing» the axes and buttons of its controllers, unless this is on: half a second after leaving F11 it releases them and DCS receives them as if the mod were not there; on returning to F11 it takes them again. Meanwhile, the mod’s buttons do nothing (Touch Portal does work).', { on:'Yes', off:'No' }));
-}
-function renderAvanzado(){
-  const extra = Object.keys(state).filter(k => !KNOWN_KEYS.includes(k));
-  return sec('avanzado', 'Advanced and debugging', 'Only needs touching if there is stutter or you want to diagnose.',
-    boolField('enabled', 'Mod enabled', 'Unticking disables the control without uninstalling anything.'),
-    boolField('debug.overlay', 'On-screen overlay (debug)', 'Mod messages over the game (axis readings, warnings, speed, view…). When off, the mod shows no text on screen at all (for production); warnings go to the log. Off by default.', { on:'Visible', off:'Hidden' }),
-    boolField('debug.record', 'Recorder: record every mission', 'Records, frame by frame, what the mod reads from DCS and what it does, in Logs\\Camera6DOF_Rec_<date>.c6r (useful to diagnose bugs: send it along with the logs). Can also be turned on and off from Touch Portal (Camera → Recorder action). About 5-20 MB per minute.', { on:'Yes', off:'No' }),
-    numField('debug.record_minutes', 'Recorder: maximum minutes', 1, 60, 1, 'Each recording stops by itself when it reaches this time.', { unit:'min', hard:[1, 120] }),
-    numField('debug.record_radius', 'Recorder: aircraft radius', 1000, 50000, 500, 'Aircraft closer than this distance to the camera are recorded (other objects, within 3 km).', { unit:'m', hard:[1000, 100000] }),
-    numField('debug.record_keep', 'Recorder: recordings kept', 1, 100, 1, 'When a new recording starts, the oldest ones in Logs are deleted and at most this many remain (counting the new one).', { hard:[1, 500] }),
-    numField('udp_port', 'Instance base port', 1024, 65535, 1, 'Remote control (Touch Portal) listens on this number + 100 (47713 with 47613). If you run several DCS instances at once, each one (each Saved Games folder) needs a different number. This value is the one of the configuration you are editing. Since v0.16.0 the mod no longer opens this port or this + 200 (its two parts talk without UDP).', { hard:[1024, 65535] }),
-    extra.length ? note('', 'info', 'Options this configurator does not know, kept when saving: ', h('code', { class:'k' }, extra.join(', '))) : null);
-}
 
 /* Sí/No que solo escribe la clave cuando es true (shift de los ejes) */
-function swField(path, label, help){
-  return shell(label, help, swControl(path, { on:'Yes', off:'No', get: () => getPath(state, path) === true,
-    onchange: on => set(path, on ? true : undefined) }), path, { stack:true });
-}
 /* =====================================================================
    Archivos del mod (abrir / guardar / descargar) y perfiles
    ===================================================================== */
@@ -1559,7 +1283,6 @@ function vwRestoreSnap(kind, s){ const F = VW[kind]; Object.assign(F, s); vwReev
 function vwMsg(kind, text){ ui.vwMsg = text ? { kind, text } : null; paintVwMsg(); }
 function paintVwMsg(){ const m = $('#vwMsg'); if(!m) return; m.replaceChildren(); m.hidden = !ui.vwMsg; if(ui.vwMsg) m.append(note(ui.vwMsg.kind === 'err' ? 'warn err' : 'warn', 'warn', ui.vwMsg.text)); }
 
-async function vwFindFile(dir, file){ const r = await vwFindLoc(dir, file); return r ? r.hd : null; }
 // carpeta de la instalacion que contiene el archivo (Config\View, o la propia carpeta elegida si es esa) y su handle
 async function vwFindLoc(dir, file){
   for(const path of [['Config', 'View'], ['View'], []]){
@@ -1739,90 +1462,6 @@ function vwRow(kind, name, meta){
   const isBool = typeof get(path) === 'boolean';
   const ctl = isBool ? swControl(path, {}) : numControl(path, label, min, max, step, { unit, free:true });
   return shell(label, help, ctl, path, { code: label !== name ? name : null, unit });
-}
-function vwConnBlock(kind){
-  const F = VW[kind], file = VW_FILES[kind];
-  const instTxt = !hasFS ? 'This browser does not allow folder access. Use Chrome or Edge.' : instNeedsPerm ? 'Folder remembered: press «Reconnect» and accept the permission.' : !instDir ? 'Choose the DCS folder (e.g. M:\\Games\\DCS World). It is only read, unless you save to the installation.' : instDir.name + ' · ' + file + ': ' + (!F.base ? 'NOT found (looking for Config\\View\\' + file + ')' : F.instMod ? 'modified by you (original saved as ' + file + '.c6d_original)' : 'original');
-  const cfgTxt = !cfgDir ? 'The same Saved Games\\DCS\\Config folder the profiles use.' : cfgDir.name + '\\View\\' + file + ': ' + (F.savedText != null ? 'you have a copy' : 'no copy (DCS uses the original)');
-  return h('div', { class:'connbar' },
-    h('div', { class:'conn' }, h('button', { type:'button', class:'btn cfg' + (instDir ? '' : ' primary'), id:'vwInstBtn', 'aria-pressed':String(!!instDir && !instNeedsPerm), onclick:vwConnectInst }, svg('folder'),
-      instNeedsPerm ? 'Reconnect installation (permission)…' : instDir ? 'Change installation folder…' : 'Connect DCS installation…'), h('p', { class:'hint', id:'vwInstInfo' }, instTxt)),
-    h('div', { class:'conn' }, h('button', { type:'button', class:'btn cfg' + (cfgDir ? '' : ' primary'), id:'vwCfgBtn', 'aria-pressed':String(!!cfgDir), onclick: () => pfConnect() }, svg('folder'),
-      cfgDir ? 'Change Config folder…' : 'Connect Config folder…'), h('p', { class:'hint', id:'vwCfgInfo' }, cfgTxt)));
-}
-function renderDcs(){
-  const kind = vwKind, F = VW[kind], file = VW_FILES[kind];
-  const seg = h('div', { class:'seg', id:'vwSeg', role:'group', 'aria-label':'File to edit' },
-    Object.keys(VW_FILES).map(k => h('button', { type:'button', 'data-k':k, 'aria-pressed':String(k === kind), onclick: () => { vwKind = k; ui.q = ''; renderMain(); } }, '')));
-  const facts = h('div', { class:'facts', id:'facts' });
-  const lock = vwDest === 'inst'
-    ? note('warn', 'warn', h('b', {}, 'Written to the DCS installation file. '), 'Before the first write the original is saved as ' + file + '.c6d_original, next to the file, and «Restore installation original» goes back to it. A DCS update or repair overwrites it (you will have to save again) and servers with integrity check might reject the changed file. If there is a copy in Saved Games, DCS uses that one instead.')
-    : note('', 'lock', h('b', {}, 'The installation file is not modified. '), 'A full copy is saved in Saved Games and DCS uses it instead of the original after restarting; to go back to the original just delete your copy. If you prefer to change the installation file itself, choose «Save to: DCS installation».');
-  const dest = h('div', { class:'findrow' }, h('span', { class:'hint' }, 'Save to:'),
-    h('div', { class:'seg', id:'vwDest', role:'group', 'aria-label':'Where to save' },
-      h('button', { type:'button', 'aria-pressed':String(vwDest === 'saved'), onclick: () => vwSetDest('saved') }, 'Saved Games (recommended)'),
-      h('button', { type:'button', 'aria-pressed':String(vwDest === 'inst'), onclick: () => vwSetDest('inst') }, 'DCS installation')));
-  const find = h('div', { class:'find' }, svg('search'), h('input', { type:'text', id:'q', 'aria-label':'Search parameter', placeholder:'Search parameter, for example «zoom» or «shake»', value:ui.q, autocomplete:'off' }));
-  $('input', find).addEventListener('input', e => { ui.q = e.target.value; applyFilter(); });
-  const noRes = h('p', { class:'empty', id:'nores', hidden:true });
-  const host = h('div', { id:'vwGroups' });
-  const cards = [];
-  if(!F.a){
-    host.append(note('warn', 'info', h('b', {}, 'No file. '), 'Connect the DCS installation folder (to read the original) and/or the Saved Games Config folder (if you already have a copy).'));
-  } else {
-    const cat = VW_CAT[kind], seen = new Set(), names = [];
-    for(const it of F.a.items) if(!seen.has(it.name) && (typeof it.value === 'number' || typeof it.value === 'boolean')){ seen.add(it.name); names.push(it.name); }
-    const catOrder = Object.keys(cat);
-    for(const [gk, gt] of VW_GROUPS[kind]){
-      const mine = names.filter(n => (cat[n] ? cat[n][0] : 'other') === gk);
-      if(gk !== 'other') mine.sort((a, b) => catOrder.indexOf(a) - catOrder.indexOf(b));
-      if(!mine.length) continue;
-      const rows = mine.map(n => vwRow(kind, n, cat[n] || ['other', n, '', null, null, null]));
-      const cnt = h('span', { class:'cnt', hidden:true });
-      const acc = accordion('grp_' + kind + '_' + gk, { title:gt + (gk === 'other' ? ' (' + mine.length + ')' : ''), sub:VW_GDESC[gk], body:rows, trail:cnt, open:gk !== 'other', cls:'dgrp' });
-      acc.g = { gk, gt }; dgroups.push(acc);
-      marks.push(() => {
-        const mod = vwChangeList(kind).filter(c => mine.includes(c.name)).length;
-        cnt.hidden = !mod; cnt.textContent = mod + (mod === 1 ? ' modified' : ' modified');
-      });
-      host.append(acc.el); cards.push(acc);
-    }
-  }
-  const tools = h('div', { class:'tools inline' },
-    h('button', { type:'button', class:'btn sm', onclick: () => dgroups.forEach(a => a.setOpen(true)) }, 'Expand all'),
-    h('button', { type:'button', class:'btn sm', onclick: () => dgroups.forEach(a => a.setOpen(false)) }, 'Collapse all'));
-  const prev = h('details', { class:'prev', id:'vwPrevD' }, h('summary', {}, 'Show the resulting file'),
-    h('div', { class:'mfd' }, h('div', { class:'mfd-h' }, h('span', {}, file), h('small', { id:'vwPrevSub' }, '')), h('pre', { class:'codebox', id:'vwPreview', tabindex:'0', 'aria-label':'Resulting file' })));
-  prev.addEventListener('toggle', () => { if(prev.open) paintVwPreview(); });
-  const btns = h('div', { class:'btnrow' },
-    h('button', { type:'button', class:'btn primary', id:'vwSave2', onclick: () => vwSave(vwKind) }, svg('save'), 'Save ' + file + (vwDest === 'inst' ? ' in the installation' : ' in Saved Games')),
-    h('button', { type:'button', class:'btn', id:'vwDownload2', onclick: () => vwDownload(vwKind) }, svg('down'), 'Download'),
-    h('button', { type:'button', class:'btn', id:'vwDiscard', onclick:vwDiscard }, 'Discard changes'),
-    h('button', { type:'button', class:'btn', id:'vwRestoreAll', onclick:vwRestoreAllToOrig }, 'All to original'),
-    h('button', { type:'button', class:'btn danger', id:'vwDelCopy', onclick: () => vwDelCopy(vwKind) }, 'Delete my Saved Games copy'),
-    h('button', { type:'button', class:'btn danger', id:'vwRestInst', onclick: () => vwRestoreInst(vwKind) }, 'Restore installation original'));
-  return [
-    h('section', { class:'sec', id:'sec-conexion', 'aria-labelledby':'h-conexion' }, h('div', { class:'sec-h' }, h('h2', { id:'h-conexion' }, 'File'),
-      h('p', {}, 'DCS loads Config\\View\\View.lua and Server.lua from the installation; if there is a full copy in Saved Games\\DCS\\Config\\View, it uses that one instead.')),
-      h('div', { id:'vwMsg', role:'alert', hidden:true }), vwConnBlock(kind), seg, dest, facts, h('div', { id:'vwDrift' }), lock),
-    h('section', { class:'sec', id:'sec-parametros', 'aria-labelledby':'h-parametros' }, h('div', { class:'sec-h' }, h('h2', { id:'h-parametros' }, 'Parameters'),
-      h('p', {}, kind === 'View' ? 'How the camera moves and looks in DCS.' : 'Which views the server allows (in multiplayer the server decides).')),
-      h('div', { class:'findrow' }, find, F.a ? tools : null), noRes, host),
-    kind === 'Server' ? hdSection() : null,
-    h('section', { class:'sec', id:'sec-cambios', 'aria-labelledby':'h-cambios' }, h('div', { class:'sec-h' }, h('h2', { id:'h-cambios' }, 'Changes from the original'),
-      h('p', {}, 'What differs from the installation. Changes to View.lua and Server.lua belong to the game, not the mod, and apply when DCS restarts.')),
-      h('div', { id:'vwChanges' }), btns, prev)
-  ].filter(Boolean);
-}
-function applyFilter(){
-  const q = ui.q.trim().toLowerCase(); let any = false;
-  dgroups.forEach(a => {
-    let hit = 0;
-    $$('.f', a.el).forEach(r => { const m = !q || r.dataset.q.includes(q) || a.g.gt.toLowerCase().includes(q); r.hidden = !m; if(m) hit++; });
-    a.el.hidden = !hit; if(hit) any = true;
-    if(q && hit) a.setOpen(true);
-  });
-  const nr = $('#nores'); if(nr){ nr.hidden = any || !dgroups.length; nr.textContent = 'No parameter matches «' + ui.q + '». Try another term.'; }
 }
 
 /* avisos de deriva */
@@ -2033,7 +1672,6 @@ function hdCarry(t, cur, baseText){
   }
   return t;
 }
-function hdSetText(t){ const F = VW.Server; F.cur = t; vwReeval('Server'); F.dirty = true; renderMain(); }
 function hdRevert(name){
   const F = VW.Server, b = hdBlocks(F.cur).find(x => x.name === name); if(!b) return;
   const o = hdBlocks(F.baseText).find(x => x.name === name);
@@ -2102,65 +1740,7 @@ function hdDefault(src){
   return l ? { x:l.x, y:l.y, z:l.z, roll:l.roll } : { x:[-0.05, 0.45], y:[-0.3, 0.1], z:[-0.22, 0.22], roll:90 };
 }
 /* ---------- pintura ---------- */
-function hdBlockView(b, base){
-  const F = VW.Server;
-  const l = b.lim || hdDefault(F.cur);
-  const set = (k, i) => v => {
-    const now = hdBlocks(F.cur).find(x => x.name === b.name), cl = (now && now.lim) || l;   /* lo de ahora (otros campos ya cambiados) */
-    const n = { x:cl.x.slice(), y:cl.y.slice(), z:cl.z.slice(), roll:cl.roll };
-    if(i == null) n[k] = v; else n[k][i] = v;
-    if(now && now.lim && hdLimText(n) === hdLimText(now.lim)) return;
-    F.cur = hdSetLimits(F.cur, b.name, n); vwReeval('Server'); F.dirty = true; derived();
-  };
-  const bl = base && base.lim;
-  const orig = (k, i) => bl ? ' (original ' + hdF(i == null ? bl[k] : bl[k][i]) + ')' : '';
-  const flds = [];
-  const LAB = { x:['x · back', 'x · delante'], y:['y · abajo', 'y · arriba'], z:['z · derecha', 'z · izquierda'] };
-  const c = hdCabOf(b.name);
-  const ml = (k, i) => { const v = hdMeas(c, k, i); return v == null ? '' : ' (measured ' + hdF(v) + ')'; };
-  for(const [k] of HD_AX){
-    flds.push(bmNum(LAB[k][0] + ml(k, 0), hdF(l[k][0]), 0.01, set(k, 0), { unit:'m', min:-3, max:3 }));
-    flds.push(bmNum(LAB[k][1] + ml(k, 1), hdF(l[k][1]), 0.01, set(k, 1), { unit:'m', min:-3, max:3 }));
-  }
-  flds.push(bmNum('Roll', l.roll == null ? '' : hdF(l.roll), 1, set('roll'), { unit:'°', min:0, max:180 }));
-  const changed = !base || base.text !== b.text;
-  return h('div', { class:'bme hdb' },
-    h('div', { class:'bme-h' }, h('span', { class:'bmn', title:'Aircraft' }, '✈'), h('b', { class:'hdname' }, b.name),
-      h('span', { class:'bme-b' }, h('span', { class:'tag' + (changed ? '' : ' ok') }, !base ? 'added' : changed ? 'changed' : 'original'),
-        changed ? h('button', { type:'button', class:'btn sm', onclick: () => hdRevert(b.name) }, base ? 'Back to the original' : 'Remove') : null)),
-    b.lim ? null : h('p', { class:'hint bmsum' }, 'This block has no limits_6DOF: it uses the stock ones from default_fighter_player (the ones shown). If you change a value they are added to the block.'),
-    h('div', { class:'bme-f hdf' }, ...flds),
- c ? h('p', { class:'hint bmsum' }, 'Measured by cockpit mode' + (c.fecha ? ' (' + c.fecha + ')' : '') + ': ' + hdMeasText(c) + '. Measured = how far the head got with the limits at that time; «—» = that side has not been measured.') : null,
-    bl ? h('p', { class:'hint bmsum' }, 'Original: x ' + bl.x.map(hdF).join(' / ') + ' · y ' + bl.y.map(hdF).join(' / ') + ' · z ' + bl.z.map(hdF).join(' / ') + (bl.roll != null ? ' · roll ' + hdF(bl.roll) : '')) : null);
-}
 /* v0.23.0: aviones que ha medido el modo cabina y no tienen bloque en Server.lua */
-function hdCabCard(n){
-  const c = hdCabOf(n);
-  const r = c.views ? hdFromViews(c.views) : null;
-  const lim = r && !r.err ? r.lim : null;
-  return h('div', { class:'bme hdb' },
-    h('div', { class:'bme-h' }, h('span', { class:'bmn', title:'Aircraft' }, '✈'), h('b', { class:'hdname' }, n),
-      h('span', { class:'bme-b' }, h('span', { class:'tag ok' }, 'stock'),
-        r && !r.err ? h('button', { type:'button', class:'btn sm', onclick: () => hdAddMeasured(n) }, 'Change its box (add to Server.lua)') : null)),
-    h('p', { class:'hint bmsum' }, 'Measured' + (c.fecha ? ' (' + c.fecha + ')' : '') + ': ' + hdMeasText(c) + '.'),
-    lim ? h('p', { class:'hint bmsum' }, 'Stock limits (' + (c.carpeta || 'Views.lua') + '): x ' + lim.x.map(hdF).join(' / ') + ' · y ' + lim.y.map(hdF).join(' / ') + ' · z ' + lim.z.map(hdF).join(' / ') + (lim.roll != null ? ' · roll ' + hdF(lim.roll) : '')) : null,
-    !c.views ? h('p', { class:'hint bmsum' }, 'The mod did not find its Views.lua: add it with «Add an aircraft» (below).') : (r && r.err ? h('p', { class:'hint bmsum' }, 'Its Views.lua cannot be copied: ' + r.err + '.') : null));
-}
-function hdCabSection(inServer){
-  const kids = [h('h3', { class:'hdh' }, 'Cockpits measured by cockpit mode')];
-  if(!cfgDir){ kids.push(h('p', { class:'hint' }, 'Open the Config folder (above, with the configuration) to see the cockpits the mod has measured.')); return h('div', { class:'hdadd' }, ...kids); }
-  if(hdCab === undefined){ setTimeout(hdCabLoad, 0); kids.push(h('p', { class:'hint' }, 'Reading ' + HD_CABFILE + '…')); return h('div', { class:'hdadd' }, ...kids); }
-  if(hdCabErr) kids.push(note('warn', 'warn', hdCabErr));
-  const names = Object.keys(hdCab || {}).filter(n => hdCabOf(n)).sort((a, b) => a.localeCompare(b));
-  if(!names.length){ kids.push(h('p', { class:'hint' }, 'None yet: each time you use cockpit mode in an aircraft, the mod saves its box in Config\\' + HD_CABFILE + '.')); }
-  for(const n of names){
-    const c = hdCabOf(n);
-    if(inServer.has(n)){ kids.push(h('p', { class:'hint' }, h('b', {}, n), ': its box is above (Server.lua).')); continue; }
-    kids.push(hdCabCard(n));
-  }
-  kids.push(h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn sm', onclick: () => { hdCab = undefined; renderMain(); } }, 'Read again ' + HD_CABFILE)));
-  return h('div', { class:'hdadd' }, ...kids);
-}
 function hdAddKids(){
   const add = [h('h3', { class:'hdh' }, 'Add an aircraft')];
   if(!instDir) add.push(h('p', { class:'hint' }, 'Connect the DCS installation to choose the aircraft from Mods\\aircraft.'));
@@ -2189,24 +1769,6 @@ function hdAddKids(){
   }
   return add;
 }
-function hdSection(){
-  const F = VW.Server;
-  const kids = [];
-  if(F.cur == null){ kids.push(note('warn', 'info', 'Connect the DCS installation (above) to load Server.lua.')); }
-  else {
-    const base = new Map(hdBlocks(F.baseText).map(b => [b.name, b]));
-    const blocks = hdBlocks(F.cur).filter(b => b.editable);
-    kids.push(note('', 'info', h('b', {}, 'How it works. '), 'The mod\'s cockpit mode measures the box of each aircraft you use and saves it (below, «Measured cockpits»). DCS keeps the head inside a box in the cockpit (with TrackIR and with the mod\'s cockpit mode). That box is each aircraft\'s «limits_6DOF», in metres from the normal head position (negatives: back, down and right). To enlarge it, the aircraft needs its block here (copied from its Views.lua) with the limits you want. It applies after  ', h('b', {}, 'reiniciar DCS entero'), '. Tested with the F/A-18C, in Saved Games and in the installation. With large limits the head can go through the seat or the fuselage: adjust them by eye; the mod\'s cockpit mode measures the new stops by itself.'));
-    if(blocks.length) kids.push(...blocks.map(b => hdBlockView(b, base.get(b.name))));
-    else kids.push(h('p', { class:'hint' }, 'Server.lua has no aircraft block yet.'));
-    kids.push(hdCabSection(new Set(blocks.map(b => b.name))));
-    kids.push(h('div', { class:'hdadd' }, ...hdAddKids()));
-  }
-  return h('section', { class:'sec', id:'sec-cabeza', 'aria-labelledby':'h-cabeza' },
-    h('div', { class:'sec-h' }, h('h2', { id:'h-cabeza' }, 'Cockpit head limits'),
-      h('p', {}, 'How far DCS lets the head move in each aircraft\'s cockpit (TrackIR and Camera6DOF\'s cockpit mode). It is saved with the rest of Server.lua (buttons below) and applies after restarting DCS.')),
-    ...kids);
-}
 /* =====================================================================
    Pestaña «Marcadores»: editor de los archivos de marcadores de cámara
      Saved Games\DCS\Config\View\Bookmarks\terrains\CameraBookmarks<Mapa>.lua  = cámara libre F11 (formato nativo de DCS)
@@ -2215,7 +1777,7 @@ function hdSection(){
    camera: x delante, y arriba, z derecha respecto al objeto) y dirección (vector). Aquí se muestran en metros y grados.
    Los cambios quedan pendientes hasta «Guardar» (carpeta conectada) o se descargan (sin carpeta).
    ===================================================================== */
-let bmGroups = null, bmLoading = false, bmErr = '', bmForm = null;
+let bmGroups = null, bmLoading = false, bmErr = '';
 const BM = {
   hdr:'Camera bookmarks. Written by Camera6DOF (Deliverator).',
   noFS:'This browser does not allow folder access (use Chrome or Edge to save directly). You can import files, edit them and download them.',
@@ -2328,7 +1890,6 @@ async function bmRefresh(){
   bmLoading = false; bmPaint(); derived();
 }
 function bmOnFolder(){ if(ui.tab === 'bm' || bmGroups) bmRefresh(); }
-function paintBookmarks(){ /* compatibilidad: el resumen de la pestaña del mod */ const n = $('#bmModInfo'); if(n) n.replaceChildren(bmModInfo()); }
 
 async function bmSave(g, quiet){
   try{
@@ -2413,7 +1974,6 @@ function bmDel(g, i){
   g.entries.splice(i, 1); g.dirty = true; bmPaint(); derived();
   toast('Bookmark «' + (e.name || '#' + (i + 1)) + '» removed (not saved)', { label:'Undo', fn: () => { g.entries.splice(i, 0, e); g.dirty = wasDirty || g.dirty; bmPaint(); derived(); } });
 }
-function bmAdd(g){ g.entries.push(bmBlank(g)); g.dirty = true; bmPaint(); derived(); const r = $$('#bm-' + bmGroups.indexOf(g) + ' .bme'); const l = r[r.length - 1]; if(l){ const i = $('input', l); if(i){ i.focus(); i.select(); } } }
 
 /* ---------- pintura ---------- */
 let bmMarkFns = [];
@@ -2430,132 +1990,7 @@ function bmNum(label, val, step, onSet, o){
   });
   return h('div', { class:'bmfld' }, h('label', { for:id }, label, o.unit ? h('span', { class:'u' }, ' ' + o.unit) : null), inp);
 }
-function bmEntryView(g, gi, e, i){
-  const free = g.kind === 'free';
-  const r = (v, d) => String(+(+v).toFixed(d));
-  const nm = h('input', { type:'text', value:e.name, 'aria-label':'Name of bookmark ' + (i + 1), autocomplete:'off', spellcheck:'false', class:'bmname' });
-  nm.addEventListener('input', () => { if(e.name === nm.value) return; e.name = nm.value; bmTouch(g); });
-  const B = (t, tip, fn, cls, dis) => h('button', { type:'button', class:'btn sm' + (cls ? ' ' + cls : ''), title:tip, 'aria-label':tip + ' ' + (i + 1), disabled:dis, onclick:fn }, t);
-  const head = h('div', { class:'bme-h' },
-    h('span', { class:'bmn', title:free ? 'Number for «Go to bookmark N» (Touch Portal)' : 'Position in the list' }, String(i + 1)), nm,
-    h('span', { class:'bme-b' },
-      B('↑', 'Move up', () => bmMove(g, i, -1), '', i === 0), B('↓', 'Move down', () => bmMove(g, i, 1), '', i === g.entries.length - 1),
-      B('Duplicate', 'Duplicate the bookmark', () => bmDup(g, i)),
-      e.pos ? B('Copy', 'Copy the position to the clipboard (DCS format)', async () => { try{ await navigator.clipboard.writeText(bmEdge(e)); toast('Position copied'); }catch(err){ toast('Could not copy: ' + err.message); } }) : null,
-      B('Remove', 'Remove the bookmark', () => bmDel(g, i), 'danger bmdel')));
-  if(!e.pos){
-    return h('div', { class:'bme' }, head, h('p', { class:'hint bmsum' }, e.legacy
-      ? 'Old Camera6DOF format (metres): the mod converts it to the DCS format by itself the first time it uses it in game. Here it can only be renamed.'
-      : 'No valid position (edge_pos): kept as is.'));
-  }
-  const edge = h('input', { type:'text', value:bmEdge(e), class:'bmedge', autocomplete:'off', spellcheck:'false', 'aria-label':'Position in DCS format of bookmark ' + (i + 1) });
-  const ang = bmAngles(e.dir);
-  /* solo si cambia de verdad: al repintar tras guardar, el campo con el foco lanza «change» con el mismo valor */
-  const P = k => v => { if(Math.abs(e.pos[k] * 1000 - v) < 1e-6) return; e.pos[k] = v / 1000; edge.value = bmEdge(e); edge.removeAttribute('aria-invalid'); bmTouch(g); };
-  const A = k => v => { const a = bmAngles(e.dir); if(Math.abs(a[k] - v) < 1e-6) return; a[k] = v; e.dir = bmDir(a.hd, a.pt); edge.value = bmEdge(e); bmTouch(g); };
-  const flds = h('div', { class:'bme-f' },
-    bmNum(free ? 'X (north)' : 'Forward', r(e.pos[0] * 1000, 2), 'any', P(0), { unit:'m' }),
-    bmNum(free ? 'Altitude' : 'Up', r(e.pos[1] * 1000, 2), 'any', P(1), { unit:'m' }),
-    bmNum(free ? 'Z (east)' : 'Right', r(e.pos[2] * 1000, 2), 'any', P(2), { unit:'m' }),
-    bmNum(free ? 'Heading' : 'Heading (rel.)', r(ang.hd, 2), 'any', A('hd'), { unit:'°', min:-360, max:360 }),
-    bmNum('Pitch', r(ang.pt, 2), 'any', A('pt'), { unit:'°', min:-90, max:90 }),
-    bmNum('FOV', e.fov === undefined ? '' : r(e.fov, 2), 'any', v => { if(e.fov === v) return; e.fov = v; edge.value = bmEdge(e); bmTouch(g); }, { unit:'°', min:1, max:170 }));
-  edge.addEventListener('change', () => {
-    const p = bmParseEdge(edge.value);
-    edge.setAttribute('aria-invalid', String(!p));
-    if(!p){ toast('Format: -camera x y z -cameradir dx dy dz (position in km)'); return; }
-    if(bmEdge({ pos:p.pos, dir:p.dir }) === bmEdge(e)) return;
-    e.pos = p.pos; e.dir = p.dir; g.dirty = true; bmPaint(); derived();
-  });
-  const paste = h('button', { type:'button', class:'btn sm', title:'Paste a position copied from DCS', onclick: async () => {
-    try{ const t = await navigator.clipboard.readText(); edge.value = t.trim(); edge.dispatchEvent(new Event('change')); }catch(err){ edge.focus(); edge.select(); toast('Paste the position into the field with Ctrl+V'); } } }, 'Paste');
-  return h('div', { class:'bme' }, head, flds,
-    h('div', { class:'bme-t' }, h('span', { class:'lbl' }, 'DCS format (km)'), edge, paste));
-}
-function bmGroupView(g){
-  const gi = bmGroups.indexOf(g);
-  const tag = h('span', { class:'tag ok' }, g.entries.length + BM.cnt);
-  const dirtyTag = h('span', { class:'tag', hidden:!g.dirty }, g.isNew ? 'new, not saved' : 'not saved');
-  bmMarkFns.push(() => { dirtyTag.hidden = !g.dirty; dirtyTag.textContent = g.isNew ? 'new, not saved' : 'not saved'; card.classList.toggle('dirty', g.dirty); sv.disabled = !g.dirty; ds.disabled = !g.dirty; });
-  const canDisk = cfgDir && hasFS;
-  const sv = h('button', { type:'button', class:'btn sm primary', disabled:!g.dirty, onclick: () => bmSave(g) }, svg('save'), canDisk ? 'Save' : 'Save (download)');
-  const ds = h('button', { type:'button', class:'btn sm', disabled:!g.dirty, onclick: () => bmDiscard(g) }, 'Discard changes');
-  const card = h('div', { class:'bmgrp grp' + (g.dirty ? ' dirty' : ''), id:'bm-' + gi },
-    h('div', { class:'sub' }, h('h3', {}, (g.kind === 'free' ? BM.kindFree : BM.kindObj) + g.label), h('span', { class:'bmtags' }, dirtyTag, tag)),
-    h('p', { class:'hint bmfile' }, BM_SUB[g.kind] + '\\' + g.name + (g.legacyFile ? ' · old format' : '')),
-    g.entries.length ? g.entries.map((e, i) => bmEntryView(g, gi, e, i)) : h('p', { class:'hint' }, 'No bookmarks. Saving leaves the list empty.'),
-    h('div', { class:'btnrow bmbar' },
-      h('button', { type:'button', class:'btn sm', onclick: () => bmAdd(g) }, '+ Add bookmark'), sv, ds,
-      h('button', { type:'button', class:'btn sm', onclick: () => bmExport(g) }, svg('down'), 'Export')));
-  return card;
-}
-function bmFiles(){
-  const kids = [];
-  if(!hasFS) kids.push(note('warn', 'info', BM.noFS));
-  else if(!cfgDir) kids.push(note('warn', 'info', h('div', {}, BM.needDir), h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn primary', onclick:pfConnect }, svg('folder'), pfNeedsPerm ? 'Reconnect folder (permission)…' : 'Connect Config folder…'))));
-  else kids.push(h('p', { class:'hint' }, 'Folder: ' + cfgDir.name + '\\View\\Bookmarks · ' + (bmGroups ? bmGroups.length : 0) + ' file(s).'));
-  if(bmErr) kids.push(note('err', 'warn', bmErr));
-  const inp = h('input', { type:'file', accept:'.lua,text/plain', multiple:true, hidden:true, id:'bmFileIn' });
-  inp.addEventListener('change', async ev => { const fs = [...ev.target.files]; ev.target.value = ''; if(fs.length) await bmImport(fs); });
-  kids.push(h('div', { class:'btnrow' },
-    cfgDir ? h('button', { type:'button', class:'btn sm', id:'bmRefresh', onclick:bmRefresh }, 'Refresh list') : null,
-    h('button', { type:'button', class:'btn sm', id:'bmNew', onclick: () => { bmForm = bmForm ? null : { kind:'free', label:'' }; bmPaint(); const f = $('#bmNewName'); if(f) f.focus(); } }, '+ New file (map or unit)…'),
-    h('button', { type:'button', class:'btn sm', id:'bmImport', onclick: () => inp.click() }, svg('open'), 'Import file…'),
-    h('button', { type:'button', class:'btn sm', id:'bmExportAll', onclick:bmExportAll }, svg('down'), 'Export all'), inp));
-  if(bmForm){
-    const kindSel = h('select', { id:'bmNewKind', 'aria-label':'File type' }, h('option', { value:'free' }, 'Free camera (F11): a map'), h('option', { value:'obj' }, 'Onboard (aircraft cameras): a unit type'));
-    kindSel.value = bmForm.kind;
-    const nm = h('input', { type:'text', id:'bmNewName', value:bmForm.label, list:bmForm.kind === 'free' ? 'dl-maps' : null, autocomplete:'off', spellcheck:'false', placeholder:bmForm.kind === 'free' ? 'Map (e.g. Caucasus)' : 'Unit (e.g. F-16C_50)', 'aria-label':'Map or unit name' });
-    kindSel.addEventListener('change', () => { bmForm.kind = kindSel.value; bmForm.label = nm.value; bmPaint(); $('#bmNewName').focus(); });
-    const go = () => { if(bmCreate(kindSel.value, nm.value)){ bmForm = null; bmPaint(); derived(); } };
-    nm.addEventListener('keydown', ev => { if(ev.key === 'Enter') go(); if(ev.key === 'Escape'){ bmForm = null; bmPaint(); } });
-    kids.push(h('div', { class:'profrow bmform' }, kindSel, nm,
-      h('button', { type:'button', class:'btn primary', id:'bmNewOk', onclick:go }, 'Create'),
-      h('button', { type:'button', class:'btn', onclick: () => { bmForm = null; bmPaint(); } }, 'Cancel')),
-      h('p', { class:'hint' }, bmForm.kind === 'free'
-        ? 'The map name as DCS calls it (Caucasus, PersianGulf, Syria, MarianaIslands, Nevada, Normandy, TheChannel, SinaiMap, Falklands, Kola, Afghanistan, Iraq, GermanyCW…). It is the one in the file names CameraBookmarks<Map>.lua.'
-        : 'The unit type as DCS calls it (the file name in CameraObject, e.g. F-16C_50 or FA-18C_hornet).'));
-  }
-  return kids;
-}
-let bmPainting = false, bmAgain = false;
-function bmPaint(){
-  if(ui.tab !== 'bm') return;
-  /* al quitar un campo con el foco, el navegador lanza su «change» (y este repintaría dentro del repintado) */
-  if(bmPainting){ bmAgain = true; return; }
-  bmPainting = true;
-  try{ bmPaint1(); }finally{ bmPainting = false; }
-  if(bmAgain){ bmAgain = false; setTimeout(bmPaint, 0); }
-}
-function bmPaint1(){
-  bmMarkFns = [];
-  const F = $('#bmFiles'), L = $('#bmFree'), O = $('#bmObj');
-  if(!F) return;
-  F.replaceChildren(...bmFiles());
-  if(bmGroups === null){
-    if(cfgDir){ L.replaceChildren(h('p', { class:'hint' }, '…')); O.replaceChildren(); bmRefresh(); return; }
-    bmGroups = [];
-  }
-  const fr = bmGroups.filter(g => g.kind === 'free'), ob = bmGroups.filter(g => g.kind === 'obj');
-  L.replaceChildren(...(fr.length ? fr.map(bmGroupView) : [h('p', { class:'hint', id:'bmNone' }, BM.noneFree)]));
-  rtPaint();
-  O.replaceChildren(...(ob.length ? ob.map(bmGroupView) : [h('p', { class:'hint' }, BM.noneObj)]));
-}
-function renderBm(){
-  return [
-    sec('bmarchivos', 'Camera bookmark editor', 'The free camera bookmarks (F11, one file per map) and the onboard cameras of the aircraft view (one file per unit type, the same as the DCS object view), in the native DCS format. Edit names, coordinates, orientation and zoom, change the order (the number is the one of «Go to bookmark N» in Touch Portal), add new bookmarks and maps, import and export them. Changes are not written until you press «Save». The mod reads the file again on every F11 jump, so what you save applies as soon as you jump; DCS reads its own bookmarks when loading the mission.',
-      h('div', { id:'bmFiles' })),
-    sec('bmlibre', 'Free camera (F11)', 'DCS world coordinates in metres: X to the north, altitude above sea level and Z to the east. Heading in degrees from north (90 = east) and pitch (negative = looking down). No roll: the camera arrives level. «DCS format» is the same position in kilometres, as DCS writes it: you can paste a position copied from the game there.',
-      h('div', { id:'bmFree' })),
-    sec('bmobjeto', 'Onboard (aircraft cameras)', 'Position relative to the aircraft, in metres (forward, up, right) and orientation relative to it. Used by the aircraft view in onboard mode (RCtrl+F2 button).',
-      h('div', { id:'bmObj' })),
-    rtSection()];
-}
-function bmModInfo(){
-  const n = bmGroups ? bmGroups.reduce((a, g) => a + g.entries.length, 0) : null;
-  return h('div', {}, 'Saved bookmarks are edited in the tab ', h('b', {}, 'Bookmarks'), ': names, coordinates, order, new maps, import and export' + (n != null ? ' (' + n + ' bookmark(s) in ' + bmGroups.length + ' file(s))' : '') + '. ',
-    h('button', { type:'button', class:'btn sm', id:'bmGoTab', onclick: () => switchTab('bm') }, 'Open the bookmark editor'));
-}
+function bmPaint(){ if(ui.tab === 'bm') renderMain(); }       // tras cada cambio de la lista (marcadores y recorridos)
 /* =====================================================================
    Pestaña «Marcadores y recorridos»: editor de los recorridos de cámara (v0.18.0)
      Saved Games\DCS\Config\View\Bookmarks\Camera6DOF_Recorridos_<Mapa>.lua  (uno por mapa; los escribe el mod con Touch Portal)
@@ -2564,7 +1999,7 @@ function bmModInfo(){
    pos en metros (coordenadas del mundo de DCS), dir / up unitarios; t = segundos para llegar a ese keyframe desde el anterior (el del
    primero: el viaje desde donde esté la cámara y, en bucle, el tramo del último al primero).
    ===================================================================== */
-let rtFiles = [], rtForm = null;
+let rtFiles = [];
 const RT_HDR = 'Escrito por Camera6DOF (Deliverator).';
 const rtFileOf = map => 'Camera6DOF_Recorridos_' + bmSafe(map) + '.lua';
 const rtDirty = () => rtFiles.some(f => f.dirty);
@@ -2722,91 +2157,6 @@ function rtAddKey(f, r){
 }
 
 /* ---------- pintura ---------- */
-function rtKeyView(f, r, ri, k, i){
-  const r2 = (v, d) => String(+(+v).toFixed(d));
-  const ang = rtAngles(k);
-  const B = (t, tip, fn, cls, dis) => h('button', { type:'button', class:'btn sm' + (cls ? ' ' + cls : ''), title:tip, 'aria-label':tip + ' ' + (i + 1), disabled:dis, onclick:fn }, t);
-  const P = j => v => { if(Math.abs(k.pos[j] - v) < 1e-6) return; k.pos[j] = v; rtTouch(f); };
-  const A = w => v => { const a = rtAngles(k); if(Math.abs(a[w] - v) < 1e-6) return; a[w] = v; rtSetAngles(k, a.hd, a.pt, a.rl); rtTouch(f); };
-  const first = i === 0;
-  const tTip = first ? (r.loop ? 'Travel and closing' : 'Initial travel') : 'Segment';
-  return h('div', { class:'bme rtk' },
-    h('div', { class:'bme-h' },
-      h('span', { class:'bmn', title:'Keyframe ' + (i + 1) }, String(i + 1)),
-      h('span', { class:'hint rtkh' }, first ? (r.loop ? 'First: «Trip and closing» = seconds from wherever the camera is and, when looping, from the last one' : 'First: «Initial trip» = seconds from wherever the camera is') : 'Segundos para llegar desde el ' + i),
-      h('span', { class:'bme-b' },
-        B('↑', 'Move up keyframe', () => rtMove(r.keys, i, -1, f), '', i === 0), B('↓', 'Move down keyframe', () => rtMove(r.keys, i, 1, f), '', i === r.keys.length - 1),
-        B('Duplicate', 'Duplicate keyframe', () => { r.keys.splice(i + 1, 0, rtCopyKey(k)); rtChange(f); }),
-        B('Remove', 'Remove keyframe', () => rtDel(r.keys, i, f, 'Keyframe ' + (i + 1)), 'danger'))),
-    h('div', { class:'bme-f rtf' },
-      bmNum(tTip, r2(k.t, 3), 'any', v => { if(k.t === v) return; k.t = v; rtTouch(f); }, { unit:'s', min:0.2, max:3600 }),
-      bmNum('X (north)', r2(k.pos[0], 2), 'any', P(0), { unit:'m' }),
-      bmNum('Altitude', r2(k.pos[1], 2), 'any', P(1), { unit:'m' }),
-      bmNum('Z (east)', r2(k.pos[2], 2), 'any', P(2), { unit:'m' }),
-      bmNum('Heading', r2(ang.hd, 2), 'any', A('hd'), { unit:'°', min:-360, max:360 }),
-      bmNum('Pitch', r2(ang.pt, 2), 'any', A('pt'), { unit:'°', min:-89.9, max:89.9 }),
-      bmNum('Roll', r2(ang.rl, 2), 'any', A('rl'), { unit:'°', min:-180, max:180 }),
-      bmNum('FOV', k.fov === undefined ? '' : r2(k.fov, 2), 'any', v => { if(k.fov === v) return; k.fov = v; rtTouch(f); }, { unit:'°', min:1, max:170 })));
-}
-function rtRouteView(f, r, ri){
-  const nm = h('input', { type:'text', value:r.name, 'aria-label':'Name of route ' + (ri + 1), autocomplete:'off', spellcheck:'false', class:'bmname' });
-  nm.addEventListener('input', () => { if(r.name === nm.value) return; r.name = nm.value; rtTouch(f); });
-  const lp = h('input', { type:'checkbox', checked:r.loop, id:uid('rtl') });
-  lp.addEventListener('change', () => { r.loop = lp.checked; rtChange(f); });
-  const sumText = () => { const len = rtLen(r), app = r.keys.length ? r.keys[0].t : 0;
-    return r.keys.length + ' keyframe(s)' + (r.keys.length >= 2 ? ' · recorrido ' + rtShort(len) + ' s' + (r.loop ? ' per lap' : '') + ' · viaje inicial ' + rtShort(app) + ' s' : r.keys.length === 1 ? ' · a single keyframe: goes to it like a bookmark' : ' · add them in the game (Touch Portal: «Añadir keyframe») or here'); };
-  const sum = h('p', { class:'hint rtsum' }, sumText());
-  bmMarkFns.push(() => { sum.textContent = sumText(); });
-  const B = (t, tip, fn, cls, dis) => h('button', { type:'button', class:'btn sm' + (cls ? ' ' + cls : ''), title:tip, 'aria-label':tip + ' ' + (ri + 1), disabled:dis, onclick:fn }, t);
-  return h('div', { class:'rtr' },
-    h('div', { class:'bme-h rth' },
-      h('span', { class:'bmn', title:'Path number (order of «Recorrido siguiente / anterior» in Touch Portal)' }, String(ri + 1)), nm,
-      h('span', { class:'bme-b' },
-        h('label', { class:'rtloop', for:lp.id }, lp, ' Loop'),
-        B('↑', 'Move up route', () => rtMove(f.routes, ri, -1, f), '', ri === 0), B('↓', 'Move down route', () => rtMove(f.routes, ri, 1, f), '', ri === f.routes.length - 1),
-        B('Duplicate', 'Duplicate route', () => { f.routes.splice(ri + 1, 0, { name:r.name + ' (copy)', loop:r.loop, keys:r.keys.map(rtCopyKey) }); rtChange(f); }),
-        B('Remove', 'Remove route', () => rtDel(f.routes, ri, f, 'Route «' + r.name + '»'), 'danger'))),
-    sum,
-    ...r.keys.map((k, i) => rtKeyView(f, r, ri, k, i)),
-    h('div', { class:'btnrow bmbar' }, h('button', { type:'button', class:'btn sm', onclick: () => rtAddKey(f, r) }, '+ Add keyframe')));
-}
-function rtFileView(f){
-  const n = f.routes.length;
-  const dirtyTag = h('span', { class:'tag', hidden:!f.dirty }, f.isNew ? 'new, not saved' : 'not saved');
-  const canDisk = cfgDir && hasFS;
-  const sv = h('button', { type:'button', class:'btn sm primary', disabled:!f.dirty, onclick: () => rtSave(f) }, svg('save'), canDisk ? 'Save' : 'Save (download)');
-  const ds = h('button', { type:'button', class:'btn sm', disabled:!f.dirty, onclick: () => rtDiscard(f) }, 'Discard changes');
-  const card = h('div', { class:'bmgrp grp rtgrp' + (f.dirty ? ' dirty' : '') },
-    h('div', { class:'sub' }, h('h3', {}, 'Map ' + f.map.replace(/_/g, ' ')), h('span', { class:'bmtags' }, dirtyTag, h('span', { class:'tag ok' }, n + ' route(s)'))),
-    h('p', { class:'hint bmfile' }, 'Bookmarks\\' + f.name + (f.bad ? ' · ' + f.bad + ' invalid keyframe(s) (removed when saving)' : '')),
-    n ? f.routes.map((r, ri) => rtRouteView(f, r, ri)) : h('p', { class:'hint' }, 'No routes.'),
-    h('div', { class:'btnrow bmbar' },
-      h('button', { type:'button', class:'btn sm', onclick: () => { f.routes.push({ name:'Route ' + (f.routes.length + 1), loop:false, keys:[] }); rtChange(f); } }, '+ Nuevo recorrido'), sv, ds,
-      h('button', { type:'button', class:'btn sm', onclick: () => { triggerDownload(rtSerialize(f), f.name); toast('Exported ' + f.name); } }, svg('down'), 'Export')));
-  bmMarkFns.push(() => { dirtyTag.hidden = !f.dirty; card.classList.toggle('dirty', f.dirty); sv.disabled = !f.dirty; ds.disabled = !f.dirty; });
-  return card;
-}
-function rtPaint(){
-  const L = $('#rtList'); if(!L) return;
-  const inp = h('input', { type:'file', accept:'.lua,text/plain', multiple:true, hidden:true });
-  inp.addEventListener('change', async ev => { const fs = [...ev.target.files]; ev.target.value = ''; if(fs.length) await rtImport(fs); });
-  const kids = [h('div', { class:'btnrow' },
-    h('button', { type:'button', class:'btn sm', id:'rtNew', onclick: () => { rtForm = rtForm ? null : { map:'' }; bmPaint(); const x = $('#rtNewMap'); if(x) x.focus(); } }, '+ Recorridos de otro mapa…'),
-    h('button', { type:'button', class:'btn sm', onclick: () => inp.click() }, svg('open'), 'Import file…'), inp)];
-  if(rtForm){
-    const nm = h('input', { type:'text', id:'rtNewMap', value:rtForm.map, list:'dl-maps', autocomplete:'off', spellcheck:'false', placeholder:'Map (e.g. Caucasus)', 'aria-label':'Nombre del mapa' });
-    const go = () => { if(rtCreate(nm.value)){ rtForm = null; bmPaint(); derived(); } };
-    nm.addEventListener('keydown', ev => { if(ev.key === 'Enter') go(); if(ev.key === 'Escape'){ rtForm = null; bmPaint(); } });
-    kids.push(h('div', { class:'profrow bmform' }, nm, h('button', { type:'button', class:'btn primary', onclick:go }, 'Create'),
-      h('button', { type:'button', class:'btn', onclick: () => { rtForm = null; bmPaint(); } }, 'Cancel')));
-  }
-  kids.push(...(rtFiles.length ? rtFiles.map(rtFileView) : [h('p', { class:'hint', id:'rtNone' }, 'No camera paths. Create them in the game with Touch Portal (Recorridos → «Añadir keyframe» in the free camera) or here with «Paths for another map…».')]));
-  L.replaceChildren(...kids);
-}
-function rtSection(){
-  return sec('bmrecorridos', 'Camera paths', 'Lists of keyframes of their own (separate from the bookmarks), one file per map. Each keyframe stores the position, the orientation (with roll) and the zoom, and the seconds it takes to reach it from the previous one: for the first, the trip from wherever the camera is and, when looping, also the leg from the last to the first. The camera passes through all of them on a smooth curve without stopping; without loop it starts and stops smoothly. In the game: Touch Portal → Recorridos («Añadir keyframe», «Reproducir», «Parar», «Bucle»…). Moving an axis during the path releases it; with target tracking on, the camera looks at the aircraft. The mod reloads the file when you save it here, even during a mission.',
-    h('div', { id:'rtList' }));
-}
 /* =====================================================================
    Cabecera, raíl, cajón, panel de curva y código, render principal
    ===================================================================== */
@@ -2817,107 +2167,12 @@ function updateCfgBtn(){
   b.replaceChildren(svg('folder'), pfNeedsPerm ? 'Reconnect Config folder…' : on ? 'DCS Config connected' : 'Connect DCS Config folder');
   b.title = 'Saved Games\\DCS\\Config' + (cfgDir ? ' (' + cfgDir.name + ')' : '');
 }
-function renderHeader(){
-  const b = $('#btnCfg'); b.onclick = () => pfConnect(); updateCfgBtn();
-  $('#tabs').replaceChildren(...[['mod', 'Camera6DOF (mod)'], ['bm', 'Marcadores y recorridos'], ['view', 'DCS View.lua / Server.lua']].map(([id, t]) =>
-    h('button', { type:'button', class:'tab', role:'tab', 'aria-selected':String(ui.tab === id), id:'tab-' + id, 'data-tab':id, onclick: () => switchTab(id) }, t)));
-  const kbd = h('span', { class:'kbd', 'aria-hidden':'true' }, isMac ? '⌘S' : 'Ctrl S');
-  const A = $('#actions');
-  if(ui.tab === 'mod'){
-    A.replaceChildren(
-      h('button', { type:'button', class:'btn', id:'btnOpen', title:'Open an existing Camera6DOF.lua', onclick:openFile }, svg('open'), 'Open file…'),
-      h('button', { type:'button', class:'btn', id:'btnDownload', title:'Download a copy as Camera6DOF.lua', onclick:download }, svg('down'), 'Download'),
-      h('button', { type:'button', class:'btn', id:'btnReset', title:'Back to the mod defaults', onclick:resetDefaults }, svg('reset'), 'Defaults'),
-      h('button', { type:'button', class:'btn primary', id:'btnSave', title:'Save the changes to the open file', onclick:saveFile }, svg('save'), 'Save', kbd));
-  } else if(ui.tab === 'bm'){
-    A.replaceChildren(
-      h('button', { type:'button', class:'btn', id:'bmExportTop', title:'Download all bookmark files', onclick:bmExportAll }, svg('down'), 'Export all'),
-      h('button', { type:'button', class:'btn primary', id:'bmSaveAll', title:cfgDir ? 'Save all changed bookmark files' : 'No folder connected: download the changed files', onclick:bmSaveAll }, svg('save'), cfgDir ? 'Save all' : 'Save (download)', kbd));
-  } else {
-    A.replaceChildren(
-      h('button', { type:'button', class:'btn', id:'vwDownload', onclick: () => vwDownload(vwKind) }, svg('down'), 'Download'),
-      h('button', { type:'button', class:'btn primary', id:'vwSave', title:vwDest === 'inst' ? 'Save to Config\\View of the DCS installation (with a backup of the original)' : 'Save the full copy to Saved Games\\DCS\\Config\\View', onclick: () => vwSave(vwKind) }, svg('save'), vwDest === 'inst' ? 'Save to installation' : 'Save copy', kbd));
-  }
-  renderDock();
-}
-function renderDock(){
-  $('#dock').replaceChildren(...[
-    h('span', { class:'pill', id:'dockPill' }, h('i'), h('span', {}, '')),
-    h('span', { class:'spacer' }),
-    ui.tab === 'mod' ? h('button', { type:'button', class:'btn', id:'btnSheet', 'aria-haspopup':'dialog', onclick: () => openSheet(true) }, svg('curve'), 'Curve and code') : null,
-    h('button', { type:'button', class:'btn primary', id:'dockSave', onclick: () => ui.tab === 'mod' ? saveFile() : ui.tab === 'bm' ? bmSaveAll() : vwSave(vwKind) }, svg('save'), ui.tab === 'mod' ? 'Save' : ui.tab === 'bm' ? 'Save all' : vwDest === 'inst' ? 'Save to installation' : 'Save copy')].filter(Boolean));
-}
-function switchTab(id){
-  ui.tab = id; ui.q = ''; renderHeader(); renderMain(); $('#shell').classList.toggle('dcs', id !== 'mod'); openSheet(false); window.scrollTo({ top:0, behavior:'instant' });
-}
 function vwTab(which){ switchTab(which === 'view' ? 'view' : 'mod'); }
 
-function secDirty(id){
-  const keys = SEC_KEYS[id] || [];
-  return keys.some(k => {
-    if(k === '*') return [...new Set(Object.keys(state).concat(Object.keys(saved)))].filter(x => !KNOWN_KEYS.includes(x)).some(x => !deq(state[x], saved[x]));
-    return !deq(state[k], saved[k]);
-  });
-}
-function renderRail(){
-  const items = ui.tab === 'mod' ? MOD_SECS : ui.tab === 'bm' ? [['bmarchivos', 'Files'], ['bmlibre', 'Free camera (F11)'], ['bmobjeto', 'Onboard'], ['bmrecorridos', 'Routes']] : (vwKind === 'Server' ? [['conexion', 'File'], ['parametros', 'Parameters'], ['cabeza', 'Head limits'], ['changes', 'Changes']] : [['conexion', 'File'], ['parametros', 'Parameters'], ['changes', 'Changes']]);
-  $('#rail').replaceChildren(...items.map(([id, t]) =>
-    h('a', { href:'#sec-' + id, 'data-id':id, onclick: e => { e.preventDefault(); const s = $('#sec-' + id); if(s) s.scrollIntoView({ block:'start' }); } },
-      h('span', {}, t), ui.tab !== 'view' ? h('span', { class:'dot', hidden:true, title:'Unsaved changes' }) : h('span', { class:'cnt', hidden:true }))));
-}
-function updateRail(){
-  for(const a of $$('#rail a')){
-    const id = a.dataset.id, d = a.lastChild;
-    if(ui.tab === 'mod'){ const dirty = secDirty(id); d.hidden = !dirty; const s = $('#sec-' + id); if(s) s.classList.toggle('dirty', dirty); }
-    else if(ui.tab === 'bm'){ const k = id === 'bmlibre' ? 'free' : id === 'bmobjeto' ? 'obj' : null; const dirty = id === 'bmrecorridos' ? rtDirty() : !!(k && bmGroups && bmGroups.some(g => g.kind === k && g.dirty)); d.hidden = !dirty; const s = $('#sec-' + id); if(s) s.classList.toggle('dirty', dirty); }
-    else if(id === 'changes'){ const F = VW[vwKind]; const n = F.cur == null ? 0 : vwChangeList(vwKind).length + vwCustom(vwKind).length; d.hidden = !n; d.textContent = n; }
-    else d.hidden = true;
-  }
-}
-function spy(){
-  const secs = $$('main .sec'); if(!secs.length) return;
-  const off = window.innerWidth >= 1180 ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh')) || 96) + 40 : 100;
-  let cur = secs[0].id;
-  secs.forEach(s => { if(s.getBoundingClientRect().top <= off) cur = s.id; });
-  if(window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = secs[secs.length - 1].id;
-  for(const a of $$('#rail a')){
-    const on = 'sec-' + a.dataset.id === cur;
-    if(on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
-    if(on && window.innerWidth < 1180){ const r = $('#rail'); const l = a.offsetLeft - r.clientWidth / 2 + a.clientWidth / 2; if(Math.abs(r.scrollLeft - l) > 40) r.scrollTo({ left:l }); }
-  }
-}
 let ticking = false;
 addEventListener('scroll', () => { if(!ticking){ ticking = true; requestAnimationFrame(() => { ticking = false; spy(); }); } }, { passive:true });
 
 /* ---------- render principal ---------- */
-function renderMain(focusId){
-  binds = {}; vwBinds = []; marks = []; summaries = []; dgroups = []; cwRegs = [];
-  const m = $('#main'), y = window.scrollY;
-  m.replaceChildren();
-  if(ui.tab === 'mod'){
-    m.append(...[
-      h('div', { id:'msgLoad', role:'alert', hidden:true }),
-      h('div', { id:'cwBar', class:'note warn', role:'status', hidden:true }),
-      window.showOpenFilePicker ? null : note('warn', 'info', 'Your browser cannot save directly over the file (use Chrome or Edge for that). With this one you can open the file and «Download».'),
-      renderPerfiles(), renderMovimiento(), renderEjes(), renderZoom(), renderBotones(), renderMarcadores(), renderDispositivos(), renderAvanzado()].filter(Boolean));
-    paintLoadMsg(); paintProfiles(); paintBookmarks();
-    $('#shell').classList.remove('dcs');
-  } else if(ui.tab === 'bm'){
-    m.append(...renderBm()); bmPaint();
-    $('#shell').classList.add('dcs');
-  } else {
-    m.append(...renderDcs()); applyFilter();
-    $('#shell').classList.add('dcs');
-  }
-  if(ui.tab === 'bm') m.append(h('footer', { class:'foot', id:'foot' }, 'When saving a bookmark file, the first time one that was not from Camera6DOF is rewritten, a copy is kept as .c6d_backup. Without a connected folder, «Save» downloads the file: copy it to Saved Games\\DCS\\Config\\View\\Bookmarks\\terrains (F11), \\CameraObject (onboard) or, for camera paths, to Bookmarks. ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves everything.')));
-  else m.append(h('footer', { class:'foot', id:'foot' }, ui.tab === 'mod'
-    ? [h('span', {}, 'When saving, the file is rewritten in full with every value explicit; '), h('b', {}, 'comments are lost'), ' that you had written by hand. Options this configurator does not know are kept. Made for Camera6DOF v0.31.0 (negative curves and buttons need recent versions of the mod). ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]
-    : ['Here the text of your copy is kept as is (comments, functions and unknown parameters): only the values you change are replaced. The installation file is only modified if you choose «Save to: DCS installation» (the original is saved first as .c6d_original). Changes to View.lua and Server.lua belong to the game, not the mod, and apply when DCS restarts. Made for Camera6DOF v0.31.0. ', h('span', { class:'hint' }, 'Shortcut: Ctrl/Cmd+S saves.')]));
-  m.append(h('p', { class:'foot', id:'credit' }, 'Camera6DOF by Deliverator. May be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0).'));
-  renderRail(); derived();
-  window.scrollTo({ top:y, behavior:'instant' });
-  if(focusId){ const e = document.getElementById(focusId); if(e) e.focus({ preventScroll:true }); }
-}
 
 /* ---------- curva de respuesta y código ---------- */
 function shapeFn(v, dz, ex){
@@ -3036,27 +2291,20 @@ function openSheet(v){
 
 /* ---------- derivados: se llama tras cada cambio ---------- */
 function updateStatus(){
-  const st = $('#status'); let dirty, label, txt, short;
+  const st = $('#status'); let dirty, label, txt;
   if(ui.tab === 'mod'){
     dirty = modDirty(); label = 'File: ' + (fileName || '(none open)');
     txt = dirty ? 'Unsaved changes' : loadedFromFile ? 'Saved' : 'Defaults';
   } else if(ui.tab === 'bm'){
     dirty = bmDirty(); label = 'Bookmarks: ' + (cfgDir ? cfgDir.name + '\\View\\Bookmarks' : 'no folder connected');
     txt = dirty ? 'Unsaved changes' : 'No changes';
-  } else {
-    const F = VW[vwKind]; dirty = F.dirty; label = 'File: ' + VW_FILES[vwKind];
-    txt = dirty ? 'Unsaved changes' : F.cur == null ? 'Not loaded' : F.savedText != null ? 'Copy saved' : 'Original';
+  } else {                               // en DCS la cabecera habla de los dos archivos (View.lua y Server.lua)
+    const L = Object.keys(VW_FILES).map(k => VW[k]); dirty = L.some(F => F.dirty); label = 'View.lua and Server.lua';
+    txt = dirty ? 'Unsaved changes' : L.every(F => F.cur == null) ? 'Not loaded' : L.some(F => F.savedText != null) ? 'Copy saved' : 'Originals';
   }
-  short = dirty ? 'Not saved' : txt;
   st.replaceChildren(h('span', {}, h('b', {}, label)), h('span', { class:'pill' + (dirty ? ' dirty' : '') }, h('i'), txt));
-  const dp = $('#dockPill'); if(dp){ dp.className = 'pill' + (dirty ? ' dirty' : ''); dp.lastChild.textContent = short; dp.title = label; }
-  document.title = ((modDirty() || vwAnyDirty() || bmDirty()) ? '● ' : '') + 'Camera6DOF · Configurator';
 }
-function updateActions(){
-  if(ui.tab !== 'view') return;
-  const none = VW[vwKind].cur == null;
-  for(const id of ['vwSave', 'vwDownload', 'dockSave']){ const b = $('#' + id); if(b) b.disabled = none; }
-}
+function updateActions(){ if(ui.tab !== 'view') return; const b = $('#vwSave'); if(b) b.disabled = Object.keys(VW_FILES).every(k => VW[k].cur == null); }
 const CW_BTN = [
   ['shift', 'Shift button'],
   ['boost.move.button', 'Boosted translation speed'], ['boost.turn.button', 'Boosted rotation speed'],
@@ -3102,25 +2350,6 @@ function cwConflicts(){
   }
   return { byPath, groups:Object.values(bySrc) };
 }
-function updateConflicts(){
-  if(ui.tab !== 'mod') return;
-  const r = cwConflicts();
-  for(const g of cwRegs){
-    const c = r.byPath[g.path];
-    g.row.classList.toggle('cw', !!c);
-    g.warn.hidden = !c;
-    g.warn.textContent = c ? CW_T.same + c.map(x => x.label).join(', ') + (c.some(x => x.maybe) ? CW_T.maybe : '') : '';
-  }
-  const bar = $('#cwBar'); if(!bar) return;
-  bar.hidden = !r.groups.length;
-  if(r.groups.length) bar.replaceChildren(svg('warn'), h('div', {}, h('b', {}, String(r.groups.length)), CW_T.bar1,
-    ...r.groups.flatMap((g, i) => [i ? ' · ' : '', h('b', {}, g.show), ' → ' + [...g.labels].join(' / ')])));
-}
-function derived(){
-  marks.forEach(f => f()); summaries.forEach(f => f()); updateConflicts();
-  updateStatus(); updateRail(); updateCurve(); updateCode(); updateDcsMeta(); updateActions(); spy();
-}
-
 /* =====================================================================
    Campos de las opciones del mod, por su ruta (generado una vez desde ui_b.js; ahora se edita aqui).
    FLD['track.radius']() devuelve la fila del campo, enlazada a state.
@@ -4078,9 +3307,6 @@ function renderHeader(){
 }
 /* en Marcadores hay opciones del mod (botones, tiempos) y archivos de marcadores: «Guardar» guarda las dos cosas */
 async function nxSaveAll(){ if(modDirty()) await saveFile(); if(bmDirty()) await bmSaveAll(); }
-function renderDock(){}
-function renderRail(){}
-function updateRail(){}
 function spy(){}
 function renderMain(focusId){
   if(NX.painting){ NX.again = true; return; }        // un campo con el foco lanza «change» al quitarlo: no repintar dentro del repintado
@@ -4111,7 +3337,7 @@ function nxRender(focusId){
         h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
         h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
   }
-  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.31.0.'));
+  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.31.1.'));
   m.replaceChildren(...kids);
   renderHeader();
   paintLoadMsg(); paintProfiles();
@@ -4119,13 +3345,6 @@ function nxRender(focusId){
   window.scrollTo({ top:y, behavior:'instant' });
   if(focusId){ const e = document.getElementById(focusId); if(e) e.focus({ preventScroll:true }); }
 }
-/* en DCS la cabecera habla de los dos archivos (View.lua y Server.lua), no del ultimo que se toco */
-{ const f0 = updateStatus; updateStatus = function(){ f0(); if(ui.tab !== 'view') return;
-    const L = Object.keys(VW_FILES).map(k => VW[k]), dirty = L.some(F => F.dirty);
-    const txt = dirty ? 'Unsaved changes' : L.every(F => F.cur == null) ? 'Not loaded' : L.some(F => F.savedText != null) ? 'Copy saved' : 'Originals';
-    $('#status').replaceChildren(h('span', {}, h('b', {}, 'View.lua and Server.lua')), h('span', { class:'pill' + (dirty ? ' dirty' : '') }, h('i'), txt)); }; }
-updateActions = function(){ if(ui.tab !== 'view') return; const b = $('#vwSave'); if(b) b.disabled = Object.keys(VW_FILES).every(k => VW[k].cur == null); };
-bmPaint = function(){ if(ui.tab === 'bm') renderMain(); };       // (ui_bm.js y ui_rt.js lo llaman tras cada cambio de la lista)
 { const f0 = hdAdd; hdAdd = function(){ const n = hdPick && String(hdPick.name || '').trim(); f0(); if(n && hdBlocks(VW.Server.cur).some(b => b.name === n)){ NX.hd = n; renderMain(); } }; }
 { const f0 = hdAddMeasured; hdAddMeasured = function(name){ f0(name); NX.hd = name; renderMain(); }; }
 function updateConflicts(){               // (el de ui_e.js solo actuaba en la pestaña del mod)
@@ -4205,4 +3424,8 @@ vwRestore();
 requestAnimationFrame(nxFrame);
 window.__c6 = { nx:NX, go:nxGo, get state(){ return state; }, get saved(){ return saved; }, toLua, parseLua, mergeConfig, loadText, DEFAULTS, render:renderMain,
   setDevs(list){ NX.devs = list; renderMain(); }, setDirs(i, c){ instDir = i; cfgDir = c; updateCfgBtn(); },
-  VW, vwLoad, get bm(){ return bmGroups; }, get rt(){ return rtFiles; }, bmRefresh, get vwKind(){ return vwKind; } };
+  hd:{ blocks:hdBlocks, limits:hdLimits, setLimits:hdSetLimits, fromViews:hdFromViews, names:hdNames, addBlock:hdAddBlock, changes:hdChanges, get pick(){ return hdPick; } },
+  rt:{ get files(){ return rtFiles; }, parse:rtParse, serialize:rtSerialize, angles:rtAngles, setAngles:rtSetAngles, len:rtLen, create:rtCreate },
+  bm:{ get groups(){ return bmGroups; }, parse:bmParse, serialize:bmSerialize, edge:bmEdge, angles:bmAngles, dir:bmDir, saveAll:bmSaveAll, refresh:bmRefresh, create:bmCreate, imp:bmImport },
+  VW, vwApply, vwSaveInst, vwRestoreInst, vwSetDest, get vwDest(){ return vwDest; }, vwSet, vwRenderAll, vwTab, vwChangeList, vwDrift, vwOutText, vwRebuildText, vwRebuild, vwSave, vwLoad,
+  analyze, luaPatch, pfConnect, bmRefresh, get vwKind(){ return vwKind; } };

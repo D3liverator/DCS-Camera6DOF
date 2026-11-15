@@ -1,4 +1,4 @@
-# Camera6DOF v0.31.0
+# Camera6DOF v0.31.1
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -38,8 +38,9 @@ funcionan como siempre (ver «Otras vistas de DCS»).
 
 ```
 LEEME.md                          este archivo
-README.md                         quick guide in English
-Actualizar.cmd / Actualizar.ps1   instala o actualiza el mod (doble clic; ver «Instalación»)
+README.md                         el mismo manual en inglés
+Actualizar.cmd / Install.cmd      instalan o actualizan el mod (doble clic; hacen lo mismo; ver «Instalación»)
+Actualizar.ps1                    el script que ejecutan
 Camera6DOF-Configurador.html      configurador (ábrelo con Chrome o Edge)
 Saved Games/DCS/Config/Camera6DOF.lua   configuración de partida del mod (sin ejes ni botones: se asignan con el configurador)
 Saved Games/DCS/Scripts/Hooks/Camera6DOF-hook.lua   el mod (lo carga DCS)
@@ -52,7 +53,7 @@ TouchPortal/Camera6DOF-Airshow.tpz2  página de Touch Portal lista para usar (13
 ## Instalación
 
 **Descomprime el zip y haz doble clic en `Actualizar.cmd`** (mejor con DCS cerrado). Sirve para instalar la primera vez y para cada
-versión nueva:
+versión nueva. Sus mensajes salen en español si Windows está en español y en inglés si no:
 
 - Busca tus carpetas de DCS en Saved Games (`DCS`, `DCS.openbeta`, `DCS.instancia1`…), te enseña la versión que tiene cada una y te
   pregunta dónde instalar. Si varias comparten `Scripts` por *junction*, la copia una sola vez.
@@ -89,7 +90,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.31.0 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.31.1 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -171,7 +172,7 @@ valores que tocas. Vale **al reiniciar DCS entero**.
 
 | Opción | Paquete | Qué hace |
 |---|---|---|
-| `speed.move` / `speed.turn` | 160 / 50 | m/s y grados/s con el eje a fondo |
+| `speed.move` / `speed.turn` | 160 / 55 | m/s y grados/s con el eje a fondo |
 | `smoothing` | 0.15 | Suavizado en segundos (0 = sin suavizado) |
 | `deadzone` | 0.01 | Zona muerta (0 a 0.95) |
 | `expo` | 0.10 | Curva (−1 a 1): 0 lineal; positivo = más fino cerca del centro; negativo = más sensible cerca del centro |
@@ -186,8 +187,8 @@ valores que tocas. Vale **al reiniciar DCS entero**.
 | `debug.overlay` | false | Indicador de depuración y avisos en pantalla |
 | `enabled` | true | Desactiva el mod sin desinstalarlo |
 
-Si `Camera6DOF.lua` falta o tiene un error de sintaxis, el mod lo avisa en el log (y en pantalla con `debug.overlay`) y funciona sin
-ejes ni botones hasta que se corrija.
+Si `Camera6DOF.lua` falta o tiene un error de sintaxis, el mod lo avisa en el log y en pantalla, y funciona sin ejes ni botones
+hasta que se corrija.
 
 ### Referencia de opciones
 
@@ -503,12 +504,12 @@ amortiguación (~0,2).
 Una vista de avión propia del mod, **dentro de la cámara libre (F11)**: la cámara sigue a un avión leyendo su posición, sin los
 límites de la F2 y la vista de objeto de DCS (viaje a cualquier distancia, cambio directo de avión). Tiene tres modos.
 
-- **Encenderla:** con los botones de vista del mod o de Touch Portal (*Vista* → F2 = persecución, Objeto = onboard, Órbita libre),
+- **Encenderla:** con los botones de vista del mod o de Touch Portal (*Aircraft view* → *View*: F2 = persecución, onboard, free orbit),
   o con *Tomar* (ver «Elegir y tomar»). Desde fuera de F11 entran antes en F11. Sigue al avión del seguimiento o, si no hay, al que
   mira la cámara (hasta 20 km). El botón F11 la apaga y deja la cámara donde está; también se apaga con un salto de grupo, un
   marcador de F11 o al salir de F11.
 - **Viaje:** al encenderla o cambiar de avión, la cámara sale con su velocidad y llega en el tiempo de `view_transition` (en el
-  paquete, 5 s hasta 1 km y hasta 10 s a 20 km; más lejos, corte).
+  paquete, 10 s hasta 1 km y hasta 15 s a 20 km; más lejos, corte).
 - **Avión siguiente / anterior** pasan al **líder del grupo siguiente / anterior** (orden natural de los nombres: `#1`, `#2`…
   `#10`); *Líder del grupo* pasa al líder del grupo que se sigue.
 
@@ -516,7 +517,7 @@ límites de la F2 y la vista de objeto de DCS (viaje a cualquier distancia, camb
 esfera, y lo mira siempre. Giro y cabeceo **orbitan** (`chase.orbit_rate`); adelante / atrás **acercan y alejan** (`chase.zoom_rate`,
 entre `min_distance` y `max_distance`). `chase.frame`: `heading` (gira con el rumbo del avión, sin inclinarse), `world` (fija respecto
 al mapa) o `attitude` (con todo el avión); `chase.lag` = segundos con que sigue sus giros. Los marcadores son los de F11.
-- **Órbita de grupo** (Touch Portal → *Cámara* → *Órbita de grupo*): orbita alrededor del **centro de la formación** (los aviones a
+- **Órbita de grupo** (Touch Portal → *Camera* → *Group orbit*): orbita alrededor del **centro de la formación** (los aviones a
   menos de `track.radius` m en cadena), alejándose hasta que cabe; el paso entre avión y formación es suave. Se queda puesta para la
   próxima vez.
 
@@ -534,7 +535,7 @@ Una mezcla de la órbita y la cámara libre: la cámara **va con el avión** (o,
 formación**) pero los ejes la mueven **libremente en los seis ejes**, como en F11. Si no tocas nada, se queda en el mismo sitio
 respecto al avión (no gira con él ni lo mira; ponle el seguimiento si quieres que lo mire).
 
-- **Tomarla:** Touch Portal → *Producción* → *Tomar Órbita libre* (sobre el avión elegido), *Vista* → *Órbita libre* (sobre el que
+- **Tomarla:** Touch Portal → *Aircraft view* → *Take: free orbit* (sobre el avión elegido), *View: free orbit* (sobre el que
   se mira) o `views.orbit_free`. Desde lejos viaja como la órbita; desde la órbita o el onboard del mismo avión se queda donde está.
 - Funciona todo lo de la cámara libre: velocidades, nivelado, seguimiento, zoom automático, cámara en mano. La *Órbita de grupo*
   cambia la referencia entre el avión y su formación sin mover la cámara.
@@ -545,7 +546,7 @@ La cámara de la **cabina (F1) de tu avión** con los seis ejes: te mueves por l
 que DCS deja mover la cabeza, la cámara **sale sola a la vista onboard** del mismo avión (F11, pegada al avión) y sigue moviéndose
 por fuera; al volver a meterla, **regresa a la cabina**. Todo sin saltos y con la inercia de la cámara.
 
-- **Encenderlo y apagarlo:** Touch Portal → *Producción* → *Tomar Cabina*, o `views.cockpit` (configurador → Funciones → Modo
+- **Encenderlo y apagarlo:** Touch Portal → *Aircraft view* → *Take: cockpit*, o `views.cockpit` (configurador → Funciones → Modo
   cabina). Si no estás en la cabina, entra antes. Otra pulsación lo apaga (si estabas fuera, la cámara se queda en la vista
   onboard). También se apaga con otro botón de vista o de tomar, o al cambiar de vista con las teclas de DCS. Desde la cabina los
   botones del mando no llegan al mod (`cockpit_release`): usa Touch Portal.
@@ -564,9 +565,9 @@ por fuera; al volver a meterla, **regresa a la cabina**. Todo sin saltos y con l
   cabina (guiñada menos de 170°, cabeceo menos de 85°, alabeo menos de 80°, zoom de 20° a 140°) y ese giro ya lo has hecho dentro de
   la cabina, regresa con la cabeza en ese sitio. Lo del giro es porque mirando atrás el cuerpo se aparta 0,2 m o más y el mod solo
   sabe cuánto en los giros que ha visto: si no, gira la cámara hacia delante para entrar.
-- **A mano desde Touch Portal:** *Producción* → *Salir / volver a la cabina* sale sin empujar contra un tope, o vuelve aunque la
+- **A mano desde Touch Portal:** *Aircraft view* → *Cockpit: leave / return* sale sin empujar contra un tope, o vuelve aunque la
   cámara esté fuera de la caja (entonces es un corte: la cabeza va al punto de la caja más cercano). El estado *modo cabina*
-  (*Apagado* / *Dentro* / *Fuera*, con su color) sirve para que el botón *Tomar Cabina* muestre dónde está la cámara.
+  (*Off* / *Inside* / *Outside*) sirve para que el botón *Take: cockpit* muestre dónde está la cámara.
 - **Cabinas conocidas:** lo que mide de cada avión (la escala de los comandos, los topes, cuánto se aparta el cuerpo al girar y una
   copia de su `Views.lua`) se guarda en `Config\Camera6DOF_Cabinas.lua`. La siguiente vez en ese avión no calibra, sale por cada lado
   sin parada y puede volver mirando hacia atrás. Si cambias `Server.lua` o el `Views.lua` del avión, el mod lo nota y mide los topes
@@ -589,16 +590,16 @@ grúa o un dron. Son **fijos en el mapa** y van **aparte de los marcadores**.
 - **Cada keyframe** guarda la posición, la orientación (con alabeo), el zoom y **los segundos para llegar a él desde el anterior**.
   Los del primero son el viaje desde donde esté la cámara y, en bucle, el tramo del último al primero. Al añadirlo vale
   `bookmarks.route_time`; luego se cambia en el configurador.
-- **Montarlo** (Touch Portal → *Recorridos de cámara*, en F11): coloca la cámara y *Añadir keyframe*; repite. *Borrar último
-  keyframe*, *Nuevo recorrido* y *Recorrido siguiente / anterior* para elegir cuál.
-- **Retocarlo desde el juego:** el recorrido elegido tiene un **keyframe actual**. *Keyframe siguiente / anterior* y *Recorridos: ir
-  al keyframe N* llevan la cámara a él (dos pulsaciones = sin viaje); colócala con los ejes y *Sustituir keyframe* (conserva sus
-  segundos), *Insertar keyframe después* o *Borrar keyframe actual*.
-- **Reproducir:** *Reproducir* lleva la cámara al primer keyframe y sigue; sin bucle se para suave en el último. **Dos pulsaciones
-  seguidas** = **corte** (empieza en el primero sin viaje). *Recorridos: reproducir el recorrido N* lo elige y lo reproduce de una vez.
+- **Montarlo** (Touch Portal → *Routes*, en F11): coloca la cámara y *Add keyframe*; repite. *Delete last keyframe*, *New route*
+  y *Next / Previous route* para elegir cuál.
+- **Retocarlo desde el juego:** el recorrido elegido tiene un **keyframe actual**. *Next / Previous keyframe* y *Go to keyframe
+  number* llevan la cámara a él (dos pulsaciones = sin viaje); colócala con los ejes y *Replace keyframe* (conserva sus
+  segundos), *Insert keyframe after* o *Delete current keyframe*.
+- **Reproducir:** *Play* lleva la cámara al primer keyframe y sigue; sin bucle se para suave en el último. **Dos pulsaciones
+  seguidas** = **corte** (empieza en el primero sin viaje). *Play route number* lo elige y lo reproduce de una vez.
   Desde otra vista de DCS entra en F11 y empieza ya en el primer keyframe.
-- **Bucle:** *Bucle (encender / apagar)*; del último vuelve al primero sin tirón.
-- **Salir cuando quieras:** **mover cualquier eje** suelta el recorrido con la velocidad que llevaba; *Parar* lo para en seco. También
+- **Bucle:** *Loop (on / off)*; del último vuelve al primero sin tirón.
+- **Salir cuando quieras:** **mover cualquier eje** suelta el recorrido con la velocidad que llevaba; *Stop* lo para en seco. También
   lo acaban un marcador, un salto de grupo, la vista de avión o salir de F11.
 - **Seguimiento:** con el seguimiento, la posición va por el recorrido y la cámara mira al avión seguido. Nivelado, cámara en mano y
   zoom automático funcionan como siempre. **Zoom:** si todos los keyframes lo tienen, el recorrido lo lleva; si mueves el zoom, deja
@@ -607,7 +608,7 @@ grúa o un dron. Son **fijos en el mapa** y van **aparte de los marcadores**.
 
 ## Elegir y tomar
 
-Para realizar en directo, los botones de *Producción* (Touch Portal) se reparten en dos clases:
+Para realizar en directo, los botones de la acción *Aircraft view* (Touch Portal) se reparten en dos clases:
 
 - **Elegir** (no mueven la cámara): *avión* anterior / siguiente (todos los aviones de la misión, en orden natural de sus nombres),
   *vista onboard* anterior / siguiente (las cámaras del tipo del avión elegido) y *marcador* anterior / siguiente (los de F11). Al
@@ -615,7 +616,7 @@ Para realizar en directo, los botones de *Producción* (Touch Portal) se reparte
 - **Tomar** (llevan la cámara a lo elegido; desde fuera de F11 entran antes): **Órbita** (persecución sobre el avión elegido),
   **Onboard** (en la cámara elegida), **Libre** (al marcador de F11 elegido, y con el seguimiento encendido el objetivo pasa a ser el
   avión elegido), **Órbita libre** y **Cabina**. **Dos pulsaciones seguidas** = **corte**, sin viaje.
-- **Seguimiento fijo:** su objetivo es el avión elegido y su grupo; si eliges otro avión, no cambia hasta que pulsas **Libre**. Así,
+- **Seguimiento fijo:** su objetivo es el avión elegido y su grupo; si eliges otro avión, no cambia hasta que pulsas **Libre** (*Take: free camera*). Así,
   si una formación se separa, cada instancia puede seguir a una parte.
 - **En cámara** (estado de Touch Portal): el avión seguido (con la órbita de grupo, los números de su formación: `1-2-3-4`), el grupo
   seguido en F11 o el avión al que mira la cámara.
@@ -645,7 +646,7 @@ seguido más próximo al centro de la imagen; en la órbita y en onboard, el avi
 su plano de enfoque (a lo largo del eje de la cámara). Sin seguimiento y sin foco tomado (o fuera de F11), DCS-Depth-of-Field usa su
 propio enfoque automático.
 
-**Cambio de foco de cine (Touch Portal, acción *Profundidad de campo*).** Elegir no cambia nada; *tomar* lo aplica con la transición
+**Cambio de foco de cine (Touch Portal, acción *Depth of field*).** Elegir no cambia nada; *tomar* lo aplica con la transición
 de DCS-Depth-of-Field (`transition` en su `LensDOF.cfg`, 2 s):
 
 - **Foco:** *avión anterior / siguiente* recorre una lista propia de los aviones de la misión (independiente de la cámara: puedes
@@ -661,8 +662,8 @@ de DCS-Depth-of-Field (`transition` en su `LensDOF.cfg`, 2 s):
 
 Cada elección sale en el aviso en pantalla de DCS-Depth-of-Field («Foco elegido: …», «Lente elegida: …», «Diafragma elegido: …»).
 
-**Ajustes (acción *Profundidad de campo: ajuste*).** Cualquier ajuste de `LensDOF.cfg` (número f, fuerza, radio, muestras, sensor,
-efectos, autofoco, transición, aviso…) y el perfil por su nombre, con su valor y *al momento* o *con transición*. Varias acciones en
+**Ajustes (acción *Depth of field: set a value*).** Cualquier ajuste de `LensDOF.cfg` (número f, fuerza, radio, muestras, sensor,
+efectos, autofoco, transición, aviso…) y el perfil por su nombre, con su valor y *Instant* o *With transition*. Varias acciones en
 el mismo botón componen ajustes rápidos. No se guardan en `LensDOF.cfg`.
 
 **Estados** para Touch Portal: profundidad de campo (*Sin instalar*, *Apagado*, *Encendido*), perfil y perfil elegido, número f y
@@ -795,6 +796,7 @@ estado: C6S1 <puerto de órdenes> inst=<carpeta> mission=0|1 view=free|object|ex
         dof_follow=0|1 (seguir al objetivo) dof_tgt=<avión tomado>
         dof_sel_prev= dof_sel_next= dof_f_prev= dof_f_next= dof_prof_prev= dof_prof_next= (lo que elegirían las flechas)
         (textos codificados como en una URL: %20 = espacio, UTF-8; i = 0 = ninguno)
+aviso:  C6E1 <puerto de órdenes> tpbtn <1-8> <1|0>   (botón del mando para Touch Portal pulsado / soltado; se manda en el acto)
 ```
 
 ## Multijugador
@@ -818,7 +820,7 @@ El vigilante trae al frente la siguiente ventana de DCS y la deja **activa con e
 estaba fuera). Con una ventana en pantalla completa exclusiva puede fallar: usa «ventana sin bordes». Al cambiar de instancia, los
 ejes de la que pierde el foco vuelven a 0 hasta que los muevas (si no, un stick desviado la dejaría girando sola).
 
-El vigilante también publica qué ventana está activa: con el ajuste del plugin *Destino = ventana de DCS activa* (*Sí* por defecto),
+El vigilante también publica qué ventana está activa: con el ajuste del plugin *Target follows the active DCS window* (*Yes* por defecto),
 la instancia en la que haces clic (o a la que pasas con Alt+Tab) pasa a ser el **destino actual** de Touch Portal. Si no cambia de
 ventana, mira `Logs\Camera6DOF_Switch.log` y `%TEMP%\Camera6DOF_SwitchHelper.log`.
 
@@ -840,7 +842,7 @@ la lectura cruda de cada eje y los avisos. Si otro programa tiene un log bloquea
 Para fallos difíciles de explicar con los logs: guarda, fotograma a fotograma, lo que el mod lee de DCS y lo que hace, y con eso se
 puede volver a pasar la escena por el código fuera de DCS.
 
-- **Encenderlo:** Touch Portal → *Cámara* → *Grabador*, o `debug.record = true` para que grabe cada misión desde el principio.
+- **Encenderlo:** Touch Portal → *Camera* → *Recorder*, o `debug.record = true` para que grabe cada misión desde el principio.
 - **Archivo:** `Logs\Camera6DOF_Rec_<fecha>_<hora>.c6r` (5 a 20 MB por minuto). Se para solo a los `debug.record_minutes` minutos y
   al terminar la misión; se guardan como mucho las `debug.record_keep` más recientes.
 - **Qué hacer con él:** cuando algo falle, para la grabación y mándala con los logs, diciendo más o menos en qué momento pasó.

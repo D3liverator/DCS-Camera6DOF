@@ -6,7 +6,7 @@
    pos en metros (coordenadas del mundo de DCS), dir / up unitarios; t = segundos para llegar a ese keyframe desde el anterior (el del
    primero: el viaje desde donde esté la cámara y, en bucle, el tramo del último al primero).
    ===================================================================== */
-let rtFiles = [], rtForm = null;
+let rtFiles = [];
 const RT_HDR = 'Escrito por Camera6DOF (Deliverator).';
 const rtFileOf = map => 'Camera6DOF_Recorridos_' + bmSafe(map) + '.lua';
 const rtDirty = () => rtFiles.some(f => f.dirty);
@@ -164,88 +164,3 @@ function rtAddKey(f, r){
 }
 
 /* ---------- pintura ---------- */
-function rtKeyView(f, r, ri, k, i){
-  const r2 = (v, d) => String(+(+v).toFixed(d));
-  const ang = rtAngles(k);
-  const B = (t, tip, fn, cls, dis) => h('button', { type:'button', class:'btn sm' + (cls ? ' ' + cls : ''), title:tip, 'aria-label':tip + ' ' + (i + 1), disabled:dis, onclick:fn }, t);
-  const P = j => v => { if(Math.abs(k.pos[j] - v) < 1e-6) return; k.pos[j] = v; rtTouch(f); };
-  const A = w => v => { const a = rtAngles(k); if(Math.abs(a[w] - v) < 1e-6) return; a[w] = v; rtSetAngles(k, a.hd, a.pt, a.rl); rtTouch(f); };
-  const first = i === 0;
-  const tTip = first ? (r.loop ? 'Viaje y cierre' : 'Viaje inicial') : 'Tramo';
-  return h('div', { class:'bme rtk' },
-    h('div', { class:'bme-h' },
-      h('span', { class:'bmn', title:'Keyframe ' + (i + 1) }, String(i + 1)),
-      h('span', { class:'hint rtkh' }, first ? (r.loop ? 'Primero: «Viaje y cierre» = segundos desde donde esté la cámara y, en bucle, desde el último' : 'Primero: «Viaje inicial» = segundos desde donde esté la cámara') : 'Segundos para llegar desde el ' + i),
-      h('span', { class:'bme-b' },
-        B('↑', 'Subir el keyframe', () => rtMove(r.keys, i, -1, f), '', i === 0), B('↓', 'Bajar el keyframe', () => rtMove(r.keys, i, 1, f), '', i === r.keys.length - 1),
-        B('Duplicar', 'Duplicar el keyframe', () => { r.keys.splice(i + 1, 0, rtCopyKey(k)); rtChange(f); }),
-        B('Quitar', 'Quitar el keyframe', () => rtDel(r.keys, i, f, 'Keyframe ' + (i + 1)), 'danger'))),
-    h('div', { class:'bme-f rtf' },
-      bmNum(tTip, r2(k.t, 3), 'any', v => { if(k.t === v) return; k.t = v; rtTouch(f); }, { unit:'s', min:0.2, max:3600 }),
-      bmNum('X (norte)', r2(k.pos[0], 2), 'any', P(0), { unit:'m' }),
-      bmNum('Altitud', r2(k.pos[1], 2), 'any', P(1), { unit:'m' }),
-      bmNum('Z (este)', r2(k.pos[2], 2), 'any', P(2), { unit:'m' }),
-      bmNum('Rumbo', r2(ang.hd, 2), 'any', A('hd'), { unit:'°', min:-360, max:360 }),
-      bmNum('Cabeceo', r2(ang.pt, 2), 'any', A('pt'), { unit:'°', min:-89.9, max:89.9 }),
-      bmNum('Alabeo', r2(ang.rl, 2), 'any', A('rl'), { unit:'°', min:-180, max:180 }),
-      bmNum('FOV', k.fov === undefined ? '' : r2(k.fov, 2), 'any', v => { if(k.fov === v) return; k.fov = v; rtTouch(f); }, { unit:'°', min:1, max:170 })));
-}
-function rtRouteView(f, r, ri){
-  const nm = h('input', { type:'text', value:r.name, 'aria-label':'Nombre del recorrido ' + (ri + 1), autocomplete:'off', spellcheck:'false', class:'bmname' });
-  nm.addEventListener('input', () => { if(r.name === nm.value) return; r.name = nm.value; rtTouch(f); });
-  const lp = h('input', { type:'checkbox', checked:r.loop, id:uid('rtl') });
-  lp.addEventListener('change', () => { r.loop = lp.checked; rtChange(f); });
-  const sumText = () => { const len = rtLen(r), app = r.keys.length ? r.keys[0].t : 0;
-    return r.keys.length + ' keyframe(s)' + (r.keys.length >= 2 ? ' · recorrido ' + rtShort(len) + ' s' + (r.loop ? ' por vuelta' : '') + ' · viaje inicial ' + rtShort(app) + ' s' : r.keys.length === 1 ? ' · un solo keyframe: va a él como un marcador' : ' · añádelos en el juego (Touch Portal: «Añadir keyframe») o aquí'); };
-  const sum = h('p', { class:'hint rtsum' }, sumText());
-  bmMarkFns.push(() => { sum.textContent = sumText(); });
-  const B = (t, tip, fn, cls, dis) => h('button', { type:'button', class:'btn sm' + (cls ? ' ' + cls : ''), title:tip, 'aria-label':tip + ' ' + (ri + 1), disabled:dis, onclick:fn }, t);
-  return h('div', { class:'rtr' },
-    h('div', { class:'bme-h rth' },
-      h('span', { class:'bmn', title:'Número del recorrido (orden de «Recorrido siguiente / anterior» en Touch Portal)' }, String(ri + 1)), nm,
-      h('span', { class:'bme-b' },
-        h('label', { class:'rtloop', for:lp.id }, lp, ' Bucle'),
-        B('↑', 'Subir el recorrido', () => rtMove(f.routes, ri, -1, f), '', ri === 0), B('↓', 'Bajar el recorrido', () => rtMove(f.routes, ri, 1, f), '', ri === f.routes.length - 1),
-        B('Duplicar', 'Duplicar el recorrido', () => { f.routes.splice(ri + 1, 0, { name:r.name + ' (copia)', loop:r.loop, keys:r.keys.map(rtCopyKey) }); rtChange(f); }),
-        B('Quitar', 'Quitar el recorrido', () => rtDel(f.routes, ri, f, 'Recorrido «' + r.name + '»'), 'danger'))),
-    sum,
-    ...r.keys.map((k, i) => rtKeyView(f, r, ri, k, i)),
-    h('div', { class:'btnrow bmbar' }, h('button', { type:'button', class:'btn sm', onclick: () => rtAddKey(f, r) }, '+ Añadir keyframe')));
-}
-function rtFileView(f){
-  const n = f.routes.length;
-  const dirtyTag = h('span', { class:'tag', hidden:!f.dirty }, f.isNew ? 'nuevo, sin guardar' : 'sin guardar');
-  const canDisk = cfgDir && hasFS;
-  const sv = h('button', { type:'button', class:'btn sm primary', disabled:!f.dirty, onclick: () => rtSave(f) }, svg('save'), canDisk ? 'Guardar' : 'Guardar (descargar)');
-  const ds = h('button', { type:'button', class:'btn sm', disabled:!f.dirty, onclick: () => rtDiscard(f) }, 'Descartar cambios');
-  const card = h('div', { class:'bmgrp grp rtgrp' + (f.dirty ? ' dirty' : '') },
-    h('div', { class:'sub' }, h('h3', {}, 'Mapa ' + f.map.replace(/_/g, ' ')), h('span', { class:'bmtags' }, dirtyTag, h('span', { class:'tag ok' }, n + ' recorrido(s)'))),
-    h('p', { class:'hint bmfile' }, 'Bookmarks\\' + f.name + (f.bad ? ' · ' + f.bad + ' keyframe(s) no válidos (se quitan al guardar)' : '')),
-    n ? f.routes.map((r, ri) => rtRouteView(f, r, ri)) : h('p', { class:'hint' }, 'Sin recorridos.'),
-    h('div', { class:'btnrow bmbar' },
-      h('button', { type:'button', class:'btn sm', onclick: () => { f.routes.push({ name:'Recorrido ' + (f.routes.length + 1), loop:false, keys:[] }); rtChange(f); } }, '+ Nuevo recorrido'), sv, ds,
-      h('button', { type:'button', class:'btn sm', onclick: () => { triggerDownload(rtSerialize(f), f.name); toast('Exportado ' + f.name); } }, svg('down'), 'Exportar')));
-  bmMarkFns.push(() => { dirtyTag.hidden = !f.dirty; card.classList.toggle('dirty', f.dirty); sv.disabled = !f.dirty; ds.disabled = !f.dirty; });
-  return card;
-}
-function rtPaint(){
-  const L = $('#rtList'); if(!L) return;
-  const inp = h('input', { type:'file', accept:'.lua,text/plain', multiple:true, hidden:true });
-  inp.addEventListener('change', async ev => { const fs = [...ev.target.files]; ev.target.value = ''; if(fs.length) await rtImport(fs); });
-  const kids = [h('div', { class:'btnrow' },
-    h('button', { type:'button', class:'btn sm', id:'rtNew', onclick: () => { rtForm = rtForm ? null : { map:'' }; bmPaint(); const x = $('#rtNewMap'); if(x) x.focus(); } }, '+ Recorridos de otro mapa…'),
-    h('button', { type:'button', class:'btn sm', onclick: () => inp.click() }, svg('open'), 'Importar archivo…'), inp)];
-  if(rtForm){
-    const nm = h('input', { type:'text', id:'rtNewMap', value:rtForm.map, list:'dl-maps', autocomplete:'off', spellcheck:'false', placeholder:'Mapa (p. ej. Caucasus)', 'aria-label':'Nombre del mapa' });
-    const go = () => { if(rtCreate(nm.value)){ rtForm = null; bmPaint(); derived(); } };
-    nm.addEventListener('keydown', ev => { if(ev.key === 'Enter') go(); if(ev.key === 'Escape'){ rtForm = null; bmPaint(); } });
-    kids.push(h('div', { class:'profrow bmform' }, nm, h('button', { type:'button', class:'btn primary', onclick:go }, 'Crear'),
-      h('button', { type:'button', class:'btn', onclick: () => { rtForm = null; bmPaint(); } }, 'Cancelar')));
-  }
-  kids.push(...(rtFiles.length ? rtFiles.map(rtFileView) : [h('p', { class:'hint', id:'rtNone' }, 'No hay recorridos. Créalos en el juego con Touch Portal (Recorridos → «Añadir keyframe» en la cámara libre) o aquí con «Recorridos de otro mapa…».')]));
-  L.replaceChildren(...kids);
-}
-function rtSection(){
-  return sec('bmrecorridos', 'Recorridos de cámara', 'Listas propias de keyframes (aparte de los marcadores), un archivo por mapa. Cada keyframe guarda la posición, la orientación (con alabeo) y el zoom, y los segundos que se tarda en llegar a él desde el anterior: el del primero es el viaje desde donde esté la cámara y, en bucle, también el tramo del último al primero. La cámara pasa por todos con una curva suave, sin pararse; sin bucle arranca y se para suave. En el juego: Touch Portal → Recorridos («Añadir keyframe», «Reproducir», «Parar», «Bucle»…). Mover un eje durante el recorrido lo suelta; con el seguimiento encendido la cámara mira al avión. El mod relee el archivo al guardarlo aquí, también con la misión en marcha.',
-    h('div', { id:'rtList' }));
-}

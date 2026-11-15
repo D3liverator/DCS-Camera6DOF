@@ -42,7 +42,7 @@ open(SG + 'DCS/Config/Camera6DOF.lua', 'w').write('-- mi configuracion\n')
 os.symlink(S.rstrip('/'), SG + 'DCS.instancia1/Scripts')     # como el junction de Windows
 def run(*args, inp=None):
     env = dict(os.environ, APPDATA=T + 'appdata')
-    return subprocess.run([PW, '-NoProfile', '-File', PK + 'Actualizar.ps1', '-SavedGames', SG.rstrip('/')] + list(args),
+    return subprocess.run([PW, '-NoProfile', '-File', PK + 'Actualizar.ps1', '-SavedGames', SG.rstrip('/')] + (list(args) if '-Idioma' in args else ['-Idioma', 'es'] + list(args)),
                           capture_output=True, text=True, input=inp, env=env, timeout=300) if PW else None
 r = run('-Si')
 out = (r.stdout + r.stderr) if r else ''
@@ -84,5 +84,8 @@ os.makedirs(T + 'appdata/TouchPortal/plugins/Camera6DOF', exist_ok=True)
 open(T + 'appdata/TouchPortal/plugins/Camera6DOF/entry.tp', 'w').write('{\n  "version": 1\n}')
 r4 = run('-Si')
 chk('A12. avisa si el plugin de Touch Portal instalado es de otra version', r4 is not None and 'reimporta' in r4.stdout, r4.stdout[-300:] if r4 else '')
+r5 = run('-Si', '-Idioma', 'en')
+o5 = (r5.stdout + r5.stderr) if r5 else ''
+chk('A13. en ingles (-Idioma en; sin indicar, segun el idioma de Windows) y Install.cmd en el paquete', r5 is not None and r5.returncode == 0 and 'Installing in: ' in o5 and 'Done. Start DCS' in o5 and 'Se instala' not in o5 and os.path.exists(ES + 'Install.cmd'), o5[-400:])
 shutil.rmtree(T, ignore_errors=True)
 print('TOTAL', sum(R), '/', len(R))

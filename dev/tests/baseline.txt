@@ -5,7 +5,7 @@ configurador/t_fov3.py pass=7 fail=0 err=0
 configurador/t_own.py pass=33 fail=0 err=0
 configurador/t_shift_ui.py pass=8 fail=0 err=0
 configurador/t_vwinst.py pass=17 fail=0 err=0
-t_actualizar.py pass=14 fail=0 err=0
+t_actualizar.py pass=15 fail=0 err=0
 t_aspecto.py pass=5 fail=0 err=0
 t_az.py pass=10 fail=0 err=0
 t_bm_cfg.py pass=31 fail=0 err=0
@@ -44,7 +44,7 @@ t_hd_cab.py pass=8 fail=0 err=0
 t_hd_cfg.py pass=13 fail=0 err=0
 t_hop.py pass=10 fail=0 err=0
 t_hoplr.py pass=4 fail=0 err=0
-t_idioma.py pass=7 fail=0 err=0
+t_idioma.py pass=8 fail=0 err=0
 t_inst_cfg.py pass=9 fail=0 err=0
 t_logalt.py pass=5 fail=0 err=0
 t_luacheck.py pass=2 fail=0 err=0

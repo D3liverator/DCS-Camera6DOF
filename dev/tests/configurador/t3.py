@@ -23,16 +23,22 @@ with sync_playwright() as p:
     errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('dialog',lambda d:d.accept())
     pg.goto(HTMLURL)
     pg.evaluate(MOCK,files)
-    pg.evaluate("()=>{__c6.vwTab('view'); return __c6.vwLoad(true)}")
-    pg.wait_for_timeout(300)
+    pg.evaluate("()=>__c6.vwLoad(true)")
+    nx_go(pg,'dcs'); pg.wait_for_timeout(300)
+    def find(kind, text):                 # el grupo de View.lua / Server.lua (lista de la izquierda) que tiene ese parametro
+        for k in pg.evaluate("(k)=>[...document.querySelectorAll('.nxrail button[data-item^=\"'+k+'.\"]')].map(b=>b.dataset.item)", kind):
+            pg.click('.nxrail button[data-item="%s"]' % k); pg.wait_for_timeout(50)
+            if text in pg.inner_text('#nxDetail'): return k
+        return None
     chk('original leido, sin copia', pg.evaluate("()=>[!!__c6.VW.View.base, __c6.VW.View.savedText===null, __c6.VW.Server.base!==null]")==[True,True,True])
-    chk('campos renderizados', pg.locator('#vwGroups .field').count()>40, pg.locator('#vwGroups .field').count())
+    ng=pg.locator('.nxrail button[data-item^="View."]').count(); g=find('View','mouseSpeedCoeff')
+    chk('los grupos de View.lua en la lista, con sus campos', ng>=5 and g is not None and pg.locator('#nxDetail .f').count()>2, (ng,g))
     # editar via UI: sensibilidad del raton
-    inp=pg.locator('#vwGroups .field', has_text='mouseSpeedCoeff').locator('input[type=number]').first
-    inp.fill('0.3'); pg.wait_for_timeout(100)
+    inp=pg.locator('#nxDetail .f', has_text='mouseSpeedCoeff').locator('input[type=number]').first
+    inp.fill('0.3'); inp.dispatch_event('change'); pg.wait_for_timeout(100)
     chk('UI edita valor', pg.evaluate("()=>__c6.vwChangeList('View').some(c=>c.name==='mouseSpeedCoeff'&&c.to===0.3)"))
     # boolean via UI
-    pg.locator('#vwGroups .field', has_text='Cámara libre (F11)').locator('input[type=checkbox]').first.check()
+    find('View','FreeCameraFluctus'); pg.locator('#nxDetail .f', has_text='FreeCameraFluctus').locator('input[type=checkbox]').first.check()
     chk('UI edita booleano', pg.evaluate("()=>__c6.vwChangeList('View').some(c=>c.name==='FreeCameraFluctus'&&c.to===true)"))
     pg.evaluate('()=>window.scrollTo(0,0)'); pg.screenshot(path=OUT+'shot_view.png')
     pg.click('#vwSave'); pg.wait_for_timeout(300)
@@ -47,17 +53,16 @@ with sync_playwright() as p:
     d=pg.evaluate("()=>__c6.vwDrift('View')")
     chk('deteccion de actualizacion de DCS', d['stale'] is True and 'NuevoParametro' in d['missing'], d)
     pg.evaluate('()=>window.scrollTo(0,0)'); pg.screenshot(path=OUT+'shot_drift.png')
-    pg.click('#vwDrift button'); pg.wait_for_timeout(200)
+    nx_go(pg,'dcs','carpetas'); pg.locator('.nxfile[data-k=View] button', has_text='Reconstruir desde el original').click(); pg.wait_for_timeout(200)
     out=pg.evaluate("()=>__c6.VW.View.cur")
     chk('reconstruir: nuevo parametro + mis valores', 'NuevoParametro = 7.0' in out and 'mouseSpeedCoeff = 0.3' in out and 'FreeCameraFluctus = true' in out)
     # Server
-    pg.click('#vwSeg button[data-k=Server]'); pg.wait_for_timeout(100)
-    pg.locator('#vwGroups .field', has_text='Impedir que la cámara atraviese').locator('input[type=checkbox]').first.uncheck()
+    find('Server','CameraTerrainRestriction'); pg.locator('#nxDetail .f', has_text='CameraTerrainRestriction').locator('input[type=checkbox]').first.uncheck()
     pg.click('#vwSave'); pg.wait_for_timeout(300)
     s=pg.evaluate("()=>window.__cfg.View['Server.lua']")
     chk('Server guardado con CameraTerrainRestriction=false', 'CameraTerrainRestriction 		= false' in s.replace('\r',''), s[:200])
     # eliminar copia
-    pg.click('#vwDelCopy'); pg.wait_for_timeout(200)
+    nx_go(pg,'dcs','carpetas'); pg.locator('.nxfile[data-k=Server] button[data-a=delcopy]').click(); pg.wait_for_timeout(200)
     chk('eliminar copia', pg.evaluate("()=>!('Server.lua' in window.__cfg.View)"))
     chk('sin errores JS', not errs, errs)
     b.close()

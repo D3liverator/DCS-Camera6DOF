@@ -275,9 +275,6 @@ function renderHeader(){
 }
 /* en Marcadores hay opciones del mod (botones, tiempos) y archivos de marcadores: «Guardar» guarda las dos cosas */
 async function nxSaveAll(){ if(modDirty()) await saveFile(); if(bmDirty()) await bmSaveAll(); }
-function renderDock(){}
-function renderRail(){}
-function updateRail(){}
 function spy(){}
 function renderMain(focusId){
   if(NX.painting){ NX.again = true; return; }        // un campo con el foco lanza «change» al quitarlo: no repintar dentro del repintado
@@ -308,7 +305,7 @@ function nxRender(focusId){
         h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
         h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
   }
-  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.31.0.'));
+  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.31.1.'));
   m.replaceChildren(...kids);
   renderHeader();
   paintLoadMsg(); paintProfiles();
@@ -316,13 +313,6 @@ function nxRender(focusId){
   window.scrollTo({ top:y, behavior:'instant' });
   if(focusId){ const e = document.getElementById(focusId); if(e) e.focus({ preventScroll:true }); }
 }
-/* en DCS la cabecera habla de los dos archivos (View.lua y Server.lua), no del ultimo que se toco */
-{ const f0 = updateStatus; updateStatus = function(){ f0(); if(ui.tab !== 'view') return;
-    const L = Object.keys(VW_FILES).map(k => VW[k]), dirty = L.some(F => F.dirty);
-    const txt = dirty ? 'Cambios sin guardar' : L.every(F => F.cur == null) ? 'Sin cargar' : L.some(F => F.savedText != null) ? 'Copia guardada' : 'Originales';
-    $('#status').replaceChildren(h('span', {}, h('b', {}, 'View.lua y Server.lua')), h('span', { class:'pill' + (dirty ? ' dirty' : '') }, h('i'), txt)); }; }
-updateActions = function(){ if(ui.tab !== 'view') return; const b = $('#vwSave'); if(b) b.disabled = Object.keys(VW_FILES).every(k => VW[k].cur == null); };
-bmPaint = function(){ if(ui.tab === 'bm') renderMain(); };       // (ui_bm.js y ui_rt.js lo llaman tras cada cambio de la lista)
 { const f0 = hdAdd; hdAdd = function(){ const n = hdPick && String(hdPick.name || '').trim(); f0(); if(n && hdBlocks(VW.Server.cur).some(b => b.name === n)){ NX.hd = n; renderMain(); } }; }
 { const f0 = hdAddMeasured; hdAddMeasured = function(name){ f0(name); NX.hd = name; renderMain(); }; }
 function updateConflicts(){               // (el de ui_e.js solo actuaba en la pestaña del mod)
@@ -402,4 +392,8 @@ vwRestore();
 requestAnimationFrame(nxFrame);
 window.__c6 = { nx:NX, go:nxGo, get state(){ return state; }, get saved(){ return saved; }, toLua, parseLua, mergeConfig, loadText, DEFAULTS, render:renderMain,
   setDevs(list){ NX.devs = list; renderMain(); }, setDirs(i, c){ instDir = i; cfgDir = c; updateCfgBtn(); },
-  VW, vwLoad, get bm(){ return bmGroups; }, get rt(){ return rtFiles; }, bmRefresh, get vwKind(){ return vwKind; } };
+  hd:{ blocks:hdBlocks, limits:hdLimits, setLimits:hdSetLimits, fromViews:hdFromViews, names:hdNames, addBlock:hdAddBlock, changes:hdChanges, get pick(){ return hdPick; } },
+  rt:{ get files(){ return rtFiles; }, parse:rtParse, serialize:rtSerialize, angles:rtAngles, setAngles:rtSetAngles, len:rtLen, create:rtCreate },
+  bm:{ get groups(){ return bmGroups; }, parse:bmParse, serialize:bmSerialize, edge:bmEdge, angles:bmAngles, dir:bmDir, saveAll:bmSaveAll, refresh:bmRefresh, create:bmCreate, imp:bmImport },
+  VW, vwApply, vwSaveInst, vwRestoreInst, vwSetDest, get vwDest(){ return vwDest; }, vwSet, vwRenderAll, vwTab, vwChangeList, vwDrift, vwOutText, vwRebuildText, vwRebuild, vwSave, vwLoad,
+  analyze, luaPatch, pfConnect, bmRefresh, get vwKind(){ return vwKind; } };

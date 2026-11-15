@@ -40,7 +40,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     `M.sig(tipo)` = fecha:tamaño de `Server.lua` de Saved Games, el de la instalación y ese `Views.lua`. Lo lee el configurador.
   - `hook_dof.lua` (`dof_focus_toggle` = tomar / automático en un botón, o pasar al avión elegido si es otro; plugin v28: estado `dof_focus_on`, anterior / siguiente de cada lista
     (`dof_sel_prev|next`, `dof_f_prev|next`, `dof_profile_prev|next`), eventos `ev.dof_focus_on` y `ev.dofinfo`; la página
-    `Camera6DOF-Airshow.tpz2` lo usa en sus filas 6-8, cableadas con `dev/touchportal/pagina_dof.py`) — **profundidad de campo** con el mod aparte DCS-Depth-of-Field (tabla global `LensDOF` que crea su DLL en el
+    `Camera6DOF-Airshow.tpz2` lo usa en sus filas 6-8) — **profundidad de campo** con el mod aparte DCS-Depth-of-Field (tabla global `LensDOF` que crea su DLL en el
     entorno de los hooks): botones remotos `dof_*` (`H.dofCmd`; los del foco van al motor), diafragma y lente elegidos (`H.DOFSEL`)
     y tomados con la transición, `dof_set <0|1> <clave> <valor>` (`H.dofSet`, lo analiza `hook_remote.lua`) y estado `dof=…`
     (`H.dofState`, con el mensaje `dof` del motor). Avisos con `LensDOF.osd`. Sin `LensDOF`, no hace nada.
@@ -99,21 +99,21 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   (`axes = {}`, `device_patterns = {}`): cada usuario los asigna con el configurador. El mod no lleva valores por defecto. La
   configuración real de Arsen, con sus ejes y botones, es `dev/tests/fixtures/cfg_usuario.lua` (la usan las pruebas que necesitan ejes).
 - `Camera6DOF-Configurador.html` — **generado** desde `dev/configurador/src/` (no editar a mano) con `build.sh`. Dos capas:
-  - **Lógica y campos** (los mismos desde el configurador anterior): `schema_gen.js`, `logic_mod.js` (`parseLua`, `mergeConfig`,
+  - **Lógica y campos**: `schema_gen.js`, `logic_mod.js` (`parseLua`, `mergeConfig`,
     `toLua`), `logic_vw.js` (View.lua / Server.lua), `ui_a.js` (estado y utilidades: `h()`, `shell`, `numField`…), `ui_b.js`,
     `ui_c.js` (archivos, carpetas, perfiles), `ui_d.js`, `ui_hd.js` (cabeza en cabina: `hdBlocks` / `hdLimits` / `hdSetLimits`,
-    `hdAddMeasured`, `hdCab` de `Camera6DOF_Cabinas.lua`), `ui_bm.js` (marcadores), `ui_rt.js` (recorridos) y `ui_e.js` hasta
-    `---------- arranque ----------` (curva, vista del archivo, conflictos `CW_BTN` / `cwList`).
+    `hdAddMeasured`, `hdCab` de `Camera6DOF_Cabinas.lua`), `ui_bm.js` (marcadores), `ui_rt.js` (recorridos) y `ui_e.js`
+    (curva, vista del archivo, estado de la cabecera, conflictos `CW_BTN` / `cwList`). Solo queda lo que usa la página.
   - **Estructura por apartados** (`nx_*`): `nx_css.css`, `nx_body.html`, `nx_fields.js` (`FLD[ruta]` = campo de cada opción),
     `nx_pads.js` (Gamepad API, `Config\Camera6DOF_Dispositivos.lua`, emparejar mando del navegador ↔ nombre de DCS, asignar moviendo,
-    modificador), `nx_ui.js` (pestañas `NXV`: Primeros pasos, Movimiento, Funciones `NX_FN`, Resumen, Avanzado; `nxBind`; sustituye
-    `renderMain`, `renderHeader`, `bmPaint`, `updateStatus`… de la capa anterior) y `nx_data.js` (Marcadores y DCS: fichas `nxPick`,
+    modificador), `nx_ui.js` (pestañas `NXV`: Primeros pasos, Movimiento, Funciones `NX_FN`, Resumen, Avanzado; `nxBind`;
+    `renderMain`, `renderHeader`, el arranque y `window.__c6`, lo que usan las pruebas) y `nx_data.js` (Marcadores y DCS: fichas `nxPick`,
     filas `nxBmRow` / `nxRtRoute` / `nxRtKey` que se abren con `NXO`, `nxVwFile`, `nxVwHead` / `nxHdBlock`, `nxDcs`). Una entrada de la
     lista de la izquierda es `{ k, n, tag, live, body }` (`live()` = etiqueta al día) o `{ head }`. Las ayudas de los campos se ven
     en dos líneas y se despliegan con un clic (CSS). En el configurador el `shift` se llama «botón modificador».
-  - El **configurador anterior** (pestañas Mod / Marcadores / View.lua, `body.html` + `ui_e.js` entero) ya no se publica: `build.sh`
-    lo sigue generando en `dev/tests/antiguo/` solo como arnés de las pruebas antiguas (`HTML` de `c6dpaths.py`), que comprueban la
-    lógica común. Las pruebas de lo que se publica son `t_nx_cfg.py` y `t_nx_datos.py` (`NXHTML`; mandos y carpetas simulados).
+  - Las pruebas del configurador abren todas la página que se publica (`HTML` / `HTMLURL` de `c6dpaths.py`, en español; `nx_go(pg,
+    apartado, entrada)` y `nx_hand(pg, ruta, eje o botón)` para moverse por ella): `t_nx_cfg.py`, `t_nx_datos.py` y las de cada parte
+    (`t_bm_cfg.py`, `t_rt_cfg.py`, `t_hd_cfg.py`, `configurador/*.py`…; mandos y carpetas simulados). El configurador anterior ya no existe.
   - El mod escribe los mandos con `H.writeDevices` (`hook_input.lua`, en `buildLayer`; `t_dispositivos.py`).
 - `TouchPortal/Camera6DOF.tpp` — **generado** (`dev/touchportal/build.sh`). `Camera6DOF-Airshow.tpz2` = la página del usuario (13 × 8,
   una mitad por instancia), pasada al plugin actual con `dev/touchportal/pagina_v29.py` desde su exportación.
@@ -134,12 +134,17 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   Las pruebas van en español (`language = 'es'` en `test_base.lua` y `cfg_usuario.lua`); el paquete, en inglés.
 - **Configurador:** un solo HTML con el programa dos veces (español e inglés). `build.sh` monta el programa en español, lo traduce
   con `dev/en/apply.js` + `dev/en/es_en.json` (sustituye cadenas del JS: **un texto nuevo con acentos sin entrada hace fallar el
-  build**; los que no llevan acentos hay que añadirlos a mano; cuidado con las cadenas que son a la vez clave de código) y guarda la
+  build**; los que no llevan acentos hay que añadirlos a mano; cuidado con las cadenas que son a la vez clave de código;
+  `dev/en/usadas.js` quita las traducciones que ya no se usan) y guarda la
   versión inglesa en `dev/configurador/gen/app_en.js` con su sello (`app_en.sello`). Con node + acorn (`NODE_PATH`) se regenera; sin
   ellos (GitHub Actions) se usa la guardada si el sello coincide: **hay que ejecutar `build.sh` con acorn antes de publicar**.
   `nx_boot.js` elige el idioma (`?lang=`, `localStorage c6d_lang`, navegador) y carga ese programa; `window.C6D_LANG`. Una
   configuración nueva o un archivo sin `language` toma el idioma del configurador. Las pruebas abren la página con `?lang=es`.
-- **Plugin de Touch Portal:** en inglés (ver «Plugin de Touch Portal»). **`es/README.md`**: guía rápida en inglés, a mano.
+- **Plugin de Touch Portal:** en inglés (ver «Plugin de Touch Portal»). **`es/README.md`**: el manual completo en inglés, a mano
+  (traducción del LEEME: **un cambio en el LEEME va también en el README**); su «Options reference» la genera `build.py` con los
+  textos de `dev/schema/opciones_en.py` (una opción nueva necesita su texto ahí: si falta, `build.py` falla).
+- **`Actualizar.ps1`:** cada mensaje con `L 'español' 'inglés'`; en español si Windows está en español (`Get-UICulture`) o con
+  `-Idioma es`; `Install.cmd` = `Actualizar.cmd`. El indicador de depuración se traduce palabra a palabra (`DBG` en `i18n.lua`).
 
 ## Modo cabina (`hook_cabina.lua`)
 
@@ -187,7 +192,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   texto; el orden es el de `toLua`), (2) su valor en `es/Saved Games/DCS/Config/Camera6DOF.lua` si el paquete la usa, (3) `python3
   dev/schema/build.py` (regenera las reglas de `sanitize()` en `shared.lua`, `DEFAULTS` / `RULES` / `ORDER` / `KNOWN_KEYS` de
   `schema_gen.js` y la «Referencia de opciones» del LEEME) y `sh dev/configurador/build.sh`, (4) el campo en `ui_*.js` y, si hace
-  falta, la línea en `toLua` de `logic_mod.js` y la explicación en `es/LEEME.md`. Lo que no cabe en una regla va a mano después de
+  falta, la línea en `toLua` de `logic_mod.js` y la explicación en `es/LEEME.md` y `es/README.md` (y el texto en inglés en `dev/schema/opciones_en.py`). Lo que no cabe en una regla va a mano después de
   `applyRules()` en `sanitize()` y en `mergeConfig()`, y en el esquema como `t='custom'`. `t_schema.py` lo comprueba. **Nada de
   valores por defecto en el código**: si el usuario cambia sus ajustes, se actualizan el `Camera6DOF.lua` del paquete (sin ejes ni
   botones) y `dev/tests/fixtures/cfg_usuario.lua`, y se ejecuta `build.py` (`t_cfgdef2.py`).
@@ -263,9 +268,9 @@ control remoto, ejes y aviones que desaparecen al azar (ni un ERROR en los logs 
    actualizar la prueba y la línea base con `--update-baseline` (no repite las pruebas si ya pasaron con esos archivos) y decirlo.
    Añadir pruebas nuevas para lo nuevo. **Una sola pasada completa por versión basta** (`dev/release.sh` usa `--si-cambia`).
 3. Si `CHANGELOG.md` tiene una sección `## Próxima versión` (cambios ya en `main` sin publicar), convertirla en la de la versión
-   nueva. Subir la versión en: `shared.lua` (`M.VERSION`), cabecera de `Config/Camera6DOF.lua`, `es/LEEME.md` (título y mensaje «listo»), título de `es/README.md`,
-   `dev/configurador/src/ui_e.js` («Hecho para Camera6DOF vX», dos sitios) y `nx_ui.js` (pie; los «v0.28.0 o posterior» de los mandos
-   no se tocan), y la entrada en `CHANGELOG.md`.
+   nueva. Subir la versión en: `shared.lua` (`M.VERSION`), cabecera de `Config/Camera6DOF.lua`, `es/LEEME.md` (título y mensaje «listo»), título de `es/README.md` (y su mensaje «ready»),
+   `dev/configurador/src/nx_ui.js` (pie: «Hecho para Camera6DOF vX»; los «v0.28.0 o posterior» de los mandos no se tocan), y la
+   entrada en `CHANGELOG.md`.
 4. `sh dev/release.sh X.Y.Z` (comprueba lo anterior y crea `dist/Camera6DOF_vX.Y.Z_ES.zip`; `dist/` no se versiona).
 5. Commit en `main` con mensaje `vX.Y.Z: resumen` y push. **Desde las sesiones de Claude no se pueden subir tags** (403): se publica
    lanzando el workflow, que crea el tag en el último commit de `main`:

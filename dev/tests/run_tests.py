@@ -92,7 +92,7 @@ def changed_groups(tests):
         elif f.startswith('es/Saved Games/DCS/Scripts/Camera6DOF/shared.lua') or f.startswith('dev/schema/') or f.startswith('es/Saved Games/DCS/Config/'):
             groups.update(('mod', 'cfg'))                       # el esquema y la configuracion del paquete: el mod y el configurador
         elif f.startswith('es/Saved Games/DCS/Scripts/') or f.startswith('dev/grabador/'): groups.add('mod')
-        elif f.startswith('dev/configurador/') or f == 'es/Camera6DOF-Configurador.html' or f.startswith('dev/tests/antiguo/'): groups.add('cfg')
+        elif f.startswith('dev/configurador/') or f == 'es/Camera6DOF-Configurador.html': groups.add('cfg')
         elif f.startswith('es/Actualizar'): groups.add('ps1')
         elif f.startswith('es/TouchPortal/') or f.startswith('dev/touchportal/'): groups.add('ps1')   # t_actualizar mira la version del plugin
     return groups, single

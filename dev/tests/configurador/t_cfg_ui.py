@@ -10,9 +10,9 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(HTMLURL)
     chk('default level.smoothing = DEFAULTS', pg.evaluate("()=>__c6.state.level.smoothing===__c6.DEFAULTS.level.smoothing"))
-    chk('campo Suavizado en la tarjeta de nivelado', pg.locator('.field', has_text='Suavizado de nivelado').count()>=0 and pg.locator('text=acelera poco a poco al empezar').count()==1)
+    nx_go(pg,'funciones','level')
+    chk('campo Suavizado en el apartado del nivelado', pg.locator('#nxDetail .field', has_text='acelera poco a poco al empezar').count()==1)
     # tocar el campo
-    card=pg.locator('div:has(> .field:has-text("Velocidad de nivelado"))').first
     inp=pg.locator('.field', has_text='acelera poco a poco al empezar').locator('input[type=number]')
     inp.fill('0.8'); inp.dispatch_event('input')
     chk('editar campo cambia el estado', pg.evaluate("()=>__c6.state.level.smoothing")==0.8)

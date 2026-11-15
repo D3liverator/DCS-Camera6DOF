@@ -3,6 +3,26 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.31.1
+
+**Todo en inglés y limpieza interna. La cámara no cambia.**
+
+**Inglés**
+
+- `README.md` es ahora el **manual completo en inglés** (antes una guía rápida): lo mismo que el LEEME, con la referencia de todas las opciones.
+- El instalador habla inglés: `Actualizar.cmd` saca sus mensajes en español si Windows está en español y en inglés si no. `Install.cmd` (nuevo) hace lo mismo que `Actualizar.cmd`, con un nombre que se entiende en inglés.
+- El indicador de depuración (`debug.overlay`) sale también en el idioma del mod.
+- LEEME: los nombres de las acciones de Touch Portal son los del plugin actual (*Aircraft view → Take: cockpit*, *Routes → Add keyframe*…), y corregidos tres datos que estaban atrasados (velocidad de giro y tiempos del viaje del paquete, y el aviso de un `Camera6DOF.lua` con errores, que sale siempre en pantalla).
+
+**Limpieza interna**
+
+- Quitado el configurador anterior, que seguía dentro como arnés de pruebas: sus 22 pruebas (marcadores, recorridos, cabeza en cabina, View.lua y Server.lua, perfiles, conflictos…) pasan ahora por el configurador que se publica.
+- Quitado el código que solo usaba aquel: el programa del configurador baja de 339 a 255 KB y la página de 718 a 553 KB. Se ve y funciona igual (140 capturas de todos los apartados, idénticas antes y después).
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El plugin (v30) y la página no cambian.
+
+**Qué probar:** nada nuevo en DCS. Abrir el configurador y comprobar que carga tu configuración y guarda como siempre.
+
 ## v0.31.0
 
 **Nivelado como un cabezal de trípode y botones del mando para Touch Portal.**
