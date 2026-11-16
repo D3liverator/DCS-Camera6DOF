@@ -17,7 +17,7 @@ return function(B)
     --   * "Avion siguiente/anterior" en F11 fija un grupo durante 'hop_hold' s; con el seguimiento fijo (sticky) se queda fijado.
     B.trk = { ids = nil, seed = nil, nextT = 0, point = nil, members = nil, name = nil, hist = {}, view = 'ext', seedT = -1e9 }   -- view: igual que extLayer = 'none' al cargar
     B.trackApproach, B.trackMargin, B.trackHopHold = 4, 0.25, 10
-    local function d2(a, b) local d = B.sub(a, b); return B.dot(d, d) end
+    local function d2(a, b) local x, y, z = a.x - b.x, a.y - b.y, a.z - b.z; return x * x + y * y + z * z end   -- (sin crear tablas: v0.33.9)
     local function idSig(ids)
         local t = {}
         for i, id in ipairs(ids) do t[i] = tostring(id) end
@@ -52,19 +52,20 @@ return function(B)
         end
         B.trk.hist = newHist
         local T = (B.trk.view == 'free') and B.trackApproach or 0
-        local function score(e)
-            local r = B.sub(e.p, camP)
-            local d = math.sqrt(B.dot(r, r))
+        local cx, cy, cz = camP.x, camP.y, camP.z
+        local function score(e)                                      -- (sin crear tablas: v0.33.9)
+            local rx, ry, rz = e.p.x - cx, e.p.y - cy, e.p.z - cz
+            local d = math.sqrt(rx * rx + ry * ry + rz * rz)
             if T <= 0 or not e.v or d < 1 then return d end
             local v = e.v                                            -- velocidad del avion (la camara se mueve a mano: no cuenta)
-            local vv = B.dot(v, v)
+            local vv = v.x * v.x + v.y * v.y + v.z * v.z
             if vv < 4 then return d end                              -- casi quieto
-            local rv = B.dot(r, v)                                     -- < 0: se acerca
+            local rv = rx * v.x + ry * v.y + rz * v.z                  -- < 0: se acerca
             local dpred = d + rv / d * T                             -- distancia si sigue con la misma velocidad radial
             local tca = -rv / vv
             if tca < 0 then tca = 0 elseif tca > T then tca = T end
-            local c = B.add(r, B.scale(v, tca))
-            return math.max(dpred, math.sqrt(B.dot(c, c)))             -- nunca menos que el punto de maximo acercamiento
+            local qx, qy, qz = rx + v.x * tca, ry + v.y * tca, rz + v.z * tca
+            return math.max(dpred, math.sqrt(qx * qx + qy * qy + qz * qz))   -- nunca menos que el punto de maximo acercamiento
         end
         local best, prev
         for _, e in ipairs(list) do

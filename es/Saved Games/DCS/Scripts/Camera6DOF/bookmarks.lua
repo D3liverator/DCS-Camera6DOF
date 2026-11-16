@@ -111,6 +111,10 @@ return function(ctx)
     -- Un paso del viaje; true mientras sigue en curso
     local inRun = false
     function B.M.step(now)
+        if B.clusterTick then                    -- v0.33.9: grupos de aviones repartidos entre fotogramas (bm_groups.lua)
+            local okC, errC = pcall(B.clusterTick, now)
+            if not okC then B.log('grupos (repartido): ' .. tostring(errC)) end
+        end
         while #queue > 0 and not inRun do
             local c = table.remove(queue, 1)
             inRun = true

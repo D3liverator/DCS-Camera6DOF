@@ -107,7 +107,8 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
 - `Scripts/Camera6DOF/bookmarks.lua` — marcadores (`M.step`, `M.command`, `M.onboardPick`); carga sus partes con `loadModule()`
   compartiendo `B` (mismas reglas que `H`): `bm_files.lua` (archivos ↔ pose), `bm_world.lua` (objetos, `objFrame`, `camNearest`,
   `groupInfo`), `bm_track.lua` (seguimiento), `bm_groups.lua` (grupos, salto de grupo, `viewInfo`, `bmPreview`; `airClusters` con rejilla de celdas de `radius` m: con cientos de
-  aviones daba tirones cada 0,5 s). La lista de objetos (`B.eachObject`, `BM.aircraftList`) se pide una vez por fotograma para todo el
+  aviones daba tirones cada 0,5 s; para los datos de la vista se calcula repartido entre fotogramas, `clustersCached` lo empieza y
+  `B.clusterTick` —desde `B.M.step`— lo sigue con `coroutine`, 40 aviones por trozo; el salto de grupo lo calcula de golpe; `t_grupos.py`). La lista de objetos (`B.eachObject`, `BM.aircraftList`) se pide una vez por fotograma para todo el
   motor (también la vista de avión); medir con muchos aviones: `dev/tests/` no tiene prueba de tiempos (el arnés es Lua sin JIT).
 - `Scripts/Camera6DOF/shared.lua` — configuración y saneado, logs, `M.VERSION`, `M.ASPECT` (proporción de la imagen, leída de
   `Config\options.lua` de DCS al cargarse; 16:9 si no se puede).

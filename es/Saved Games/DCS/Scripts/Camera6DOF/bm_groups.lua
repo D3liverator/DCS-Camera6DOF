@@ -6,23 +6,37 @@ return function(B)
 
     -- Grupos de aviones/helicopteros cercanos entre si (mismo criterio que el seguimiento), en orden estable: prefijo del nombre de
     -- grupo, numero N y nombre. F11 + "avion siguiente/anterior" salta de grupo en grupo y fija ese grupo como objetivo del seguimiento.
-    local function airClusters(radius)
+    -- v0.33.9: con 'step' (coroutine.yield) el calculo se reparte entre fotogramas: se llama cada SLICE aviones (ver B.clusterTick).
+    local SLICE = 40
+    local GI = {}                                  -- grupo -> { prefijo, numero } (los nombres no cambian: se analizan una vez)
+    local function airClusters(radius, step)
+        local raw = {}
+        B.eachObject(function(k, o) raw[#raw + 1] = k; raw[#raw + 1] = o end)
         local list = {}
-        B.eachObject(function(k, o)
-            if type(o) ~= 'table' or type(o.Name) ~= 'string' or not B.finiteVec(o.Position) then return end
-            local t = o.Type
-            if not (type(t) == 'table' and t.level1 == 1) then return end
-            local g, pre, n = B.groupInfo(o)
-            g = g or ''                       -- nombre de grupo (o de unidad) del editor de misiones; nunca el tipo
-            list[#list + 1] = { id = k, p = o.Position, g = g, pre = pre or g, n = n or 0,
-                                u = (type(o.UnitName) == 'string') and o.UnitName or '', ty = o.Name }
-        end)
+        for r = 1, #raw, 2 do
+            local k, o = raw[r], raw[r + 1]
+            if type(o) == 'table' and type(o.Name) == 'string' and B.finiteVec(o.Position) and type(o.Type) == 'table' and o.Type.level1 == 1 then
+                local g = o.GroupName
+                if type(g) ~= 'string' or g == '' then g = o.UnitName end
+                local gi = type(g) == 'string' and GI[g]
+                if type(g) == 'string' and not gi then
+                    local _, pre, n = B.groupInfo(o)
+                    gi = { pre, n }
+                    GI[g] = gi
+                end
+                if type(g) ~= 'string' or g == '' then g = ''; gi = { nil, nil } end   -- (nombre de grupo o de unidad del editor; nunca el tipo)
+                list[#list + 1] = { id = k, p = o.Position, g = g, pre = gi[1] or g, n = gi[2] or 0, sid = tostring(k),
+                                    u = (type(o.UnitName) == 'string') and o.UnitName or '', ty = o.Name }
+            end
+            if step and r % (2 * SLICE) == 1 and r > 1 then step() end
+        end
         table.sort(list, function(a, b)
             if a.pre ~= b.pre then return a.pre < b.pre end
             if a.n ~= b.n then return a.n < b.n end
             if a.g ~= b.g then return a.g < b.g end
-            return tostring(a.id) < tostring(b.id)
+            return a.sid < b.sid
         end)
+        if step then step() end
         -- v0.33.8: rejilla de celdas de 'radius' m: cada avion solo se compara con los de su celda y las 26 vecinas (antes, con todos:
         -- con cientos de aviones costaba decenas de ms cada medio segundo, un tiron). Mismo resultado: los vecinos se anaden en el
         -- orden de la lista, como antes.
@@ -34,6 +48,7 @@ return function(B)
             local p = list[i].p
             local cx, cy, cz = floor(p.x / cs), floor(p.y / cs), floor(p.z / cs)
             cell[i] = { cx, cy, cz }
+            if step and i % SLICE == 0 then step() end
             local key = (cx + 50000) * 1e10 + (cy + 50000) * 1e5 + (cz + 50000)   -- (numero: sin crear textos)
             local g = grid[key]
             if not g then g = {}; grid[key] = g end
@@ -41,6 +56,7 @@ return function(B)
         end
         local cand = {}
         for i = 1, #list do
+            if step and i % SLICE == 0 then step() end
             if not used[i] then
                 used[i] = true
                 local bfs, qi, c = { i }, 1, { members = {}, byId = {} }
@@ -81,8 +97,36 @@ return function(B)
     -- Plan de salto entre grupos (F11): grupos cercanos, el actual y los que tocan a la derecha (siguiente) y a la izquierda
     -- (anterior). Lo usan el salto y la vista previa del control remoto. Devuelve cl, cur, siguiente, anterior, pos (1..n de
     -- izquierda a derecha); siguiente / anterior son nil con menos de dos grupos.
-    local function hopPlan(cam, F)
-        local cl = airClusters(B.trackRadius or 100)
+    -- v0.33.9: grupos para los datos de la vista (Touch Portal, cada 0,5 s): se calculan repartidos entre fotogramas (B.clusterTick, cada
+    -- fotograma desde B.M.step) y se usa el ultimo terminado; con cientos de aviones el calculo entero de golpe era un tiron de varios
+    -- ms. El salto de grupo (un boton) los calcula al momento, con las posiciones de ese fotograma.
+    local CJ = { co = nil, res = nil, t = -1e9, r = nil, t0 = nil }
+    local function clusterResume()
+        local ok, res = coroutine.resume(CJ.co)
+        if not ok then CJ.co = nil; B.log('grupos (repartido): ' .. tostring(res)); return end
+        if coroutine.status(CJ.co) == 'dead' then
+            CJ.co = nil
+            if type(res) == 'table' then CJ.res, CJ.t = res, CJ.t0 end
+        end
+    end
+    local function clustersCached(radius, now)
+        -- el calculo nuevo empieza aqui (su primer trozo lee la lista de objetos: la misma que usan en este fotograma los datos de
+        -- la vista y la eleccion de Touch Portal) y sigue en los fotogramas siguientes (B.clusterTick)
+        if not CJ.co and now - CJ.t >= 0.5 and type(coroutine) == 'table' then
+            CJ.r, CJ.t0 = radius, now
+            CJ.co = coroutine.create(function() return airClusters(radius, coroutine.yield) end)
+            clusterResume()
+        end
+        if CJ.res and CJ.r == radius and now - CJ.t < 2 then return CJ.res end
+        local res = airClusters(radius)                         -- (la primera vez, o si hace mucho: de golpe)
+        CJ.res, CJ.r, CJ.t = res, radius, now
+        return res
+    end
+    function B.clusterTick()
+        if CJ.co then clusterResume() end
+    end
+    local function hopPlan(cam, F, cached)
+        local cl = cached and clustersCached(B.trackRadius or 100, B.ctx.now()) or airClusters(B.trackRadius or 100)
         local n = #cl
         if n == 0 then return nil end
         -- grupo actual: el que se sigue (si hay objetivo fijado o seguimiento activo) o el mas cercano a la camara
@@ -93,9 +137,12 @@ return function(B)
         end
         if not cur then
             local bd = 1e30
+            local px, py, pz = cam.p.x, cam.p.y, cam.p.z
             for i, c in ipairs(cl) do
                 for _, m in ipairs(c.members) do
-                    local d = B.sub(m.p, cam.p); d = B.dot(d, d)
+                    local q = m.p
+                    local dx, dy, dz = q.x - px, q.y - py, q.z - pz
+                    local d = dx * dx + dy * dy + dz * dz
                     if d < bd then bd, cur = d, i end
                 end
             end
@@ -103,20 +150,23 @@ return function(B)
         if n < 2 then return cl, cur end
         -- Orden en pantalla: siguiente = el grupo mas cercano A LA DERECHA del actual, anterior = A LA IZQUIERDA (angulo horizontal
         -- visto desde la camara). Si no queda ninguno hacia ese lado, se da la vuelta al del extremo contrario.
-        local up = { x = 0, y = 1, z = 0 }
+        -- (v0.33.9: el angulo de cada grupo se calcula una vez y sin crear tablas: atan2 no cambia al escalar los dos vectores)
         local function hdir(v) return B.unit({ x = v.x, y = 0, z = v.z }) end
         local a = hdir(B.sub(cl[cur].centre, cam.p)) or hdir(F) or { x = 1, y = 0, z = 0 }
-        local function rel(c)                                   -- grados a la derecha (+) o izquierda (-) del grupo actual
-            local b = hdir(B.sub(c.centre, cam.p))
-            if not b then return 0 end
-            return -math.deg(math.atan2(B.dot(B.cross(a, b), up), B.dot(a, b)))
+        local ax, az = a.x, a.z
+        local px, pz = cam.p.x, cam.p.z
+        local R = {}
+        for i, c in ipairs(cl) do
+            local bx, bz = c.centre.x - px, c.centre.z - pz
+            if bx * bx + bz * bz < 1e-18 then R[i] = 0
+            else R[i] = -math.deg(math.atan2(az * bx - ax * bz, ax * bx + az * bz)) end
         end
         local nxt, prv
         do
             local best, bestA, far, farA = nil, 1e9, nil, 1e9
-            for i, c in ipairs(cl) do
+            for i = 1, n do
                 if i ~= cur then
-                    local r = rel(c)
+                    local r = R[i]
                     if r > 0 and r < bestA then best, bestA = i, r end
                     if r < farA then far, farA = i, r end            -- el mas a la izquierda, para dar la vuelta
                 end
@@ -125,18 +175,19 @@ return function(B)
         end
         do
             local best, bestA, far, farA = nil, -1e9, nil, -1e9
-            for i, c in ipairs(cl) do
+            for i = 1, n do
                 if i ~= cur then
-                    local r = rel(c)
+                    local r = R[i]
                     if r < 0 and r > bestA then best, bestA = i, r end
                     if r > farA then far, farA = i, r end            -- el mas a la derecha, para dar la vuelta
                 end
             end
             prv = best or far
         end
+        if cached then return cl, cur, nxt, prv end          -- (los datos de la vista no necesitan la numeracion)
         -- numeracion de izquierda a derecha, para el aviso "Grupo i/n"
         local order = {}
-        for i, c in ipairs(cl) do order[#order + 1] = { i = i, r = (i == cur) and 0 or rel(c) } end
+        for i, c in ipairs(cl) do order[#order + 1] = { i = i, r = (i == cur) and 0 or R[i] } end
         table.sort(order, function(x, y) return x.r < y.r end)
         local pos = {}
         for k, o in ipairs(order) do pos[o.i] = k end
@@ -176,7 +227,7 @@ return function(B)
         if not cam then return nil end
         local r = { group = '', unit = '', type = '', n = 0, next = '', next_n = 0, prev = '', prev_n = 0 }
         if mode == 'free' then
-            local cl, cur, nxt, prv = hopPlan(cam, F)
+            local cl, cur, nxt, prv = hopPlan(cam, F, true)
             if not cl or not cur then return r end
             local c = cl[cur]
             local best, bd = nil, 1e30

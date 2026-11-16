@@ -3,6 +3,20 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.33.9
+
+**Sin tirones con muchos aviones.**
+
+La v0.33.8 dejaba con 400 aviones o más un tirón de varios milisegundos cada medio segundo. Ahora ese trabajo se reparte:
+
+- **Los grupos de aviones para la tablet se calculan poco a poco**, unos pocos aviones en cada fotograma, y la tablet muestra el último cálculo terminado (como mucho, de medio segundo antes: ni se nota). El salto de grupo (avión siguiente / anterior en F11) sigue calculándolos al momento, con las posiciones de ese instante.
+- **El seguimiento y el orden de los grupos en pantalla hacen las cuentas sin crear datos nuevos** a cada paso, que en Lua es lo que más cuesta.
+- En las pruebas, con 400 aviones el 1 % de fotogramas más lentos baja de 7 a 1,5 ms, y con 1000 objetos, de 15 a 4 ms. La lista de objetos de DCS se pide las mismas veces que antes.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El plugin y la página no cambian.
+
+**Qué probar:** en un servidor con muchos aviones, los datos de grupo y avión en la tablet, el salto de grupo y el seguimiento, que deben ir igual que antes.
+
 ## v0.33.8
 
 **Menos consumo con muchos aviones.**

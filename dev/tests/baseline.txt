@@ -41,6 +41,7 @@ t_fuzz_ordenes.py pass=2 fail=0 err=0
 t_grabador.py pass=12 fail=0 err=0
 t_groupfit.py pass=4 fail=0 err=0
 t_groupfit2.py pass=2 fail=0 err=0
+t_grupos.py pass=6 fail=0 err=0
 t_hd_cab.py pass=8 fail=0 err=0
 t_hd_cfg.py pass=13 fail=0 err=0
 t_hop.py pass=10 fail=0 err=0
