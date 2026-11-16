@@ -64,7 +64,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     empezar el fotograma con la que dejó el anterior (`driftBegin` / `driftEnd`): lo que cambie entre medias lo hizo DCS (sus
     asignaciones de la cámara libre) y lo anota (`la camara se mueve sola:`; `t_deriva.py`).
   - `views.lua` — vista de la cámara: `V.kind()` = `'free'` / `'object'` / `'none'` (la que avisa el hook). El mod solo actúa en F11.
-  - `freecam.lua` — `FC.step` (ejes, seguimiento —el giro propio, `compensate`, dura el paso de la simulación del fotograma, `sdt` de `C.modelTimeMs()`, no el del reloj: DCS da pasos de 19 / 20 / 21 ms con fotogramas de 20 y el avión bailaba en la imagen; `t_track_paso.py`, `W.simStep` del arnés—, nivelado, cámara en mano), `FC.set` (= `Camera6DOF_Set`), `FC.mul()` (multiplicadores
+  - `freecam.lua` — `FC.step` (ejes, seguimiento —el giro propio, `compensate`, dura el paso de la simulación del fotograma, `sdt` de `C.modelTimeMs()`, no el del reloj: DCS da pasos de 19 / 20 / 21 ms con fotogramas de 20 y el avión bailaba en la imagen; la parte de la cámara es lo que ella se ha movido en el fotograma, `TK.camD`, exacto; `t_track_paso.py`, `W.simStep` del arnés—, nivelado, cámara en mano), `FC.set` (= `Camera6DOF_Set`), `FC.mul()` (multiplicadores
     de velocidad). **Zona de la vertical** (v0.31.2, propuesta del usuario; el «cabezal de trípode» de la v0.31.0, que mantenía el
     sentido del cabeceo al cruzar, iba errático en DCS y se quitó): desde `level.vertical_off` grados de cabeceo (88,5) hasta bajar
     de `level.vertical_on` (80) el nivelado no actúa (`TK.vz`: `levelW = 0`; al salir vuelve a empezar y endereza lo que haya, a

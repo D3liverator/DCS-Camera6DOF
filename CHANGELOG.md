@@ -3,6 +3,18 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.33.14
+
+**Seguimiento en F11: tampoco tiembla el avión mientras mueves la cámara.**
+
+En tu grabación con la v0.33.13, con la cámara quieta el avión ya no se mueve en la imagen (temblor de 0,0001 a 0,0002°, antes 0,008°). Quedaba un caso: siguiendo a un avión **mientras la cámara se desplaza deprisa** (a 500 m/s cerca de él) el avión seguía bailando, porque la parte del giro que compensa el movimiento de la propia cámara se calculaba con su velocidad suavizada y con el paso de la simulación, y la cámara se mueve con el reloj.
+
+- La parte del giro debida a la cámara es ahora exactamente lo que ella se ha movido en ese fotograma. Reproduciendo tu grabación: en el tramo en que vas de lado a 500 m/s siguiendo al F/A-18C, el temblor baja de 0,016° a 0,0004° (percentil 90) y el avión se aparta del encuadre como mucho 1,1° en vez de 5°; en el tramo del F-16C de cerca, de 0,029° a 0,006°.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El plugin y la página no cambian.
+
+**Qué probar:** seguimiento en F11 moviendo la cámara deprisa junto al avión, con el zoom cerrado.
+
 ## v0.33.13
 
 **Tirones del seguimiento en F11: encontrados y arreglados.**

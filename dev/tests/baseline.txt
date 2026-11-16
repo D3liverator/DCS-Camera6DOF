@@ -82,7 +82,7 @@ t_tp_botones.py pass=5 fail=0 err=0
 t_track13.py pass=8 fail=0 err=0
 t_track2.py pass=8 fail=0 err=0
 t_track8.py pass=6 fail=0 err=0
-t_track_paso.py pass=3 fail=0 err=0
+t_track_paso.py pass=5 fail=0 err=0
 t_trk38.py pass=14 fail=0 err=0
 t_v010.py pass=8 fail=0 err=0
 t_v013.py pass=8 fail=0 err=0

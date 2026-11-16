@@ -299,8 +299,9 @@ local function step()
                     local raw = scale(d, 1 / (now - lp.t))
                     local k = 1 - math.exp(-(now - lp.t) / 0.25)
                     TK.camV = TK.camV and add3(scale(TK.camV, 1 - k), scale(raw, k)) or raw
-                else TK.camV = nil end                      -- salto de la camara: se vuelve a medir
-            else TK.camV, TK.w, TK.fresh = nil, nil, true end   -- el seguimiento no actuaba (transicion, otra vista): giro propio de cero
+                    TK.camD = d                             -- lo que se ha movido la camara en este fotograma (exacto)
+                else TK.camV, TK.camD = nil, nil end        -- salto de la camara: se vuelve a medir
+            else TK.camV, TK.camD, TK.w, TK.fresh = nil, nil, nil, true end   -- el seguimiento no actuaba (transicion, otra vista): giro propio de cero
             local sd = BM.trackSeed and BM.trackSeed()
             if sd ~= TK.seed then TK.seed, TK.w, TK.fresh = sd, nil, true end   -- otro objetivo: el giro propio del anterior no vale
             TK.cam = { p = { x = cam.p.x, y = cam.p.y, z = cam.p.z }, t = now }
@@ -365,16 +366,21 @@ local function step()
                 local r = sub(Tp, cam.p)
                 local rr = dot(r, r)
                 if rr > 1 then
-                    local w = scale(cross(r, TK.camV and sub(Vt, TK.camV) or Vt), 1 / rr)
-                    -- la velocidad angular tambien se filtra (la velocidad estimada del objetivo trae ruido de red): sin esto el
-                    -- giro propio temblaria. Constante de tiempo: 1/4 de smoothing (minimo 0.15 s).
+                    -- v0.33.14: el giro del fotograma tiene dos partes. La del avion: su velocidad angular (w = r x v / r^2) por el paso
+                    -- de la simulacion; se filtra (la velocidad estimada trae ruido de red; constante de tiempo: 1/4 de smoothing,
+                    -- minimo 0.15 s). La de la camara: lo que se ha movido ella en este fotograma, exacto (antes iba con su velocidad
+                    -- suavizada y el paso del avion: moviendo la camara deprisa cerca del avion, el avion bailaba en la imagen)
+                    local w = scale(cross(r, Vt), 1 / rr)
                     local tw = math.max(0.15, cfg.track.smoothing * 0.25)
                     if TK.w then local kw = 1 - math.exp(-dt / tw); w = add3(scale(TK.w, 1 - kw), scale(w, kw)) end
                     TK.w = w
-                    local wm = math.sqrt(dot(w, w))
-                    if wm > 1e-6 then
-                        local a = math.min(wm, 3) * sdt * comp                 -- como mucho ~170 grados/s
-                        local ax = scale(w, 1 / wm)
+                    local rv = scale(w, sdt)
+                    if TK.camD then rv = sub(rv, scale(cross(r, TK.camD), 1 / rr))
+                    elseif TK.camV then rv = sub(rv, scale(cross(r, TK.camV), dt / rr)) end
+                    local am = math.sqrt(dot(rv, rv))
+                    if am > 1e-9 then
+                        local a = math.min(am, 3 * math.max(dt, sdt)) * comp   -- como mucho ~170 grados/s
+                        local ax = scale(rv, 1 / am)
                         F = rot(F, ax, a); U = rot(U, ax, a); acted = true
                     end
                 end

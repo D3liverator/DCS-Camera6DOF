@@ -14,8 +14,8 @@ lua.execute(r"""local function slurp(p) local f=io.open(p,'rb'); if not f then r
 -- v0.33.13: el giro propio del seguimiento dura lo que avanza la simulacion en el fotograma (lo que se mueve el avion), no lo que
 -- dura el fotograma. DCS da pasos de 19, 20 y 21 ms con fotogramas de 20 ms: el avion no debe bailar en la imagen.
 local function nrm(v) local n=math.sqrt(dot(v,v)); return {x=v.x/n,y=v.y/n,z=v.z/n} end
-local function run(steps)
-  writeFile(DIR..'Config/Camera6DOF.lua',"return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, axes={pan={src='JOY_RX'}}, track={button={src='JOY_BTN6'},toggle=true,radius=100,smoothing=1,rate=180,lead=0.15,stabilize=0,compensate=100,offset_frame=80} }")
+local function run(steps, move)
+  writeFile(DIR..'Config/Camera6DOF.lua',"return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, active_layers={'CameraFree','CameraObject'}, speed={move=400,turn=40}, axes={pan={src='JOY_RX'},right={src='JOY_X'}}, track={button={src='JOY_BTN6'},toggle=true,radius=100,smoothing=1,rate=180,lead=0.15,stabilize=0,compensate=100,offset_frame=80} }")
   local W=newWorld(); W.FPS=50; W.freecam()
   W.obj.vel={x=340,y=0,z=0}; W.obj.dh=0
   local o=W.obj.pos
@@ -23,6 +23,7 @@ local function run(steps)
   W.cam.z=cross(W.cam.x,W.cam.y)
   W.frame(30)
   W.button(true,5006); W.frame(2); W.button(false,5006); W.frame(300)       -- seguimiento encendido y asentado
+  if move then W.axis('JOY_X',1); W.frame(150) end                           -- la camara se mueve de lado a 400 m/s
   local k=0
   if steps then W.simStep=function(h0) k=k+1; return steps[(k-1)%#steps+1] end end
   local function err() local q=W.obj.pos; local d=nrm({x=q.x-W.cam.p.x,y=q.y-W.cam.p.y,z=q.z-W.cam.p.z})
@@ -37,6 +38,11 @@ local reg=run(nil)
 local irr,W=run({0.020,0.021,0.019,0.020,0.020,0.019,0.021,0.020,0.021,0.019})
 check('P1. con pasos de simulacion regulares el avion no tiembla en la imagen', reg<0.0005, reg)
 check('P2. con pasos de 19 / 20 / 21 ms tampoco (antes ~0,01 grados por fotograma)', irr<0.001, irr)
+-- v0.33.14: lo mismo moviendo la camara deprisa (su parte del giro es lo que se ha movido ella en el fotograma, exacto)
+local mreg=run(nil,true)
+local mirr=run({0.020,0.021,0.019,0.020,0.020,0.019,0.021,0.020,0.021,0.019},true)
+check('P4. moviendo la camara a 400 m/s, pasos regulares: sin temblor', mreg<0.001, mreg)
+check('P5. moviendo la camara a 400 m/s, pasos de 19 / 20 / 21 ms: sin temblor (antes ~0,01 grados)', mirr<0.002, mirr)
 local hl=slurp(DIR..'Logs/Camera6DOF_Hook.log')..slurp(DIR..'Logs/Camera6DOF_Engine.log')
 check('P3. sin errores', not hl:find('ERROR'), hl:match('[^\n]*ERROR[^\n]*'))
 """)
