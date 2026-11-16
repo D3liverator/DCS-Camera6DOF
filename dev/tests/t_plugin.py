@@ -134,9 +134,12 @@ tx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 n0 = len(msgs)
 for _ in range(4):
     tx.sendto(('C6S1 %d %s' % (P1, st)).encode('ascii'), ('127.0.0.1', PS)); pump(0.25)
-one = [m for m in msgs if m.get('type') == 'createState' or (m.get('type') == 'stateUpdate' and re.match(r'camera6dof\.i[12]\.', m['id']))]
+made1 = [m['id'] for m in msgs if m.get('type') == 'createState']
+upd1 = sum(1 for m in msgs if m.get('type') == 'stateUpdate' and m['id'].startswith('camera6dof.i1.'))
+two1 = [m for m in msgs if (m.get('type') in ('createState', 'stateUpdate')) and m['id'].startswith('camera6dof.i2.')]
 cur1 = sum(1 for m in msgs if m.get('type') == 'stateUpdate' and m['id'].startswith('camera6dof.cur.'))
-chk('P3b. con una sola instancia: solo los estados del destino actual (ni se crean ni se mandan los de cada instancia)', not one and cur1 > 60, (len(one), cur1))
+chk('P3b. con una sola instancia: los estados del destino y los de la instancia 1 (la pagina del paquete los usa); los de la 2, no',
+    made1 and all(i.startswith('camera6dof.i1.') for i in made1) and upd1 > 60 and not two1 and cur1 > 60, (len(made1), upd1, len(two1), cur1))
 # aparece la segunda instancia (su carpeta en los ajustes): el plugin crea los estados de cada una
 tp({'type': 'settings', 'values': SETTINGS[:4] + [{'Instance 2: Saved Games folder (empty = one instance only)': 'DCS.instancia1'}] + SETTINGS[5:]})
 for _ in range(6):

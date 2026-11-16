@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.14
+# Camera6DOF v0.33.15
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -90,7 +90,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.14 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.15 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -726,9 +726,10 @@ aeronave en vista y grupos siguiente / anterior, lo elegido y lo que está en c�
 marcadores, recorridos, modo cabina y profundidad de campo; y, en *· Instances*, la ventana de DCS activa y si el vigilante de
 cambio de ventana está en marcha (*Window switcher*, con su evento *Window switcher changes*). Los nombres son los del editor de misiones.
 
-- Son los de la **instancia de destino** (`camera6dof.cur.…`). Con **una sola instancia** no hay más.
-- Con **dos instancias** (la carpeta de la segunda en los ajustes, o en cuanto la segunda responde una vez) el plugin crea además
-  los de cada una, en los grupos *Camera6DOF · Instance 1* y *· Instance 2* (`camera6dof.i1.…`, `camera6dof.i2.…`).
+- Son los de la **instancia de destino** (`camera6dof.cur.…`) y, además, los de la **instancia 1** en el grupo *Camera6DOF ·
+  Instance 1* (`camera6dof.i1.…`), que el plugin crea al arrancar: son los que usa la página del paquete en su mitad izquierda.
+- Con **dos instancias** (la carpeta de la segunda en los ajustes, o en cuanto la segunda responde una vez) el plugin crea también
+  los de la segunda, en *Camera6DOF · Instance 2* (`camera6dof.i2.…`). Con una sola, la mitad derecha de la página queda sin datos.
 
 **Botones que cambian solos.** Hay un evento por dato, con la instancia en el mismo desplegable que el valor (*«When tracking becomes
 Instance 1: On»*). Para los botones de vista usa *Free camera (F11) active*, *Onboard view active*, *External view active* y *Free

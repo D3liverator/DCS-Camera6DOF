@@ -594,27 +594,35 @@ function Tick-Info([string]$g, [string]$kind, $data, $keys, [bool]$only) {
 # (su carpeta en los ajustes, una que ya respondió alguna vez, o un estado que llega de su puerto). Con una sola instancia,
 # Touch Portal enseña solo los del destino actual.
 $TwoInst = $false
+# Los estados de cada instancia (camera6dof.i1.*, camera6dof.i2.*): los de la 1 se crean siempre (la pagina del paquete los usa
+# tambien con una sola instancia de DCS; sin ellos no mostraba ningun dato); los de la 2, cuando hay segunda instancia.
+$InstMade = @($false, $false)
+function Make-InstStates([int]$i) {
+    if ($InstMade[$i]) { return }
+    $InstMade[$i] = $true
+    foreach ($d in $STATEDEFS) {
+        Tp-Send @{ type = 'createState'; id = ($PluginId + '.i' + ($i + 1) + '.' + $d[0]); desc = $d[1]; defaultValue = $d[2]; parentGroup = ('Camera6DOF · Instance ' + ($i + 1)) }
+    }
+    Log ('instancia ' + ($i + 1) + ': creados sus estados (' + $STATEDEFS.Count + ')')
+}
 function Ensure-InstStates {
+    Make-InstStates 0
     if ($TwoInst) { return }
     if ($Folders[1] -eq '' -and $Learned[1] -eq '' -and $null -eq $inst[1]) { return }
     $script:TwoInst = $true
-    foreach ($i in 1, 2) {
-        foreach ($d in $STATEDEFS) {
-            Tp-Send @{ type = 'createState'; id = ($PluginId + '.i' + $i + '.' + $d[0]); desc = $d[1]; defaultValue = $d[2]; parentGroup = ('Camera6DOF · Instance ' + $i) }
-        }
-    }
-    Log ('dos instancias: creados los estados de cada una (' + (2 * $STATEDEFS.Count) + ')')
+    Make-InstStates 1
+    Log 'dos instancias'
 }
 function Update-States {
     Ensure-InstStates
     $groups = @((Get-Group 0), (Get-Group 1))
-    if ($TwoInst) { foreach ($i in 0, 1) { foreach ($k in $groups[$i].Keys) { Set-Field ('i' + ($i + 1)) $k $groups[$i][$k] } } }
+    foreach ($i in 0, 1) { if ($InstMade[$i]) { foreach ($k in $groups[$i].Keys) { Set-Field ('i' + ($i + 1)) $k $groups[$i][$k] } } }
     foreach ($k in $groups[$Target].Keys) { Set-Field 'cur' $k $groups[$Target][$k] }
     [void](Set-State 'target' ('Instance ' + ($Target + 1)))
     [void](Set-State 'switcher' $(if ($SwitcherOn) { 'Running' } else { 'Not running' }))
     [void](Set-State 'focus' $(if ($FocusInst -ge 0) { 'Instance ' + ($FocusInst + 1) } elseif ($FocusInst -eq -1) { 'Other window' } else { '—' }))
-    if ($TwoInst) {
-        foreach ($i in 0, 1) {
+    foreach ($i in 0, 1) {
+        if ($InstMade[$i]) {
             Tick-Info ('i' + ($i + 1)) 'vinfo' $groups[$i] $VKEYS $false
             Tick-Info ('i' + ($i + 1)) 'tgtinfo' $groups[$i] $TKEYS $true
             Tick-Info ('i' + ($i + 1)) 'dofinfo' $groups[$i] $DKEYS $false

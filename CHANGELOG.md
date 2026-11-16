@@ -3,6 +3,18 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.33.15
+
+**Touch Portal: la página del paquete no mostraba datos con una sola instancia de DCS.**
+
+La página `Camera6DOF-Airshow` lee los datos de cada instancia (`camera6dof.i1.…` en su mitad izquierda y `camera6dof.i2.…` en la derecha), y el plugin solo creaba esos estados cuando había dos instancias de DCS. Con una sola, los botones mandaban sus órdenes pero la página no enseñaba nada de la misión (avión elegido, marcador, seguimiento…).
+
+- **Plugin v35:** los estados de la instancia 1 se crean siempre, al arrancar el plugin. Los de la instancia 2 siguen creándose cuando hay segunda instancia (su carpeta en los ajustes, o en cuanto responde).
+
+**Qué instalar:** reimportar el plugin (`TouchPortal\Camera6DOF.tpp`) y reiniciar Touch Portal. El mod solo cambia de número de versión; la página no cambia.
+
+**Qué probar:** con una sola instancia de DCS, que la mitad izquierda de la página muestra los datos de la misión. Con dos, que todo sigue igual.
+
 ## v0.33.14
 
 **Seguimiento en F11: tampoco tiembla el avión mientras mueves la cámara.**

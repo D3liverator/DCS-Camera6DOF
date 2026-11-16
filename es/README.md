@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.14
+# Camera6DOF v0.33.15
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -91,7 +91,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.33.14 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.33.15 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -735,9 +735,10 @@ in view and next / previous groups, what is chosen and what is on camera (with t
 routes, cockpit mode and depth of field; and, in *· Instances*, the active DCS window and whether the window switcher is
 running (*Window switcher*, with its event *Window switcher changes*). The names are those of the mission editor.
 
-- They belong to the **target instance** (`camera6dof.cur.…`). With **a single instance** there are no more.
-- With **two instances** (the folder of the second in the settings, or as soon as the second answers once) the plugin also
-  creates those of each one, in the groups *Camera6DOF · Instance 1* and *· Instance 2* (`camera6dof.i1.…`, `camera6dof.i2.…`).
+- They belong to the **target instance** (`camera6dof.cur.…`) and, in addition, to **instance 1** in the group *Camera6DOF ·
+  Instance 1* (`camera6dof.i1.…`), which the plugin creates when it starts: they are the ones the packaged page uses in its left half.
+- With **two instances** (the folder of the second in the settings, or as soon as the second answers once) the plugin also creates
+  those of the second, in *Camera6DOF · Instance 2* (`camera6dof.i2.…`). With a single one, the right half of the page stays empty.
 
 **Buttons that change by themselves.** There is one event per value, with the instance in the same drop-down as the value
 (*«When tracking becomes Instance 1: On»*). For the view buttons use *Free camera (F11) active*, *Onboard view active*, *External
