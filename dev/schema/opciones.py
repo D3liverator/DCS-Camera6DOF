@@ -48,7 +48,7 @@ OPCIONES = [
     dict(p='expo', t='num', d=0.2, lo=-1, hi=1, txt='Curva de los ejes: 0 lineal; positivo = más fino cerca del centro (1 = cúbica); negativo = más sensible'),
     dict(p='speed.move', t='num', d=20, lo=0, hi=100000, txt='Velocidad de traslación con el eje a fondo (m/s)'),
     dict(p='speed.turn', t='num', d=40, lo=0, hi=3600, txt='Velocidad de giro con el eje a fondo (°/s)'),
-    dict(p='axes', t='custom', txt='Ejes por movimiento (`forward`, `right`, `up`, `tilt`, `roll`, `pan`, `zoom`): `src`, `device`, `invert`, `mode`, `scale` (−100 a 100), `deadzone`, `expo`, `minus`'),
+    dict(p='axes', t='custom', txt='Ejes por movimiento (`forward`, `right`, `up`, `tilt`, `roll`, `pan`, `zoom`): `src`, `device`, `invert`, `mode`, `scale` (−100 a 100), `deadzone`, `expo`, `minus`; en `zoom`, `absolute = true` = la posición del eje es el zoom (palanca de gases, deslizador)'),
     # --- zoom ---
     dict(p='zoom.mode', t='enum', d='fov', v=['fov', 'off'], txt='`fov` = el eje cambia el campo de visión real; `off` = sin zoom (los modos antiguos `auto`, `keys` y `axis` pasan a `fov`)'),
     dict(p='zoom.fov_min', t='num', d=5, lo=3, hi=139, txt='FOV mínimo en grados (DCS no baja de 3)'),

@@ -3,6 +3,22 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.33.12
+
+**Zoom con eje absoluto: para palancas de gases y deslizadores.**
+
+Hasta ahora el eje del zoom marcaba siempre la *velocidad* del zoom, pensado para un eje con muelle. En una palanca de gases o un deslizador (que se quedan donde los dejas) eso no sirve: el zoom no para hasta volver exactamente al centro y, además, el mod daba el eje por colgado al segundo de estar quieto y lo soltaba.
+
+- **Eje absoluto** (`axes.zoom.absolute = true`; configurador → Movimiento → Más opciones de «Zoom» → «Eje absoluto»): la posición del eje es el zoom. Un extremo es el zoom más abierto (`fov_max`) y el otro el más cerrado (`fov_min`); con «Invertir» se les da la vuelta. La velocidad del zoom, la zona muerta, la curva y la escala no se usan en este modo; la suavidad general sí.
+- El eje solo manda mientras lo mueves. Quieto, los marcadores, los recorridos, el zoom automático y los cambios de vista ponen su zoom como siempre; al mover la palanca otra vez, el zoom va a donde está.
+- A un eje absoluto no se le aplica la suelta de ejes colgados (`axis_release`) ni los avisos de eje parado del log.
+
+Apagado (como viene), el zoom funciona igual que antes.
+
+**Qué instalar:** el mod (`Actualizar.cmd`) y el configurador nuevo. El plugin y la página no cambian.
+
+**Qué probar:** con el zoom en una palanca o deslizador y «Eje absoluto» activo: que el zoom sigue a la palanca de extremo a extremo y se queda donde la dejas; que al ir a un marcador con otro zoom se respeta, y que al tocar la palanca vuelve a su posición.
+
 ## v0.33.11
 
 **Tirones con el seguimiento en F11: el log dice ahora de dónde vienen.**

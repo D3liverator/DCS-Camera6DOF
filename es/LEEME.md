@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.11
+# Camera6DOF v0.33.12
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -90,7 +90,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.11 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.12 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -212,7 +212,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `expo` | número de -1 a 1 | 0.1 | 0.2 | Curva de los ejes: 0 lineal; positivo = más fino cerca del centro (1 = cúbica); negativo = más sensible |
 | `speed.move` | número de 0 a 100000 | 160 | 20 | Velocidad de traslación con el eje a fondo (m/s) |
 | `speed.turn` | número de 0 a 3600 | 55 | 40 | Velocidad de giro con el eje a fondo (°/s) |
-| `axes` | ver texto | ver arriba | — | Ejes por movimiento (`forward`, `right`, `up`, `tilt`, `roll`, `pan`, `zoom`): `src`, `device`, `invert`, `mode`, `scale` (−100 a 100), `deadzone`, `expo`, `minus` |
+| `axes` | ver texto | ver arriba | — | Ejes por movimiento (`forward`, `right`, `up`, `tilt`, `roll`, `pan`, `zoom`): `src`, `device`, `invert`, `mode`, `scale` (−100 a 100), `deadzone`, `expo`, `minus`; en `zoom`, `absolute = true` = la posición del eje es el zoom (palanca de gases, deslizador) |
 | `zoom.mode` | `'fov'` / `'off'` | `'fov'` | `'fov'` | `fov` = el eje cambia el campo de visión real; `off` = sin zoom (los modos antiguos `auto`, `keys` y `axis` pasan a `fov`) |
 | `zoom.fov_min` | número de 3 a 139 | 3 | 5 | FOV mínimo en grados (DCS no baja de 3) |
 | `zoom.fov_max` | número de 4 a 140 | 140 | 120 | FOV máximo en grados (si no es mayor que `fov_min`, se usan 5 y 120) |
@@ -377,6 +377,12 @@ zoom = { mode = 'fov', fov_min = 5, fov_max = 120, fov_rate = 1.0 },
   Cerca de 3° cualquier temblor se amplifica: sube la amortiguación del seguimiento.
 - Positivo = acercar; si sale al revés, `invert = true`. Respeta los cambios de FOV hechos por DCS o por un marcador.
 - `mode = 'off'` desactiva el zoom aunque haya un eje asignado.
+- **Eje absoluto** (`axes.zoom.absolute = true`; configurador → Movimiento → Más opciones de «Zoom»): para una palanca de gases o
+  un deslizador, ejes sin muelle que se quedan donde los dejas. La posición del eje **es** el zoom: un extremo es `fov_max` (lo más
+  abierto) y el otro `fov_min` (lo más cerrado), en escala logarítmica; `invert` les da la vuelta. `fov_rate`, la zona muerta, la
+  curva y la escala no se usan; la suavidad general sí. El eje solo manda mientras lo mueves: quieto, los marcadores, los
+  recorridos, el zoom automático y los cambios de vista ponen su zoom, y al moverlo otra vez el zoom va a donde está la palanca.
+  A un eje absoluto no se le aplica `axis_release` (no se suelta nunca).
 
 ### Botones
 
@@ -888,7 +894,7 @@ Windows contestó), y `%TEMP%\Camera6DOF_TouchPortal.log`.
     por encima de 0,85, también en diagonal) no se suelta así, porque ahí el valor no cambia aunque lo sujetes.
 
   Cada vez, `Camera6DOF_Hook.log` anota `eje soltado: …`. Si al sujetar un stick quieto la cámara se para, sube `axis_release` o
-  ponlo a 0 (no soltar nunca).
+  ponlo a 0 (no soltar nunca). Un zoom en un eje sin muelle (palanca de gases): ponlo como eje absoluto (ver «Zoom»).
 
 Los logs están en `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Engine.log`** y **`Camera6DOF_Commands.log`**.
 Ahí se ve qué dispositivos ha detectado, qué botones existen y qué hace el mod. Con `debug.overlay = true` salen además en pantalla

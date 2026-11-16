@@ -346,7 +346,7 @@ local function onEngineMsg(kind, data, now)
             local n, fv = data:match('^(%d+) (%S+)$')
             fv = tonumber(fv)
             if n and fv and simOn and H.freecam then
-                if H.targets.zoom ~= 0 or H.azFlag == 1 then H.rfOff = n end
+                if H.targets.zoom ~= 0 or (H.ZA and H.ZA.fov) or H.azFlag == 1 then H.rfOff = n end
                 if H.rfOff ~= n and fv > 1 and fv < 170 then H.fovT = nil; H.fovSet(fv) end
             end
         elseif kind == 'tgt' or kind == 'view' or kind == 'az' or kind == 'sel' or kind == 'rt' or kind == 'dof' then

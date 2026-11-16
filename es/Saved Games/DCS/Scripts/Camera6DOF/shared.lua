@@ -5,7 +5,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.33.11'
+M.VERSION = '0.33.12'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -346,6 +346,7 @@ local function sanitize(cfg)
             ax.invert = ax.invert and true or false
             if ax.shift ~= true then ax.shift = nil end    -- shift = true: el eje solo cuenta con el boton shift pulsado
             if ax.minus then ax.minus.shift = nil end
+            if ax.absolute ~= true or name ~= 'zoom' then ax.absolute = nil end    -- absolute = true (solo el zoom): la posicion del eje es el zoom
         end
     end
     return cfg

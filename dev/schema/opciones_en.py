@@ -14,7 +14,7 @@ EN = {
     'expo': 'Curve of the axes: 0 linear; positive = finer near the centre (1 = cubic); negative = more sensitive',
     'speed.move': 'Translation speed at full deflection (m/s)',
     'speed.turn': 'Turn speed at full deflection (°/s)',
-    'axes': 'Axes per movement (`forward`, `right`, `up`, `tilt`, `roll`, `pan`, `zoom`): `src`, `device`, `invert`, `mode`, `scale` (−100 to 100), `deadzone`, `expo`, `minus`',
+    'axes': 'Axes per movement (`forward`, `right`, `up`, `tilt`, `roll`, `pan`, `zoom`): `src`, `device`, `invert`, `mode`, `scale` (−100 to 100), `deadzone`, `expo`, `minus`; on `zoom`, `absolute = true` = the axis position is the zoom (throttle lever, slider)',
     'zoom.mode': '`fov` = the axis changes the real field of view; `off` = no zoom (the old modes `auto`, `keys` and `axis` become `fov`)',
     'zoom.fov_min': 'Minimum FOV in degrees (DCS does not go below 3)',
     'zoom.fov_max': 'Maximum FOV in degrees (if it is not greater than `fov_min`, 5 and 120 are used)',

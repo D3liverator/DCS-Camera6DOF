@@ -92,6 +92,7 @@ t_vburst.py pass=4 fail=0 err=0
 t_views_cfg.py pass=10 fail=0 err=0
 t_wcache.py pass=2 fail=0 err=0
 t_wcache2.py pass=2 fail=0 err=0
+t_zoom_abs.py pass=13 fail=0 err=0
 t_zoom_cfg.py pass=7 fail=0 err=0
 t_zoomview.py pass=4 fail=0 err=0
 test_bm.py pass=18 fail=0 err=0

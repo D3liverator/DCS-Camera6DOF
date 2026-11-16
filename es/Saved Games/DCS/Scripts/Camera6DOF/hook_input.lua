@@ -512,6 +512,13 @@ local function readSpec(spec)
     return best
 end
 
+-- el mando ya ha dado algun valor de ese eje (un eje absoluto no cuenta hasta entonces: su posicion no se sabe)
+local function hasRaw(spec)
+    for dev, t in pairs(H.raw) do
+        if t[spec.src] ~= nil and deviceOk(spec, dev) then return true end
+    end
+    return false
+end
 local function readAxis(ax)
     local v = readSpec(ax)
     if ax.minus then v = v - readSpec(ax.minus) end
@@ -560,6 +567,20 @@ function H.computeTargets()
         if ax.invert then v = -v end
         v = v * ax.scale
         if v > 1 then v = 1 elseif v < -1 then v = -1 end
+        if name == 'zoom' then
+            -- eje absoluto (palanca de gases, deslizador): la posicion del eje es el zoom, no su velocidad. Lo lleva hook_zoom.lua
+            -- (H.zoomAbs = posicion 0..1, 1 = lo mas cerrado; nil = el eje no cuenta ahora, por el modificador)
+            H.zoomAbs = nil
+            if ax.absolute then
+                if hasRaw(ax) and not ((ax.shift and not shiftOn) or (not ax.shift and shiftOn and shiftBlocked(name))) then
+                    local p = (ax.mode == 'unsigned' and not ax.minus) and r or (r + 1) / 2
+                    if ax.invert then p = 1 - p end
+                    if p < 0 then p = 0 elseif p > 1 then p = 1 end
+                    H.zoomAbs = p
+                end
+                v = 0
+            end
+        end
         H.targets[name] = v
         if v ~= 0 and name ~= 'zoom' then anyNonZero = true end
     end
@@ -635,6 +656,12 @@ local function watchDz(dev, src)
     end
     return dz
 end
+-- un eje absoluto (el zoom en una palanca de gases) se queda quieto donde se deja: ni se suelta ni se avisa
+local function watchAbs(dev, src)
+    local ax = H.cfg.axes.zoom
+    if not ax or not ax.absolute then return false end
+    return (ax.src == src and deviceOk(ax, dev)) or (ax.minus ~= nil and ax.minus.src == src and deviceOk(ax.minus, dev))
+end
 local function histText(k, now)
     local hs = H.EV.hist[k]
     if not hs or #hs == 0 then return 'ninguno' end
@@ -652,7 +679,7 @@ function H.axisWatch(now)
         for src, v in pairs(t) do
             local k = dev .. '|' .. src
             local w = H.rawT[k]
-            if math.abs(v) < 0.005 then H.rawT[k] = nil
+            if math.abs(v) < 0.005 or watchAbs(dev, src) then H.rawT[k] = nil
             elseif not w then H.rawT[k] = { t = now, n0 = H.EV.n }
             else
                 local dz = watchDz(dev, src)

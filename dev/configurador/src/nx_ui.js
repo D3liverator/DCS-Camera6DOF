@@ -87,6 +87,9 @@ function nxAxisMore(key){
     ovField(P + 'deadzone', 'Zona muerta propia', 0, 0.5, 0.01, 'Sustituye a la general solo para este eje.', { hard:[0, 0.95], glob:'deadzone' }),
     ovField(P + 'expo', 'Curva propia', -1, 1, 0.01, 'Sustituye a la general solo para este eje.', { hard:[-1, 1], glob:'expo' }),
     shell('Segundo eje que resta (dos gatillos)', 'Un eje suma y este otro resta.', msw, P + 'minus', { stack:true })];
+  if(key === 'zoom') kids.unshift(shell('Eje absoluto (palanca de gases, deslizador)', 'La posición del eje es el zoom: un extremo, el más abierto; el otro, el más cerrado. Para ejes sin muelle, que se quedan donde los dejas. Apagado, el eje marca la velocidad del zoom.',
+    swControl(P + 'absolute', { id:id + '_abs', on:'Activo', off:'No', get: () => !!(state.axes[key] && state.axes[key].absolute === true),
+      onchange: on => { if(on) state.axes[key].absolute = true; else delete state.axes[key].absolute; renderMain(id + '_abs'); } }), P + 'absolute', { stack:true }));
   if(isObj(a.minus)) kids.push(h('div', { class:'subpanel' }, h('div', { class:'axgrid' },
       textField(P + 'minus.device', 'Mando', 'Vacío = por defecto.', { stack:true, list:'dl-nxdev', ph:'por defecto', del:true, aria:'Mando del eje que resta' }),
       cwReg(textField(P + 'minus.src', 'Eje', 'Nombre DCS del eje.', { stack:true, list:'dl-axes', req:true, aria:'Eje que resta' }), P + 'minus.src')),
@@ -305,7 +308,7 @@ function nxRender(focusId){
         h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
         h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
   }
-  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.33.11.'));
+  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.33.12.'));
   m.replaceChildren(...kids);
   renderHeader();
   paintLoadMsg(); paintProfiles();

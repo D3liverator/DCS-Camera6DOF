@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.11
+# Camera6DOF v0.33.12
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -91,7 +91,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.33.11 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.33.12 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -214,7 +214,7 @@ clipped to the limit, both in the mod and in the configurator.
 | `expo` | number from -1 to 1 | 0.1 | 0.2 | Curve of the axes: 0 linear; positive = finer near the centre (1 = cubic); negative = more sensitive |
 | `speed.move` | number from 0 to 100000 | 160 | 20 | Translation speed at full deflection (m/s) |
 | `speed.turn` | number from 0 to 3600 | 55 | 40 | Turn speed at full deflection (°/s) |
-| `axes` | see text | see above | — | Axes per movement (`forward`, `right`, `up`, `tilt`, `roll`, `pan`, `zoom`): `src`, `device`, `invert`, `mode`, `scale` (−100 to 100), `deadzone`, `expo`, `minus` |
+| `axes` | see text | see above | — | Axes per movement (`forward`, `right`, `up`, `tilt`, `roll`, `pan`, `zoom`): `src`, `device`, `invert`, `mode`, `scale` (−100 to 100), `deadzone`, `expo`, `minus`; on `zoom`, `absolute = true` = the axis position is the zoom (throttle lever, slider) |
 | `zoom.mode` | `'fov'` / `'off'` | `'fov'` | `'fov'` | `fov` = the axis changes the real field of view; `off` = no zoom (the old modes `auto`, `keys` and `axis` become `fov`) |
 | `zoom.fov_min` | number from 3 to 139 | 3 | 5 | Minimum FOV in degrees (DCS does not go below 3) |
 | `zoom.fov_max` | number from 4 to 140 | 140 | 120 | Maximum FOV in degrees (if it is not greater than `fov_min`, 5 and 120 are used) |
@@ -379,6 +379,12 @@ zoom = { mode = 'fov', fov_min = 5, fov_max = 120, fov_rate = 1.0 },
   stops right there. Near 3° any shake is amplified: raise the tracking damping.
 - Positive = zoom in; if it is reversed, `invert = true`. It respects FOV changes made by DCS or by a bookmark.
 - `mode = 'off'` turns the zoom off even if an axis is assigned.
+- **Absolute axis** (`axes.zoom.absolute = true`; configurator → Movement → More options of "Zoom"): for a throttle lever or a
+  slider, springless axes that stay where you leave them. The axis position **is** the zoom: one end is `fov_max` (widest) and the
+  other `fov_min` (tightest), on a logarithmic scale; `invert` swaps them. `fov_rate`, the dead zone, the curve and the scale are
+  not used; the general smoothing is. The axis only rules while you move it: at rest, bookmarks, routes, the automatic zoom and
+  view changes set their own zoom, and when you move it again the zoom goes to where the lever is. `axis_release` is not applied
+  to an absolute axis (it is never released).
 
 ### Buttons
 
@@ -901,7 +907,7 @@ what Windows answered), and `%TEMP%\Camera6DOF_TouchPortal.log`.
     above 0.85, also diagonally) is not released this way, because there the value does not change while you hold it.
 
   Each time, `Camera6DOF_Hook.log` writes `eje soltado: …`. If the camera stops while you hold a stick still, raise `axis_release`
-  or set it to 0 (never release).
+  or set it to 0 (never release). A zoom on a springless axis (throttle lever): make it an absolute axis (see "Zoom").
 
 The logs are in `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Engine.log`** and
 **`Camera6DOF_Commands.log`** (written in Spanish). They show which devices were detected, which buttons exist and what the mod

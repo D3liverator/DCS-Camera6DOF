@@ -397,7 +397,7 @@ function mergeConfig(user){
   for(const k of Object.keys(user)){
     const v = user[k];
     if(k==='axes' && isObj(v)){
-      for(const a of Object.keys(v)) if(isObj(v[a]) && typeof v[a].src==='string'){ cfg.axes[a] = v[a]; if(v[a].shift !== true) delete v[a].shift; if(isObj(v[a].minus)) delete v[a].minus.shift; }
+      for(const a of Object.keys(v)) if(isObj(v[a]) && typeof v[a].src==='string'){ cfg.axes[a] = v[a]; if(v[a].shift !== true) delete v[a].shift; if(v[a].absolute !== true || a !== 'zoom') delete v[a].absolute; if(isObj(v[a].minus)) delete v[a].minus.shift; }
     } else if(isObj(v) && isObj(cfg[k])) {
       deepMerge(cfg[k], v);
     } else if(v!==null) cfg[k] = v;
@@ -437,7 +437,7 @@ function inl(o, order){
   if(!keys.length) return '{}';
   return '{ ' + keys.map(k => keyName(k) + ' = ' + val(o[k])).join(', ') + ' }';
 }
-const AXIS_ORDER = ['src','device','invert','shift','mode','scale','deadzone','expo','minus'];
+const AXIS_ORDER = ['src','device','invert','shift','absolute','mode','scale','deadzone','expo','minus'];
 function axisToLua(a){
   const o = {};
   for(const k of Object.keys(a)){
@@ -445,6 +445,7 @@ function axisToLua(a){
     if(k==='mode' && a[k]==='full') continue;
     if(k==='scale' && Number(a[k])===1) continue;
     if(k==='shift' && a[k]!==true) continue;
+    if(k==='absolute' && a[k]!==true) continue;
     if((k==='deadzone'||k==='expo') && (a[k]===''||a[k]==null)) continue;
     if(k==='minus'){ if(isObj(a.minus) && a.minus.src){ const m={}; for(const mk of Object.keys(a.minus)){ if(mk==='device' && !a.minus[mk]) continue; if(mk==='mode' && a.minus[mk]==='full') continue; m[mk]=a.minus[mk]; } o.minus = m; } continue; }
     o[k] = a[k];
@@ -3130,6 +3131,9 @@ function nxAxisMore(key){
     ovField(P + 'deadzone', 'Own dead zone', 0, 0.5, 0.01, 'Replaces the general one for this axis only.', { hard:[0, 0.95], glob:'deadzone' }),
     ovField(P + 'expo', 'Own curve', -1, 1, 0.01, 'Replaces the general one for this axis only.', { hard:[-1, 1], glob:'expo' }),
     shell('Second axis that subtracts (two triggers)', 'One axis adds and this other one subtracts.', msw, P + 'minus', { stack:true })];
+  if(key === 'zoom') kids.unshift(shell('Absolute axis (throttle lever, slider)', 'The axis position is the zoom: one end is the widest, the other the tightest. For springless axes that stay where you leave them. Off, the axis sets the zoom speed.',
+    swControl(P + 'absolute', { id:id + '_abs', on:'Active', off:'No', get: () => !!(state.axes[key] && state.axes[key].absolute === true),
+      onchange: on => { if(on) state.axes[key].absolute = true; else delete state.axes[key].absolute; renderMain(id + '_abs'); } }), P + 'absolute', { stack:true }));
   if(isObj(a.minus)) kids.push(h('div', { class:'subpanel' }, h('div', { class:'axgrid' },
       textField(P + 'minus.device', 'Controller', 'Empty = default.', { stack:true, list:'dl-nxdev', ph:'default', del:true, aria:'Controller of the subtracting axis' }),
       cwReg(textField(P + 'minus.src', 'Axis', 'DCS name of the axis.', { stack:true, list:'dl-axes', req:true, aria:'Subtracting axis' }), P + 'minus.src')),
@@ -3348,7 +3352,7 @@ function nxRender(focusId){
         h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
         h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
   }
-  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.33.11.'));
+  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.33.12.'));
   m.replaceChildren(...kids);
   renderHeader();
   paintLoadMsg(); paintProfiles();

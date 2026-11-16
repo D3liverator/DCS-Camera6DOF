@@ -36,6 +36,8 @@ function H.discoverZoom(tag)
 end
 
 local FZ = { on = false, fov = nil, n = 0, t0 = 0, last = nil, distinct = 0 }
+local ZA = { last = nil, untilT = nil, fov = nil }       -- zoom con eje absoluto (mas abajo)
+H.ZA = ZA
 -- Limites de FOV que impone DCS. El motor no baja nunca de 3 grados (S.FOV_MIN) aunque View.lua diga menos; View.lua
 -- (ExternalViewAngleMin / ExternalViewAngleMax) puede ademas estrecharlo. El mod los lee de View.lua al empezar cada mision
 -- y, ademas, los aprende si ve que DCS recorta lo pedido.
@@ -82,6 +84,7 @@ function H.zoomViewChanged(now, oldLayer)
         H.log('zoom fov: movimiento cortado por el cambio de vista; sigue desde el FOV de la vista nueva')
     end
     FZ.last, FZ.prevReal, FZ.stuck = nil, nil, 0
+    ZA.untilT, ZA.fov = nil, nil
     if DZ.baseMin ~= nil or DZ.baseMax ~= nil then DZ.min, DZ.max = DZ.baseMin, DZ.baseMax end
 end
 -- limites efectivos del zoom: los del mod, recortados por los de DCS
@@ -92,10 +95,47 @@ local function fovLimits()
     if hi < lo then hi = lo end
     return lo, hi
 end
+-- Zoom con eje absoluto (axes.zoom.absolute; palanca de gases, deslizador): la posicion del eje es el FOV, de fov_max (un
+-- extremo) a fov_min (el otro), en escala logaritmica. Solo manda mientras el eje se mueve (y medio segundo mas): quieto, deja
+-- el FOV a los marcadores, al zoom automatico y a las vistas; al moverlo otra vez el zoom va a donde esta la palanca.
+local function absStop()
+    if ZA.fov then H.log(string.format('zoom absoluto: fin del movimiento en FOV %.2f (eje en %.3f)', ZA.fov, ZA.last or -1)) end
+    ZA.untilT, ZA.fov = nil, nil
+end
+local function absZoomStep(dt, now, active)
+    local p = H.zoomAbs
+    if p == nil then return end
+    if ZA.last == nil then ZA.last = p return end                 -- la primera posicion que se ve no mueve nada
+    if math.abs(p - ZA.last) > 0.004 or (ZA.untilT and p ~= ZA.last) then
+        ZA.last = p
+        if active then ZA.untilT = now + 0.5 end
+    end
+    if not active or not ZA.untilT then if ZA.fov then absStop() end return end
+    if H.fovT and ZA.fov then absStop() return end               -- ha empezado una transicion de marcador: manda ella
+    if not ZA.fov then
+        local ok, v = pcall(DCS.getCurrentFOV)
+        v = ok and tonumber(v) or nil
+        if not v or v <= 0 then H.noteResult('zoom absoluto: getCurrentFOV no devuelve un valor') return end
+        ZA.fov = v
+        H.fovT = nil                              -- cancela una transicion de marcador en curso
+        H.log(string.format('zoom absoluto: inicio desde FOV %.2f', v))
+    end
+    if dt <= 0 then return end
+    local lo, hi = fovLimits()
+    local want = hi * (lo / hi) ^ ZA.last
+    local a = 1
+    if H.cfg.smoothing > 0 then a = 1 - math.exp(-dt / H.cfg.smoothing) end
+    local f = ZA.fov * (want / ZA.fov) ^ a
+    local done = math.abs(f - want) <= want * 0.0005
+    if done then f = want end
+    if f ~= ZA.fov then ZA.fov = f; H.fovSet(f) end
+    if done and now >= ZA.untilT then absStop() end
+end
 -- al salir de F11 o terminar la mision: el movimiento de zoom se da por terminado
 function H.zoomRelease()
     H.Z.cur = 0
     FZ.on = false
+    ZA.untilT, ZA.fov = nil, nil
 end
 
 -- Zoom por campo de vision. La deflexion del eje (tras el suavizado) cambia
@@ -167,6 +207,12 @@ function H.zoomApply(now, active)
     local t = (active and H.zoomWanted()) and H.targets.zoom or 0
     local dt = H.Z.lastT and math.min(now - H.Z.lastT, 0.1) or 0
     H.Z.lastT = now
+    local zx = H.cfg.axes.zoom
+    if zx and zx.absolute then
+        H.Z.cur = 0
+        if FZ.on then FZ.on = false end
+        return absZoomStep(dt, now, active)
+    end
     if dt > 0 then
         local a = 1
         if H.cfg.smoothing > 0 then a = 1 - math.exp(-dt / H.cfg.smoothing) end
@@ -207,7 +253,7 @@ function H.azTick(now)
     cur = okC and tonumber(cur)
     if not cur then return end
     -- zoom a mano, transicion de marcador o cambio externo del FOV: se toma nueva referencia al terminar
-    if H.targets.zoom ~= 0 or FZ.on or H.fovT or (H.AZ.lastSet and math.abs(cur - H.AZ.lastSet) > math.min(0.5, math.max(0.01, H.AZ.lastSet * 0.05))) then H.azReset(); return end
+    if H.targets.zoom ~= 0 or FZ.on or ZA.fov or H.fovT or (H.AZ.lastSet and math.abs(cur - H.AZ.lastSet) > math.min(0.5, math.max(0.01, H.AZ.lastSet * 0.05))) then H.azReset(); return end
     if not H.AZ.base then H.AZ.base = { fov = cur, d = H.AZ.d }; H.AZ.fov = cur; H.AZ.lastT = now; return end
     local k = H.cfg.autozoom.strength / 100
     local t0 = math.tan(math.rad(H.AZ.base.fov) / 2) * (H.AZ.base.d / H.AZ.d) ^ k
