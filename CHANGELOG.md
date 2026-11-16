@@ -3,6 +3,19 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.33.13
+
+**Tirones del seguimiento en F11: encontrados y arreglados.**
+
+Con tu grabación del 16-11 (50 fps, zoom de 3 a 4°, avión a 3,4 km) se ve fotograma a fotograma: la posición que da DCS del avión es limpia, pero DCS no avanza la simulación lo mismo en cada fotograma. Con fotogramas de 20 ms da pasos de 19, 20 y 21 ms (uno de cada cinco no es de 20). El seguimiento giraba la cámara lo que tocaba para la duración del fotograma (20 ms) aunque el avión hubiera avanzado 19 o 21, y el suavizado tardaba en corregir la diferencia: el avión daba saltitos de 0,005 a 0,02° en la imagen, que con el zoom cerrado son de 3 a 10 píxeles, unas diez veces por segundo. En onboard y en órbita no pasa porque ahí la cámara va sujeta a la posición del avión.
+
+- El giro propio del seguimiento dura ahora lo que ha avanzado la simulación en ese fotograma (lo que de verdad se ha movido el avión). Reproduciendo tu grabación con el código nuevo, el temblor del avión en la imagen baja de 0,008° a 0,0003° (percentil 90): unas 25 veces menos, por debajo de un píxel.
+- Si DCS repite el tiempo de simulación en un fotograma, el seguimiento ya no olvida la velocidad de giro que llevaba.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El plugin y la página no cambian.
+
+**Qué probar:** seguimiento en F11 con el zoom cerrado, como en la grabación: el avión debe quedarse quieto en la imagen. Si aún notas tirones, manda `Camera6DOF_Engine.log` (la línea `seguimiento: calidad en 30 s` dirá si son fotogramas largos de DCS o saltos de posición).
+
 ## v0.33.12
 
 **Zoom con eje absoluto: para palancas de gases y deslizadores.**

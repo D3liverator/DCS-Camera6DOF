@@ -312,7 +312,16 @@ local function step()
             -- desde ella (w = r x v / r^2). Asi la amortiguacion (smoothing) solo corrige lo que falta y la camara no se queda
             -- detras del avion aunque el suavizado sea alto. compensate = 0..100 % (0 = como antes: va detras).
             local comp = cfg.track.compensate / 100
-            if not (Vt and finiteVec(Vt)) then TK.w = nil end
+            -- v0.33.13: el giro propio dura lo que ha avanzado la simulacion en este fotograma, que es lo que se ha movido el
+            -- avion, no lo que dura el fotograma: DCS da pasos de 19, 20 y 21 ms con fotogramas de 20 y, girando 20 ms de giro
+            -- cuando el avion avanzo 21, el avion bailaba en la imagen (unos pixeles con el zoom cerrado; grabacion del 16-11)
+            local sdt = dt
+            do
+                local ms = C.modelTimeMs and C.modelTimeMs() or nil
+                if ms and TK.simMs and ms >= TK.simMs and ms - TK.simMs < 200 then sdt = (ms - TK.simMs) / 1000 end
+                TK.simMs = ms
+            end
+            if not (Vt and finiteVec(Vt)) and sdt > 0 then TK.w = nil end   -- (con el tiempo de simulacion repetido no hay velocidad nueva: vale la anterior)
             -- v0.9.2 (modelo de movimiento, motion.lua): al empezar el seguimiento o al cambiar de objetivo, si hay que girar mas de 3
             -- grados, el giro hasta el objetivo es un viaje: sale con el giro que llevaba la camara y llega en un tiempo que depende
             -- de track.smoothing y track.rate (antes arrancaba de golpe, con el giro mas rapido al principio)
@@ -364,7 +373,7 @@ local function step()
                     TK.w = w
                     local wm = math.sqrt(dot(w, w))
                     if wm > 1e-6 then
-                        local a = math.min(wm, 3) * dt * comp                  -- como mucho ~170 grados/s
+                        local a = math.min(wm, 3) * sdt * comp                 -- como mucho ~170 grados/s
                         local ax = scale(w, 1 / wm)
                         F = rot(F, ax, a); U = rot(U, ax, a); acted = true
                     end

@@ -123,6 +123,7 @@ function newWorld()
       W.T=W.T+h0
       local h=h0
       if W.paused then h=0
+      elseif W.simStep then h=W.simStep(h0)                     -- paso de simulacion distinto del fotograma (DCS: 19, 20, 21 ms a 50 fps)
       elseif W.dcsClock then local s1=math.floor(W.T*1000)/1000; h=s1-W.simT end    -- paso de simulacion en ms enteros
       W.simT=W.simT+h
       local o=W.obj; o.pos={x=o.pos.x+o.vel.x*h,y=o.pos.y+o.vel.y*h,z=o.pos.z+o.vel.z*h}; o.h=o.h+o.dh*h
