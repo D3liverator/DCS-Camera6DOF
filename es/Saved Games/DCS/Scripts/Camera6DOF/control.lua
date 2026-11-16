@@ -150,11 +150,17 @@ end
 local SEL = { id = nil, unit = nil, view = {}, bm = {}, viewSeen = {}, bmSeen = {}, pubT = -1e9, sticky = false }
 local function acName(o) local u = o.UnitName; if type(u) ~= 'string' or u == '' then u = o.GroupName end; if type(u) ~= 'string' or u == '' then u = tostring(o.Name) end; return u end
 -- aviones de la mision en orden natural de sus nombres de unidad (YILDIZ-1, YILDIZ-2 ... YILDIZ-10)
+local NKC, NKN = {}, 0
 local function acList()
     if not CH() then return {} end
     local list = (C.BM and C.BM.aircraftList) and C.BM.aircraftList() or CH().list()
     local nk = CH().natKey
-    for _, e in ipairs(list) do e.name = acName(e.o); e.k = nk(e.name) end
+    for _, e in ipairs(list) do
+        e.name = acName(e.o)
+        local k = NKC[e.name]                       -- v0.33.8: la clave de orden de cada nombre se calcula una vez
+        if not k then k = nk(e.name); NKN = NKN + 1; if NKN > 5000 then NKC, NKN = {}, 0 end; NKC[e.name] = k end
+        e.k = k
+    end
     table.sort(list, function(a, b) if a.k ~= b.k then return a.k < b.k end return tostring(a.id) < tostring(b.id) end)
     return list
 end

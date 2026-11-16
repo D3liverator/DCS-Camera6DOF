@@ -23,19 +23,50 @@ return function(B)
             if a.g ~= b.g then return a.g < b.g end
             return tostring(a.id) < tostring(b.id)
         end)
+        -- v0.33.8: rejilla de celdas de 'radius' m: cada avion solo se compara con los de su celda y las 26 vecinas (antes, con todos:
+        -- con cientos de aviones costaba decenas de ms cada medio segundo, un tiron). Mismo resultado: los vecinos se anaden en el
+        -- orden de la lista, como antes.
         local r2, used, out = radius * radius, {}, {}
+        local cs = math.max(radius, 1)
+        local grid, cell = {}, {}
+        local floor = math.floor
+        for i = 1, #list do
+            local p = list[i].p
+            local cx, cy, cz = floor(p.x / cs), floor(p.y / cs), floor(p.z / cs)
+            cell[i] = { cx, cy, cz }
+            local key = (cx + 50000) * 1e10 + (cy + 50000) * 1e5 + (cz + 50000)   -- (numero: sin crear textos)
+            local g = grid[key]
+            if not g then g = {}; grid[key] = g end
+            g[#g + 1] = i
+        end
+        local cand = {}
         for i = 1, #list do
             if not used[i] then
                 used[i] = true
                 local bfs, qi, c = { i }, 1, { members = {}, byId = {} }
                 while qi <= #bfs do
-                    local cur = list[bfs[qi]]; qi = qi + 1
+                    local ci = bfs[qi]; qi = qi + 1
+                    local cur = list[ci]
                     c.members[#c.members + 1] = cur; c.byId[cur.id] = true
-                    for j = 1, #list do
-                        if not used[j] then
-                            local d = B.sub(list[j].p, cur.p)
-                            if B.dot(d, d) <= r2 then used[j] = true; bfs[#bfs + 1] = j end
+                    local px, py, pz = cur.p.x, cur.p.y, cur.p.z
+                    local cc = cell[ci]
+                    local nc = 0
+                    for dx = -1, 1 do for dy = -1, 1 do for dz = -1, 1 do
+                        local g = grid[(cc[1] + dx + 50000) * 1e10 + (cc[2] + dy + 50000) * 1e5 + (cc[3] + dz + 50000)]
+                        if g then
+                            for _, j in ipairs(g) do
+                                if not used[j] then
+                                    local q = list[j].p
+                                    local ex, ey, ez = q.x - px, q.y - py, q.z - pz
+                                    if ex * ex + ey * ey + ez * ez <= r2 then nc = nc + 1; cand[nc] = j end
+                                end
+                            end
                         end
+                    end end end
+                    if nc > 0 then
+                        for k = #cand, nc + 1, -1 do cand[k] = nil end
+                        table.sort(cand)
+                        for k = 1, nc do local j = cand[k]; if not used[j] then used[j] = true; bfs[#bfs + 1] = j end end
                     end
                 end
                 local sx, sy, sz = 0, 0, 0

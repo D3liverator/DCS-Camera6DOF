@@ -33,6 +33,12 @@ local function natKey(s)
 end
 -- aeronaves del mundo: lista de { id, o }
 local function aircraft()
+    -- v0.33.8: con la lista del fotograma de los marcadores (LoGetWorldObjects una sola vez por fotograma para todo el mod)
+    local BMm = C.BM
+    if BMm and BMm.aircraftList then
+        local okL, l = pcall(BMm.aircraftList)
+        if okL and type(l) == 'table' then return l end
+    end
     local r = {}
     if type(LoGetWorldObjects) ~= 'function' then return r end
     local ok, list = pcall(LoGetWorldObjects)

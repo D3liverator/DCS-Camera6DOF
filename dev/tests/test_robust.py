@@ -4,8 +4,10 @@ from lupa.lua51 import LuaRuntime
 SP=TESTS
 NEW=sys.argv[1] if len(sys.argv)>1 else MOD
 PRE=open(SP+'harness_pre2.lua').read()
+import atexit, shutil
 def session(scenario, cfg_text=None, src=NEW, pre_globals=''):
     DIR=tempfile.mkdtemp(prefix='dcs_rb_')+'/'
+    atexit.register(shutil.rmtree, DIR, True)      # (las carpetas se quedaban en /tmp: decenas de miles)
     for sub in ('Scripts/Hooks','Scripts/Camera6DOF','Logs','Config'): os.makedirs(DIR+sub,exist_ok=True)
     copy_mod(src, DIR)
     if cfg_text is not None: open(DIR+'Config/Camera6DOF.lua','w').write(cfg_text)
@@ -58,12 +60,12 @@ sets,D=session(SC2b,None); chk('camara de DCS con NaN: no se reescribe', sets==0
 # 5 recarga de configuracion de Export al iniciar la mision
 SC5=r'''
   local W=newWorld(); W.freecam(); W.axis('JOY_Y',-1); W.frame(60); local x0=W.cam.p.x; W.frame(60); local d1=W.cam.p.x-x0
-  writeFile(DIR..'Config/Camera6DOF.lua',"return { speed = { move = 80 }, smoothing = 0 }")
+  writeFile(DIR..'Config/Camera6DOF.lua',"return { device_patterns = {'SpaceMouse'}, axes = { forward = { src = 'JOY_Y' } }, speed = { move = 80 }, smoothing = 0 }")
   W.cb.onSimulationStart(); W.axis('JOY_Y',-1); W.frame(5)
   local x1=W.cam.p.x; W.frame(60); local d2=W.cam.p.x-x1
   return d2/d1
 '''
-ratio,_=session(SC5,"return { speed = { move = 20 }, smoothing = 0 }")
+ratio,_=session(SC5,"return { device_patterns = {'SpaceMouse'}, axes = { forward = { src = 'JOY_Y' } }, speed = { move = 20 }, smoothing = 0 }")   # (sin ejes en la configuracion no hay ninguno: el mod no trae valores por defecto)
 chk('config nueva al iniciar mision: tambien en Export (x4)', abs(ratio-4)<0.3, 'ratio %.2f'%ratio)
 
 # 9 fuzz de configuraciones

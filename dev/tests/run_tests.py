@@ -172,4 +172,11 @@ def main():
     sys.exit(1 if worse and not upd else 0)
 
 if __name__ == '__main__':
-    main()
+    # las pruebas dejan sus carpetas temporales: cada pasada en una carpeta propia, que se borra al acabar (antes se acumulaban
+    # decenas de miles en /tmp y llenaban el disco)
+    _tmp = tempfile.mkdtemp(prefix='c6d_pasada_')
+    os.environ['TMPDIR'] = _tmp
+    try:
+        main()
+    finally:
+        shutil.rmtree(_tmp, ignore_errors=True)

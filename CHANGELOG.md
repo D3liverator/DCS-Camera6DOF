@@ -3,6 +3,20 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.33.8
+
+**Menos consumo con muchos aviones.**
+
+He medido el mod en el arnés de pruebas con misiones de 10 a 1000 objetos, con la cámara moviéndose y el seguimiento o la vista de avión encendidos. En un fotograma normal el mod gasta una décima de milisegundo y su memoria es de 2 a 4 MB, así que ahí no hay nada que ganar. Lo que sí había era **un tirón cada medio segundo con muchos aviones**: al calcular los grupos de aviones (para el salto de grupo y los datos de Touch Portal) comparaba cada avión con todos los demás. Con 400 aviones eran unos 25 ms de golpe (más de dos fotogramas a 90 fps).
+
+- **Grupos de aviones con una rejilla:** cada avión solo se compara con los que tiene cerca. Mismo resultado, mucho más rápido: con 400 aviones el pico baja de 25 a 8 ms y la media por fotograma, de 0,78 a 0,28 ms; con 1000 objetos, de 174 a 16 ms.
+- **La vista de avión ya no pide a DCS la lista entera de objetos por su cuenta:** usa la misma que el resto del mod en ese fotograma.
+- **Los nombres de los aviones para Touch Portal** se preparan una vez y no cada medio segundo.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El plugin y la página no cambian.
+
+**Qué probar:** en un servidor con muchos aviones, el salto de grupo (avión siguiente / anterior en F11), los datos de grupo y avión en la tablet y la vista de avión, que deben funcionar igual que antes.
+
 ## v0.33.7
 
 **Ejes colgados: el mod los suelta antes y ya no suelta un stick sujeto contra el borde.**
