@@ -231,6 +231,7 @@ function H.buildLayer(tag)
     H.layerOk = false
     H.srcByKey = {}
     H.keyByKey = {}
+    H.devById = {}
     H.raw = {}
     local oldFeats = H.FEATS
     setupFeats()
@@ -267,6 +268,7 @@ function H.buildLayer(tag)
             if not okId then H.log('getDeviceId fallo para ' .. tostring(deviceName) .. ': ' .. tostring(deviceId)); deviceId = nil end
             if deviceId ~= nil then
             if H.wanted(deviceName, patterns) then
+                H.devById[deviceId] = deviceName
                 local okA, axes = pcall(H.Input.getDeviceAxes, deviceName)
                 if okA and type(axes) == 'table' then
                     local n = 0
@@ -338,7 +340,11 @@ end
 function H.poll()
     local ok, acts = pcall(H.Input.getInputActions)
     if not ok or type(acts) ~= 'table' then return end
+    local okT, now = pcall(DCS.getRealTime)
+    now = okT and tonumber(now) or 0
+    local EV = H.EV
     for _, a in ipairs(acts) do
+        EV.n = EV.n + 1
         if not a.hasValue then
             local act = tonumber(a.action)
             if act and math.abs(act) > H.OFFSET then
@@ -352,8 +358,23 @@ function H.poll()
                 if info then
                     local t = H.raw[info.dev]
                     if not t then t = {}; H.raw[info.dev] = t end
-                    t[info.src] = tonumber(a.value) or 0
-                    H.rawT[info.dev .. '|' .. info.src] = nil      -- valor nuevo: vuelve a contar (H.axisWatch)
+                    local v = tonumber(a.value) or 0
+                    t[info.src] = v
+                    local k = info.dev .. '|' .. info.src
+                    H.rawT[k] = nil      -- valor nuevo: vuelve a contar (H.axisWatch)
+                    local hs = EV.hist[k]
+                    if not hs then hs = {}; EV.hist[k] = hs end
+                    hs[#hs + 1] = { now, v }
+                    if #hs > 6 then table.remove(hs, 1) end
+                    EV.axisT = now
+                end
+            elseif act and H.devById and H.devById[a.deviceId] then
+                -- v0.33.4: un eje de uno de nuestros mandos que va a otra capa (una asignacion de DCS): se anota una vez por accion
+                local key = tostring(a.deviceId) .. ':' .. tostring(act)
+                if not EV.other[key] and EV.otherN < 20 then
+                    EV.other[key] = true; EV.otherN = EV.otherN + 1
+                    H.log(string.format('entrada: un eje de %s va a otra capa de DCS (accion %s, valor %+.3f; pila: %s): una asignacion de ' ..
+                        'DCS usa ese mando', H.devById[a.deviceId], tostring(act), tonumber(a.value) or 0, tostring(H.lastStackSig)))
                 end
             end
         end
@@ -543,6 +564,9 @@ end
 -- si es el mando (un valor pequeno: el stick no vuelve del todo al centro y hace falta mas zona muerta) o un valor que DCS dejo
 -- de actualizar (uno grande, el de cuando se movia: una perdida del foco que el mod no vio).
 H.rawT = {}
+-- v0.33.4: historial de los ultimos valores de cada eje (para el aviso "eje parado"), acciones de nuestros mandos en otras capas
+H.EV = { n = 0, hist = {}, axisT = -1e9, other = {}, otherN = 0, stuckN = 0 }
+H.STUCK_LOG = 2            -- s fuera de la zona muerta sin ningun valor nuevo: se anota con su historial (diagnostico)
 -- zona muerta de los ejes que usan esta entrada (la menor): un valor quieto dentro de ella no mueve nada (nil = ningun eje la usa)
 local function watchDz(dev, src)
     local dz
@@ -556,19 +580,38 @@ local function watchDz(dev, src)
     end
     return dz
 end
+local function histText(k, now)
+    local hs = H.EV.hist[k]
+    if not hs or #hs == 0 then return 'ninguno' end
+    local o = {}
+    for i = 1, #hs do o[#o + 1] = string.format('%+.3f a -%.2f s', hs[i][2], now - hs[i][1]) end
+    return table.concat(o, ', ')
+end
 function H.axisWatch(now)
     for dev, t in pairs(H.raw) do
         for src, v in pairs(t) do
             local k = dev .. '|' .. src
             local w = H.rawT[k]
             if math.abs(v) < 0.005 then H.rawT[k] = nil
-            elseif not w then H.rawT[k] = { t = now }
-            elseif not w.said and now - w.t >= 10 then
-                w.said = true
+            elseif not w then H.rawT[k] = { t = now, n0 = H.EV.n }
+            else
                 local dz = watchDz(dev, src)
-                if dz and math.abs(v) > dz then          -- (dentro de la zona muerta no mueve nada: no se dice)
-                    H.log(string.format('eje quieto: %s de %s lleva 10 s en %+.3f sin cambiar, fuera de la zona muerta (%.2f): mueve la ' ..
-                        'camara. DCS no ha mandado el cambio del eje (perdida del foco?) o el stick se ha quedado desviado', src, dev, v, dz))
+                local out = dz and math.abs(v) > dz       -- (dentro de la zona muerta no mueve nada: no se dice)
+                if out and not w.early and now - w.t >= H.STUCK_LOG then
+                    w.early = true
+                    if H.EV.stuckN < 40 then
+                        H.EV.stuckN = H.EV.stuckN + 1
+                        H.log(string.format('eje parado: %s de %s lleva %.1f s en %+.3f sin ningun valor nuevo (zona muerta %.2f). Ultimos ' ..
+                            'valores: %s. Entre medias: %d acciones de entrada, ultimo valor de cualquier eje a -%.2f s; pila: %s', src, dev,
+                            now - w.t, v, dz, histText(k, now), H.EV.n - (w.n0 or H.EV.n), now - H.EV.axisT, tostring(H.lastStackSig)))
+                    end
+                end
+                if not w.said and now - w.t >= 10 then
+                    w.said = true
+                    if out then
+                        H.log(string.format('eje quieto: %s de %s lleva 10 s en %+.3f sin cambiar, fuera de la zona muerta (%.2f): mueve la ' ..
+                            'camara. DCS no ha mandado el cambio del eje (perdida del foco?) o el stick se ha quedado desviado', src, dev, v, dz))
+                    end
                 end
             end
         end

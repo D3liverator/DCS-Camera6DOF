@@ -29,6 +29,8 @@ local DRIFT = math.rad(DRIFTDEG or 0) / 60
 if SC=='pan' then W.axis('JOY_RX', 0.6) end
 if SC=='track' then send('track','on') end
 if SC=='raw' then W.axis('JOY_RX', RAW) end
+if SC=='suelta' then for _, v in ipairs({0.9, 0.7, 0.41}) do W.axis('JOY_RX', v); W.frame(1) end end
+if SC=='otra' then table.insert(W.queue, {hasValue=true, action=2001, value=0.25, deviceId=3}) end
 for i=1,(N or 900) do
   if SC=='track' then P={x=P.x+2,y=P.y,z=P.z} end
   if DRIFT ~= 0 then yawBy(W.cam, DRIFT) end
@@ -48,22 +50,30 @@ def run(sc, drift=0, raw=0, n=900):
         except OSError: return ''
     eng, hook = rd('Camera6DOF_Engine.log'), rd('Camera6DOF_Hook.log')
     shutil.rmtree(DIR, ignore_errors=True)
-    return [l for l in eng.splitlines() if 'se mueve sola' in l], [l for l in hook.splitlines() if 'eje quieto' in l], eng
+    return [l for l in eng.splitlines() if 'se mueve sola' in l], [l for l in hook.splitlines() if 'eje quieto' in l], eng, hook
 res = []
 def chk(n, ok, i=''):
     res.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (' | ' + str(i) if i != '' else ''))
-L, _, e = run('quieta', drift=1)
+L, _, e, _ = run('quieta', drift=1)
 chk('D1. F11 sin tocar nada y DCS gira la camara 1 grado/s: se anota que la mueve DCS, no el mod', len(L) >= 1 and 'el mod no la movia' in L[0] and '+1.0' in L[0], L or e[-600:])
-L, _, _ = run('quieta')
+L, _, _, _ = run('quieta')
 chk('D2. sin nada que la mueva: no se anota nada', not L, L)
-L, _, _ = run('pan')
+L, _, _, _ = run('pan')
 chk('D3. girando con el eje (el mod la mueve): no se anota nada', not L, L)
-L, _, _ = run('pan', drift=-1)
+L, _, _, _ = run('pan', drift=-1)
 chk('D4. girando con el eje y DCS gira ademas: se anota', len(L) >= 1 and 'ademas' in L[0] and '-1.0' in L[0], L)
-L, _, _ = run('track')
+L, _, _, _ = run('track')
 chk('D5. siguiendo un avion que se mueve: no se anota nada', not L, L)
-_, Q, _ = run('raw', raw=0.014, n=800)
+_, Q, _, _ = run('raw', raw=0.014, n=800)
 chk('D6. eje quieto en 0,014 con zona muerta 0,05 (no mueve nada): no hay aviso de eje quieto', not Q, Q)
-_, Q, _ = run('raw', raw=0.3, n=800)
+_, Q, _, _ = run('raw', raw=0.3, n=800)
 chk('D7. eje quieto en 0,3 (fuera de la zona muerta): aviso de eje quieto', len(Q) == 1 and 'zona muerta' in Q[0], Q)
+_, _, _, h = run('suelta', n=200)
+P = [l for l in h.splitlines() if 'eje parado' in l]
+chk('D8. el eje va hacia el centro y deja de llegar (0,9, 0,7, 0,41): a los 2 s se anota "eje parado" con sus ultimos valores', len(P) == 1 and '+0.900 a -2.' in P[0] and '+0.410' in P[0], P)
+_, _, _, h = run('quieta', n=200)
+chk('D9. sin ejes movidos: ningun "eje parado"', 'eje parado' not in h)
+_, _, _, h = run('otra', n=30)
+O = [l for l in h.splitlines() if 'va a otra capa' in l]
+chk('D10. un eje de nuestro mando que llega con una accion de otra capa (una asignacion de DCS): se anota una vez', len(O) == 1, O)
 print('%d / %d' % (sum(res), len(res)))

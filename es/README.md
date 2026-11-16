@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.3
+# Camera6DOF v0.33.4
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -91,7 +91,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.33.3 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.33.4 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -888,6 +888,8 @@ what Windows answered), and `%TEMP%\Camera6DOF_TouchPortal.log`.
   changes because its window lost the focus for a moment: the mod releases the axes when the window switcher sees the window
   lose the focus or activates it itself; without the switcher running it cannot know. Moving the axis is enough to recover it.
   (A still value inside the dead zone moves nothing and is not logged.)
+  Before that, after 2 s, it writes `eje parado: …` with the last values that arrived from that axis: if they were heading to
+  the centre and stopped (e.g. 0.9, 0.7, 0.41 and nothing more), DCS did not send the return to the centre.
 
 The logs are in `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Engine.log`** and
 **`Camera6DOF_Commands.log`** (written in Spanish). They show which devices were detected, which buttons exist and what the mod

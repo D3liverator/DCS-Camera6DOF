@@ -3,6 +3,19 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.33.4
+
+**Ejes que se quedan puestos: lo que dicen tus logs y más datos para encontrar el corte.**
+
+Tus logs de la v0.33.3 lo aclaran: el motor no ha anotado ninguna línea «la camara se mueve sola», así que DCS no mueve la cámara por su cuenta. La mueve el mod, porque los valores que le llegan del stick derecho se quedan parados lejos del centro: al final de la prueba el hook estaba mandando cabeceo +0,20 y paneo −0,08 (con tu curva, el stick al ~40 % y al ~20 %), sin cambiar durante varios segundos y sin ninguna pérdida del foco. El 1,4 % no tenía nada que ver. Lo que pasa es que DCS deja de mandarle al mod los últimos movimientos del eje, los de la vuelta al centro. Todavía no sé por qué. Esta versión anota lo necesario para saberlo:
+
+- **`eje parado:`** en `Camera6DOF_Hook.log`, a los 2 s de que un eje fuera de la zona muerta deje de recibir valores nuevos: con los últimos valores que llegaron y cuándo (si iban hacia el centro y se cortaron, DCS no mandó la vuelta), cuántas acciones de entrada llegaron entre medias (de cualquier mando) y la pila de capas de DCS. Si lo estabas sujetando quieto a propósito, también sale: así veo si tu mando manda valores mientras lo sujetas.
+- **`entrada: un eje de … va a otra capa de DCS`:** si DCS manda un eje de tu mando a otra de sus capas (una asignación de DCS que compite con el mod), se anota.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El plugin y la página no cambian.
+
+**Qué probar:** usar la cámara hasta que se vuelva a quedar puesta y mandarme `Camera6DOF_Hook.log` (o `.alt1.log`). Dime más o menos a qué hora pasó y si en ese momento habías hecho algo especial (Touch Portal, cambiar de instancia, menús de DCS, un botón del mando…).
+
 ## v0.33.3
 
 **«La cámara se mueve sola»: diagnóstico de quién la mueve, y corregido el aviso que te mandaba a subir la zona muerta.**
