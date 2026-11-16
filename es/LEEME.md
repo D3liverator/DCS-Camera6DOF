@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.9
+# Camera6DOF v0.33.10
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -90,7 +90,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.9 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.10 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -478,8 +478,8 @@ Guarda posiciones de cámara y vuelve a ellas con viaje suave, en la cámara lib
 
 ### Seguimiento fijo
 
-`sticky` (configurador → Funciones → Seguimiento): el seguimiento **se queda con el avión o grupo actual** aunque otro quede
-más cerca, y el grupo se **congela** con los aviones que tiene en ese momento (si uno se separa sale, si vuelve entra, pero no entra
+`sticky` (configurador → Funciones → Seguimiento): el seguimiento **se queda con el avión o grupo que está en cámara** al
+encenderlo (el que ya se sigue o, sin seguimiento, el que mira la cámara) aunque otro quede más cerca, y el grupo se **congela** con los aviones que tiene en ese momento (si uno se separa sale, si vuelve entra, pero no entra
 ninguno nuevo). Sin él, el grupo elegido con «avión siguiente / anterior» dura `track.hop_hold` segundos y vuelve la elección
 automática.
 
@@ -624,7 +624,7 @@ Para realizar en directo, los botones de la acción *Aircraft view* (Touch Porta
 - **Tomar** (llevan la cámara a lo elegido; desde fuera de F11 entran antes): **Órbita** (persecución sobre el avión elegido),
   **Onboard** (en la cámara elegida), **Libre** (al marcador de F11 elegido, y con el seguimiento encendido el objetivo pasa a ser el
   avión elegido), **Órbita libre** y **Cabina**. **Dos pulsaciones seguidas** = **corte**, sin viaje.
-- **Seguimiento fijo:** su objetivo es el avión elegido y su grupo; si eliges otro avión, no cambia hasta que pulsas **Libre** (*Take: free camera*). Así,
+- **Seguimiento fijo:** al encenderlo, su objetivo es el avión que está en cámara (no el elegido) y su grupo; si eliges otro avión, no cambia hasta que pulsas **Libre** (*Take: free camera*), que lo pasa al elegido. Así,
   si una formación se separa, cada instancia puede seguir a una parte.
 - **En cámara** (estado de Touch Portal): el avión seguido (con la órbita de grupo, los números de su formación: `1-2-3-4`), el grupo
   seguido en F11 o el avión al que mira la cámara.

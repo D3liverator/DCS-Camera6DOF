@@ -3,6 +3,19 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.33.10
+
+**Seguimiento fijo: se queda con el avión que tienes en cámara.**
+
+Al encender el seguimiento fijo, el mod tomaba como objetivo el avión elegido en la tablet (el último que habías elegido para Órbita u Onboard), no el que estabas viendo. Por eso cogía a menudo otro.
+
+- Ahora el objetivo es **el que está en cámara**: el que ya sigues con el seguimiento o, si el seguimiento está apagado, el avión al que mira la cámara.
+- Lo elegido en la tablet no cambia, y **Libre** (*Take: free camera*) sigue pasando el seguimiento fijo al avión elegido, como antes.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El plugin y la página no cambian.
+
+**Qué probar:** con un avión en cámara y otro elegido en la tablet, pulsar el seguimiento fijo: debe quedarse con el de la cámara. Y lo mismo con el seguimiento apagado, mirando a un avión.
+
 ## v0.33.9
 
 **Sin tirones con muchos aviones.**

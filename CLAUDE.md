@@ -76,7 +76,9 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   - `vec.lua` — vectores y cuaterniones. `motion.lua` — modelo de movimiento único: `travel` / `step` llevan a cero el desfase con un
     objetivo (que puede moverse) en el tiempo dado, saliendo con la velocidad de la cámara (`C.camObs`). Todos los viajes van con él.
   - `control.lua` — botones (`Camera6DOF_Btn` → `K.button`): entrar en F11 con `LoSetCommand`, lo pendiente hasta que llega la capa
-    CameraFree (`K.pend`, `K.tick`), vista de avión, marcadores, salto de grupo, ir a marcador N, recorridos, `cockpit_out`.
+    CameraFree (`K.pend`, `K.tick`), vista de avión, marcadores, salto de grupo, ir a marcador N, recorridos, `cockpit_out`. Seguimiento fijo
+    recién encendido (`stickyApply`): objetivo = el que está en cámara (`camIds`: el seguido, el de la vista de avión o al que mira), no
+    el elegido de Touch Portal; Libre lo pasa al elegido (`t_sticky.py`).
   - `chase.lua` — **vista de avión** en F11 (sustituye a la F2 y la vista de objeto de DCS): sigue a un avión por `LoGetObjectById`.
     Modos `CH.mode`: `'chase'` (persecución; órbita de grupo `CH.orbit` alrededor de `groupCenter`), `'onboard'` (cámaras fijas en el
     avión: marcadores `CameraObject\<tipo>.lua`, `CH.goLocal`) y `'ofree'` (órbita libre: `CH.step` devuelve `'carry'` y el director

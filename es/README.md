@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.9
+# Camera6DOF v0.33.10
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -91,7 +91,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.33.9 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.33.10 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -483,8 +483,8 @@ aircraft).
 
 ### Locked tracking
 
-`sticky` (configurator → Functions → Tracking): tracking **stays with the current aircraft or group** even if another one gets
-closer, and the group is **frozen** with the aircraft it has at that moment (if one splits off it leaves, if it returns it joins,
+`sticky` (configurator → Functions → Tracking): tracking **stays with the aircraft or group on camera** when you turn it on (the
+one already followed or, without tracking, the one the camera looks at) even if another one gets closer, and the group is **frozen** with the aircraft it has at that moment (if one splits off it leaves, if it returns it joins,
 but no new one joins). Without it, the group chosen with «next / previous aircraft» lasts `track.hop_hold` seconds and then the
 automatic choice returns.
 
@@ -634,8 +634,8 @@ To direct live, the buttons of the *Aircraft view* action (Touch Portal) are of 
 - **Take** (they take the camera to what is chosen; from outside F11 they enter first): **Orbit** (chase on the chosen aircraft),
   **Onboard** (at the chosen camera), **Free camera** (to the chosen F11 bookmark and, with tracking on, the target becomes the
   chosen aircraft), **Free orbit** and **Cockpit**. **Two presses in a row** = **cut**, without travel.
-- **Locked tracking:** its target is the chosen aircraft and its group; if you choose another aircraft, it does not change until
-  you press **Take: free camera**. So, if a formation splits, each instance can follow one part.
+- **Locked tracking:** when turned on, its target is the aircraft on camera (not the chosen one) and its group; if you choose another
+  aircraft, it does not change until you press **Take: free camera**, which moves it to the chosen one. So, if a formation splits, each instance can follow one part.
 - **On camera** (Touch Portal state): the followed aircraft (with the group orbit, the numbers of its formation: `1-2-3-4`), the
   group tracked in F11 or the aircraft the camera looks at.
 

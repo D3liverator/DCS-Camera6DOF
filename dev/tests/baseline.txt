@@ -77,6 +77,7 @@ t_schema.py pass=7 fail=0 err=0
 t_select.py pass=14 fail=0 err=0
 t_shift.py pass=15 fail=0 err=0
 t_ss_cfg.py pass=4 fail=0 err=0
+t_sticky.py pass=2 fail=0 err=0
 t_tp_botones.py pass=5 fail=0 err=0
 t_track13.py pass=8 fail=0 err=0
 t_track2.py pass=8 fail=0 err=0

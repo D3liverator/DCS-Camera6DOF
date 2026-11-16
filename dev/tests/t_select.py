@@ -86,7 +86,7 @@ send('sel_bm_next'); W.frame(10); local c11=campos(); W.frame(30); MV11 = dd(cam
 S[11] = ST()
 send('take_free'); W.frame(150)
 S[12] = ST(); D12 = dd(campos(), BM1)
--- seguimiento fijo: el objetivo es el avion elegido; al elegir otro, el objetivo cambia
+-- seguimiento fijo: el objetivo es el avion que esta en camara (la camara, en el marcador 1, mira a YILDIZ-3); elegir no lo cambia, Libre si
 send('track', 'on'); send('sticky', 'on'); W.frame(90)
 S[13] = ST()
 send('sel_ac_next'); send('sel_ac_next'); W.frame(120)
@@ -127,7 +127,7 @@ s11, s12 = st(11), st(12)
 chk('E10. marcador siguiente solo elige (del 2, el ultimo guardado, al 1); Libre apaga la vista de avion y viaja a el', s2.get('sel_bm_i') == '2' and s11.get('sel_bm_i') == '1' and s12.get('chase') == '0' and s12.get('view') == 'free' and G.D12 < 0.5, (sel(s11, 'bm'), s12.get('chase'), round(G.D12, 2)))
 s13, s14 = st(13), st(14)
 s14b = st(14.5)
-chk('E11. seguimiento fijo: el objetivo es el elegido (YILDIZ-1); elegir YILDIZ-3 no lo cambia (v0.12.2); Libre si', s13.get('tgt') == 'YILDIZ-1' and s14.get('tgt') == 'YILDIZ-1'
+chk('E11. seguimiento fijo: el objetivo es el que esta en camara (YILDIZ-3, no el elegido YILDIZ-1: v0.33.10); elegir otro no lo cambia; Libre lleva al elegido', sel(s12, 'ac') == 'YILDIZ-1 [1/3]' and s13.get('tgt') == 'YILDIZ-3' and s14.get('tgt') == 'YILDIZ-3'
     and s14b.get('tgt') == 'YILDIZ-3' and s14b.get('cam') == 'YILDIZ-3' and 'seguimiento: objetivo YILDIZ-3 (libre)' in G.EL,
     (s13.get('tgt'), s14.get('tgt'), s14b.get('tgt'), s14b.get('cam')))
 s15 = st(15)

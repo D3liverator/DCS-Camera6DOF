@@ -231,11 +231,22 @@ local function camLabel(list)
     for _, e in ipairs(names) do parts[#parts + 1] = e.name:match('(%d+)%s*$') or e.name end
     return table.concat(parts, '-')
 end
--- seguimiento fijo: el objetivo es el avion elegido (y su grupo)
+-- seguimiento fijo recien encendido: el objetivo es el avion que esta en camara (v0.33.10; antes, el elegido en Touch Portal, que
+-- solia ser otro: el ultimo que se eligio para Orbita / Onboard). En camara = el que se sigue (con el seguimiento encendido), el de la
+-- vista de avion o, si no, el avion al que mira la camara (el elegido no cambia). Sin ninguno, el motor fija el primero que elija el
+-- seguimiento (bm_track.lua).
 local function stickyApply(why)
     if not (C.BM and C.BM.tracking and C.BM.forceTarget) then return end
     local _, sticky = C.BM.tracking()
-    if sticky and SEL.id then pcall(C.BM.forceTarget, SEL.id); log('seguimiento fijo: objetivo ' .. tostring(SEL.unit) .. ' (' .. why .. ')') end
+    if not sticky then return end
+    local list = acList()
+    local ids = camIds(list)
+    local id = ids and ids[1]
+    if id == nil then log('seguimiento fijo: ningun avion en camara (' .. why .. '): se fija el primero que elija el seguimiento'); return end
+    local name = tostring(id)
+    for _, e in ipairs(list) do if e.id == id then name = e.name end end
+    pcall(C.BM.forceTarget, id)
+    log('seguimiento fijo: objetivo ' .. name .. ', el que esta en camara (' .. why .. ')')
 end
 local function publish()
     local function c(x) return (tostring(x or ''):gsub('[\t\r\n]', ' ')) end
@@ -425,7 +436,7 @@ function K.tick(now)
     -- seguimiento fijo recien encendido: su objetivo es el avion elegido
     if C.BM and C.BM.tracking then
         local _, sticky = C.BM.tracking()
-        if sticky and not SEL.sticky and SEL.id then stickyApply('seguimiento fijo encendido') end
+        if sticky and not SEL.sticky then stickyApply('seguimiento fijo encendido') end
         SEL.sticky = sticky
     end
     local p = K.pend
