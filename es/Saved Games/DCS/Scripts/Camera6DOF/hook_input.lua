@@ -337,6 +337,8 @@ function H.buildLayer(tag)
     return H.layerOk
 end
 
+local STICK_PAIR = { JOY_X = 'JOY_Y', JOY_Y = 'JOY_X', JOY_RX = 'JOY_RY', JOY_RY = 'JOY_RX' }
+H.STICK_PAIR = STICK_PAIR
 -- unidad del campo time de las acciones (unidades por segundo): se deduce comparando con el reloj real tras 5 s
 local function calTime(at, now)
     local EV = H.EV
@@ -404,6 +406,13 @@ function H.poll()
                     local hs = EV.hist[k]
                     if not hs then hs = {}; EV.hist[k] = hs end
                     hs[#hs + 1] = { now, v, EV.poll, i, #acts, at }
+                    -- contra el borde: el eje a fondo, o el stick entero (con su pareja: X-Y, RX-RY) en el borde, tambien en diagonal
+                    local ps = STICK_PAIR[info.src]
+                    local pv = ps and t[ps] or 0
+                    if math.abs(v) >= 0.97 or math.sqrt(v * v + pv * pv) >= 0.95 then
+                        EV.gateT[k] = now
+                        if ps then EV.gateT[info.dev .. '|' .. ps] = now end
+                    end
                     if not EV.dumped then        -- una vez: todos los campos de una accion de eje (por si DCS da su hora o su orden)
                         EV.dumped = true
                         local f = {}
@@ -411,7 +420,7 @@ function H.poll()
                         table.sort(f)
                         H.log('entrada: campos de una accion de eje: ' .. table.concat(f, ' '))
                     end
-                    if #hs > 6 then table.remove(hs, 1) end
+                    if #hs > 10 then table.remove(hs, 1) end
                     EV.axisT = now
                 end
             elseif act and H.devById and H.devById[a.deviceId] then
@@ -611,7 +620,7 @@ end
 -- de actualizar (uno grande, el de cuando se movia: una perdida del foco que el mod no vio).
 H.rawT = {}
 -- v0.33.4: historial de los ultimos valores de cada eje (para el aviso "eje parado"), acciones de nuestros mandos en otras capas
-H.EV = { n = 0, hist = {}, axisT = -1e9, other = {}, otherN = 0, stuckN = 0, relN = 0, maxActs = 0, poll = 0, dumped = false, lastT = {}, old = 0, oldN = 0 }
+H.EV = { n = 0, hist = {}, axisT = -1e9, other = {}, otherN = 0, stuckN = 0, relN = 0, maxActs = 0, poll = 0, dumped = false, lastT = {}, old = 0, oldN = 0, gateT = {} }
 H.STUCK_LOG = 2            -- s fuera de la zona muerta sin ningun valor nuevo: se anota con su historial (diagnostico)
 -- zona muerta de los ejes que usan esta entrada (la menor): un valor quieto dentro de ella no mueve nada (nil = ningun eje la usa)
 local function watchDz(dev, src)
@@ -654,31 +663,36 @@ function H.axisWatch(now)
                 local rel = H.cfg.axis_release or 0
                 if out and rel > 0 and not w.released then
                     local hs, fast = H.EV.hist[k], false
+                    -- v0.33.7: cerca del tope (ha pasado por 0,97 en el ultimo medio segundo antes del ultimo valor y sigue por encima
+                    -- de 0,85) es el stick sujeto contra el borde: sin valores nuevos aunque se sujete. Ahi solo se suelta si llego el centro
+                    local gt = H.EV.gateT[k]
+                    local ps = H.STICK_PAIR[src]
+                    local pv = ps and t[ps] or 0
+                    local nearGate = math.sqrt(v * v + pv * pv) >= 0.85 and gt ~= nil and gt >= w.t - 0.5
                     if hs and #hs >= 2 then
                         local a, b = hs[#hs - 1], hs[#hs]
-                        -- v0.33.6: los valores llegan en tandas (unos 10 por eje y fotograma): el tiempo entre dos es el de su campo
-                        -- time; sin el, el de llegada (minimo un fotograma). Y hace falta una bajada de verdad (0,1): sujetando el
-                        -- stick cerca del tope el valor baja unas centesimas sin que se suelte
-                        local dt = (H.EV.unit and a[6] and b[6] and b[6] > a[6]) and (b[6] - a[6]) / H.EV.unit or math.max(b[1] - a[1], 0.011)
+                        -- los valores llegan en tandas: DCS les pone la misma hora (time) a todos los de una tanda, cada ~16 ms. El tiempo
+                        -- entre dos es el de time; si es el mismo, el de una tanda. Y hace falta una bajada de verdad (0,1)
+                        local dt = (H.EV.unit and a[6] and b[6] and b[6] > a[6]) and (b[6] - a[6]) / H.EV.unit or math.max(b[1] - a[1], 0.016)
                         local drop = math.abs(a[2]) - math.abs(b[2])
-                        fast = drop >= 0.1 and drop / dt > 3 and (b[2] * a[2] >= 0)
-                        -- v0.33.5: lo que se ve en DCS: el stick vuelve al centro (llega un valor dentro de la zona muerta) y en el mismo
-                        -- instante llega otro valor desviado, uno anterior fuera de orden, que se queda como el ultimo. Si justo antes
-                        -- (30 ms) paso por el centro y ya no llega nada, se suelta enseguida
-                        for j = #hs - 1, math.max(1, #hs - 5), -1 do
-                            if b[1] - hs[j][1] > 0.03 then break end
-                            if math.abs(hs[j][2]) <= dz then fast = true; w.zc = true; break end
+                        fast = not nearGate and drop >= 0.1 and drop / dt > 3 and (b[2] * a[2] >= 0)
+                        -- lo que se ve en DCS: el stick vuelve al centro (llega un valor dentro de la zona muerta) y en la misma tanda llega
+                        -- otro desviado, uno anterior (con la misma hora), que se queda como el ultimo. Si en la misma tanda (misma hora o
+                        -- 30 ms) llego el centro y ya no llega nada, el stick esta quieto en el centro: se suelta enseguida
+                        for jj = #hs - 1, math.max(1, #hs - 8), -1 do
+                            local same = (hs[jj][6] and b[6]) and (b[6] - hs[jj][6] <= (H.EV.unit or 1000) * 0.02) or (b[1] - hs[jj][1] <= 0.03)
+                            if not same then break end
+                            if math.abs(hs[jj][2]) <= dz then w.zc = true; break end
                         end
                     end
-                    local lim = fast and math.min(0.25, rel) or rel
-                    -- (a fondo, contra el tope, el valor no cambia aunque se sujete: ahi solo se suelta si venia deprisa hacia el centro)
-                    if now - w.t >= lim and (fast or math.abs(v) < 0.97) then
+                    local lim = w.zc and math.min(0.06, rel) or (fast and math.min(0.25, rel) or rel)
+                    if now - w.t >= lim and (w.zc or fast or (not nearGate and math.abs(v) < 0.97)) then
                         w.released = true
                         t[src] = 0
                         if H.EV.relN < 40 then
                             H.EV.relN = H.EV.relN + 1
                             H.log(string.format('eje soltado: %s de %s llevaba %.2f s en %+.3f sin ningun valor nuevo%s: a 0 hasta que se mueva. ' ..
-                                'Ultimos valores: %s', src, dev, now - w.t, v, w.zc and ' (justo antes habia llegado el centro: valor fuera de orden)' or (fast and ' (venia deprisa hacia el centro)' or ''), histText(k, now)))
+                                'Ultimos valores: %s', src, dev, now - w.t, v, w.zc and ' (en la misma tanda habia llegado el centro: valor de antes fuera de orden)' or (fast and ' (venia deprisa hacia el centro)' or ''), histText(k, now)))
                         end
                     end
                 end

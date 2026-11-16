@@ -3,6 +3,20 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.33.7
+
+**Ejes colgados: el mod los suelta antes y ya no suelta un stick sujeto contra el borde.**
+
+Lo que dicen tus logs de la v0.33.6, y una corrección de lo que puse en ella: DCS no entrega los valores uno a uno, sino en tandas de unos 16 ms, y **todos los de una tanda llevan la misma hora**. El valor viejo que llega detrás del centro es de la misma tanda, así que la hora no sirve para ordenarlos (en tus logs no hubo ni un «fuera de orden descartado»). Lo que lo arregla es soltar el eje, y esta versión lo hace mejor:
+
+- **Si en la última tanda llegó el centro y ya no llega nada más, el stick está quieto en el centro: el eje vuelve a 0 en 0,06 s** (antes, 0,26 s; con zoom cerrado se notaba la cámara derivar ese cuarto de segundo). Es el caso de todos los cuelgues de tus logs.
+- **Un stick sujeto contra el borde ya no se suelta.** Contra el tope el mando no manda valores nuevos aunque lo sujetes, y el mod lo tomaba por colgado (la parada que notaste). Si el stick ha pasado por el borde hace menos de medio segundo y sigue por encima de 0,85, solo se suelta si llega el centro. Cuenta el stick entero, así que vale también a fondo en diagonal (cada eje a ~0,7).
+- Lo demás sigue igual: a los 0,25 s si bajaba deprisa hacia el centro y a `axis_release` (1 s) en el resto de casos.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El plugin y la página no cambian.
+
+**Qué probar:** mover y soltar los sticks y los gatillos, y hacer paneos largos con el stick a fondo y en diagonal. La cámara no debería quedarse derivando al soltar ni pararse mientras sujetas. Si se para, mándame `Camera6DOF_Hook.log`.
+
 ## v0.33.6
 
 **Ejes colgados: el mod ordena lo que manda DCS.**

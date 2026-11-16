@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.6
+# Camera6DOF v0.33.7
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -90,7 +90,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.6 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.7 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -879,12 +879,16 @@ Windows contestó), y `%TEMP%\Camera6DOF_TouchPortal.log`.
   Antes, a los 2 s, anota `eje parado: …` con los últimos valores que llegaron de ese eje: si iban hacia el centro y se
   cortaron (p. ej. 0,9, 0,7, 0,41 y nada más), DCS no mandó la vuelta al centro.
 
-  DCS entrega a veces los valores de un eje desordenados: detrás del centro llega uno de antes. El mod mira la hora que trae cada
-  valor y descarta el que es más antiguo que el último usado (`entrada: valor fuera de orden descartado` en el log). Y por si aun así
-  se quedara uno puesto, el mod **suelta los ejes colgados** (`axis_release`, 1 s; configurador → Movimiento → Más opciones): un eje desviado que no
-  recibe ningún valor nuevo en ese tiempo vuelve a 0 hasta que lo muevas, y si justo antes había llegado el centro (DCS entrega a
-  veces, detrás del centro, un valor anterior fuera de orden) o venía deprisa hacia él, a los 0,25 s. Un eje a fondo contra el tope no se suelta (ahí el valor no cambia aunque lo sujetes). Cada vez que
-  lo hace, `Camera6DOF_Hook.log` anota `eje soltado: …`. Si al sujetar un stick quieto la cámara se para, súbelo o ponlo a 0.
+  DCS entrega a veces los valores de un eje desordenados: los manda en tandas (unos 16 ms, todos con la misma hora) y, detrás del
+  centro, llega uno de antes de la misma tanda. Por eso el mod **suelta los ejes colgados** (`axis_release`, 1 s; configurador →
+  Movimiento → Más opciones):
+  - si en la última tanda llegó el centro y ya no llega nada, el stick está quieto en el centro: lo pone a 0 en 0,06 s;
+  - si venía deprisa hacia el centro, a los 0,25 s;
+  - si no, a los `axis_release` segundos sin ningún valor nuevo. Un stick sujeto contra el borde (ha pasado por él hace nada y sigue
+    por encima de 0,85, también en diagonal) no se suelta así, porque ahí el valor no cambia aunque lo sujetes.
+
+  Cada vez, `Camera6DOF_Hook.log` anota `eje soltado: …`. Si al sujetar un stick quieto la cámara se para, sube `axis_release` o
+  ponlo a 0 (no soltar nunca).
 
 Los logs están en `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Engine.log`** y **`Camera6DOF_Commands.log`**.
 Ahí se ve qué dispositivos ha detectado, qué botones existen y qué hace el mod. Con `debug.overlay = true` salen además en pantalla

@@ -40,6 +40,18 @@ if SC=='cerca' then
   for i=1,400 do axt(0.9 + (i % 3) * 0.001, math.floor(W.T*1000)); W.frame(1) end
   for _, v in ipairs({0.96, 0.989, 1.0, 0.972}) do axt(v, math.floor(W.T*1000)); W.frame(1) end
 end
+if SC=='tanda' then
+  for i=1,30 do axt(-0.5 - i*0.005, 1000 + i*16); W.frame(1) end
+  for _, v in ipairs({-0.4, -0.2, -0.05, 0, -0.18}) do axt(v, 1600) end; W.frame(1)
+end
+if SC=='tope' then
+  for i=1,20 do axt(0.9 + i*0.005, 1000 + i*16); W.frame(1) end
+  for _, v in ipairs({1.0, 0.99, 0.96}) do axt(v, 1400) end; W.frame(1)
+end
+if SC=='diag' then
+  for i=1,20 do W.axis('JOY_RY', 0.5 + i*0.01); axt(0.5 + i*0.01, 1000 + i*16); W.frame(1) end
+  W.axis('JOY_RY', 0.70); axt(0.69, 1400); W.frame(1)
+end
 if SC=='fondo' then W.axis('JOY_RX', 1) end
 if SC=='lento' then W.axis('JOY_RX', 0.4) end
 if SC=='otra' then table.insert(W.queue, {hasValue=true, action=2001, value=0.25, deviceId=3}) end
@@ -99,7 +111,7 @@ S = solt(h)
 chk('D12. eje quieto en 0,4 sin valores nuevos: se suelta a 1 s', len(S) == 1 and 'deprisa' not in S[0] and re.search(r'llevaba 1\.0', S[0]), S)
 _, _, _, h = run('orden', n=120, rel=1)
 S = solt(h)
-chk('D15. como en DCS: el eje llega al centro y en la misma lectura llega despues un valor anterior (-0,147): se suelta a los 0,25 s', len(S) == 1 and 'fuera de orden' in S[0] and re.search(r'llevaba 0\.2[5-9]', S[0]) and 'lectura' in S[0], S)
+chk('D15. como en DCS: el eje llega al centro y en la misma lectura llega despues un valor anterior (-0,147): se suelta en un momento (0,06 s)', len(S) == 1 and 'fuera de orden' in S[0] and re.search(r'llevaba 0\.0[6-9]', S[0]) and 'lectura' in S[0], S)
 D = [l for l in h.splitlines() if 'campos de una accion' in l]
 chk('D16. se anotan una vez los campos de una accion de eje', len(D) == 1 and 'value=' in D[0], D)
 _, _, _, h = run('ordent', n=120, rel=1)
@@ -108,6 +120,13 @@ chk('D17. con el campo time: el valor anterior que llega detras del centro se de
 _, _, _, h = run('cerca', n=180, rel=1)
 U = [l for l in h.splitlines() if 'unidades por segundo' in l]
 chk('D18. sujetando cerca del tope (1,000 -> 0,972, una bajada pequena): no se suelta; la unidad de time se mide (1000 por segundo)', not solt(h) and len(U) == 1 and ' 1000 unidades' in U[0], (solt(h), U))
+_, _, _, h = run('tanda', n=60, rel=1)
+S = solt(h)
+chk('D19. con time: el centro y un valor anterior con la misma hora (misma tanda de DCS): se suelta en 0,06 s', len(S) == 1 and 'misma tanda' in S[0] and re.search(r'llevaba 0\.0[6-9]', S[0]), S)
+_, _, _, h = run('tope', n=300, rel=1)
+chk('D20. sujeto cerca del tope (1,000 -> 0,960, sin valores nuevos) 5 s: no se suelta', not solt(h), solt(h))
+_, _, _, h = run('diag', n=300, rel=1)
+chk('D21. stick a fondo en diagonal (0,69 / 0,70, sin valores nuevos) 5 s: no se suelta', not solt(h), solt(h))
 _, _, _, h = run('fondo', n=300, rel=1)
 chk('D13. eje a fondo (contra el tope) 5 s: no se suelta', not solt(h), solt(h))
 _, _, _, h = run('suelta', n=300, rel=0)
