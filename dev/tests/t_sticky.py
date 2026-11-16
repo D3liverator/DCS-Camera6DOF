@@ -37,6 +37,8 @@ else
 end
 R.tgt=ST():match('tgt=(%S+)')
 W.frame(300); R.tgt2=ST():match('tgt=(%S+)')
+if SC=='con' then W.frame(2200) end
+do local fh=io.open(DIR..'Logs/Camera6DOF_Engine.log','rb'); R.log=fh and fh:read('*a') or ''; if fh then fh:close() end end
 """
 def run(sc):
     DIR = tempfile.mkdtemp(prefix='dcs_stk_') + '/'
@@ -54,8 +56,12 @@ def chk(n, ok, i=''):
     ok = bool(ok); res.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (' | ' + str(i) if i != '' else ''))
 R = run('con')
 chk('K1. con el seguimiento siguiendo a BRAVO y ALFA elegido en Touch Portal: el seguimiento fijo se queda con BRAVO (el que esta en camara)',
-    R.get('sel') == 'ALFA-1' and R.get('tgt') == 'BRAVO-1' and R.get('tgt2') == 'BRAVO-1', R)
+    R.get('sel') == 'ALFA-1' and R.get('tgt') == 'BRAVO-1' and R.get('tgt2') == 'BRAVO-1', {k: v for k, v in R.items() if k != 'log'})
 R = run('sin')
 chk('K2. sin seguimiento, la camara mirando a ALFA (BRAVO, el elegido, mas cerca pero detras): el seguimiento fijo se queda con ALFA',
-    R.get('sel') == 'BRAVO-1' and R.get('tgt') == 'ALFA-1' and R.get('tgt2') == 'ALFA-1', R)
+    R.get('sel') == 'BRAVO-1' and R.get('tgt') == 'ALFA-1' and R.get('tgt2') == 'ALFA-1', {k: v for k, v in R.items() if k != 'log'})
+R = run('con')
+Qs = [l for l in (R.get('log') or '').splitlines() if 'seguimiento: calidad en 30 s' in l]
+chk('K3. v0.33.11: con el seguimiento, cada 30 s el log del motor dice la calidad de los datos (fotogramas, repetidos, saltos de la posicion)',
+    len(Qs) >= 1 and 'fotogramas de' in Qs[0] and 'maximo' in Qs[0], Qs[:1] or (R.get('log') or '')[-300:])
 print('%d / %d' % (sum(res), len(res)))

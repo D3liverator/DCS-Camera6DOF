@@ -155,7 +155,28 @@ return function(B)
         if B.trk.seed ~= seed.id then B.trk.seedT = now end
         B.trk.ids, B.trk.members, B.trk.seed, B.trk.sig = ids, members, seed.id, sig
     end
+    -- v0.33.11: calidad de los datos del seguimiento, al log cada 30 s (para ver de donde vienen los tirones sin grabar): duracion
+    -- de los fotogramas, fotogramas con el tiempo de simulacion repetido o con la posicion del objetivo repetida, y cuanto se aparta
+    -- cada posicion medida de la prevista con la velocidad (en multijugador las posiciones llegan por red, a saltos)
+    local Q = { t0 = nil, last = nil, n = 0, dmin = 1e9, dmax = 0, simRep = 0, same = 0, rn = 0, rsum = 0, rmax = 0, amax = 0 }
+    local function qReset(now) Q.t0, Q.n, Q.dmin, Q.dmax, Q.simRep, Q.same, Q.rn, Q.rsum, Q.rmax, Q.amax = now, 0, 1e9, 0, 0, 0, 0, 0, 0, 0 end
+    local function qFrame(now)
+        if not Q.t0 or not Q.last or now - Q.last > 1 then qReset(now) end
+        local d = Q.last and now - Q.last or 0
+        Q.last = now
+        if d > 0 and d < 1 then Q.n = Q.n + 1; if d < Q.dmin then Q.dmin = d end; if d > Q.dmax then Q.dmax = d end end
+        if now - Q.t0 >= 30 then
+            if Q.n > 0 then
+                B.log(string.format('seguimiento: calidad en 30 s: %d fotogramas de %.1f a %.1f ms; tiempo de simulacion repetido en %d; ' ..
+                    'posicion del objetivo repetida en %d; posicion medida frente a la prevista: media %.2f m, maximo %.2f m (%.3f grados vistos ' ..
+                    'desde la camara) en %d medidas', Q.n, Q.dmin * 1000, Q.dmax * 1000, Q.simRep, Q.same, Q.rn > 0 and Q.rsum / Q.rn or 0, Q.rmax,
+                    Q.amax, Q.rn))
+            end
+            qReset(now)
+        end
+    end
     function B.M.trackPoint(camP, now, radius, lead, stab)
+        pcall(qFrame, now)
         if now >= B.trk.nextT then B.trk.nextT = now + 0.5; trackRefresh(camP, radius, now) end
         if not B.trk.ids then return nil end
         local sx, sy, sz, n = 0, 0, 0, 0
@@ -186,6 +207,7 @@ return function(B)
         -- llevando el punto con la velocidad y la camara se adelantaba al avion parado (hasta 9 grados) y luego volvia
         local simT = B.ctx.simTime and B.ctx.simTime()
         if simT and f and f.sim == simT and f.seed == B.trk.seed and now - f.t < 1.0 and B.finiteVec(f.p) then
+            Q.simRep = Q.simRep + 1
             f.t = now
             B.trk.point = f.p
             return f.p, n, nil
@@ -212,6 +234,15 @@ return function(B)
                 f.sig, f.mp, f.mt = sig, P, now
             elseif isNew then
                 local mdt = now - f.mt
+                if f.v and mdt > 0 and mdt < 0.5 then               -- (calidad: lo que se aparta la medida de lo previsto)
+                    local ex, ey, ez = P.x - (f.mp.x + f.v.x * mdt), P.y - (f.mp.y + f.v.y * mdt), P.z - (f.mp.z + f.v.z * mdt)
+                    local e = math.sqrt(ex * ex + ey * ey + ez * ez)
+                    local rx, ry, rz = P.x - camP.x, P.y - camP.y, P.z - camP.z
+                    local r = math.sqrt(rx * rx + ry * ry + rz * rz)
+                    Q.rn, Q.rsum = Q.rn + 1, Q.rsum + e
+                    if e > Q.rmax then Q.rmax = e end
+                    if r > 1 then local a = math.deg(e / r); if a > Q.amax then Q.amax = a end end
+                end
                 local raw = (mdt > 0.002 and mdt < 1.0) and B.scale(dm, 1 / mdt) or nil
                 if raw and B.dot(raw, raw) < 600 * 600 then             -- (v0.16.2: > 600 m/s es un salto del centro, no velocidad)
                     local k = 1 - math.exp(-mdt / 0.4)
@@ -221,6 +252,8 @@ return function(B)
                 f.mp, f.mt = P, now
             elseif f.v and now - f.mt > 1.0 then
                 f.v = B.scale(f.v, math.exp(-dt / 0.3))           -- sin medidas nuevas en 1 s: el objetivo esta parado
+            else
+                Q.same = Q.same + 1
             end
             -- correccion hacia la ultima medida llevada al instante actual con la velocidad estimada
             local target = f.v and B.add(f.mp, B.scale(f.v, math.min(now - f.mt, 0.5))) or f.mp

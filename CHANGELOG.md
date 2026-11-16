@@ -3,6 +3,20 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.33.11
+
+**Tirones con el seguimiento en F11: el log dice ahora de dónde vienen.**
+
+He comparado el código: el seguimiento en F11 no ha cambiado desde la v0.30.0 (14 de noviembre) y tus ajustes del seguimiento son los mismos desde el día 4. Así que con los logs que hay no se puede saber qué ha cambiado, y esta versión lo mide:
+
+- Con el seguimiento encendido, `Camera6DOF_Engine.log` anota cada 30 s una línea `seguimiento: calidad en 30 s: …` con la duración del fotograma más corto y del más largo, en cuántos fotogramas DCS repitió el tiempo de simulación o la posición del avión, y cuánto se aparta cada posición que da DCS de la que tocaba por su velocidad (en metros y en grados vistos desde la cámara).
+
+No cambia nada del movimiento de la cámara.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El plugin y la página no cambian.
+
+**Qué probar:** un par de minutos de seguimiento en F11 con tirones, y mandarme `Camera6DOF_Engine.log` de esa instancia. Si puedes, haz dos tandas: una con DCS-Depth-of-Field puesto y otra sin él (quitando un momento `Scripts\Hooks\LensDOF-hook.lua`).
+
 ## v0.33.10
 
 **Seguimiento fijo: se queda con el avión que tienes en cámara.**
