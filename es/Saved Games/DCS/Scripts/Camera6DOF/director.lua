@@ -53,6 +53,55 @@ local function note(now, chaseOwn)
     return owner, kind
 end
 
+-- v0.33.3: diagnostico de "la camara se mueve sola". Compara la camara al empezar cada fotograma con la del final del anterior
+-- (la que puso el mod o, si no puso ninguna, la que habia): lo que cambia entre medias lo ha hecho DCS (sus propias asignaciones
+-- de la camara libre: otro mando, el raton, el teclado). Se suma con signo en ventanas de 3 s (el ruido se anula, lo que deriva
+-- no) y se anota en el log si pasa de 0,3 grados/s o 0,5 m/s. Solo en F11 con la camara de los ejes (no en viajes ni en la
+-- vista de avion, que ponen la camara sin leerla).
+local DW = { prev = nil, t0 = nil, yaw = 0, pitch = 0, mv = nil, idle = 0, n = 0, logT = -1e9, logs = 0 }
+local function driftReset() DW.t0, DW.yaw, DW.pitch, DW.mv, DW.idle, DW.n = nil, 0, 0, { x = 0, y = 0, z = 0 }, 0, 0 end
+driftReset()
+local function driftBegin(now, c0)
+    local p = DW.prev
+    DW.prev = nil
+    if not (c0 and p) or now - p.t > 0.25 then driftReset(); return end
+    local vec = C.vec
+    local dF = vec.sub(c0.F, p.F)
+    local yaw, pitch = vec.dot(dF, vec.cross(p.F, p.U)), vec.dot(dF, p.U)
+    local d = vec.sub(c0.p, p.p)
+    if math.abs(yaw) > 0.09 or math.abs(pitch) > 0.09 or vec.dot(d, d) > 2500 then driftReset(); return end   -- salto (cambio de vista, corte)
+    DW.t0 = DW.t0 or p.t
+    DW.yaw, DW.pitch, DW.n = DW.yaw + yaw, DW.pitch + pitch, DW.n + 1
+    if p.idle then DW.idle = DW.idle + 1; DW.mv = vec.add3(DW.mv, d) end    -- la posicion, solo si el mod no la puso (precision)
+    local T = now - DW.t0
+    if T < 3 then return end
+    local wy, wp = math.deg(DW.yaw) / T, math.deg(DW.pitch) / T
+    local v = DW.idle > 0 and math.sqrt(vec.dot(DW.mv, DW.mv)) / T or 0
+    if (math.abs(wy) > 0.3 or math.abs(wp) > 0.3 or v > 0.5) and now - DW.logT >= 20 and DW.logs < 20 then
+        DW.logT, DW.logs = now, DW.logs + 1
+        C.log(string.format('la camara se mueve sola: DCS la gira %+.2f grados/s a la derecha y %+.2f grados/s hacia arriba%s entre ' ..
+            'fotogramas (%s). No es el mod: revisar en los controles de DCS las asignaciones de la camara libre (otro mando, raton, teclado)',
+            wy, wp, DW.idle > 0 and string.format(' y la desplaza %.2f m/s', v) or '',
+            DW.idle >= DW.n and 'el mod no la movia' or (DW.idle > 0 and 'el mod la movia a ratos' or 'ademas de lo que la mueve el mod')))
+    end
+    driftReset()
+end
+local function driftEnd(now, c0, owner)
+    DW.prev = nil
+    if V.layer ~= 'free' or owner ~= 'normal' then return end
+    local set = C.frameCamGet and C.frameCamGet()
+    if set then
+        local vec = C.vec
+        local F = type(set.x) == 'table' and vec.finiteVec(set.x) and vec.unit(set.x)
+        local U = F and type(set.y) == 'table' and vec.finiteVec(set.y) and vec.unit(vec.sub(set.y, vec.scale(F, vec.dot(F, set.y))))
+        if F and U and type(set.p) == 'table' and vec.finiteVec(set.p) then
+            DW.prev = { t = now, F = F, U = U, p = { x = set.p.x, y = set.p.y, z = set.p.z }, idle = false }
+        end
+    elseif c0 then
+        DW.prev = { t = now, F = c0.F, U = c0.U, p = c0.p, idle = true }
+    end
+end
+
 -- un fotograma (Camera6DOF_Frame)
 function D.frame()
     local raw = os.clock()
@@ -60,15 +109,16 @@ function D.frame()
     C.setFrameTime(now)
     if C.frameCamReset then C.frameCamReset() end     -- camara puesta por el mod en este fotograma (engine.lua)
     if C.rec then pcall(C.rec.frameBegin, raw) end      -- se graba la hora de os.clock: la reproduccion la suaviza igual
-    if C.camObs then                                     -- camara al empezar el fotograma: velocidad para el modelo de movimiento
-        pcall(function()
-            local c = type(LoGetCameraPosition) == 'function' and LoGetCameraPosition()
-            if type(c) == 'table' and C.vec.finiteVec(c.p) and C.vec.finiteVec(c.x) and C.vec.finiteVec(c.y) then
-                local F = C.vec.unit(c.x); local U = F and C.vec.unit(C.vec.sub(c.y, C.vec.scale(F, C.vec.dot(F, c.y))))
-                if F and U then C.camObs.feed(now, { x = c.p.x, y = c.p.y, z = c.p.z }, C.vec.quat(F, U)) end
-            end
-        end)
-    end
+    local c0 = nil                                       -- camara al empezar el fotograma (F, U, p)
+    pcall(function()
+        local c = type(LoGetCameraPosition) == 'function' and LoGetCameraPosition()
+        if type(c) == 'table' and C.vec.finiteVec(c.p) and C.vec.finiteVec(c.x) and C.vec.finiteVec(c.y) then
+            local F = C.vec.unit(c.x); local U = F and C.vec.unit(C.vec.sub(c.y, C.vec.scale(F, C.vec.dot(F, c.y))))
+            if F and U then c0 = { F = F, U = U, p = { x = c.p.x, y = c.p.y, z = c.p.z } } end
+        end
+    end)
+    if c0 and C.camObs then pcall(C.camObs.feed, now, c0.p, C.vec.quat(c0.F, c0.U)) end   -- velocidad para el modelo de movimiento
+    pcall(driftBegin, now, c0)
     if BM and BM.newFrame then BM.newFrame() end         -- la lista de objetos del mundo se vuelve a pedir en este fotograma
     local okW, errW = pcall(viewWrite, now)
     if not okW then C.noteError('datos de vista: ' .. tostring(errW)) end
@@ -115,6 +165,7 @@ function D.frame()
         if not okF then C.noteError('profundidad de campo: ' .. tostring(errF)) end
     end
     local okN, owner, kind = pcall(note, now, chaseOwn)
+    pcall(driftEnd, now, c0, okN and owner or nil)
     if C.rec then pcall(C.rec.frameEnd, okN and kind or '?', V.layer, okN and owner or '?') end
     C.setFrameTime(nil)
     if C.frameCamReset then C.frameCamReset() end

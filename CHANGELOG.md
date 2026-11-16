@@ -3,6 +3,20 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.33.3
+
+**«La cámara se mueve sola»: diagnóstico de quién la mueve, y corregido el aviso que te mandaba a subir la zona muerta.**
+
+He revisado todo el camino de los ejes con tus logs y tu configuración. Con tu zona muerta del 5 %, el 1,4 % que deja el stick al soltarlo se queda en cero exacto: el mod manda paneo 0 (en tus logs no hay ni una orden de paneo con el stick suelto) y el motor frena la cámara del todo. Así que, cuando gira sola, no la está girando el mod con ese resto. Lo más probable es que la mueva el propio DCS: si en sus controles de la cámara libre hay una asignación de un eje (de otro mando, del ratón o de un dispositivo virtual como el emulador de 3Dconnexion que tienes instalado), DCS la aplica sin zona muerta, y en los ratos en que el mod no está poniendo la cámara, DCS la gira despacio.
+
+- **Diagnóstico nuevo en `Camera6DOF_Engine.log`:** el motor compara la cámara al empezar cada fotograma con la que dejó el anterior. Si DCS la ha girado o desplazado por su cuenta, lo anota (`la camara se mueve sola: DCS la gira … grados/s a la derecha …`) y dice si el mod la movía o no en ese momento. Si aparece esa línea, la culpa es de una asignación de DCS.
+- **El aviso `eje quieto` del hook solo sale si el valor está fuera de la zona muerta** (dentro no mueve nada). Antes, con un 1,4 % decía que subieras la zona muerta: era un consejo equivocado.
+- LEEME / README: «La cámara se mueve sola» explica las dos causas.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El plugin y la página no cambian.
+
+**Qué probar:** usar la cámara como siempre. Si vuelve a girar sola, mándame `Logs\Camera6DOF_Engine.log` y `Camera6DOF_Hook.log` (de la instancia en la que pasó). Mientras tanto, mira en DCS (Opciones → Controles, en la categoría de las vistas) si hay algún eje asignado a la cámara libre, sobre todo del emulador de 3Dconnexion o del 8BitDo, y quítalo.
+
 ## v0.33.2
 
 **Ejes que se quedaban «puestos» (la cámara seguía girando sola): corregido lo que lo empeoró en la v0.33.0.**

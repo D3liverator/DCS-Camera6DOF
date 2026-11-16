@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.2
+# Camera6DOF v0.33.3
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -90,7 +90,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.2 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.3 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -863,14 +863,18 @@ Windows contestó), y `%TEMP%\Camera6DOF_TouchPortal.log`.
 
 ## Si algo no funciona
 
-**La cámara se mueve sola** (un eje que se queda «puesto»). Hay dos causas, y el log `Camera6DOF_Hook.log` dice cuál es: cuando un eje
-lleva 10 s desviado sin cambiar, anota una línea `eje quieto: <eje> de <mando> lleva 10 s en <valor>`.
+**La cámara se mueve sola.** Hay dos causas posibles, y los logs dicen cuál es:
 
-- **Valor pequeño** (menos de 0,15): el stick no vuelve del todo al centro. Sube la zona muerta de ese eje (configurador →
-  Movimiento → Ejes → Más opciones; la general es `deadzone`).
-- **Valor grande** (el que tenía cuando lo movías): DCS dejó de mandar el cambio del eje porque su ventana perdió el foco un
-  momento. El mod suelta los ejes cuando el vigilante de cambio de ventana ve que la ventana pierde el foco o que él mismo la
-  activa; sin el vigilante en marcha no se entera. Basta con mover el eje para recuperarlo.
+- **La mueve DCS, no el mod.** `Camera6DOF_Engine.log` compara la cámara al empezar cada fotograma con la que dejó el anterior y,
+  si DCS la ha girado o desplazado por su cuenta, anota `la camara se mueve sola: DCS la gira … grados/s`. Suele ser una
+  asignación de DCS en la cámara libre (Opciones → Controles, categoría de las vistas) de otro mando, del ratón o de un
+  dispositivo virtual (p. ej. el emulador de 3Dconnexion): DCS la aplica sin zona muerta, así que un eje que no vuelve del todo
+  al centro basta para que gire despacio. Quita esa asignación en DCS.
+- **Un eje del mod se ha quedado puesto.** Cuando un eje lleva 10 s desviado sin cambiar y fuera de su zona muerta,
+  `Camera6DOF_Hook.log` anota `eje quieto: <eje> de <mando> lleva 10 s en <valor>`. Suele ser que DCS dejó de mandar el cambio
+  del eje porque su ventana perdió el foco un momento: el mod suelta los ejes cuando el vigilante de cambio de ventana ve que
+  la ventana pierde el foco o que él mismo la activa; sin el vigilante en marcha no se entera. Basta con mover el eje para
+  recuperarlo. (Un valor quieto dentro de la zona muerta no mueve nada y no se anota.)
 
 Los logs están en `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Engine.log`** y **`Camera6DOF_Commands.log`**.
 Ahí se ve qué dispositivos ha detectado, qué botones existen y qué hace el mod. Con `debug.overlay = true` salen además en pantalla

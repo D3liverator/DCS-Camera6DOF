@@ -34,7 +34,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     (`port=<puerto de órdenes> inst=<carpeta>`) y `H.focusTick` lee la ventana activa (`Camera6DOF_focus.txt`, cada 0,1 s): suelta los
     ejes (`H.inputFocusLost`) si el foco pasa a otra ventana, si `seq` salta 2 (se fue y volvió entre dos lecturas) o si cambia `act`
     (el vigilante ha activado esta ventana); esta ventana = su puerto, su pid (una vez reconocida) o su carpeta. `H.axisWatch` anota
-    en el log un eje desviado 10 s sin cambiar (`eje quieto:`; pequeño = zona muerta, grande = un cambio que DCS no mandó). Pruebas
+    en el log un eje desviado 10 s sin cambiar fuera de su zona muerta (`eje quieto:`: un cambio que DCS no mandó). Pruebas
     `t_instancia.py`, `t_focus.py`.
   - `hook_engine.lua` — arranca el motor: carga `engine.lua` en un entorno propio cuyas `Lo*` se buscan en la tabla `Export` del hook
     (o en `_G`: solo en pruebas), con las colas `__Camera6DOF_bus`; `onSimulationStart` → `H.engineStart`, `onSimulationStop` →
@@ -56,7 +56,9 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   entorno (`module()`, también `C.module` para que un módulo cargue sus partes), colas (`linkTick` vacía `inbox` al empezar el
   fotograma; `hookSend` deja en `outbox`) y API `Camera6DOF_*`. Contexto común `C` (`C.cfg`, `C.log`, `C.S`, `C.BM`, `C.hookSend`,
   `C.noteError`, `C.lastApplied`, `C.vec`, `C.views`, `C.free`, `C.chase`, `C.motion`, `C.camObs`, `C.route`):
-  - `director.lua` — cada fotograma (`D.frame`): canal → marcadores → vista de avión → movimiento (solo en F11).
+  - `director.lua` — cada fotograma (`D.frame`): canal → marcadores → vista de avión → movimiento (solo en F11). Compara la cámara al
+    empezar el fotograma con la que dejó el anterior (`driftBegin` / `driftEnd`): lo que cambie entre medias lo hizo DCS (sus
+    asignaciones de la cámara libre) y lo anota (`la camara se mueve sola:`; `t_deriva.py`).
   - `views.lua` — vista de la cámara: `V.kind()` = `'free'` / `'object'` / `'none'` (la que avisa el hook). El mod solo actúa en F11.
   - `freecam.lua` — `FC.step` (ejes, seguimiento, nivelado, cámara en mano), `FC.set` (= `Camera6DOF_Set`), `FC.mul()` (multiplicadores
     de velocidad). **Zona de la vertical** (v0.31.2, propuesta del usuario; el «cabezal de trípode» de la v0.31.0, que mantenía el

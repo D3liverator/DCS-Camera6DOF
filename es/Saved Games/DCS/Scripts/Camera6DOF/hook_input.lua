@@ -543,6 +543,19 @@ end
 -- si es el mando (un valor pequeno: el stick no vuelve del todo al centro y hace falta mas zona muerta) o un valor que DCS dejo
 -- de actualizar (uno grande, el de cuando se movia: una perdida del foco que el mod no vio).
 H.rawT = {}
+-- zona muerta de los ejes que usan esta entrada (la menor): un valor quieto dentro de ella no mueve nada (nil = ningun eje la usa)
+local function watchDz(dev, src)
+    local dz
+    for _, ax in pairs(H.cfg.axes) do
+        for _, sp in ipairs({ ax, ax.minus or false }) do
+            if sp and sp.src == src and deviceOk(sp, dev) then
+                local d = ax.deadzone or H.cfg.deadzone
+                if not dz or d < dz then dz = d end
+            end
+        end
+    end
+    return dz
+end
 function H.axisWatch(now)
     for dev, t in pairs(H.raw) do
         for src, v in pairs(t) do
@@ -552,8 +565,11 @@ function H.axisWatch(now)
             elseif not w then H.rawT[k] = { t = now }
             elseif not w.said and now - w.t >= 10 then
                 w.said = true
-                H.log(string.format('eje quieto: %s de %s lleva 10 s en %+.3f sin cambiar (si la camara se mueve sola: %s)', src, dev, v,
-                    math.abs(v) < 0.15 and 'el stick no vuelve del todo al centro, sube su zona muerta' or 'DCS no ha mandado el cambio del eje; perdida del foco?'))
+                local dz = watchDz(dev, src)
+                if dz and math.abs(v) > dz then          -- (dentro de la zona muerta no mueve nada: no se dice)
+                    H.log(string.format('eje quieto: %s de %s lleva 10 s en %+.3f sin cambiar, fuera de la zona muerta (%.2f): mueve la ' ..
+                        'camara. DCS no ha mandado el cambio del eje (perdida del foco?) o el stick se ha quedado desviado', src, dev, v, dz))
+                end
             end
         end
     end

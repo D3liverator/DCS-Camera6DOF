@@ -1,0 +1,69 @@
+# v0.33.3: "la camara se mueve sola". El motor compara la camara al empezar cada fotograma con la del final del anterior: lo que
+# cambia entre medias lo ha hecho DCS (sus asignaciones de la camara libre), no el mod, y lo anota en Camera6DOF_Engine.log. Y el
+# aviso "eje quieto" del hook solo sale si el valor quieto esta fuera de la zona muerta (dentro no mueve nada).
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from c6dpaths import *
+import shutil, tempfile
+from lupa.lua51 import LuaRuntime
+SRC = sys.argv[1] if len(sys.argv) > 1 else MOD
+T = os.path.dirname(os.path.abspath(__file__))
+LUA = r"""
+cfgfile("return { smoothing=0.2, deadzone=0.05, expo=0, speed={ move=10, turn=40 }, device_patterns={'SpaceMouse'}, "..
+  "axes={ forward={src='JOY_Y'}, pan={src='JOY_RX'}, tilt={src='JOY_RZ'} }, "..
+  "track={ toggle=true, radius=150, smoothing=0.3, rate=120, lead=0, offset_max=10, offset_return=1, stabilize=0, approach=0, switch_margin=20, hop_hold=0, compensate=100, offset_frame=0 } }")
+local W=newWorld(); W.obj.vel={x=0,y=0,z=0}; W.obj.dh=0
+local o0=W.obj.pos
+local P={x=o0.x, y=o0.y+300, z=o0.z+800}
+local function world() return {[201]={Name='A-10A',GroupName='#1 - Uno',UnitName='#1 - Uno-1',Type={level1=1,level2=1},Position=P,Heading=0,Pitch=0,Bank=0,
+    PositionAsMatrix={x={x=1,y=0,z=0},y={x=0,y=1,z=1},z={x=0,y=0,z=0},p=P}}} end
+W.env.LoGetWorldObjects=world; LoGetWorldObjects=world
+W.env.LoGetObjectById=function(id) return world()[id] end; LoGetObjectById=W.env.LoGetObjectById
+W.freecam(); W.frame(120)
+W.cam={p={x=o0.x-200,y=o0.y+300,z=o0.z},x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1}}
+local function send(f, op) BUS.send(47713, string.format('C6R1 %d %s %s', os.time()*1000, f, op or 'tap')) end
+local function yawBy(c, a)     -- DCS gira la camara a por su cuenta (alrededor de la vertical)
+  local s, co = math.sin(a), math.cos(a)
+  local function r(v) return {x=v.x*co - v.z*s, y=v.y, z=v.x*s + v.z*co} end
+  W.cam={p=c.p, x=r(c.x), y=r(c.y), z=r(c.z)}
+end
+local DRIFT = math.rad(DRIFTDEG or 0) / 60
+if SC=='pan' then W.axis('JOY_RX', 0.6) end
+if SC=='track' then send('track','on') end
+if SC=='raw' then W.axis('JOY_RX', RAW) end
+for i=1,(N or 900) do
+  if SC=='track' then P={x=P.x+2,y=P.y,z=P.z} end
+  if DRIFT ~= 0 then yawBy(W.cam, DRIFT) end
+  W.frame(1)
+end
+"""
+def run(sc, drift=0, raw=0, n=900):
+    DIR = tempfile.mkdtemp(prefix='dcs_deriva_') + '/'
+    for sub in ('Scripts/Hooks', 'Scripts/Camera6DOF', 'Logs', 'Config'): os.makedirs(DIR + sub, exist_ok=True)
+    copy_mod(SRC, DIR)
+    lua = LuaRuntime(unpack_returned_tuples=True); g = lua.globals(); g.DIR = DIR; g.SC = sc; g.DRIFTDEG = drift; g.RAW = raw; g.N = n
+    g.PYMK = lambda p: (os.makedirs(p, exist_ok=True), True)[1]
+    lua.execute(open(T + '/harness_net.lua').read()); lua.execute(open(T + '/harness_bm.lua').read())
+    lua.execute(LUA)
+    def rd(name):
+        try: return open(DIR + 'Logs/' + name, encoding='latin-1').read()
+        except OSError: return ''
+    eng, hook = rd('Camera6DOF_Engine.log'), rd('Camera6DOF_Hook.log')
+    shutil.rmtree(DIR, ignore_errors=True)
+    return [l for l in eng.splitlines() if 'se mueve sola' in l], [l for l in hook.splitlines() if 'eje quieto' in l], eng
+res = []
+def chk(n, ok, i=''):
+    res.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (' | ' + str(i) if i != '' else ''))
+L, _, e = run('quieta', drift=1)
+chk('D1. F11 sin tocar nada y DCS gira la camara 1 grado/s: se anota que la mueve DCS, no el mod', len(L) >= 1 and 'el mod no la movia' in L[0] and '+1.0' in L[0], L or e[-600:])
+L, _, _ = run('quieta')
+chk('D2. sin nada que la mueva: no se anota nada', not L, L)
+L, _, _ = run('pan')
+chk('D3. girando con el eje (el mod la mueve): no se anota nada', not L, L)
+L, _, _ = run('pan', drift=-1)
+chk('D4. girando con el eje y DCS gira ademas: se anota', len(L) >= 1 and 'ademas' in L[0] and '-1.0' in L[0], L)
+L, _, _ = run('track')
+chk('D5. siguiendo un avion que se mueve: no se anota nada', not L, L)
+_, Q, _ = run('raw', raw=0.014, n=800)
+chk('D6. eje quieto en 0,014 con zona muerta 0,05 (no mueve nada): no hay aviso de eje quieto', not Q, Q)
+_, Q, _ = run('raw', raw=0.3, n=800)
+chk('D7. eje quieto en 0,3 (fuera de la zona muerta): aviso de eje quieto', len(Q) == 1 and 'zona muerta' in Q[0], Q)
+print('%d / %d' % (sum(res), len(res)))

@@ -72,5 +72,5 @@ W.axis('JOY_Y', 0); W.frame(10)
 -- G: diagnostico de un eje que se queda desviado sin cambiar
 W.axis('JOY_RX', 0.02); W.frame(60 * 11)
 h=slurp(DIR..'Logs/Camera6DOF_Hook.log')
-check('F11. un eje desviado 10 s sin cambiar se anota en el log (valor pequeno: zona muerta)', h:find('eje quieto: JOY_RX de [^\n]* lleva 10 s en %+0%.020') and h:find('sube su zona muerta'), h:sub(-400))
+check('F11. un eje desviado 10 s sin cambiar (fuera de la zona muerta) se anota en el log', h:find('eje quieto: JOY_RX de [^\n]* lleva 10 s en %+0%.020 sin cambiar, fuera de la zona muerta'), h:sub(-400))
 """)

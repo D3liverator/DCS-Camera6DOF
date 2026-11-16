@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.2
+# Camera6DOF v0.33.3
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -91,7 +91,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.33.2 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.33.3 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -876,15 +876,18 @@ what Windows answered), and `%TEMP%\Camera6DOF_TouchPortal.log`.
 
 ## If something does not work
 
-**The camera moves by itself** (an axis that stays «on»). There are two causes, and the log `Camera6DOF_Hook.log` says which:
-when an axis has been deflected for 10 s without changing, it writes a line `eje quieto: <axis> de <controller> lleva 10 s en
-<value>`.
+**The camera moves by itself.** There are two possible causes, and the logs say which:
 
-- **Small value** (under 0.15): the stick does not return fully to the centre. Raise the dead zone of that axis (configurator →
-  Movement → Axes → More options; the general one is `deadzone`).
-- **Large value** (the one it had while you moved it): DCS stopped sending the axis changes because its window lost the focus for
-  a moment. The mod releases the axes when the window switcher sees the window lose the focus or activates it itself; without
-  the switcher running it cannot know. Moving the axis is enough to recover it.
+- **DCS moves it, not the mod.** `Camera6DOF_Engine.log` compares the camera at the start of each frame with the one the
+  previous frame left and, if DCS has turned or moved it on its own, writes `la camara se mueve sola: DCS la gira … grados/s`.
+  It is usually a DCS assignment in the free camera (Options → Controls, the views category) of another controller, the mouse
+  or a virtual device (e.g. the 3Dconnexion emulator): DCS applies it with no dead zone, so an axis that does not return fully
+  to the centre is enough to make it turn slowly. Remove that assignment in DCS.
+- **A mod axis has stayed on.** When an axis has been deflected for 10 s without changing and outside its dead zone,
+  `Camera6DOF_Hook.log` writes `eje quieto: <axis> de <controller> lleva 10 s en <value>`. Usually DCS stopped sending the axis
+  changes because its window lost the focus for a moment: the mod releases the axes when the window switcher sees the window
+  lose the focus or activates it itself; without the switcher running it cannot know. Moving the axis is enough to recover it.
+  (A still value inside the dead zone moves nothing and is not logged.)
 
 The logs are in `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Engine.log`** and
 **`Camera6DOF_Commands.log`** (written in Spanish). They show which devices were detected, which buttons exist and what the mod
