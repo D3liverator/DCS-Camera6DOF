@@ -305,7 +305,7 @@ function nxRender(focusId){
         h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
         h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
   }
-  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.33.5.'));
+  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.33.6.'));
   m.replaceChildren(...kids);
   renderHeader();
   paintLoadMsg(); paintProfiles();

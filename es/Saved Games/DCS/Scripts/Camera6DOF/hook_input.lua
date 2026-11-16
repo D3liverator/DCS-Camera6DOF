@@ -337,6 +337,27 @@ function H.buildLayer(tag)
     return H.layerOk
 end
 
+-- unidad del campo time de las acciones (unidades por segundo): se deduce comparando con el reloj real tras 5 s
+local function calTime(at, now)
+    local EV = H.EV
+    if EV.unit then return end
+    if not EV.cal then EV.cal = { at, now }; return end
+    local dn = now - EV.cal[2]
+    if dn < 5 then return end
+    local r = (at - EV.cal[1]) / dn
+    local best, bd = nil, 1e9
+    for _, u in ipairs({ 1, 1000, 1e6, 1e7, 1e9 }) do
+        local d = math.abs(math.log(math.max(r, 1e-9) / u))
+        if d < bd then best, bd = u, d end
+    end
+    if bd < 0.7 then
+        EV.unit = best
+        H.log(string.format('entrada: el campo time de las acciones de DCS cuenta %g unidades por segundo (medido %.4g)', best, r))
+    else
+        EV.cal = { at, now }
+    end
+end
+
 function H.poll()
     local ok, acts = pcall(H.Input.getInputActions)
     if not ok or type(acts) ~= 'table' then return end
@@ -357,16 +378,32 @@ function H.poll()
             local act = tonumber(a.action)
             if act and act > H.OFFSET then       -- las acciones de otras capas son < OFFSET
                 local info = H.srcByKey[H.ekey(a.deviceId, act - H.OFFSET) or 0]
+                local k = info and (info.dev .. '|' .. info.src)
+                -- v0.33.6: DCS entrega a veces un valor de un eje despues de otros mas recientes (lo dice su campo time): un valor
+                -- mas antiguo que el ultimo usado se descarta (si no, el eje se quedaba en un valor de antes de volver al centro).
+                -- Si el reloj de las acciones fuera muy atras (> 1e7 unidades), se acepta: seria otro reloj, no un desorden.
+                local at = tonumber(a.time)
+                local lt = k and EV.lastT[k]
+                if info and at and lt and at < lt and lt - at < 1e7 then
+                    EV.old = EV.old + 1
+                    if EV.oldN < 30 then
+                        EV.oldN = EV.oldN + 1
+                        H.log(string.format('entrada: valor fuera de orden descartado: %s de %s %+.3f (time %s, anterior al ultimo usado, %s, en %s); ' ..
+                            'en esta lectura %d de %d', info.src, info.dev, tonumber(a.value) or 0, tostring(at), tostring(lt),
+                            tostring((H.raw[info.dev] or {})[info.src]), i, #acts))
+                    end
+                    info = nil
+                end
                 if info then
+                    if at then EV.lastT[k] = at; calTime(at, now) end
                     local t = H.raw[info.dev]
                     if not t then t = {}; H.raw[info.dev] = t end
                     local v = tonumber(a.value) or 0
                     t[info.src] = v
-                    local k = info.dev .. '|' .. info.src
                     H.rawT[k] = nil      -- valor nuevo: vuelve a contar (H.axisWatch)
                     local hs = EV.hist[k]
                     if not hs then hs = {}; EV.hist[k] = hs end
-                    hs[#hs + 1] = { now, v, EV.poll, i, #acts }
+                    hs[#hs + 1] = { now, v, EV.poll, i, #acts, at }
                     if not EV.dumped then        -- una vez: todos los campos de una accion de eje (por si DCS da su hora o su orden)
                         EV.dumped = true
                         local f = {}
@@ -574,7 +611,7 @@ end
 -- de actualizar (uno grande, el de cuando se movia: una perdida del foco que el mod no vio).
 H.rawT = {}
 -- v0.33.4: historial de los ultimos valores de cada eje (para el aviso "eje parado"), acciones de nuestros mandos en otras capas
-H.EV = { n = 0, hist = {}, axisT = -1e9, other = {}, otherN = 0, stuckN = 0, relN = 0, maxActs = 0, poll = 0, dumped = false }
+H.EV = { n = 0, hist = {}, axisT = -1e9, other = {}, otherN = 0, stuckN = 0, relN = 0, maxActs = 0, poll = 0, dumped = false, lastT = {}, old = 0, oldN = 0 }
 H.STUCK_LOG = 2            -- s fuera de la zona muerta sin ningun valor nuevo: se anota con su historial (diagnostico)
 -- zona muerta de los ejes que usan esta entrada (la menor): un valor quieto dentro de ella no mueve nada (nil = ningun eje la usa)
 local function watchDz(dev, src)
@@ -593,7 +630,12 @@ local function histText(k, now)
     local hs = H.EV.hist[k]
     if not hs or #hs == 0 then return 'ninguno' end
     local o = {}
-    for i = 1, #hs do o[#o + 1] = string.format('%+.3f a -%.3f s (lectura %d, %d de %d)', hs[i][2], now - hs[i][1], hs[i][3] or 0, hs[i][4] or 0, hs[i][5] or 0) end
+    local tl = hs[#hs][6]
+    for i = 1, #hs do
+        local tt = ''
+        if tl and hs[i][6] then tt = H.EV.unit and string.format(', time %+.0f ms', (hs[i][6] - tl) * 1000 / H.EV.unit) or (', time ' .. tostring(hs[i][6])) end
+        o[#o + 1] = string.format('%+.3f a -%.3f s (lectura %d, %d de %d%s)', hs[i][2], now - hs[i][1], hs[i][3] or 0, hs[i][4] or 0, hs[i][5] or 0, tt)
+    end
     return table.concat(o, ', ')
 end
 function H.axisWatch(now)
@@ -614,8 +656,12 @@ function H.axisWatch(now)
                     local hs, fast = H.EV.hist[k], false
                     if hs and #hs >= 2 then
                         local a, b = hs[#hs - 1], hs[#hs]
-                        local dt = math.max(b[1] - a[1], 0.005)
-                        fast = math.abs(b[2]) < math.abs(a[2]) and (math.abs(a[2]) - math.abs(b[2])) / dt > 3 and (b[2] * a[2] >= 0)
+                        -- v0.33.6: los valores llegan en tandas (unos 10 por eje y fotograma): el tiempo entre dos es el de su campo
+                        -- time; sin el, el de llegada (minimo un fotograma). Y hace falta una bajada de verdad (0,1): sujetando el
+                        -- stick cerca del tope el valor baja unas centesimas sin que se suelte
+                        local dt = (H.EV.unit and a[6] and b[6] and b[6] > a[6]) and (b[6] - a[6]) / H.EV.unit or math.max(b[1] - a[1], 0.011)
+                        local drop = math.abs(a[2]) - math.abs(b[2])
+                        fast = drop >= 0.1 and drop / dt > 3 and (b[2] * a[2] >= 0)
                         -- v0.33.5: lo que se ve en DCS: el stick vuelve al centro (llega un valor dentro de la zona muerta) y en el mismo
                         -- instante llega otro valor desviado, uno anterior fuera de orden, que se queda como el ultimo. Si justo antes
                         -- (30 ms) paso por el centro y ya no llega nada, se suelta enseguida
@@ -669,7 +715,7 @@ end
 function H.inputFocusLost(why)
     local any = false
     for _, t in pairs(H.raw) do for _, v in pairs(t) do if math.abs(v) > 0.05 then any = true end end end
-    H.raw = {}; H.rawT = {}
+    H.raw = {}; H.rawT = {}; H.EV.lastT = {}
     for _, f in pairs(H.FEATS) do
         if f.held and not f.rHeld and not f.inst then H.featPress(f, false, why) end
     end

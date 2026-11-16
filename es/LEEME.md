@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.5
+# Camera6DOF v0.33.6
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -90,7 +90,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.5 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.6 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -879,8 +879,9 @@ Windows contestó), y `%TEMP%\Camera6DOF_TouchPortal.log`.
   Antes, a los 2 s, anota `eje parado: …` con los últimos valores que llegaron de ese eje: si iban hacia el centro y se
   cortaron (p. ej. 0,9, 0,7, 0,41 y nada más), DCS no mandó la vuelta al centro.
 
-  A veces DCS deja de mandar la vuelta al centro de un stick sin que haya pasado nada (una sola instancia, sin tocar nada más). Por
-  eso el mod **suelta los ejes colgados** (`axis_release`, 1 s; configurador → Movimiento → Más opciones): un eje desviado que no
+  DCS entrega a veces los valores de un eje desordenados: detrás del centro llega uno de antes. El mod mira la hora que trae cada
+  valor y descarta el que es más antiguo que el último usado (`entrada: valor fuera de orden descartado` en el log). Y por si aun así
+  se quedara uno puesto, el mod **suelta los ejes colgados** (`axis_release`, 1 s; configurador → Movimiento → Más opciones): un eje desviado que no
   recibe ningún valor nuevo en ese tiempo vuelve a 0 hasta que lo muevas, y si justo antes había llegado el centro (DCS entrega a
   veces, detrás del centro, un valor anterior fuera de orden) o venía deprisa hacia él, a los 0,25 s. Un eje a fondo contra el tope no se suelta (ahí el valor no cambia aunque lo sujetes). Cada vez que
   lo hace, `Camera6DOF_Hook.log` anota `eje soltado: …`. Si al sujetar un stick quieto la cámara se para, súbelo o ponlo a 0.

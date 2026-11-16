@@ -3,6 +3,19 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.33.6
+
+**Ejes colgados: el mod ordena lo que manda DCS.**
+
+Tus logs de la v0.33.5 traen la pieza que faltaba: cada movimiento que entrega DCS lleva su hora (un campo `time`). Con ella el mod ya no se queda con el último valor que llega, sino con el más reciente: si detrás del centro llega un valor de antes, lo descarta. Así el eje vuelve al centro de verdad, sin esperar.
+
+- Cada valor descartado se anota en `Camera6DOF_Hook.log` (`entrada: valor fuera de orden descartado: …`), y al principio, en qué unidades cuenta DCS ese tiempo.
+- **Soltar ejes colgados (`axis_release`) se queda como red de seguridad**, pero corregido: en la v0.33.5 soltaba un eje sujeto cerca del tope si el valor bajaba un poco (de 1,000 a 0,972), porque los valores llegan en tandas de unos 10 por eje y fotograma y parecía una bajada rapidísima. Ahora mide el tiempo con la hora de cada valor y exige una bajada de verdad (0,1 como poco).
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El plugin y la página no cambian.
+
+**Qué probar:** lo mismo que en esta prueba: mover y soltar los sticks y los gatillos, y sujetar alguno quieto (también cerca del tope). Mándame `Camera6DOF_Hook.log`: las líneas `fuera de orden descartado` confirmarán que era eso, y no debería haber casi ninguna `eje soltado`.
+
 ## v0.33.5
 
 **Ejes colgados: encontrado lo que pasa, y el mod los suelta solo.**

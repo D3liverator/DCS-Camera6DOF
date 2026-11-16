@@ -35,8 +35,9 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     ejes (`H.inputFocusLost`) si el foco pasa a otra ventana, si `seq` salta 2 (se fue y volvió entre dos lecturas) o si cambia `act`
     (el vigilante ha activado esta ventana); esta ventana = su puerto, su pid (una vez reconocida) o su carpeta. `H.axisWatch` anota
     en el log un eje desviado sin valores nuevos fuera de su zona muerta: a los 2 s `eje parado:` con sus últimos valores
-    (`H.EV.hist`) y a los 10 s `eje quieto:`; con `axis_release` (s) lo suelta a 0 (`eje soltado:`; a los 0,25 s si venía deprisa
-    hacia el centro; nunca a fondo, |v| ≥ 0,97; el arnés pone `axis_release = 0` en `cfgfile` porque sus ejes no tiemblan; `t_deriva.py`); un eje de nuestros mandos que llega a otra capa de DCS, `entrada: … va a otra capa`. Pruebas
+    (`H.EV.hist`) y a los 10 s `eje quieto:`; `H.poll` descarta un valor de eje con `time` (campo de la acción) anterior al último usado (`EV.lastT`; DCS los entrega a veces
+    desordenados: v0.33.6; `calTime` deduce sus unidades por segundo); con `axis_release` (s) lo suelta a 0 (`eje soltado:`; a los 0,25 s si venía deprisa
+    hacia el centro —bajada ≥ 0,1, con el tiempo de `time`— o acababa de pasar por él; nunca a fondo, |v| ≥ 0,97; el arnés pone `axis_release = 0` en `cfgfile` porque sus ejes no tiemblan; `t_deriva.py`); un eje de nuestros mandos que llega a otra capa de DCS, `entrada: … va a otra capa`. Pruebas
     `t_instancia.py`, `t_focus.py`.
   - `hook_engine.lua` — arranca el motor: carga `engine.lua` en un entorno propio cuyas `Lo*` se buscan en la tabla `Export` del hook
     (o en `_G`: solo en pruebas), con las colas `__Camera6DOF_bus`; `onSimulationStart` → `H.engineStart`, `onSimulationStop` →
