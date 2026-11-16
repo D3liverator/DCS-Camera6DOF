@@ -72,4 +72,4 @@ function newWorld()
   end
   return W
 end
-function cfgfile(t) writeFile(DIR..'Config/Camera6DOF.lua',t) end
+function cfgfile(t) if not t:find('axis_release', 1, true) then t = t:gsub('return%s*{', 'return { axis_release = 0,', 1) end writeFile(DIR..'Config/Camera6DOF.lua',t) end   -- (los ejes del arnes no tiemblan: sin soltar ejes colgados salvo que la prueba lo pida)

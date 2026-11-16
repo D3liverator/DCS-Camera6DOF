@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.4
+# Camera6DOF v0.33.5
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -91,7 +91,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.33.4 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.33.5 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -210,6 +210,7 @@ clipped to the limit, both in the mod and in the configurator.
 | `udp_port` | integer from 1024 to 65535 | 47613 | 47613 | Base number of the ports of the instance: the remote control (Touch Portal) listens on `udp_port` + 100; each DCS instance needs its own |
 | `smoothing` | number from 0 to 5 | 0.15 | 0.15 | Smoothing of the movement in seconds (0 = none) |
 | `deadzone` | number from 0 to 0.95 | 0.01 | 0.01 | Dead zone of the axes |
+| `axis_release` | number from 0 to 10 | 1 | 1 | Axes that DCS leaves hanging: an axis outside the dead zone that receives no new value for these seconds is released (back to 0 until it moves); if it was heading quickly to the centre, after 0.25 s. 0 = never |
 | `expo` | number from -1 to 1 | 0.1 | 0.2 | Curve of the axes: 0 linear; positive = finer near the centre (1 = cubic); negative = more sensitive |
 | `speed.move` | number from 0 to 100000 | 160 | 20 | Translation speed at full deflection (m/s) |
 | `speed.turn` | number from 0 to 3600 | 55 | 40 | Turn speed at full deflection (°/s) |
@@ -890,6 +891,13 @@ what Windows answered), and `%TEMP%\Camera6DOF_TouchPortal.log`.
   (A still value inside the dead zone moves nothing and is not logged.)
   Before that, after 2 s, it writes `eje parado: …` with the last values that arrived from that axis: if they were heading to
   the centre and stopped (e.g. 0.9, 0.7, 0.41 and nothing more), DCS did not send the return to the centre.
+
+  Sometimes DCS stops sending the return to the centre of a stick for no reason (one instance, nothing else touched). That is why
+  the mod **releases hanging axes** (`axis_release`, 1 s; configurator → Movement → More options): a deflected axis that receives no
+  new value in that time goes back to 0 until you move it, and if the centre had just arrived (DCS sometimes delivers, after the
+  centre, an earlier value out of order) or it was heading quickly to it, after 0.25 s. An axis at full deflection against the stop is not released (there the value does not change even
+  while you hold it). Each time, `Camera6DOF_Hook.log` writes `eje soltado: …`. If the camera stops while you hold a stick still,
+  raise it or set it to 0.
 
 The logs are in `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Engine.log`** and
 **`Camera6DOF_Commands.log`** (written in Spanish). They show which devices were detected, which buttons exist and what the mod

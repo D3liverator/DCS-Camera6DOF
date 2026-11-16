@@ -606,7 +606,7 @@ local ok, err = pcall(function()
         H.rebuilds = 0
         seenResults, nResults, H.stackLogs, H.lastStackSig = {}, 0, 0, nil
         H.FEATS = {}                              -- los interruptores (toggle) no pasan de una mision a otra
-        if H.EV then H.EV.stuckN, H.EV.otherN, H.EV.other, H.EV.hist = 0, 0, {}, {} end   -- cupos de los avisos de entrada, por mision
+        if H.EV then H.EV.stuckN, H.EV.otherN, H.EV.other, H.EV.hist, H.EV.relN, H.EV.maxActs = 0, 0, {}, {}, 0, 0 end   -- cupos de los avisos de entrada, por mision
         if H.Input then H.buildLayer('inicio de simulacion') end
         H.Z.tried, H.Z.cur, H.Z.mode = 0, 0, nil
         if H.zoomWanted() then H.discoverZoom('inicio de simulacion') end

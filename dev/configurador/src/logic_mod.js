@@ -234,6 +234,7 @@ function toLua(cfg){
   L.push('    smoothing = ' + val(cfg.smoothing) + ',   -- suavizado en segundos (0 = sin suavizado)');
   L.push('    deadzone = ' + val(cfg.deadzone) + ',   -- zona muerta (0..0.95)');
   L.push('    expo = ' + val(cfg.expo) + ',   -- curva: 0 = lineal, 1 = cubica');
+  if(cfg.axis_release !== undefined) L.push('    axis_release = ' + val(cfg.axis_release) + ',   -- s sin valores nuevos de un eje desviado: se suelta (DCS a veces no manda la vuelta al centro; 0 = nunca)');
   L.push('');
   L.push('    axes = {');
   const order = ['forward','right','up','tilt','roll','pan','zoom'];

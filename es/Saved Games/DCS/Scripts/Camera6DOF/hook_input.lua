@@ -343,7 +343,9 @@ function H.poll()
     local okT, now = pcall(DCS.getRealTime)
     now = okT and tonumber(now) or 0
     local EV = H.EV
-    for _, a in ipairs(acts) do
+    if #acts > EV.maxActs then EV.maxActs = #acts end
+    if #acts > 0 then EV.poll = EV.poll + 1 end
+    for i, a in ipairs(acts) do
         EV.n = EV.n + 1
         if not a.hasValue then
             local act = tonumber(a.action)
@@ -364,7 +366,14 @@ function H.poll()
                     H.rawT[k] = nil      -- valor nuevo: vuelve a contar (H.axisWatch)
                     local hs = EV.hist[k]
                     if not hs then hs = {}; EV.hist[k] = hs end
-                    hs[#hs + 1] = { now, v }
+                    hs[#hs + 1] = { now, v, EV.poll, i, #acts }
+                    if not EV.dumped then        -- una vez: todos los campos de una accion de eje (por si DCS da su hora o su orden)
+                        EV.dumped = true
+                        local f = {}
+                        for kk, vv in pairs(a) do f[#f + 1] = tostring(kk) .. '=' .. tostring(vv) end
+                        table.sort(f)
+                        H.log('entrada: campos de una accion de eje: ' .. table.concat(f, ' '))
+                    end
                     if #hs > 6 then table.remove(hs, 1) end
                     EV.axisT = now
                 end
@@ -565,7 +574,7 @@ end
 -- de actualizar (uno grande, el de cuando se movia: una perdida del foco que el mod no vio).
 H.rawT = {}
 -- v0.33.4: historial de los ultimos valores de cada eje (para el aviso "eje parado"), acciones de nuestros mandos en otras capas
-H.EV = { n = 0, hist = {}, axisT = -1e9, other = {}, otherN = 0, stuckN = 0 }
+H.EV = { n = 0, hist = {}, axisT = -1e9, other = {}, otherN = 0, stuckN = 0, relN = 0, maxActs = 0, poll = 0, dumped = false }
 H.STUCK_LOG = 2            -- s fuera de la zona muerta sin ningun valor nuevo: se anota con su historial (diagnostico)
 -- zona muerta de los ejes que usan esta entrada (la menor): un valor quieto dentro de ella no mueve nada (nil = ningun eje la usa)
 local function watchDz(dev, src)
@@ -584,7 +593,7 @@ local function histText(k, now)
     local hs = H.EV.hist[k]
     if not hs or #hs == 0 then return 'ninguno' end
     local o = {}
-    for i = 1, #hs do o[#o + 1] = string.format('%+.3f a -%.2f s', hs[i][2], now - hs[i][1]) end
+    for i = 1, #hs do o[#o + 1] = string.format('%+.3f a -%.3f s (lectura %d, %d de %d)', hs[i][2], now - hs[i][1], hs[i][3] or 0, hs[i][4] or 0, hs[i][5] or 0) end
     return table.concat(o, ', ')
 end
 function H.axisWatch(now)
@@ -597,13 +606,43 @@ function H.axisWatch(now)
             else
                 local dz = watchDz(dev, src)
                 local out = dz and math.abs(v) > dz       -- (dentro de la zona muerta no mueve nada: no se dice)
+                -- v0.33.5: DCS a veces no manda la vuelta al centro de un stick (el eje se queda puesto, con una sola instancia y
+                -- sin tocar nada mas). Un eje desviado sin ningun valor nuevo en axis_release s se suelta (a 0 hasta que se mueva);
+                -- si los ultimos valores iban deprisa hacia el centro (un stick que se suelta y vuelve solo), a los 0,25 s.
+                local rel = H.cfg.axis_release or 0
+                if out and rel > 0 and not w.released then
+                    local hs, fast = H.EV.hist[k], false
+                    if hs and #hs >= 2 then
+                        local a, b = hs[#hs - 1], hs[#hs]
+                        local dt = math.max(b[1] - a[1], 0.005)
+                        fast = math.abs(b[2]) < math.abs(a[2]) and (math.abs(a[2]) - math.abs(b[2])) / dt > 3 and (b[2] * a[2] >= 0)
+                        -- v0.33.5: lo que se ve en DCS: el stick vuelve al centro (llega un valor dentro de la zona muerta) y en el mismo
+                        -- instante llega otro valor desviado, uno anterior fuera de orden, que se queda como el ultimo. Si justo antes
+                        -- (30 ms) paso por el centro y ya no llega nada, se suelta enseguida
+                        for j = #hs - 1, math.max(1, #hs - 5), -1 do
+                            if b[1] - hs[j][1] > 0.03 then break end
+                            if math.abs(hs[j][2]) <= dz then fast = true; w.zc = true; break end
+                        end
+                    end
+                    local lim = fast and math.min(0.25, rel) or rel
+                    -- (a fondo, contra el tope, el valor no cambia aunque se sujete: ahi solo se suelta si venia deprisa hacia el centro)
+                    if now - w.t >= lim and (fast or math.abs(v) < 0.97) then
+                        w.released = true
+                        t[src] = 0
+                        if H.EV.relN < 40 then
+                            H.EV.relN = H.EV.relN + 1
+                            H.log(string.format('eje soltado: %s de %s llevaba %.2f s en %+.3f sin ningun valor nuevo%s: a 0 hasta que se mueva. ' ..
+                                'Ultimos valores: %s', src, dev, now - w.t, v, w.zc and ' (justo antes habia llegado el centro: valor fuera de orden)' or (fast and ' (venia deprisa hacia el centro)' or ''), histText(k, now)))
+                        end
+                    end
+                end
                 if out and not w.early and now - w.t >= H.STUCK_LOG then
                     w.early = true
                     if H.EV.stuckN < 40 then
                         H.EV.stuckN = H.EV.stuckN + 1
                         H.log(string.format('eje parado: %s de %s lleva %.1f s en %+.3f sin ningun valor nuevo (zona muerta %.2f). Ultimos ' ..
-                            'valores: %s. Entre medias: %d acciones de entrada, ultimo valor de cualquier eje a -%.2f s; pila: %s', src, dev,
-                            now - w.t, v, dz, histText(k, now), H.EV.n - (w.n0 or H.EV.n), now - H.EV.axisT, tostring(H.lastStackSig)))
+                            'valores: %s. Entre medias: %d acciones de entrada, ultimo valor de cualquier eje a -%.2f s (maximo %d acciones en un fotograma); pila: %s',
+                            src, dev, now - w.t, v, dz, histText(k, now), H.EV.n - (w.n0 or H.EV.n), now - H.EV.axisT, H.EV.maxActs, tostring(H.lastStackSig)))
                     end
                 end
                 if not w.said and now - w.t >= 10 then

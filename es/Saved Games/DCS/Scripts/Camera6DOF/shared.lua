@@ -5,7 +5,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.33.4'
+M.VERSION = '0.33.5'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -33,6 +33,7 @@ local RULES = {
     { 'watchdog', 'removed' },
     { 'smoothing', 'num', 0.15, 0, 5 },
     { 'deadzone', 'num', 0.01, 0, 0.95 },
+    { 'axis_release', 'num', 1, 0, 10 },
     { 'expo', 'num', 0.2, -1, 1 },
     { 'speed.move', 'num', 20, 0, 100000 },
     { 'speed.turn', 'num', 40, 0, 3600 },

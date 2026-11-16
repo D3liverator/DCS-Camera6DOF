@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.4
+# Camera6DOF v0.33.5
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -90,7 +90,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.4 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.5 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -208,6 +208,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `udp_port` | entero de 1024 a 65535 | 47613 | 47613 | Número base de los puertos de la instancia: el control remoto (Touch Portal) escucha en `udp_port` + 100; cada instancia de DCS necesita el suyo |
 | `smoothing` | número de 0 a 5 | 0.15 | 0.15 | Suavizado del movimiento en segundos (0 = sin suavizado) |
 | `deadzone` | número de 0 a 0.95 | 0.01 | 0.01 | Zona muerta de los ejes |
+| `axis_release` | número de 0 a 10 | 1 | 1 | Ejes que DCS deja colgados: un eje fuera de la zona muerta que no recibe ningún valor nuevo en estos segundos se suelta (vuelve a 0 hasta que se mueva); si venía deprisa hacia el centro, a los 0,25 s. 0 = nunca |
 | `expo` | número de -1 a 1 | 0.1 | 0.2 | Curva de los ejes: 0 lineal; positivo = más fino cerca del centro (1 = cúbica); negativo = más sensible |
 | `speed.move` | número de 0 a 100000 | 160 | 20 | Velocidad de traslación con el eje a fondo (m/s) |
 | `speed.turn` | número de 0 a 3600 | 55 | 40 | Velocidad de giro con el eje a fondo (°/s) |
@@ -877,6 +878,12 @@ Windows contestó), y `%TEMP%\Camera6DOF_TouchPortal.log`.
   recuperarlo. (Un valor quieto dentro de la zona muerta no mueve nada y no se anota.)
   Antes, a los 2 s, anota `eje parado: …` con los últimos valores que llegaron de ese eje: si iban hacia el centro y se
   cortaron (p. ej. 0,9, 0,7, 0,41 y nada más), DCS no mandó la vuelta al centro.
+
+  A veces DCS deja de mandar la vuelta al centro de un stick sin que haya pasado nada (una sola instancia, sin tocar nada más). Por
+  eso el mod **suelta los ejes colgados** (`axis_release`, 1 s; configurador → Movimiento → Más opciones): un eje desviado que no
+  recibe ningún valor nuevo en ese tiempo vuelve a 0 hasta que lo muevas, y si justo antes había llegado el centro (DCS entrega a
+  veces, detrás del centro, un valor anterior fuera de orden) o venía deprisa hacia él, a los 0,25 s. Un eje a fondo contra el tope no se suelta (ahí el valor no cambia aunque lo sujetes). Cada vez que
+  lo hace, `Camera6DOF_Hook.log` anota `eje soltado: …`. Si al sujetar un stick quieto la cámara se para, súbelo o ponlo a 0.
 
 Los logs están en `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Engine.log`** y **`Camera6DOF_Commands.log`**.
 Ahí se ve qué dispositivos ha detectado, qué botones existen y qué hace el mod. Con `debug.overlay = true` salen además en pantalla

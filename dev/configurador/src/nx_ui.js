@@ -164,7 +164,7 @@ const NXV = {
     { k:'tacto', n:'Tacto', body: () => [h('h3', { class:'nxt' }, 'Tacto'), nxSub('Vale para todos los ejes; cada eje puede llevar su zona muerta y su curva en sus «Más opciones».'),
       nxF('speed.move'), nxF('speed.turn'), nxF('smoothing'),
       h('div', { class:'peekrow' }, h('button', { type:'button', class:'btn sm', onclick: () => openSheet(true) }, svg('curve'), 'Ver la curva de respuesta')),
-      nxMore(['deadzone', 'expo', 'zoom.mode', ['zoom.fov_rate', 'Zoom: velocidad'], ['zoom.fov_min', 'Zoom más cerrado'], ['zoom.fov_max', 'Zoom más abierto']])] },
+      nxMore(['deadzone', 'expo', 'axis_release', 'zoom.mode', ['zoom.fov_rate', 'Zoom: velocidad'], ['zoom.fov_min', 'Zoom más cerrado'], ['zoom.fov_max', 'Zoom más abierto']])] },
     { k:'mandos', n:'Mandos', tag:String(NX.devs.length || nxPads().length), body: nxMandos },
   ] },
   funciones:{ t:'Funciones', lead:'Cada función, con su botón y sus ajustes en el mismo sitio. Sin botón, se maneja desde Touch Portal.',
@@ -305,7 +305,7 @@ function nxRender(focusId){
         h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
         h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
   }
-  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.33.4.'));
+  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.33.5.'));
   m.replaceChildren(...kids);
   renderHeader();
   paintLoadMsg(); paintProfiles();

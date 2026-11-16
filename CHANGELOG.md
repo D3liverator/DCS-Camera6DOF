@@ -3,6 +3,19 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.33.5
+
+**Ejes colgados: encontrado lo que pasa, y el mod los suelta solo.**
+
+Tus logs de la v0.33.4 lo enseñan. Cuando sueltas un stick, sus valores llegan al mod todos juntos en el mismo instante, y **el último que llega no es el más reciente**: por ejemplo, el paneo llega −0,133, −0,120, −0,027, −0,005, 0,000 (ya en el centro) y, detrás, −0,147, que es un valor de antes. El mod se queda con el último y el eje se queda puesto en −0,147. Pasa con los dos sticks y con los gatillos (en tu log, el zoom se quedó en −0,238 de la misma forma), con una sola instancia y sin tocar nada más: es el orden en que DCS entrega los movimientos. DCS no deja preguntarle el valor actual de un eje (solo avisa de los cambios), así que el mod se defiende:
+
+- **Nueva opción `axis_release`** (1 s; configurador → Movimiento → Más opciones → «Soltar ejes colgados»): un eje desviado que no recibe ningún valor nuevo en ese tiempo vuelve a 0 hasta que lo muevas. Si justo antes había llegado el centro (el caso de tus logs) o los últimos valores iban deprisa hacia el centro, lo suelta a los 0,25 s. Un eje a fondo contra el tope no se suelta, porque ahí el valor no cambia aunque lo sujetes (salvo en esos dos casos). 0 = no soltar nunca. Tu configuración no tiene que cambiar: sin la opción, el mod usa 1 s.
+- `Camera6DOF_Hook.log`: cada vez que suelta uno, anota `eje soltado: …`. Los últimos valores de cada eje llevan ahora en qué lectura y en qué posición de esa lectura llegaron, y se anotan una vez los campos que trae cada movimiento de DCS (por si trae su hora y se puede ordenar bien).
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El plugin y la página no cambian.
+
+**Qué probar:** mover y soltar los sticks y los gatillos como en esta prueba. Si un eje se cuelga, la cámara debería pararse sola en un cuarto de segundo. Comprueba también que, sujetando un stick quieto a medio recorrido (un paneo lento y largo), la cámara no se para; si se para, dímelo. Mándame `Camera6DOF_Hook.log` igualmente: con las líneas nuevas veré si se puede ordenar lo que manda DCS en lugar de soltarlo.
+
 ## v0.33.4
 
 **Ejes que se quedan puestos: lo que dicen tus logs y más datos para encontrar el corte.**

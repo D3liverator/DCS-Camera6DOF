@@ -1,4 +1,4 @@
--- Camera6DOF v0.33.4 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua; la de partida: sin ejes ni botones, que se asignan con Camera6DOF-Configurador.html)
+-- Camera6DOF v0.33.5 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua; la de partida: sin ejes ni botones, que se asignan con Camera6DOF-Configurador.html)
 -- Se vuelve a leer al iniciar cada mision (no hace falta reiniciar DCS).
 return {
     enabled = true,
@@ -10,6 +10,7 @@ return {
     smoothing = 0.15,   -- suavizado en segundos (0 = sin suavizado)
     deadzone = 0.01,   -- zona muerta (0..0.95)
     expo = 0.1,   -- curva: 0 = lineal, 1 = cubica
+    axis_release = 1,   -- s sin valores nuevos de un eje desviado: se suelta (DCS a veces no manda la vuelta al centro; 0 = nunca)
 
     axes = {
     },

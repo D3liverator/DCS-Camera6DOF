@@ -7,7 +7,7 @@ from lupa.lua51 import LuaRuntime
 SRC = sys.argv[1] if len(sys.argv) > 1 else MOD
 T = os.path.dirname(os.path.abspath(__file__))
 LUA = r"""
-cfgfile("return { smoothing=0.2, deadzone=0.05, expo=0, speed={ move=10, turn=40 }, device_patterns={'SpaceMouse'}, "..
+cfgfile("return { "..(REL and ("axis_release="..REL..", ") or "").."smoothing=0.2, deadzone=0.05, expo=0, speed={ move=10, turn=40 }, device_patterns={'SpaceMouse'}, "..
   "axes={ forward={src='JOY_Y'}, pan={src='JOY_RX'}, tilt={src='JOY_RZ'} }, "..
   "track={ toggle=true, radius=150, smoothing=0.3, rate=120, lead=0, offset_max=10, offset_return=1, stabilize=0, approach=0, switch_margin=20, hop_hold=0, compensate=100, offset_frame=0 } }")
 local W=newWorld(); W.obj.vel={x=0,y=0,z=0}; W.obj.dh=0
@@ -30,6 +30,9 @@ if SC=='pan' then W.axis('JOY_RX', 0.6) end
 if SC=='track' then send('track','on') end
 if SC=='raw' then W.axis('JOY_RX', RAW) end
 if SC=='suelta' then for _, v in ipairs({0.9, 0.7, 0.41}) do W.axis('JOY_RX', v); W.frame(1) end end
+if SC=='orden' then for _, v in ipairs({-0.133, -0.120, -0.027, -0.005, 0, -0.147}) do W.axis('JOY_RX', v) end; W.frame(1) end
+if SC=='fondo' then W.axis('JOY_RX', 1) end
+if SC=='lento' then W.axis('JOY_RX', 0.4) end
 if SC=='otra' then table.insert(W.queue, {hasValue=true, action=2001, value=0.25, deviceId=3}) end
 for i=1,(N or 900) do
   if SC=='track' then P={x=P.x+2,y=P.y,z=P.z} end
@@ -37,11 +40,11 @@ for i=1,(N or 900) do
   W.frame(1)
 end
 """
-def run(sc, drift=0, raw=0, n=900):
+def run(sc, drift=0, raw=0, n=900, rel=None):
     DIR = tempfile.mkdtemp(prefix='dcs_deriva_') + '/'
     for sub in ('Scripts/Hooks', 'Scripts/Camera6DOF', 'Logs', 'Config'): os.makedirs(DIR + sub, exist_ok=True)
     copy_mod(SRC, DIR)
-    lua = LuaRuntime(unpack_returned_tuples=True); g = lua.globals(); g.DIR = DIR; g.SC = sc; g.DRIFTDEG = drift; g.RAW = raw; g.N = n
+    lua = LuaRuntime(unpack_returned_tuples=True); g = lua.globals(); g.DIR = DIR; g.SC = sc; g.DRIFTDEG = drift; g.RAW = raw; g.N = n; g.REL = rel
     g.PYMK = lambda p: (os.makedirs(p, exist_ok=True), True)[1]
     lua.execute(open(T + '/harness_net.lua').read()); lua.execute(open(T + '/harness_bm.lua').read())
     lua.execute(LUA)
@@ -53,7 +56,7 @@ def run(sc, drift=0, raw=0, n=900):
     return [l for l in eng.splitlines() if 'se mueve sola' in l], [l for l in hook.splitlines() if 'eje quieto' in l], eng, hook
 res = []
 def chk(n, ok, i=''):
-    res.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (' | ' + str(i) if i != '' else ''))
+    ok = bool(ok); res.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (' | ' + str(i) if i != '' else ''))
 L, _, e, _ = run('quieta', drift=1)
 chk('D1. F11 sin tocar nada y DCS gira la camara 1 grado/s: se anota que la mueve DCS, no el mod', len(L) >= 1 and 'el mod no la movia' in L[0] and '+1.0' in L[0], L or e[-600:])
 L, _, _, _ = run('quieta')
@@ -76,4 +79,22 @@ chk('D9. sin ejes movidos: ningun "eje parado"', 'eje parado' not in h)
 _, _, _, h = run('otra', n=30)
 O = [l for l in h.splitlines() if 'va a otra capa' in l]
 chk('D10. un eje de nuestro mando que llega con una accion de otra capa (una asignacion de DCS): se anota una vez', len(O) == 1, O)
+import re
+def solt(h):
+    return [l for l in h.splitlines() if 'eje soltado' in l]
+_, _, _, h = run('suelta', n=120, rel=1)
+S = solt(h)
+chk('D11. axis_release = 1: el eje venia deprisa hacia el centro y deja de llegar: se suelta a los 0,25 s', len(S) == 1 and 'deprisa' in S[0] and re.search(r'llevaba 0\.2[5-9]', S[0]), S)
+_, _, _, h = run('lento', n=120, rel=1)
+S = solt(h)
+chk('D12. eje quieto en 0,4 sin valores nuevos: se suelta a 1 s', len(S) == 1 and 'deprisa' not in S[0] and re.search(r'llevaba 1\.0', S[0]), S)
+_, _, _, h = run('orden', n=120, rel=1)
+S = solt(h)
+chk('D15. como en DCS: el eje llega al centro y en la misma lectura llega despues un valor anterior (-0,147): se suelta a los 0,25 s', len(S) == 1 and 'fuera de orden' in S[0] and re.search(r'llevaba 0\.2[5-9]', S[0]) and 'lectura' in S[0], S)
+D = [l for l in h.splitlines() if 'campos de una accion' in l]
+chk('D16. se anotan una vez los campos de una accion de eje', len(D) == 1 and 'value=' in D[0], D)
+_, _, _, h = run('fondo', n=300, rel=1)
+chk('D13. eje a fondo (contra el tope) 5 s: no se suelta', not solt(h), solt(h))
+_, _, _, h = run('suelta', n=300, rel=0)
+chk('D14. axis_release = 0: no se suelta nunca', not solt(h), solt(h))
 print('%d / %d' % (sum(res), len(res)))
