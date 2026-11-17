@@ -62,6 +62,25 @@ local function publishAutozoom(now, cam, Tp, F, U)
     -- Se mide con la direccion actual de la camara: incluye el desplazamiento de encuadre (pan / tilt).
     local need = -1
     local fit = cfg.autozoom.fit / 100
+    -- v0.34.1: al cambiar de objetivo la camara tarda en girar hacia el nuevo. Mientras llega (hasta estar a 3 grados o
+    -- 3 x track.smoothing s, 2 s como poco) el encuadre se mide como si ya lo mirase: medido con la direccion de la camara,
+    -- el grupo nuevo salia muy lejos del eje y el zoom se abria de golpe (y la referencia nueva se tomaba a medio abrir)
+    do
+        local sd = BM.trackSeed and BM.trackSeed() or nil
+        if sd ~= TK.azSeed then
+            if TK.azSeed ~= nil and sd ~= nil then TK.azHold = now end
+            TK.azSeed = sd
+        end
+        if TK.azHold then
+            local Fd = unit(dd)
+            local c = Fd and dot(F, Fd) or 1
+            if not Fd or c > 0.99863 or now - TK.azHold > math.max(2, 3 * cfg.track.smoothing) then TK.azHold = nil
+            else
+                local Ud = unit(sub(U, scale(Fd, dot(U, Fd))))
+                if Ud then F, U = Fd, Ud else TK.azHold = nil end
+            end
+        end
+    end
     if fit > 0.05 and BM.trackMembers then
         local mem = BM.trackMembers()
         if mem and #mem > 0 then

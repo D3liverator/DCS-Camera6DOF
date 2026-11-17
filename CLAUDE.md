@@ -23,7 +23,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   - `hook_input.lua` — botones (`FEATS`, `featPress`, shift), capa de entrada (`buildLayer`, `poll`, `isFreeCam`), ejes
     (`computeTargets`), velocidad aumentada y subir / bajar (`H.BOOST`, `H.ADJ`).
   - `hook_zoom.lua` — zoom por FOV (`DCS.setCurrentFOV` solo existe en el hook; `'off'` lo apaga), eje absoluto (`axes.zoom.absolute`: la posición es el FOV, `H.zoomAbs` → `absZoomStep`, `H.ZA`; solo manda mientras se mueve y 0,5 s más; sin `axis_release` ni avisos de eje parado, `watchAbs`; `t_zoom_abs.py`), límites de View.lua `DZ` (no se
-    aprenden 1,5 s tras un cambio de vista o `H.zoomViewRequested`) y zoom automático (`AZ`).
+    aprenden 1,5 s tras un cambio de vista o `H.zoomViewRequested`) y zoom automático (`AZ`; el FOV que necesita el grupo lo mide el motor, `publishAutozoom` de `freecam.lua`: tras un cambio de objetivo, `TK.azHold`, lo mide como si la cámara ya lo mirase hasta que llega —si no, el zoom se abría de golpe—; `t_encuadre_cambio.py`).
   - `hook_viewcmd.lua` — `H.sendBtn(nombre, arg)`: los botones de vista, marcadores, ir a marcador N y vista de avión van al motor
     (`Camera6DOF_Btn`) con el FOV, el mapa y el comando de F11 (`vwResolve`). El hook no decide nada de las vistas.
   - `hook_remote.lua` — control remoto UDP (Touch Portal): órdenes `C6R1`, estado `C6S1` y avisos en el acto `C6E1 <puerto> <tipo>

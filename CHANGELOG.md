@@ -3,6 +3,18 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.34.1
+
+**Encuadre de grupo: al cambiar de objetivo el zoom ya no se abre de golpe.**
+
+Con el encuadre de grupo encendido, al pasar el seguimiento a otro avión (tomar seguimiento, Libre, salto de grupo) el zoom se abría de golpe y a veces se quedaba en un valor raro. El encuadre calcula el zoom necesario para que el grupo quepa en la imagen con la dirección que lleva la cámara; justo después del cambio la cámara sigue mirando al objetivo anterior, el grupo nuevo queda muy lejos del centro y el cálculo pedía un zoom abiertísimo (en la prueba, de 10° a 98°). Si cambiabas otra vez de objetivo mientras estaba abierto, ese zoom abierto se tomaba como referencia.
+
+- Mientras la cámara gira hacia el objetivo nuevo (hasta estar a 3° de él, o 3 × `track.smoothing` s), el encuadre se mide como si ya lo estuviera mirando. El zoom se queda como estaba y solo se abre si la formación nueva es más ancha.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El plugin y la página no cambian.
+
+**Qué probar:** con el encuadre de grupo encendido, cambiar de objetivo varias veces seguidas: el zoom no debe saltar.
+
 ## v0.34.0
 
 **Tomar seguimiento, y el botón de grupo pasa a ser un modo.**
