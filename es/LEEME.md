@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.15
+# Camera6DOF v0.34.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -90,7 +90,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.33.15 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.34.0 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -531,9 +531,10 @@ límites de la F2 y la vista de objeto de DCS (viaje a cualquier distancia, camb
 esfera, y lo mira siempre. Giro y cabeceo **orbitan** (`chase.orbit_rate`); adelante / atrás **acercan y alejan** (`chase.zoom_rate`,
 entre `min_distance` y `max_distance`). `chase.frame`: `heading` (gira con el rumbo del avión, sin inclinarse), `world` (fija respecto
 al mapa) o `attitude` (con todo el avión); `chase.lag` = segundos con que sigue sus giros. Los marcadores son los de F11.
-- **Órbita de grupo** (Touch Portal → *Camera* → *Group orbit*): orbita alrededor del **centro de la formación** (los aviones a
-  menos de `track.radius` m en cadena), alejándose hasta que cabe; el paso entre avión y formación es suave. Se queda puesta para la
-  próxima vez.
+- **Modo grupo** (Touch Portal → *Camera* → *Group orbit*): es un interruptor. Encendido, la órbita y la órbita libre van con el
+  **centro de la formación** (los aviones a menos de `track.radius` m en cadena), alejándose hasta que cabe, y el **seguimiento
+  tomado** sigue a la formación; apagado, al avión solo. Vale si ya estás en la órbita (el paso entre avión y formación es suave) y
+  para la próxima vez que la tomes; por sí solo no cambia de vista.
 
 **Onboard.** **Cámaras fijas en el avión**, como cámaras GoPro, en los marcadores del tipo de avión (`CameraObject\<tipo>.lua`, los
 de la vista de objeto de DCS: los que guardaste con Ctrl der.+F2 valen tal cual). Entra en la última cámara que usaste en ese avión;
@@ -630,6 +631,10 @@ Para realizar en directo, los botones de la acción *Aircraft view* (Touch Porta
 - **Tomar** (llevan la cámara a lo elegido; desde fuera de F11 entran antes): **Órbita** (persecución sobre el avión elegido),
   **Onboard** (en la cámara elegida), **Libre** (al marcador de F11 elegido, y con el seguimiento encendido el objetivo pasa a ser el
   avión elegido), **Órbita libre** y **Cabina**. **Dos pulsaciones seguidas** = **corte**, sin viaje.
+- **Tomar seguimiento** (*Take: tracking*): enciende a la vez el seguimiento y el seguimiento fijo sobre el **avión elegido**, sin
+  cambiar de vista ni mover la cámara de sitio (en F11 y en la órbita libre). Con otro avión elegido, pasa a él; con el mismo,
+  apaga los dos. Sigue solo a ese avión o, con el **modo grupo**, a su formación. El botón *Tracking* de siempre queda como
+  **seguimiento automático**: sigue al grupo más cercano al centro y cambia solo. Estado *Taken tracking* (`take_track`) y su evento.
 - **Seguimiento fijo:** al encenderlo, su objetivo es el avión que está en cámara (no el elegido) y su grupo; si eliges otro avión, no cambia hasta que pulsas **Libre** (*Take: free camera*), que lo pasa al elegido. Así,
   si una formación se separa, cada instancia puede seguir a una parte.
 - **En cámara** (estado de Touch Portal): el avión seguido (con la órbita de grupo, los números de su formación: `1-2-3-4`), el grupo
@@ -752,20 +757,20 @@ rehacer sus eventos a mano.
 ### Página «Camera6DOF Airshow»
 
 `TouchPortal\Camera6DOF-Airshow.tpz2` es una página de 13 × 8 (horizontal): columnas 1–6, instancia 2 (*IZQUIERDA*); columna 7,
-cámara en mano y boost de traslación y de giro de las dos y, arriba, *SWITCHER* (el vigilante de cambio de ventana: verde y
-*Running* si está en marcha, rojo y *Not running* si no); columnas 8–13, instancia 1 (*CENTRO*). Se importa con *Importar página*
+cámara en mano y boost de traslación y de giro de las dos y, arriba, *SWITCHER* (el vigilante de cambio de ventana: verde
+si está en marcha, rojo si no); columnas 8–13, instancia 1 (*CENTRO*). Se importa con *Importar página*
 después del plugin.
 
 | Fila | Cada instancia |
 |---|---|
-| 1 | nivelado · zoom automático · botón de instancia (pasa el foco a esa ventana de DCS, la hace destino y muestra lo que está **en cámara**) · seguimiento (con el grupo seguido) |
-| 2 | órbita de grupo · **ÓRBITA** · seguimiento fijo · encuadre de grupo |
-| 3 | ◀ avión · **ÓRBITA LIBRE** · avión ▶ |
-| 4 | ◀ vista onboard · **ONBOARD** · vista onboard ▶ |
-| 5 | ◀ marcador · **LIBRE** · marcador ▶ |
-| 6 | profundidad de campo: ◀ avión · **ENFOCAR AVIÓN** · avión ▶ |
-| 7 | profundidad de campo: ◀ abrir un paso · **APERTURA** · cerrar un paso ▶ |
-| 8 | profundidad de campo: ◀ perfil de lente · **LENTE** · perfil de lente ▶ |
+| 1 | profundidad de campo: ◀ avión · **ENFOCAR AVIÓN** · avión ▶ |
+| 2 | profundidad de campo: ◀ abrir un paso · **APERTURA** · cerrar un paso ▶ |
+| 3 | profundidad de campo: ◀ perfil de lente · **LENTE** · perfil de lente ▶ |
+| 4 | nivelado · modo grupo · botón de instancia (pasa el foco a esa ventana de DCS, la hace destino y muestra lo que está **en cámara**) · seguimiento automático · seguimiento fijo |
+| 5 | **ÓRBITA** · **SEGUIMIENTO** (tomar seguimiento, con el grupo seguido) · encuadre de grupo |
+| 6 | ◀ avión · **ÓRBITA LIBRE** · avión ▶ |
+| 7 | ◀ vista onboard · **ONBOARD** · vista onboard ▶ |
+| 8 | ◀ marcador · **LIBRE** · marcador ▶ |
 
 Las flechas **eligen** y muestran a qué pasarían (avión, vista, marcador, avión del foco, número f o lente); los botones del centro **toman**: los de vista se ponen verdes
 cuando esa es la vista de la instancia. En la profundidad de campo (con DCS-Depth-of-Field), el centro muestra lo elegido:
@@ -792,7 +797,7 @@ orden:  C6R1 <ms> <funcion> <op>
                   bm_save bm_next bm_prev bm_delete bm_goto view_f2 view_object view_free aircraft_next aircraft_prev
                   instance_switch speed_reset record chase chase_leader chase_orbit ping
                   sel_ac_next sel_ac_prev sel_view_next sel_view_prev sel_bm_next sel_bm_prev (elegir)
-                  take_orbit take_onboard take_free take_orbit_free view_orbit_free take_cockpit cockpit_swap (tomar)
+                  take_orbit take_onboard take_free take_orbit_free take_track view_orbit_free take_cockpit cockpit_swap (tomar)
                   rt_add rt_del rt_new rt_next rt_prev rt_loop rt_play rt_stop rt_kf_next rt_kf_prev rt_kf_set rt_kf_ins
                   rt_kf_del (recorridos)
                   dof_toggle dof_mode dof_osd dof_ac_next dof_ac_prev dof_focus_take dof_follow dof_auto dof_focus_toggle

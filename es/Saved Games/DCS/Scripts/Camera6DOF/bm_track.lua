@@ -120,7 +120,7 @@ return function(B)
         local r2, rOut2 = radius * radius, (radius * 1.3) ^ 2
         local members, ids, bfs = { [seed.id] = true }, { seed.id }, { seed }
         local qi = 1
-        while qi <= #bfs and #ids < 32 do
+        while not B.trk.solo and qi <= #bfs and #ids < 32 do      -- (seguimiento tomado sin el modo grupo: solo ese avion)
             local cur = bfs[qi]; qi = qi + 1
             for _, e in ipairs(list) do
                 if not members[e.id] and (not pool or pool[e.id]) then
@@ -333,6 +333,15 @@ return function(B)
         B.trk.force, B.trk.ids, B.trk.nextT = id, nil, 0
         B.trk.pool, B.trk.poolFor = nil, nil                -- se vuelve a congelar el grupo (seguimiento fijo) alrededor de este
         B.trk.forceUntil = (not B.trk.sticky and B.trackHopHold > 0) and (B.ctx.now() + B.trackHopHold) or nil
+    end
+    function B.M.trackForced() return B.trk.force end
+    -- v0.34.0: seguimiento tomado de un solo avion (sin su formacion). Al cambiar se rehace el grupo
+    function B.M.setSolo(on)
+        on = on and true or false
+        if on == (B.trk.solo or false) then return end
+        B.trk.solo = on
+        B.trk.pool, B.trk.poolFor, B.trk.nextT = nil, nil, 0
+        B.log('seguimiento: ' .. (on and 'solo el avion tomado' or 'con el grupo del avion'))
     end
     -- Datos del objetivo para el control remoto: nombre de grupo y tipo del avion de referencia, aviones del grupo, centro y velocidad
     function B.M.trackInfo()

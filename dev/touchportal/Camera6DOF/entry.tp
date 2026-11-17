@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 35,
+  "version": 36,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -254,6 +254,7 @@
                 "Take: onboard",
                 "Take: free camera",
                 "Take: free orbit",
+                "Take: tracking",
                 "Take: cockpit",
                 "Cockpit: leave / return",
                 "Go now: next aircraft",
@@ -654,6 +655,23 @@
             "Active instance: Off"
           ],
           "valueStateId": "camera6dof.ev_sticky",
+          "subCategoryId": "camera6dof.sub.cam"
+        },
+        {
+          "id": "camera6dof.ev.take_track",
+          "name": "Taken tracking changes",
+          "format": "When taken tracking becomes $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instance 1: On",
+            "Instance 1: Off",
+            "Instance 2: On",
+            "Instance 2: Off",
+            "Active instance: On",
+            "Active instance: Off"
+          ],
+          "valueStateId": "camera6dof.ev_take_track",
           "subCategoryId": "camera6dof.sub.cam"
         },
         {
@@ -1090,6 +1108,17 @@
           "id": "camera6dof.cur.sticky",
           "type": "choice",
           "desc": "Locked tracking",
+          "default": "Off",
+          "parentGroup": "Camera6DOF · Camera",
+          "valueChoices": [
+            "On",
+            "Off"
+          ]
+        },
+        {
+          "id": "camera6dof.cur.take_track",
+          "type": "choice",
+          "desc": "Taken tracking",
           "default": "Off",
           "parentGroup": "Camera6DOF · Camera",
           "valueChoices": [
@@ -1805,6 +1834,21 @@
           "id": "camera6dof.ev_sticky",
           "type": "choice",
           "desc": "Internal (used by the events): Locked tracking changes",
+          "default": "",
+          "valueChoices": [
+            "Instance 1: On",
+            "Instance 1: Off",
+            "Instance 2: On",
+            "Instance 2: Off",
+            "Active instance: On",
+            "Active instance: Off"
+          ],
+          "parentGroup": "Camera6DOF · Internal"
+        },
+        {
+          "id": "camera6dof.ev_take_track",
+          "type": "choice",
+          "desc": "Internal (used by the events): Taken tracking changes",
           "default": "",
           "valueChoices": [
             "Instance 1: On",

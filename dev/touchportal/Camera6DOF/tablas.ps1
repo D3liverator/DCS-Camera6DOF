@@ -1,6 +1,6 @@
 ﻿# Camera6DOF: tablas del plugin de Touch Portal. GENERADO por dev/touchportal/gen.py: no editar a mano.
 # Texto de cada opcion (en ingles y, para las paginas antiguas, en espanol; sin acentos y en minusculas) -> orden del mod.
-$PLUGIN_VERSION = 35
+$PLUGIN_VERSION = 36
 $CAM = @{
     'tracking' = 'track'
     'seguimiento' = 'track'
@@ -66,6 +66,7 @@ $SEL = @{
     'tomar libre' = 'take_free'
     'take: free orbit' = 'take_orbit_free'
     'tomar orbita libre' = 'take_orbit_free'
+    'take: tracking' = 'take_track'
     'take: cockpit' = 'take_cockpit'
     'tomar cabina' = 'take_cockpit'
     'cockpit: leave / return' = 'cockpit_swap'
@@ -284,6 +285,7 @@ $STATEDEFS = @(
     ,@('view_orbit_free', 'Status: Free orbit active', 'Off')
     ,@('track', 'Camera: Tracking', 'Off')
     ,@('sticky', 'Camera: Locked tracking', 'Off')
+    ,@('take_track', 'Camera: Taken tracking', 'Off')
     ,@('level', 'Camera: Level horizon', 'Off')
     ,@('autozoom', 'Camera: Auto zoom', 'Off')
     ,@('group_fit', 'Camera: Group framing', 'Off')

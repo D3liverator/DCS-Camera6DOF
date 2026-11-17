@@ -339,6 +339,11 @@ local function onEngineMsg(kind, data, now)
             H.log('grabador: ' .. (on == '1' and ('GRABANDO en Logs\\' .. tostring(name)) or ('parado (' .. tostring(name) .. ')')))
             H.overlay(on == '1' and ('Camera6DOF: grabando (Logs\\' .. tostring(name) .. ')') or 'Camera6DOF: grabacion parada', 3, true)
             if H.RM then H.RM.lastState = nil end
+        elseif kind == 'trk' then
+            if H.takeTrack then H.takeTrack(data == '1') end      -- v0.34.0: tomar seguimiento (lo decide el motor)
+        elseif kind == 'grp' then
+            H.GRPMODE = data == '1'                               -- modo grupo (orbita de grupo y seguimiento tomado del grupo)
+            if H.RM then H.RM.lastState = nil end
         elseif kind == 'bm' then bmApply(data, now)
         elseif kind == 'rf' then
             -- v0.18.0: zoom de un recorrido (route.lua): '<n> <fov>' cada fotograma en que cambia; '<n> -' = se acabo. Si se toca el zoom
@@ -622,7 +627,7 @@ local ok, err = pcall(function()
         H.log(string.format('motor: %s (ordenes=%d; mensajes del motor=%d)', linkLabel(), linkSeq, linkRecv))
         simOn = false                           -- fuera de mision no se manda nada (antes seguia mandando ordenes que fallaban en el menu)
         H.REC = nil                             -- Export para el grabador al terminar la mision
-        H.CHASE = nil
+        H.CHASE = nil; H.TAKE, H.GRPMODE = false, false
         H.LK.last, H.LK.lastT = {}, {}              -- lo ultimo que publico Export era de esta mision
         H.freecam, H.fovT = false, nil
         H.zeroTargets()

@@ -7,7 +7,7 @@
 # Uso: python3 dev/touchportal/gen.py   (lo llama build.sh)
 import json, os, sys, unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/Camera6DOF/'
-VERSION = 35
+VERSION = 36
 P = 'camera6dof'
 
 def fold(s):
@@ -30,7 +30,7 @@ SEL = [('Choose: next aircraft', 'sel_ac_next', 'Avión siguiente'), ('Choose: p
        ('Choose: next onboard camera', 'sel_view_next', 'Vista onboard siguiente'), ('Choose: previous onboard camera', 'sel_view_prev', 'Vista onboard anterior'),
        ('Choose: next bookmark', 'sel_bm_next', 'Marcador siguiente'), ('Choose: previous bookmark', 'sel_bm_prev', 'Marcador anterior'),
        ('Take: orbit', 'take_orbit', 'Tomar Órbita'), ('Take: onboard', 'take_onboard', 'Tomar Onboard'), ('Take: free camera', 'take_free', 'Tomar Libre'),
-       ('Take: free orbit', 'take_orbit_free', 'Tomar Órbita libre'), ('Take: cockpit', 'take_cockpit', 'Tomar Cabina'),
+       ('Take: free orbit', 'take_orbit_free', 'Tomar Órbita libre'), ('Take: tracking', 'take_track', None), ('Take: cockpit', 'take_cockpit', 'Tomar Cabina'),
        ('Cockpit: leave / return', 'cockpit_swap', 'Salir / volver a la cabina'),
        ('Go now: next aircraft', 'aircraft_next', None), ('Go now: previous aircraft', 'aircraft_prev', None), ('Go now: group leader', 'chase_leader', None),
        ('View: aircraft view (F2)', 'view_f2', None), ('View: onboard (RCtrl+F2)', 'view_object', None), ('View: free camera (F11)', 'view_free', None),
@@ -85,7 +85,7 @@ STATES = [
     c('view', 'st', 'View', [v for _, v in VIEWS] + [DASH], DASH), t('msg', 'st', 'Last on-screen notice'),
     c('view_free', 'st', 'Free camera (F11) active', ONOFF), c('view_object', 'st', 'Onboard view (RCtrl+F2) active', ONOFF),
     c('view_external', 'st', 'External view (F2...) active', ONOFF), c('view_orbit_free', 'st', 'Free orbit active', ONOFF),
-    c('track', 'cam', 'Tracking', ONOFF), c('sticky', 'cam', 'Locked tracking', ONOFF), c('level', 'cam', 'Level horizon', ONOFF),
+    c('track', 'cam', 'Tracking', ONOFF), c('sticky', 'cam', 'Locked tracking', ONOFF), c('take_track', 'cam', 'Taken tracking', ONOFF), c('level', 'cam', 'Level horizon', ONOFF),
     c('autozoom', 'cam', 'Auto zoom', ONOFF), c('group_fit', 'cam', 'Group framing', ONOFF), c('shake', 'cam', 'Handheld camera', ONOFF),
     c('boost_move', 'cam', 'Alternative translation speed', ONOFF), c('boost_turn', 'cam', 'Alternative turn speed', ONOFF),
     t('speed_move', 'cam', 'Translation speed (m/s)', DASH), t('speed_turn', 'cam', 'Turn speed (deg/s)', DASH),
@@ -126,7 +126,7 @@ STATES = [
     t('dof_focal', 'dof', 'Focal length for the current zoom'),
 ]
 # ---------------------------------------------------------------- eventos: (clave, grupo, nombre, frase, valores)
-EV_ON = [('track', 'cam', 'Tracking'), ('sticky', 'cam', 'Locked tracking'), ('level', 'cam', 'Level horizon'), ('autozoom', 'cam', 'Auto zoom'),
+EV_ON = [('track', 'cam', 'Tracking'), ('sticky', 'cam', 'Locked tracking'), ('take_track', 'cam', 'Taken tracking'), ('level', 'cam', 'Level horizon'), ('autozoom', 'cam', 'Auto zoom'),
          ('group_fit', 'cam', 'Group framing'), ('shake', 'cam', 'Handheld camera'), ('boost_move', 'cam', 'Alternative translation speed'),
          ('boost_turn', 'cam', 'Alternative turn speed'), ('orbit', 'av', 'Group orbit'), ('view_free', 'st', 'Free camera (F11) active'),
          ('view_object', 'st', 'Onboard view (RCtrl+F2) active'), ('view_external', 'st', 'External view (F2...) active'), ('view_orbit_free', 'st', 'Free orbit active'),

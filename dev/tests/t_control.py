@@ -73,14 +73,16 @@ local r8=W.env.Camera6DOF_Btn('nada','',0,'',0)
 W.env.Camera6DOF_Btn('next_aircraft','',78,'Caucasus',158); W.frame(5)
 el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 C8 = { tostring(r8), el:find('saltar de grupo',1,true)~=nil or el:find('No hay otro grupo',1,true)~=nil or bmMsgs():find('otro grupo',1,true)~=nil }
--- 10) orbita de grupo (v0.11.5): en F11 sin vista de avion la enciende en persecucion; apagarla deja la persecucion
+-- 10) modo grupo (v0.34.0): es solo un interruptor; sin vista de avion no la enciende. Al tomar la orbita, orbita el grupo
 local CHm=W.env.__Camera6DOF_C.chase
 if CHm.active() then CHm.stop('prueba') end
 W.freecam(); W.frame(30); lookPlane(); W.frame(5)
 W.env.Camera6DOF_Btn('chase_orbit','on',78,'Caucasus',158); W.frame(60)
-local a10={ CHm.active(), CHm.mode_(), CHm.orbit, BUS.msg('ch') or '' }
+local a10={ CHm.active(), CHm.orbit, BUS.msg('grp') or '' }
+W.env.Camera6DOF_Btn('take_orbit',nil,78,'Caucasus',158); W.frame(60)
+local b10={ CHm.active(), CHm.mode_(), BUS.msg('ch') or '' }
 W.env.Camera6DOF_Btn('chase_orbit','toggle',78,'Caucasus',158); W.frame(10)
-C10 = { a10[1], a10[2], a10[3], a10[4], CHm.active(), CHm.orbit }
+C10 = { a10[1], a10[2], a10[3], b10[1], b10[2], b10[3], CHm.active(), CHm.orbit }
 -- 11) la orbita de grupo desde Touch Portal (control remoto: chase_orbit on / off) y su estado (orbit=1)
 BUS.send(47713, string.format('C6R1 %d chase_orbit on', os.time()*1000)); W.frame(30)
 local o11=CHm.orbit
@@ -99,8 +101,8 @@ chk('C5. lo pendiente se cancela a los 3 s sin F11 (y no se enciende despues)', 
 chk('C6. vista de avion por su boton fuera de F11: no se enciende y lo avisa', not G.C6[1] and G.C6[2], tuple(G.C6.values()))
 chk('C7. boton de la vista de avion sin toggle: encendida mientras se mantiene', G.C7[1] and not G.C7[2], tuple(G.C7.values()))
 chk('C8. boton desconocido: error devuelto; avion siguiente en F11 = salto de grupo', G.C8[1].startswith('err:') and G.C8[2], tuple(G.C8.values()))
-chk('C10. orbita de grupo: en F11 enciende la persecucion con la orbita (y lo avisa al hook); al apagarla sigue la persecucion',
-    G.C10[1] and G.C10[2] == 'chase' and G.C10[3] and G.C10[4].endswith('\tgrupo') and G.C10[5] and not G.C10[6], tuple(G.C10.values()))
-chk('C11. orbita de grupo desde Touch Portal', G.C11[1] and G.C11[2] and G.C11[3], tuple(G.C11.values()))
+chk('C10. modo grupo: sin vista de avion solo enciende el interruptor (y lo avisa al hook); al tomar la orbita, orbita el grupo; al apagarlo sigue la orbita',
+    not G.C10[1] and G.C10[2] and G.C10[3] == '1' and G.C10[4] and G.C10[5] == 'chase' and G.C10[6].endswith('\tgrupo') and G.C10[7] and not G.C10[8], tuple(G.C10.values()))
+chk('C11. modo grupo desde Touch Portal', G.C11[1] and G.C11[2] and G.C11[3], tuple(G.C11.values()))
 chk('C9. sin errores', G.C9)
 shutil.rmtree(DIR, ignore_errors=True)

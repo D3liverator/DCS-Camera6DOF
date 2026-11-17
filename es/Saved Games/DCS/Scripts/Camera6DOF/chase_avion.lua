@@ -128,6 +128,7 @@ local function blendDur(d)
     return dur
 end
 local function notify()
+    C.hookSend('grp', CH.orbit and '1' or '0')          -- v0.34.0: el modo grupo vale tambien sin la vista de avion (seguimiento tomado)
     C.hookSend('ch', CH.on and ('1 ' .. (tostring(CH.group):gsub('[\t\r\n]', ' ')) .. '\t' .. (tostring(CH.unit or ''):gsub('[\t\r\n]', ' '))
         .. '\t' .. tostring(CH.mode) .. '\t' .. (CH.orbit and 'grupo' or '')) or '0')
 end

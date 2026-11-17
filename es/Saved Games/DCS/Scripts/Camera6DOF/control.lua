@@ -102,22 +102,12 @@ ACT.chase = function(arg)
     if not inFree() then notify('Vista de avion: solo en la camara libre (F11)'); log('vista de avion pedida fuera de F11'); return end
     chaseStart()
 end
--- orbita de grupo (v0.11.5; Touch Portal: Camara -> Orbita de grupo; arg on|off|toggle): la persecucion orbita el centro del grupo.
--- Al encenderla, si no hay persecucion se enciende (y desde onboard se pasa a persecucion); fuera de F11 se entra antes
+-- modo grupo (v0.11.5 orbita de grupo; arg on|off|toggle). v0.34.0: es solo un interruptor. Con el encendido, la orbita y la
+-- orbita libre van con el centro del grupo del avion (al tomarlas o si ya se esta en ellas) y el seguimiento tomado sigue a la
+-- formacion; apagado, al avion solo. Ya no enciende la orbita por su cuenta ni saca de onboard: eso lo hacen los botones de tomar.
 ACT.chase_orbit = function(arg)
     local op = (arg == 'on' or arg == 'off') and arg or 'toggle'
-    local was = CH() and CH().orbit
     chaseCmd('orbit_' .. op)
-    local now = CH() and CH().orbit
-    if not now or was == now and op ~= 'on' then return end
-    if not inFree() then
-        chaseCmd('mode_chase')
-        enterFree({ chase = true }, 'orbita de grupo')
-    elseif not chaseOn() then
-        chaseCmd('mode_chase'); chaseStart()
-    elseif CH().mode_() == 'onboard' then
-        chaseCmd('mode_chase')
-    end
 end
 -- marcadores: en F11 los de F11; con la vista de avion en modo onboard, las camaras del avion; fuera de F11 no hacen nada
 local function bmKind()
@@ -347,6 +337,27 @@ ACT.cockpit_out = function(arg)
     end
 end
 -- Libre: al marcador de F11 elegido (sin marcadores, solo la camara libre); con el seguimiento (o el fijo), objetivo = avion elegido
+-- v0.34.0: tomar seguimiento (Touch Portal): seguimiento + seguimiento fijo sobre el avion elegido, sin cambiar de vista. Si ya
+-- era el objetivo tomado, lo apaga. El hook enciende / apaga los dos interruptores con el mensaje 'trk'. Con el modo grupo (el
+-- boton de la orbita de grupo) sigue a la formacion del avion; sin el, solo a ese avion.
+ACT.take_track = function()
+    local e = selCur()
+    if not e then log('tomar seguimiento: no hay aviones'); return end
+    local on, st = false, false
+    if C.BM and C.BM.tracking then on, st = C.BM.tracking() end
+    local cur = C.BM and C.BM.trackForced and C.BM.trackForced()
+    if on and st and SEL.take and cur == e.id then
+        log('tomar seguimiento: apagado (' .. e.name .. ' ya era el objetivo)')
+        SEL.take, SEL.takeId = nil, nil
+        C.hookSend('trk', '0')
+        return
+    end
+    SEL.take, SEL.takeId, SEL.takeT = true, e.id, C.now()
+    log('tomar seguimiento: objetivo ' .. e.name)
+    if not inFree() then enterFree({ track = e.id }, 'tomar seguimiento')
+    elseif C.BM and C.BM.forceTarget then pcall(C.BM.forceTarget, e.id) end
+    C.hookSend('trk', '1')
+end
 ACT.take_free = function()
     local cut = double('free')
     local e = selCur()
@@ -435,9 +446,16 @@ end
 function K.tick(now)
     -- seguimiento fijo recien encendido: su objetivo es el avion elegido
     if C.BM and C.BM.tracking then
-        local _, sticky = C.BM.tracking()
-        if sticky and not SEL.sticky then stickyApply('seguimiento fijo encendido') end
+        local trOn, sticky = C.BM.tracking()
+        if sticky and not SEL.sticky then
+            if SEL.takeId and C.BM.forceTarget then pcall(C.BM.forceTarget, SEL.takeId)     -- tomar seguimiento: el avion elegido
+            else stickyApply('seguimiento fijo encendido') end
+        end
+        if sticky then SEL.takeId = nil end
+        -- el seguimiento tomado se acaba al apagar el seguimiento o el fijo (1 s de margen: los interruptores llegan del hook)
+        if SEL.take and not (trOn and sticky) and now - (SEL.takeT or 0) > 1 then SEL.take, SEL.takeId = nil, nil end
         SEL.sticky = sticky
+        if C.BM.setSolo then C.BM.setSolo(SEL.take and not (CH() and CH().orbit)) end
     end
     local p = K.pend
     if not p then return end

@@ -76,7 +76,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   - `vec.lua` — vectores y cuaterniones. `motion.lua` — modelo de movimiento único: `travel` / `step` llevan a cero el desfase con un
     objetivo (que puede moverse) en el tiempo dado, saliendo con la velocidad de la cámara (`C.camObs`). Todos los viajes van con él.
   - `control.lua` — botones (`Camera6DOF_Btn` → `K.button`): entrar en F11 con `LoSetCommand`, lo pendiente hasta que llega la capa
-    CameraFree (`K.pend`, `K.tick`), vista de avión, marcadores, salto de grupo, ir a marcador N, recorridos, `cockpit_out`. Seguimiento fijo
+    CameraFree (`K.pend`, `K.tick`), vista de avión, marcadores, salto de grupo, ir a marcador N, recorridos, `cockpit_out`. **Tomar seguimiento** (`take_track`, Touch Portal; `t_tomar_seguimiento.py`): seguimiento + fijo sobre el avión elegido sin cambiar de vista; con otro elegido pasa a él, con el mismo se apaga. El motor decide y avisa al hook con `trk 1|0` (`H.takeTrack` enciende / apaga los dos interruptores; `H.TAKE`, estado `take_track`; `H.takeWatch`: si se apaga el seguimiento por otro lado, el fijo se apaga con él). `SEL.take` → `BM.setSolo`: sigue solo a ese avión, o a su formación con el **modo grupo** (`CH.orbit`, el botón de la órbita de grupo: desde la v0.34.0 es solo un interruptor, no enciende la órbita; el motor lo avisa con `grp 1|0`, `H.GRPMODE`, estado `orbit`). Seguimiento fijo
     recién encendido (`stickyApply`): objetivo = el que está en cámara (`camIds`: el seguido, el de la vista de avión o al que mira), no
     el elegido de Touch Portal; Libre lo pasa al elegido (`t_sticky.py`).
   - `chase.lua` — **vista de avión** en F11 (sustituye a la F2 y la vista de objeto de DCS): sigue a un avión por `LoGetObjectById`.
@@ -240,7 +240,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   de grabaciones antiguas (`oldCall`): si cambia el formato, añadir allí la conversión.
 - **Codificaciones:** `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2; `switch_instance.ps1` ASCII;
   `*.cmd` CRLF (`.gitattributes`); `LEEME.md` UTF-8.
-- **Plugin de Touch Portal** (v35, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
+- **Plugin de Touch Portal** (v36, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
   `tablas.ps1` (texto de cada opción → orden del mod, en inglés y con los textos antiguos en español para las páginas viejas; textos
   de los estados; `$STATEDEFS`). `plugin.ps1` (a mano) carga `tablas.ps1`. Al cambiarlo: subir `VERSION` en `gen.py` y decir al
   usuario que lo reimporte. Estructura: subcategorías (`subCategoryId`, API 7) para acciones y eventos; `parentGroup` para los

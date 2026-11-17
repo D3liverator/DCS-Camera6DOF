@@ -29,7 +29,7 @@ function Fold([string]$s) {
 # Opciones de las acciones (entry.tp) -> órdenes del mod, y textos de los estados: tablas.ps1, generado por dev/touchportal/gen.py
 # (en inglés; también entiende los textos en español de las páginas hechas con el plugin anterior)
 . (Join-Path $PSScriptRoot 'tablas.ps1')
-$TOGGLES = @('track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'rt_play', 'rt_loop', 'dof_follow', 'dof_osd', 'dof_focus_on')
+$TOGGLES = @('track', 'sticky', 'take_track', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'rt_play', 'rt_loop', 'dof_follow', 'dof_osd', 'dof_focus_on')
 $TEXTKEYS = @('rt', 'bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw', 'sel_bm', 'sel_ac_prev', 'sel_ac_next', 'sel_vw_prev', 'sel_vw_next', 'sel_bm_prev', 'sel_bm_next', 'dof_prof', 'dof_src', 'dof_prof_sel', 'dof_sel', 'dof_tgt', 'dof_sel_prev', 'dof_sel_next', 'dof_prof_prev', 'dof_prof_next')
 # carpeta de Saved Games de cada instancia (para pasarle el foco): la que publica el mod o, si aun no se sabe, la de los ajustes
 $Folders = @('DCS', '')
@@ -153,7 +153,7 @@ function Set-State([string]$id, [string]$value) {
 }
 # datos On/Off, de estado y de vista: cada cambio se publica tambien en el estado interno ev_<dato> como
 # «<instancia>: <valor>», que es el que escuchan los eventos (un evento por dato, con la instancia en el desplegable)
-$CHOICEKEYS = @('status', 'view', 'track', 'sticky', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'view_free', 'view_object', 'view_external', 'view_orbit_free', 'dof_focus_on')
+$CHOICEKEYS = @('status', 'view', 'track', 'sticky', 'take_track', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'view_free', 'view_object', 'view_external', 'view_orbit_free', 'dof_focus_on')
 function Set-Field([string]$g, [string]$k, [string]$value) {
     if ((Set-State ($g + '.' + $k) $value) -and $CHOICEKEYS -contains $k) {
         Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.ev_' + $k); value = ($GROUPNAME[$g] + ': ' + $value) }
@@ -438,7 +438,7 @@ function On-Message($m) {
                 foreach ($k in 'vinfo', 'tgtinfo', 'dofinfo') { Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.ev_' + $k); value = '' } }
                 $tick.Clear()                         # los textos de la pagina nueva se refrescan en el siguiente ciclo
                 foreach ($id in @($cache.Keys)) {
-                    if ($id -match '\.(status|view|track|sticky|level|boost_move|boost_turn|autozoom|group_fit|shake|orbit|view_free|view_object|view_external|view_orbit_free)$' -or $id -eq 'target') {
+                    if ($id -match '\.(status|view|track|sticky|take_track|level|boost_move|boost_turn|autozoom|group_fit|shake|orbit|view_free|view_object|view_external|view_orbit_free)$' -or $id -eq 'target') {
                         Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.' + $id); value = '' }
                         $cache.Remove($id)
                     }

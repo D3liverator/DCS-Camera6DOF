@@ -34,7 +34,7 @@ local function planeTo(e) local q=pos(e); local d={x=q.x-W.cam.p.x,y=q.y-W.cam.p
 
 local CMDS={ 'boost_move','boost_turn','level','track','sticky','autozoom','group_fit','shake','move_up','move_down','turn_up','turn_down',
   'bm_save','bm_next','bm_prev','bm_delete','view_f2','view_object','view_free','view_orbit_free','chase','aircraft_next','aircraft_prev',
-  'chase_leader','chase_orbit','speed_reset','take_orbit','take_onboard','take_free','take_orbit_free','take_cockpit','cockpit_swap',
+  'chase_leader','chase_orbit','speed_reset','take_orbit','take_onboard','take_free','take_orbit_free','take_track','take_cockpit','cockpit_swap',
   'sel_ac_next','sel_ac_prev','sel_view_next','sel_view_prev','sel_bm_next','sel_bm_prev',
   'rt_add','rt_del','rt_new','rt_next','rt_prev','rt_loop','rt_play','rt_stop','rt_kf_next','rt_kf_prev','rt_kf_set','rt_kf_ins','rt_kf_del',
   'dof_toggle','dof_mode','dof_osd','dof_ac_next','dof_ac_prev','dof_focus_take','dof_follow','dof_auto','dof_focus_toggle',

@@ -599,6 +599,7 @@ function H.computeTargets()
     H.azFlag = (H.azDist or H.azFit) and 1 or 0
     H.shakeFlag = featActive(H.FEATS.shake) and 1 or 0
     if H.shakeFlag == 1 then anyNonZero = true end
+    if H.takeWatch then H.takeWatch() end
     H.stickyFlag = featActive(H.FEATS.sticky) and 1 or 0
     -- vista de avion: mientras esta encendida (lo avisa el motor) hay que seguir enviando (los ejes la mueven)
     if H.CHASE and H.CHASE.on then anyNonZero = true end

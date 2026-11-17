@@ -126,7 +126,7 @@ local VIEWCMD = { view_f2 = true, view_object = true, view_free = true, view_orb
     take_orbit = true, take_onboard = true, take_free = true, take_orbit_free = true }
 -- v0.12.0: elegir y tomar (los decide el motor, control.lua)
 local SELCMD = { sel_ac_next = true, sel_ac_prev = true, sel_view_next = true, sel_view_prev = true, sel_bm_next = true, sel_bm_prev = true,
-    take_orbit = true, take_onboard = true, take_free = true, take_orbit_free = true }
+    take_orbit = true, take_onboard = true, take_free = true, take_orbit_free = true, take_track = true }
 -- v0.18.0: recorridos (no cuentan como cambio de vista: sin la pausa de 0,35 s entre ordenes)
 local RTCMD = { rt_add = true, rt_del = true, rt_new = true, rt_next = true, rt_prev = true, rt_loop = true, rt_play = true, rt_stop = true,
     rt_kf_next = true, rt_kf_prev = true, rt_kf_set = true, rt_kf_ins = true, rt_kf_del = true }   -- v0.19.0: editar keyframes
@@ -302,6 +302,36 @@ local function remoteCmd(data, now)
     end
 end
 
+-- v0.34.0: tomar seguimiento. El motor decide (control.lua, take_track) y avisa con 'trk 1|0': aqui se encienden o apagan a la vez
+-- el seguimiento y el seguimiento fijo. H.TAKE = hay un seguimiento tomado (estado take_track); se acaba al apagar cualquiera de los
+-- dos por otro lado (H.takeWatch, cada fotograma): si se apaga el seguimiento, el fijo se apaga con el.
+local function featSet(name, want)
+    local f = H.FEATS[name]
+    if not f then return false end
+    if latched(f) ~= want then
+        if f.toggle then f.on = want else f.held = want end
+        f.rHeld = false
+        H.log(string.format('boton remoto: %s -> %s (tomar seguimiento)', H.FEAT_LABEL[f.name], want and 'ACTIVADO' or 'desactivado'))
+    end
+    return true
+end
+function H.takeTrack(on)
+    if not (featSet('track', on) and featSet('sticky', on)) then
+        H.log('tomar seguimiento: faltan las funciones de seguimiento (control remoto apagado)')
+        return
+    end
+    H.TAKE = on and true or false
+    if H.RM then H.RM.lastState = nil end
+end
+function H.takeWatch()
+    if not H.TAKE then return end
+    local tr, st = latched(H.FEATS.track), latched(H.FEATS.sticky)
+    if tr and st then return end
+    H.TAKE = false
+    if not tr and st then featSet('sticky', false) end
+    if H.RM then H.RM.lastState = nil end
+end
+
 -- vista para el plugin: en F11, la vista de avion cuenta como la vista de su boton (persecucion = 'external', el de F2;
 -- onboard = 'object', el de Ctrl der.+F2) para que esos botones se iluminen; fuera de F11 (vistas de DCS), 'none'
 local function remoteView()
@@ -387,10 +417,10 @@ function H.remoteState(now, force)
     local function b(name) return latched(H.FEATS[name]) and 1 or 0 end
     local function enc(s) return (tostring(s or ''):sub(1, 120):gsub('[^%w%-%._~]', function(c) return string.format('%%%02X', c:byte()) end)) end
     local st = string.format('inst=%s mission=%d view=%s track=%d sticky=%d level=%d boost_move=%d boost_turn=%d autozoom=%d group_fit=%d shake=%d speed_move=%.1f speed_turn=%.1f ver=%s' ..
-        ' rec=%d chase=%d orbit=%d chase_grp=%s bm=%d/%d bm_name=%s grp=%d/%d grp_name=%s msg=%s',
+        ' rec=%d chase=%d orbit=%d chase_grp=%s bm=%d/%d bm_name=%s grp=%d/%d grp_name=%s take_track=%d msg=%s',
         H.RM.inst, H.RM.mission and 1 or 0, remoteView(), b('track'), b('sticky'), b('level'), b('boostMove'), b('boostTurn'),
         H.cfg.autozoom.auto and 1 or b('autozoom'), H.cfg.group_fit.auto and 1 or b('groupFit'), b('shake'), H.cfg.speed.move * H.ADJ.move, H.cfg.speed.turn * H.ADJ.turn, H.S.VERSION,
-        (H.REC and H.REC.on) and 1 or 0, (H.CHASE and H.CHASE.on) and 1 or 0, (H.CHASE and H.CHASE.on and H.CHASE.orbit and H.CHASE.mode ~= 'onboard') and 1 or 0, enc(H.CHASE and H.CHASE.on and H.CHASE.group or ''), H.NOTE.bm_i, H.NOTE.bm_n, enc(H.NOTE.bm_name), H.NOTE.grp_i, H.NOTE.grp_n, enc(H.NOTE.grp_name), enc(H.NOTE.msg)) .. tgtRead(now, enc) .. viewRead(now, enc) .. selRead(now, enc) .. rtRead(now, enc) .. ' cockpit=' .. (H.cockpitState and H.cockpitState() or 0) .. (H.dofState and H.dofState(now, enc) or '')
+        (H.REC and H.REC.on) and 1 or 0, (H.CHASE and H.CHASE.on) and 1 or 0, (H.GRPMODE and not (H.CHASE and H.CHASE.on and H.CHASE.mode == 'onboard')) and 1 or 0, enc(H.CHASE and H.CHASE.on and H.CHASE.group or ''), H.NOTE.bm_i, H.NOTE.bm_n, enc(H.NOTE.bm_name), H.NOTE.grp_i, H.NOTE.grp_n, enc(H.NOTE.grp_name), H.TAKE and 1 or 0, enc(H.NOTE.msg)) .. tgtRead(now, enc) .. viewRead(now, enc) .. selRead(now, enc) .. rtRead(now, enc) .. ' cockpit=' .. (H.cockpitState and H.cockpitState() or 0) .. (H.dofState and H.dofState(now, enc) or '')
     if not force and st == H.RM.lastState and now - H.RM.stateT < 1 / H.cfg.remote.state_hz then return end
     H.RM.lastState, H.RM.stateT = st, now
     pcall(function() return H.RM.tx:sendto('C6S1 ' .. H.RM.port .. ' ' .. st, '127.0.0.1', H.cfg.remote.notify_port) end)

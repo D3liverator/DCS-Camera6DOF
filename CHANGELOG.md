@@ -3,6 +3,20 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.34.0
+
+**Tomar seguimiento, y el botón de grupo pasa a ser un modo.**
+
+- **Tomar seguimiento** (Touch Portal → *Aircraft view* → *Take: tracking*): enciende a la vez el seguimiento y el seguimiento fijo sobre el avión elegido, sin cambiar de vista ni mover la cámara de sitio. Si eliges otro avión y lo pulsas, pasa a él; si lo pulsas sin haber cambiado de avión, apaga el seguimiento. Funciona en la cámara libre (F11) y en la órbita libre; desde otra vista de DCS entra antes en F11.
+- **Seguimiento automático:** el botón *Tracking* de siempre no cambia: sigue al grupo más cercano al centro y cambia solo. Si apagas el seguimiento con él mientras hay uno tomado, el seguimiento fijo se apaga también.
+- **Modo grupo:** el botón de la órbita de grupo (*Group orbit*) es ahora un interruptor. Encendido, la órbita y la órbita libre van con el centro de la formación, y el seguimiento tomado sigue a la formación del avión elegido; apagado, al avión solo. Se puede cambiar con el seguimiento tomado en marcha. **Cambio:** ya no enciende la órbita por su cuenta ni te saca de onboard; para eso están los botones de tomar. Su estado (*Group orbit*) se ilumina también fuera de la órbita.
+- **Plugin v36:** opción *Take: tracking*, estado *Taken tracking* y su evento.
+- **Página `Camera6DOF-Airshow`:** es tu exportación del 17-11 con dos cambios: los botones *SEGUIMIENTO* de la fila 5 toman el seguimiento (y se iluminan con el seguimiento tomado), y los de la órbita de grupo se llaman *MODO GRUPO*.
+
+**Qué instalar:** el mod (`Actualizar.cmd`), reimportar el plugin (`TouchPortal\Camera6DOF.tpp`, y reiniciar Touch Portal) y volver a importar la página.
+
+**Qué probar:** elegir un avión y pulsar *SEGUIMIENTO*: la cámara gira hacia él sin cambiar de vista; elegir otro y pulsar: pasa a él; pulsar otra vez: se apaga. Con *MODO GRUPO* encendido, que sigue a la formación entera y que la órbita y la órbita libre van con el centro del grupo. Que *SEGUIMIENTO AUTOMÁTICO* sigue como antes.
+
 ## v0.33.15
 
 **Touch Portal: la página del paquete no mostraba datos con una sola instancia de DCS.**

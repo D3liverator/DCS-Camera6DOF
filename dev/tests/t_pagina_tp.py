@@ -38,7 +38,7 @@ s = json.dumps(d, ensure_ascii=False)
 used = set(re.findall(r'camera6dof\.(?:cur|i1|i2)\.[a-z_0-9]+|camera6dof\.(?:target|focus)\b(?!to)', s))
 chk('T3. los %d estados que lee la pagina existen' % len(used), len(used) > 30 and not (used - ids), sorted(used - ids)[:5])
 chk('T4. no queda ningun texto del plugin anterior', not re.search(r'Instancia [12]|Destino actual|En misión', s))
-sw = [b for col in json.loads(d['pages'][0])['BUTTONS'] for b in col if 'camera6dof.switcher' in (b.get('T') or '')]
+sw = [b for col in json.loads(d['pages'][0])['BUTTONS'] for b in col if any(e.get('kID') == 'camera6dof.ev.switcher' for e in (b.get('E') or []))]
 vals = [e.get('kVal') for b in sw for e in b['E'] if e.get('kID') == 'camera6dof.ev.switcher']
-chk('T5. el boton SWITCHER: muestra el estado del vigilante de cambio de ventana y cambia de color con su evento', len(sw) == 1 and vals == ['Running', 'Not running'], vals)
+chk('T5. el boton SWITCHER: cambia de color con el evento del vigilante de cambio de ventana', len(sw) == 1 and vals == ['Running', 'Not running'], vals)
 print('%d / %d' % (sum(res), len(res)))

@@ -1,4 +1,4 @@
-# Camera6DOF v0.33.15
+# Camera6DOF v0.34.0
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -91,7 +91,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.33.15 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.34.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -537,9 +537,10 @@ that sphere, and always looks at it. Turn and tilt **orbit** (`chase.orbit_rate`
 (`chase.zoom_rate`, between `min_distance` and `max_distance`). `chase.frame`: `heading` (turns with the heading of the aircraft,
 without banking), `world` (fixed relative to the map) or `attitude` (with the whole aircraft); `chase.lag` = seconds with which it
 follows its turns. The bookmarks are those of F11.
-- **Group orbit** (Touch Portal → *Camera* → *Group orbit*): orbits around the **centre of the formation** (aircraft less than
-  `track.radius` m apart, chained), moving away until it fits; the change between aircraft and formation is smooth. It stays set
-  for the next time.
+- **Group mode** (Touch Portal → *Camera* → *Group orbit*): it is a switch. On, the orbit and the free orbit go with the **centre
+  of the formation** (aircraft less than `track.radius` m apart, chained), moving away until it fits, and the **taken tracking**
+  follows the formation; off, the aircraft alone. It applies if you are already in the orbit (the change between aircraft and
+  formation is smooth) and the next time you take it; by itself it does not change the view.
 
 **Onboard.** **Cameras fixed to the aircraft**, like GoPro cameras, at the bookmarks of the aircraft type
 (`CameraObject\<type>.lua`, those of the DCS object view: the ones you saved with RCtrl+F2 work as they are). It enters at the
@@ -640,6 +641,10 @@ To direct live, the buttons of the *Aircraft view* action (Touch Portal) are of 
 - **Take** (they take the camera to what is chosen; from outside F11 they enter first): **Orbit** (chase on the chosen aircraft),
   **Onboard** (at the chosen camera), **Free camera** (to the chosen F11 bookmark and, with tracking on, the target becomes the
   chosen aircraft), **Free orbit** and **Cockpit**. **Two presses in a row** = **cut**, without travel.
+- **Take tracking** (*Take: tracking*): turns on tracking and locked tracking together on the **chosen aircraft**, without changing
+  the view or moving the camera (in F11 and in the free orbit). With another aircraft chosen, it moves to it; with the same one, it
+  turns both off. It follows only that aircraft or, with the **group mode**, its formation. The usual *Tracking* button stays as
+  **automatic tracking**: it follows the group nearest the centre and changes by itself. State *Taken tracking* (`take_track`) and its event.
 - **Locked tracking:** when turned on, its target is the aircraft on camera (not the chosen one) and its group; if you choose another
   aircraft, it does not change until you press **Take: free camera**, which moves it to the chosen one. So, if a formation splits, each instance can follow one part.
 - **On camera** (Touch Portal state): the followed aircraft (with the group orbit, the numbers of its formation: `1-2-3-4`), the
@@ -761,20 +766,20 @@ out.tpz2` (from the repository), or redo its events by hand.
 ### «Camera6DOF Airshow» page
 
 `TouchPortal\Camera6DOF-Airshow.tpz2` is a 13 × 8 page (landscape): columns 1–6, instance 2 (*IZQUIERDA*, left); column 7,
-handheld camera and translation and turn boost of both and, at the top, *SWITCHER* (the window switcher: green and *Running*
-if it is running, red and *Not running* if not); columns 8–13, instance 1 (*CENTRO*, centre). Import it with *Import page*
+handheld camera and translation and turn boost of both and, at the top, *SWITCHER* (the window switcher: green
+if it is running, red if not); columns 8–13, instance 1 (*CENTRO*, centre). Import it with *Import page*
 after the plugin. Its button labels are in Spanish.
 
 | Row | Each instance |
 |---|---|
-| 1 | levelling · auto zoom · instance button (gives the focus to that DCS window, makes it the target and shows what is **on camera**) · tracking (with the tracked group) |
-| 2 | group orbit · **ORBIT** · locked tracking · group framing |
-| 3 | ◀ aircraft · **FREE ORBIT** · aircraft ▶ |
-| 4 | ◀ onboard camera · **ONBOARD** · onboard camera ▶ |
-| 5 | ◀ bookmark · **FREE** · bookmark ▶ |
-| 6 | depth of field: ◀ aircraft · **FOCUS AIRCRAFT** · aircraft ▶ |
-| 7 | depth of field: ◀ open one stop · **APERTURE** · close one stop ▶ |
-| 8 | depth of field: ◀ lens profile · **LENS** · lens profile ▶ |
+| 1 | depth of field: ◀ aircraft · **FOCUS AIRCRAFT** · aircraft ▶ |
+| 2 | depth of field: ◀ open one stop · **APERTURE** · close one stop ▶ |
+| 3 | depth of field: ◀ lens profile · **LENS** · lens profile ▶ |
+| 4 | levelling · group mode · instance button (gives the focus to that DCS window, makes it the target and shows what is **on camera**) · automatic tracking · locked tracking |
+| 5 | **ORBIT** · **TRACKING** (take tracking, with the tracked group) · group framing |
+| 6 | ◀ aircraft · **FREE ORBIT** · aircraft ▶ |
+| 7 | ◀ onboard camera · **ONBOARD** · onboard camera ▶ |
+| 8 | ◀ bookmark · **FREE** · bookmark ▶ |
 
 The arrows **choose** and show what they would move to (aircraft, camera, bookmark, focus aircraft, f-number or lens); the centre
 buttons **take**: the view ones turn green when that is the view of the instance. In the depth of field rows (with
@@ -802,7 +807,7 @@ order:  C6R1 <ms> <function> <op>
                    bm_save bm_next bm_prev bm_delete bm_goto view_f2 view_object view_free aircraft_next aircraft_prev
                    instance_switch speed_reset record chase chase_leader chase_orbit ping
                    sel_ac_next sel_ac_prev sel_view_next sel_view_prev sel_bm_next sel_bm_prev (choose)
-                   take_orbit take_onboard take_free take_orbit_free view_orbit_free take_cockpit cockpit_swap (take)
+                   take_orbit take_onboard take_free take_orbit_free take_track view_orbit_free take_cockpit cockpit_swap (take)
                    rt_add rt_del rt_new rt_next rt_prev rt_loop rt_play rt_stop rt_kf_next rt_kf_prev rt_kf_set rt_kf_ins
                    rt_kf_del (routes)
                    dof_toggle dof_mode dof_osd dof_ac_next dof_ac_prev dof_focus_take dof_follow dof_auto dof_focus_toggle
