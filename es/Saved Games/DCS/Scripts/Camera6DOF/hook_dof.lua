@@ -18,15 +18,17 @@ end
 -- ordenes del control remoto (op: tap / toggle, on, off; 'up' no hace nada):
 --   dof_toggle (encender / apagar), dof_mode (modo del enfoque automatico), dof_osd (aviso en pantalla de LensDOF)
 --   foco (motor): dof_ac_next, dof_ac_prev, dof_focus_take, dof_follow (seguir al objetivo), dof_auto,
---   dof_focus_toggle (tomar o, si ya esta tomado, volver al automatico)
+--   dof_focus_toggle (tomar o, si ya esta tomado, volver al automatico), dof_point_take (enfocar y seguir el punto del centro)
 --   diafragma: dof_f_open, dof_f_close (elegir un paso), dof_f_take (tomar)
 --   lente: dof_profile_next, dof_profile_prev (elegir), dof_profile_take (tomar)
 --   dof_set: 'C6R1 <ms> dof_set <0|1> <clave> <valor>' (1 = con transicion), en hook_remote.lua
 H.DOF_CMDS = { dof_toggle = true, dof_mode = true, dof_osd = true,
     dof_ac_next = true, dof_ac_prev = true, dof_focus_take = true, dof_follow = true, dof_auto = true, dof_focus_toggle = true,
+    dof_point_take = true,
     dof_f_open = true, dof_f_close = true, dof_f_take = true,
     dof_profile_next = true, dof_profile_prev = true, dof_profile_take = true }
-local ENGINE = { dof_ac_next = true, dof_ac_prev = true, dof_focus_take = true, dof_follow = true, dof_auto = true, dof_focus_toggle = true }
+local ENGINE = { dof_ac_next = true, dof_ac_prev = true, dof_focus_take = true, dof_follow = true, dof_auto = true, dof_focus_toggle = true,
+    dof_point_take = true }
 local MODES = { [0] = 'centro', [1] = 'modelo mas proximo al centro', [2] = 'modelo mas cercano' }
 local STOPS = { 0.95, 1.0, 1.2, 1.4, 1.8, 2.0, 2.8, 4.0, 5.6, 8.0, 11, 16, 22, 32 }
 -- lo elegido y aun no tomado (nil = lo que hay ahora)
@@ -160,7 +162,7 @@ function H.dofState(now, enc)
     if #F < 6 then sn, si, sc, sd, ph, fo, tg = nil, nil, nil, nil, nil, nil, nil end
     -- v0.26.1: lo que elegirian las flechas (avion del foco, diafragma y lente anterior / siguiente)
     local foc = string.format(' dof_sel=%s dof_sel_i=%s dof_sel_n=%s dof_sel_dist=%.0f dof_phase=%s dof_follow=%d dof_tgt=%s dof_sel_prev=%s dof_sel_next=%s',
-        enc(H.tr(sn or 'Automatico')), si or 0, sc or 0, sd or -1, enc(ph or 'auto'), fo or 0, enc(tg or ''), enc(H.tr(F[8] or '')), enc(H.tr(F[9] or '')))
+        enc(H.tr(sn or 'Automatico')), si or 0, sc or 0, sd or -1, enc(ph or 'auto'), fo or 0, enc(H.tr(tg or '')), enc(H.tr(F[8] or '')), enc(H.tr(F[9] or '')))
     if not okI or type(i) ~= 'table' then
         DS.s = ' dof=-1 dof_prof= dof_prof_sel= dof_f=0 dof_f_sel=0 dof_focus=0 dof_src= dof_mode=0 dof_osd=0 dof_trans=0 dof_mm=0' .. foc
             .. ' dof_f_prev=0 dof_f_next=0 dof_prof_prev= dof_prof_next='

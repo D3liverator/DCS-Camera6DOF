@@ -95,6 +95,11 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     0 = Automático), `dof_ac_next|prev`, `dof_focus_take` (transición en escala logarítmica con la duración `transition` de LensDOF,
     hacia el avión aunque se mueva), `dof_follow`, `dof_auto`; las órdenes `dof_*` llegan por `Camera6DOF_Btn` (control.lua las
     pasa a `C.dof.command`). Estado al hook: mensaje `dof` (elegido, i, n, distancia, fase, seguir, tomado). Prueba `t_dof.py`.
+    **Punto elegido** (v0.35.0): `dof_point_take` (o Ctrl+Mayús+F6 de LensDOF) llama a `LensDOF.pick()`; `M.frame` mira
+    `LensDOF.picked()` (n.º de puntos, distancia, n.º de «soltar») y, al cambiar, `takePoint`: P = cámara + eje × distancia; si hay
+    un avión a menos de `PT_RANGE` (40 m) de P, `M.pt = { id, l }` en sus ejes (`objFrame`); si no, `{ w }` fijo en el mundo.
+    `pointDist` da la distancia del plano cada fotograma (sin el mínimo de 2 m); se sigue siempre; lo sueltan `dof_auto`, la tecla
+    de soltar y `dof_focus_take`. Prueba `t_dof_punto.py`.
   - `route.lua` — **recorridos de cámara** (`C.route`): `Config\View\Bookmarks\Camera6DOF_Recorridos_<Mapa>.lua`
     (`Camera6DOF_Recorridos` = { name, loop }, `Camera6DOF_Keyframes` = { route, pos, dir, up, fov, t }; t = segundos desde el anterior;
     el del primero = viaje inicial y, en bucle, tramo de cierre). Botones `rt_add | rt_del | rt_new | rt_next | rt_prev | rt_loop |
@@ -240,7 +245,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   de grabaciones antiguas (`oldCall`): si cambia el formato, añadir allí la conversión.
 - **Codificaciones:** `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2; `switch_instance.ps1` ASCII;
   `*.cmd` CRLF (`.gitattributes`); `LEEME.md` UTF-8.
-- **Plugin de Touch Portal** (v36, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
+- **Plugin de Touch Portal** (v37, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
   `tablas.ps1` (texto de cada opción → orden del mod, en inglés y con los textos antiguos en español para las páginas viejas; textos
   de los estados; `$STATEDEFS`). `plugin.ps1` (a mano) carga `tablas.ps1`. Al cambiarlo: subir `VERSION` en `gen.py` y decir al
   usuario que lo reimporte. Estructura: subcategorías (`subCategoryId`, API 7) para acciones y eventos; `parentGroup` para los

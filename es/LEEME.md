@@ -1,4 +1,4 @@
-# Camera6DOF v0.34.1
+# Camera6DOF v0.35.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -90,7 +90,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.34.1 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.35.0 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -675,6 +675,12 @@ de DCS-Depth-of-Field (`transition` en su `LensDOF.cfg`, 2 s):
   *Automático* elegido, o *Foco: automático*, devuelve el enfoque automático. *Foco: tomar / automático (alternar)* hace las dos
   cosas en un solo botón: toma el elegido o, si el foco ya está tomado, vuelve al automático (estado *foco tomado* On / Off, con su
   color, para que el botón se ponga verde).
+- **Punto elegido:** *Foco: tomar el punto del centro* (o **Ctrl+Mayús+F6**, la tecla de DCS-Depth-of-Field) enfoca lo que hay en
+  el centro de la imagen y lo **sigue**: se apunta al casco del piloto, a la cola de otro avión o a un edificio y se pulsa. Si el
+  punto está en un avión (a menos de 40 m de su centro) va con ese avión, maniobre lo que maniobre y se mueva la cámara lo que se
+  mueva; si no, queda fijo en el mundo. El enfoque va hasta él con la transición. Se suelta con *Foco: automático*, con
+  **Ctrl+Mayús+F5** o tomando el foco de un avión. Es un punto rígido, no sigue la imagen (si el piloto mueve la cabeza, el punto no
+  va con ella), y hace falta DCS-Depth-of-Field v0.11.0 o posterior.
 - **Diafragma:** *abrir / cerrar un paso* elige el número f; *tomar* pasa a él poco a poco.
 - **Lente:** *perfil anterior / siguiente* elige perfil; *tomar* pasa de una lente a otra mezclando sus características. El estado
   *Focal length for the current zoom* da la distancia focal que corresponde al zoom de la cámara en ese momento (la equivalente
@@ -801,6 +807,7 @@ orden:  C6R1 <ms> <funcion> <op>
                   rt_add rt_del rt_new rt_next rt_prev rt_loop rt_play rt_stop rt_kf_next rt_kf_prev rt_kf_set rt_kf_ins
                   rt_kf_del (recorridos)
                   dof_toggle dof_mode dof_osd dof_ac_next dof_ac_prev dof_focus_take dof_follow dof_auto dof_focus_toggle
+                  dof_point_take
                   dof_f_open dof_f_close dof_f_take dof_profile_next dof_profile_prev dof_profile_take
                   (profundidad de campo, si está DCS-Depth-of-Field)
         op      = tap | toggle | on | off | down | up   (down se repite cada 0,5 s mientras se mantiene)

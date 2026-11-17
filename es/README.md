@@ -1,4 +1,4 @@
-# Camera6DOF v0.34.1
+# Camera6DOF v0.35.0
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -91,7 +91,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.34.1 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.35.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -684,6 +684,12 @@ of DCS-Depth-of-Field (`transition` in its `LensDOF.cfg`, 2 s):
   target* off it leaves it **fixed** at that distance. *Take* with *Automatic* chosen, or *Focus: automatic*, returns to the
   automatic focus. *Focus: take / automatic (toggle)* does both with one button: it takes the chosen one or, if the focus is
   already taken, returns to automatic (state *focus taken* On / Off, so the button can turn green).
+- **Chosen point:** *Focus: take the point at the centre of the image* (or **Ctrl+Shift+F6**, the DCS-Depth-of-Field key) focuses
+  whatever is at the centre of the image and **follows** it: aim at the pilot's helmet, the tail of another aircraft or a building
+  and press. If the point is on an aircraft (less than 40 m from its centre) it goes with that aircraft, however it manoeuvres and
+  however the camera moves; otherwise it stays fixed in the world. The focus moves to it with the transition. Release it with
+  *Focus: automatic*, with **Ctrl+Shift+F5** or by taking the focus of an aircraft. It is a rigid point, it does not track the
+  image (if the pilot moves his head, the point does not follow), and it needs DCS-Depth-of-Field v0.11.0 or later.
 - **Aperture:** *open / close one stop* chooses the f-number; *take* moves to it gradually.
 - **Lens:** *previous / next profile* chooses a profile; *take* moves from one lens to the other blending their characteristics. The state
   *Focal length for the current zoom* gives the focal length that matches the camera zoom at that moment (the full-frame
@@ -811,6 +817,7 @@ order:  C6R1 <ms> <function> <op>
                    rt_add rt_del rt_new rt_next rt_prev rt_loop rt_play rt_stop rt_kf_next rt_kf_prev rt_kf_set rt_kf_ins
                    rt_kf_del (routes)
                    dof_toggle dof_mode dof_osd dof_ac_next dof_ac_prev dof_focus_take dof_follow dof_auto dof_focus_toggle
+                   dof_point_take
                    dof_f_open dof_f_close dof_f_take dof_profile_next dof_profile_prev dof_profile_take
                    (depth of field, if DCS-Depth-of-Field is installed)
         op       = tap | toggle | on | off | down | up   (down is repeated every 0.5 s while held)

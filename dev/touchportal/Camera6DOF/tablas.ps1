@@ -1,6 +1,6 @@
 ﻿# Camera6DOF: tablas del plugin de Touch Portal. GENERADO por dev/touchportal/gen.py: no editar a mano.
 # Texto de cada opcion (en ingles y, para las paginas antiguas, en espanol; sin acentos y en minusculas) -> orden del mod.
-$PLUGIN_VERSION = 36
+$PLUGIN_VERSION = 37
 $CAM = @{
     'tracking' = 'track'
     'seguimiento' = 'track'
@@ -144,6 +144,8 @@ $DOF = @{
     'foco: automatico' = 'dof_auto'
     'focus: take / automatic (toggle)' = 'dof_focus_toggle'
     'foco: tomar / automatico (alternar)' = 'dof_focus_toggle'
+    'focus: take the point at the centre of the image' = 'dof_point_take'
+    'foco: tomar el punto del centro' = 'dof_point_take'
     'aperture: open one stop (lower f)' = 'dof_f_open'
     'diafragma: abrir un paso (f menor)' = 'dof_f_open'
     'aperture: close one stop (higher f)' = 'dof_f_close'

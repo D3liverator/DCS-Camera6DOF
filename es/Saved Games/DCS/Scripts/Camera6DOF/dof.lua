@@ -10,6 +10,10 @@
 --   - dof_follow (on / off / toggle): seguir al objetivo; dof_auto: vuelve al enfoque automatico;
 --   - dof_focus_toggle: tomar el foco o, si ya esta tomado en el avion elegido, volver al automatico (con otro elegido: pasa a
 --     ese) (un solo boton).
+--   Punto elegido (dof_point_take, o Ctrl+Mayus+F6 de LensDOF): se pide a LensDOF la distancia de lo que hay en el centro de la
+--   imagen (LensDOF.pick; llega unos fotogramas despues por LensDOF.picked) y ese punto se sigue con el enfoque: si esta a menos
+--   de PT_RANGE m del centro de un avion, se guarda en los ejes de ese avion y va con el; si no, queda fijo en el mundo. Es un
+--   punto rigido (no sigue la imagen). Se suelta con dof_auto, Ctrl+Mayus+F5 o tomando el foco de un avion.
 --   Automatico: el de LensDOF; en F11 con el seguimiento de Camera6DOF encendido, el avion del grupo seguido mas proximo al centro
 --   de la imagen (camara libre y orbita libre) o el de la vista de avion (orbita y onboard), si LensDOF acepta el enfoque externo.
 -- La distancia es la del plano de enfoque (a lo largo del eje de la camara), no la recta. El enfoque externo de LensDOF caduca a
@@ -24,9 +28,15 @@ local M = { src = nil, logs = 0, seen = false,
     tgtId = nil, tgtName = nil,       -- avion tomado
     d0 = nil, t0 = 0, dur = 0,        -- transicion: desde d0, empezo en t0, dura dur s
     last = nil,                       -- ultima distancia mandada
+    pt = nil,                         -- punto elegido: { id = avion (nil = fijo en el mundo), name, l = en ejes del avion, w = en el mundo }
+    pickSeq = nil, relSeq = nil,      -- contadores de LensDOF.picked() ya vistos
+    pickT = nil,                      -- hora a la que se pidio el punto (para avisar si no llega)
     pubT = -1e9 }
 local MAX_ANGLE_COS = math.cos(math.rad(40))     -- automatico: el avion tiene que estar a menos de 40 grados del centro de la imagen
 local MIN_DIST = 2                               -- m: mas cerca, no se enfoca (camara dentro o encima del avion)
+local PT_RANGE = 40                              -- m: un punto a menos de esto del centro de un avion va con ese avion
+local PT_MIN, PT_MAX = 0.1, 50000                -- m: distancias validas de un punto (mas lejos = cielo: no hay nada)
+local PT_WAIT = 1.5                              -- s: si LensDOF no da el punto en este tiempo, se avisa
 
 local function note(msg) if M.logs < 80 then M.logs = M.logs + 1; C.log('profundidad de campo: ' .. msg) end end
 
@@ -92,6 +102,30 @@ local function selIndex(list)
     return 0
 end
 
+-- punto elegido: donde esta ahora en el mundo (nil si su avion ya no esta)
+local function pointWorld()
+    local pt = M.pt
+    if not pt then return nil end
+    if pt.id == nil then return pt.w end
+    if type(LoGetObjectById) ~= 'function' or not (C.BM and C.BM.objFrame) then return nil end
+    local ok, o = pcall(LoGetObjectById, pt.id)
+    local fr = ok and type(o) == 'table' and C.BM.objFrame(o) or nil
+    if not fr then return nil end
+    local l = pt.l
+    return { x = fr.p.x + fr.x.x * l.x + fr.y.x * l.y + fr.z.x * l.z,
+             y = fr.p.y + fr.x.y * l.x + fr.y.y * l.y + fr.z.y * l.z,
+             z = fr.p.z + fr.x.z * l.x + fr.y.z * l.y + fr.z.z * l.z }
+end
+-- ... y a que distancia hay que enfocar para verlo nitido: la del plano; si queda detras de la camara, la recta
+local function pointDist(cam, F)
+    local P = pointWorld()
+    if not finiteVec(P) then return nil end
+    local d = sub(P, cam.p)
+    local along = dot(d, F)
+    if along >= PT_MIN then return along end
+    return math.max(math.sqrt(dot(d, d)), PT_MIN)
+end
+
 local function readCam()
     local cam = type(LoGetCameraPosition) == 'function' and LoGetCameraPosition() or nil
     if type(cam) ~= 'table' or not finiteVec(cam.p) or not finiteVec(cam.x) then return nil end
@@ -144,6 +178,43 @@ local function startPull(L, why)
     note(string.format('%s: %s en %.1f s', why, tostring(M.tgtName), M.dur))
 end
 
+-- LensDOF ha leido la distancia d de lo que hay en el centro de la imagen: ese punto pasa a ser el objetivo del enfoque
+local function takePoint(L, d, cam, F)
+    M.pickT = nil
+    d = tonumber(d)
+    if not d or d ~= d or d < PT_MIN or d > PT_MAX then
+        note('punto del centro: no hay nada (' .. tostring(d) .. ' m)')
+        osd(L, 'Punto: no hay nada en el centro')
+        return
+    end
+    local P = { x = cam.p.x + F.x * d, y = cam.p.y + F.y * d, z = cam.p.z + F.z * d }
+    -- el avion mas proximo al punto (su centro a menos de PT_RANGE m): el punto va con el
+    local best, bestD, bestFr
+    local list = (C.BM and C.BM.aircraftList) and C.BM.aircraftList() or {}
+    for _, e in ipairs(list) do
+        if type(e.o) == 'table' and finiteVec(e.o.Position) then
+            local v = sub(P, e.o.Position)
+            local n = math.sqrt(dot(v, v))
+            if n < PT_RANGE and (not bestD or n < bestD) then
+                local fr = C.BM.objFrame and C.BM.objFrame(e.o) or nil
+                if fr then best, bestD, bestFr = e, n, fr end
+            end
+        end
+    end
+    if best then
+        local v = sub(P, bestFr.p)
+        M.pt = { id = best.id, name = unitName(best.o), l = { x = dot(v, bestFr.x), y = dot(v, bestFr.y), z = dot(v, bestFr.z) } }
+        M.tgtName = 'Punto en ' .. M.pt.name
+    else
+        M.pt = { id = nil, w = P }
+        M.tgtName = 'Punto fijo'
+    end
+    M.tgtId = nil
+    startPull(L, string.format('punto del centro a %.1f m', d))
+    osd(L, 'Foco: ' .. (best and ('punto en ' .. M.pt.name) or 'punto fijo') .. string.format(' (%.1f m)', d))
+    M.pubT = -1e9
+end
+
 -- ordenes (control.lua: Camera6DOF_Btn con nombre dof_*)
 function M.command(name, arg)
     local L = api()
@@ -162,6 +233,7 @@ function M.command(name, arg)
         osd(L, txt)
     elseif name == 'dof_focus_take' then
         if M.selId == nil then return M.command('dof_auto') end
+        M.pt = nil
         M.tgtId, M.tgtName = M.selId, M.selName
         startPull(L, 'tomar foco')
         osd(L, 'Foco: ' .. tostring(M.tgtName) .. (M.follow and ' (siguiendo)' or ''))
@@ -170,7 +242,21 @@ function M.command(name, arg)
         -- otro avion despues de tomarlo, pasa a ese (v0.26.3, a peticion del usuario); sin foco tomado, toma el elegido
         if M.phase ~= 'auto' and (M.selId == nil or M.selId == M.tgtId) then return M.command('dof_auto') end
         return M.command('dof_focus_take')
+    elseif name == 'dof_point_take' then
+        -- el punto llega unos fotogramas despues (M.frame lo ve en LensDOF.picked)
+        if type(L.pick) ~= 'function' or type(L.picked) ~= 'function' then
+            osd(L, 'Punto: hace falta DCS-Depth-of-Field 0.11.0 o posterior')
+            return 'err:hace falta DCS-Depth-of-Field 0.11.0 o posterior'
+        end
+        local ok, run = pcall(L.pick)
+        if not ok or not run then
+            note('punto del centro: la profundidad de campo no esta en marcha')
+            return 'err:la profundidad de campo no esta en marcha'
+        end
+        M.pickT = C.now()
+        note('punto del centro: pedido')
     elseif name == 'dof_auto' then
+        M.pt, M.pickT = nil, nil
         M.phase, M.tgtId, M.tgtName, M.last = 'auto', nil, nil, nil
         note('enfoque automatico')
         osd(L, 'Foco: automatico')
@@ -178,7 +264,7 @@ function M.command(name, arg)
         local want = (arg == 'on') or (arg ~= 'off' and not M.follow)
         M.follow = want
         if want and M.phase == 'hold' and M.tgtId then startPull(L, 'seguir al objetivo') end
-        if not want and M.phase == 'follow' then M.phase = 'hold' end
+        if not want and M.phase == 'follow' and not M.pt then M.phase = 'hold' end
         note('seguir al objetivo: ' .. (want and 'si' or 'no'))
         osd(L, 'Seguir al objetivo: ' .. (want and 'si' or 'no'))
     else
@@ -215,9 +301,27 @@ function M.frame()
     local okP, errP = pcall(publish, now, cam, F)
     if not okP then C.noteError('dof publish: ' .. tostring(errP)) end
     if not cam then return end
+    -- punto del centro: LensDOF avisa cuando lo ha leido (pedido aqui o con su tecla) y cuando se pide soltarlo
+    if type(L.picked) == 'function' then
+        local okK, seq, pd, rel = pcall(L.picked)
+        if okK and tonumber(seq) and tonumber(rel) then
+            if M.pickSeq == nil then M.pickSeq, M.relSeq = seq, rel end        -- lo que hubiera de antes no cuenta
+            if seq ~= M.pickSeq then M.pickSeq = seq; takePoint(L, pd, cam, F) end
+            if rel ~= M.relSeq then
+                M.relSeq = rel
+                if M.pt or M.pickT then M.command('dof_auto') end
+            end
+        end
+        if M.pickT and now - M.pickT > PT_WAIT then
+            M.pickT = nil
+            note('punto del centro: LensDOF no ha dado la distancia')
+            osd(L, 'Punto: no se ha podido leer la distancia')
+        end
+    end
     local d, why
     if M.phase ~= 'auto' then
-        local dt = M.tgtId and focusDist(cam, F, objPos(M.tgtId)) or nil
+        local dt
+        if M.pt then dt = pointDist(cam, F) else dt = M.tgtId and focusDist(cam, F, objPos(M.tgtId)) or nil end
         if M.phase == 'pull' then
             local target = dt or M.last
             local t = (M.dur > 0) and (now - M.t0) / M.dur or 1
@@ -227,13 +331,13 @@ function M.frame()
             else
                 d = target
                 if t >= 1 then
-                    M.phase = M.follow and 'follow' or 'hold'
+                    M.phase = (M.follow or M.pt) and 'follow' or 'hold'       -- un punto elegido se sigue siempre
                     note(M.phase == 'follow' and ('siguiendo a ' .. tostring(M.tgtName)) or string.format('foco fijo a %.0f m', d or 0))
                 end
             end
         elseif M.phase == 'follow' then
             d = dt or M.last
-            if not dt and M.last then M.phase = 'hold'; note('el avion tomado ya no esta: foco fijo') end
+            if not dt and M.last then M.phase = 'hold'; M.pt = nil; note('el avion tomado ya no esta: foco fijo') end
         else
             d = M.last
         end

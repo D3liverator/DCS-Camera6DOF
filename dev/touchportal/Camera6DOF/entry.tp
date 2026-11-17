@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 36,
+  "version": 37,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -421,6 +421,7 @@
                 "Focus: follow the target (on / off)",
                 "Focus: automatic",
                 "Focus: take / automatic (toggle)",
+                "Focus: take the point at the centre of the image",
                 "Aperture: open one stop (lower f)",
                 "Aperture: close one stop (higher f)",
                 "Aperture: take",

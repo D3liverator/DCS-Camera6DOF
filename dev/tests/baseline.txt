@@ -32,6 +32,7 @@ t_dbg.py pass=8 fail=0 err=0
 t_deriva.py pass=21 fail=0 err=0
 t_dispositivos.py pass=3 fail=0 err=0
 t_dof.py pass=39 fail=0 err=0
+t_dof_punto.py pass=16 fail=0 err=0
 t_encuadre_cambio.py pass=5 fail=0 err=0
 t_engine.py pass=8 fail=0 err=0
 t_ff.py pass=2 fail=0 err=0

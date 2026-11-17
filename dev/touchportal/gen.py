@@ -7,7 +7,7 @@
 # Uso: python3 dev/touchportal/gen.py   (lo llama build.sh)
 import json, os, sys, unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/Camera6DOF/'
-VERSION = 36
+VERSION = 37
 P = 'camera6dof'
 
 def fold(s):
@@ -48,6 +48,7 @@ RT = [('Add keyframe', 'rt_add', 'Añadir keyframe'), ('Delete last keyframe', '
 DOF = [('On / off', 'dof_toggle', 'Encender / apagar'), ('Focus: previous aircraft', 'dof_ac_prev', 'Foco: avión anterior'), ('Focus: next aircraft', 'dof_ac_next', 'Foco: avión siguiente'),
        ('Focus: take', 'dof_focus_take', 'Foco: tomar'), ('Focus: follow the target (on / off)', 'dof_follow', 'Foco: seguir al objetivo (encender / apagar)'),
        ('Focus: automatic', 'dof_auto', 'Foco: automático'), ('Focus: take / automatic (toggle)', 'dof_focus_toggle', 'Foco: tomar / automático (alternar)'),
+       ('Focus: take the point at the centre of the image', 'dof_point_take', 'Foco: tomar el punto del centro'),
        ('Aperture: open one stop (lower f)', 'dof_f_open', 'Diafragma: abrir un paso (f menor)'), ('Aperture: close one stop (higher f)', 'dof_f_close', 'Diafragma: cerrar un paso (f mayor)'),
        ('Aperture: take', 'dof_f_take', 'Diafragma: tomar'), ('Lens: previous profile', 'dof_profile_prev', 'Lente: perfil anterior'), ('Lens: next profile', 'dof_profile_next', 'Lente: perfil siguiente'),
        ('Lens: take', 'dof_profile_take', 'Lente: tomar'), ('Autofocus mode', 'dof_mode', 'Modo de enfoque automático'), ('On-screen notice (on / off)', 'dof_osd', 'Aviso en pantalla (encender / apagar)')]

@@ -3,6 +3,21 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.35.0
+
+**Enfocar un punto elegido y seguirlo** (con DCS-Depth-of-Field v0.11.0 o posterior).
+
+- Se apunta con el centro de la imagen a lo que se quiere enfocar (el casco del piloto, la cola de otro avión, un edificio) y se pulsa **Ctrl+Mayús+F6** (tecla de DCS-Depth-of-Field) o el botón nuevo de Touch Portal, *Focus: take the point at the centre of the image* (`dof_point_take`). DCS-Depth-of-Field lee a qué distancia está lo que hay en el centro y Camera6DOF lo convierte en un punto.
+- Si el punto está en un avión (a menos de 40 m de su centro) se guarda en los ejes de ese avión y **va con él**, maniobre lo que maniobre y se mueva la cámara lo que se mueva. Si no, queda **fijo en el mundo**. El enfoque va hasta él con la transición y luego lo sigue siempre.
+- Se suelta con **Ctrl+Mayús+F5**, con *Focus: automatic* o tomando el foco de un avión. El estado *avión tomado* de Touch Portal dice «Punto en <avión>» o «Punto fijo».
+- Vale también muy cerca de la cámara (el mínimo de 2 m del foco de los aviones no se le aplica).
+- Límites: es un punto rígido, no sigue la imagen (si el piloto mueve la cabeza, el punto no va con ella); solo los aviones cuentan como sujetos que se mueven; y la distancia llega dos o tres fotogramas después de pulsar, así que con un avión que cruza rápido por delante de una cámara quieta el punto puede quedar un par de metros desplazado (con la cámara volando junto al avión, no).
+- No hay botón de mando para esto: la profundidad de campo se maneja con el teclado y con Touch Portal.
+
+**Reinstalar:** el mod (cambian `dof.lua`, `hook_dof.lua` e `i18n.lua`), DCS-Depth-of-Field v0.11.0 y, para tener el botón, **reimportar el plugin de Touch Portal (v37)**. La página no cambia: el botón se añade a mano si se quiere.
+
+**Probar:** en la vista onboard, apuntar al casco del piloto y pulsar Ctrl+Mayús+F6: el enfoque va al casco y se queda en él al mover la cámara. Lo mismo con la cola de otro avión de la formación (debe seguirla cuando el avión se mueve) y con un punto del suelo. Ctrl+Mayús+F5 para soltar. Al cielo: aviso de que no hay nada en el centro.
+
 ## v0.34.1
 
 **Encuadre de grupo: al cambiar de objetivo el zoom ya no se abre de golpe.**
