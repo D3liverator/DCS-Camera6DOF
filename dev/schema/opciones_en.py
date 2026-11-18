@@ -11,6 +11,7 @@ EN = {
     'smoothing': 'Smoothing of the movement in seconds (0 = none)',
     'deadzone': 'Dead zone of the axes',
     'axis_release': 'Axes that DCS leaves hanging: an axis that was coming down towards the centre and stops receiving values is released after these seconds (back to 0 until it moves); if it was coming quickly, after 0.25 s. An axis held still is not released. 0 = never',
+    'input_source': 'How the controllers are read: `compare` = the camera uses what DCS delivers and the controllers are also read directly (c6input.dll) to compare both readings in the log; `dcs` = DCS only, without loading the DLL',
     'expo': 'Curve of the axes: 0 linear; positive = finer near the centre (1 = cubic); negative = more sensitive',
     'speed.move': 'Translation speed at full deflection (m/s)',
     'speed.turn': 'Turn speed at full deflection (°/s)',

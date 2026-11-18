@@ -1,4 +1,4 @@
-# Camera6DOF v0.37.2
+# Camera6DOF v0.38.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -45,8 +45,9 @@ Actualizar.ps1                    el script que ejecutan
 Camera6DOF-Configurador.html      configurador (ábrelo con Chrome o Edge)
 Saved Games/DCS/Config/Camera6DOF.lua   configuración de partida del mod (sin ejes ni botones: se asignan con el configurador)
 Saved Games/DCS/Scripts/Hooks/Camera6DOF-hook.lua   el mod (lo carga DCS)
-Saved Games/DCS/Scripts/Camera6DOF/      sus módulos, el vigilante de instancias (Camera6DOF-SwitchHelper.cmd)
-                                         y la prueba del control remoto (Camera6DOF-RemoteTest.cmd)
+Saved Games/DCS/Scripts/Camera6DOF/      sus módulos, el vigilante de instancias (Camera6DOF-SwitchHelper.cmd),
+                                         la prueba del control remoto (Camera6DOF-RemoteTest.cmd)
+                                         y c6input.dll (lectura directa de los mandos, en pruebas)
 TouchPortal/Camera6DOF.tpp        plugin de Touch Portal
 TouchPortal/Camera6DOF-Airshow.tpz2  página de Touch Portal lista para usar (13×8, una mitad por instancia)
 StreamDeck/com.deliverator.camera6dof.streamDeckPlugin   plugin de Stream Deck (doble clic para instalarlo)
@@ -92,7 +93,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.37.2 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.38.0 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -216,6 +217,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `smoothing` | número de 0 a 5 | 0.15 | 0.15 | Suavizado del movimiento en segundos (0 = sin suavizado) |
 | `deadzone` | número de 0 a 0.95 | 0.01 | 0.01 | Zona muerta de los ejes |
 | `axis_release` | número de 0 a 10 | 1 | 1 | Ejes que DCS deja colgados: un eje que venía bajando hacia el centro y deja de recibir valores se suelta a estos segundos (vuelve a 0 hasta que se mueva); si venía deprisa, a los 0,25 s. Un eje quieto no se suelta. 0 = nunca |
+| `input_source` | `'compare'` / `'dcs'` | `'compare'` | `'compare'` | Lectura de los mandos: `compare` = la cámara va con lo que entrega DCS y además se leen los mandos directamente (c6input.dll) para comparar las dos lecturas en el log; `dcs` = solo DCS, sin cargar la DLL |
 | `expo` | número de -1 a 1 | 0.1 | 0.2 | Curva de los ejes: 0 lineal; positivo = más fino cerca del centro (1 = cúbica); negativo = más sensible |
 | `speed.move` | número de 0 a 100000 | 160 | 20 | Velocidad de traslación con el eje a fondo (m/s) |
 | `speed.turn` | número de 0 a 3600 | 55 | 40 | Velocidad de giro con el eje a fondo (°/s) |
@@ -985,6 +987,16 @@ Windows contestó), y `%TEMP%\Camera6DOF_TouchPortal.log`.
 
   Cada vez, `Camera6DOF_Hook.log` anota `eje soltado: …`. Si al sujetar un stick quieto la cámara se para, pon `axis_release` a 0
   (no soltar nunca) y manda el log. Un zoom en un eje sin muelle (palanca de gases): ponlo como eje absoluto (ver «Zoom»).
+
+  **Lectura directa de los mandos (en pruebas).** El arreglo de fondo es dejar de depender de lo que DCS entrega y leer la
+  posición de cada mando directamente. Para eso el mod trae una DLL propia, `Scripts\Camera6DOF\c6input.dll` (lee los mandos
+  con DirectInput, lo mismo que usa DCS; no toca DCS, no instala nada y no se conecta a nada). **De momento solo compara**: la
+  cámara se sigue moviendo con lo que entrega DCS, y el mod anota en `Camera6DOF_Hook.log`, en líneas `entrada directa: …`, qué
+  mandos ve la DLL, cuánto se parecen las dos lecturas de cada eje, cada vez que DCS se queda con un valor que no es el del
+  mando (`DCS se quedo en … (eje colgado…)`) o que el mod suelta un eje que sigues sujetando (`suelta indebida`), y un resumen
+  por eje cada minuto y al terminar la misión. Con esos logs se decide el paso a leer los mandos solo con la DLL. Para no
+  cargarla: `input_source = "dcs"` (configurador → Avanzado → El mod). Si un antivirus la bloquea o no se puede cargar, el log
+  lo dice una vez y el mod funciona igual que antes. Para actualizarla hay que tener DCS cerrado (`Actualizar` avisa si no puede).
 
 Los logs están en `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Engine.log`** y **`Camera6DOF_Commands.log`**.
 Ahí se ve qué dispositivos ha detectado, qué botones existen y qué hace el mod. Con `debug.overlay = true` salen además en pantalla

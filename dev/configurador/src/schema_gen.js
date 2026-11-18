@@ -10,6 +10,7 @@ const DEFAULTS = {
   deadzone: 0.01,
   expo: 0.1,
   axis_release: 1,
+  input_source: 'compare',
   axes: {},
   zoom: { mode: 'fov', fov_min: 3, fov_max: 140, fov_rate: 1 },
   boost: {
@@ -54,6 +55,7 @@ const RULES = [
   ['smoothing', 'num', 0.15, 0, 5],
   ['deadzone', 'num', 0.01, 0, 0.95],
   ['axis_release', 'num', 1, 0, 10],
+  ['input_source', 'enum', 'compare', ['compare', 'dcs']],
   ['expo', 'num', 0.2, -1, 1],
   ['speed.move', 'num', 20, 0, 100000],
   ['speed.turn', 'num', 40, 0, 3600],
@@ -231,4 +233,4 @@ const ORDER = {
   "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
-const KNOWN_KEYS = ['enabled', 'language', 'device_patterns', 'cockpit_release', 'shift', 'udp_port', 'smoothing', 'deadzone', 'axis_release', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'tp_buttons', 'debug'];
+const KNOWN_KEYS = ['enabled', 'language', 'device_patterns', 'cockpit_release', 'shift', 'udp_port', 'smoothing', 'deadzone', 'axis_release', 'input_source', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'tp_buttons', 'debug'];

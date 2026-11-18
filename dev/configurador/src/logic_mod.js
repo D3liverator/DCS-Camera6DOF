@@ -236,6 +236,7 @@ function toLua(cfg){
   L.push('    deadzone = ' + val(cfg.deadzone) + ',   -- zona muerta (0..0.95)');
   L.push('    expo = ' + val(cfg.expo) + ',   -- curva: 0 = lineal, 1 = cubica');
   if(cfg.axis_release !== undefined) L.push('    axis_release = ' + val(cfg.axis_release) + ',   -- s sin valores nuevos de un eje desviado: se suelta (DCS a veces no manda la vuelta al centro; 0 = nunca)');
+  if(cfg.input_source !== undefined) L.push('    input_source = ' + val(cfg.input_source) + ",   -- lectura de los mandos: 'compare' = por DCS y ademas directa (c6input.dll) para comparar en el log; 'dcs' = solo DCS");
   L.push('');
   L.push('    axes = {');
   const order = ['forward','right','up','tilt','roll','pan','zoom'];

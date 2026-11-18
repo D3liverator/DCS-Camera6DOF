@@ -7,6 +7,7 @@ Todo lo que se publica está en `es/`. Aquí están las fuentes de lo que se gen
 | `configurador/src/` | piezas del configurador (HTML, CSS, JS); `NOTAS.md` = notas de diseño | `es/Camera6DOF-Configurador.html` con `configurador/build.sh` |
 | `touchportal/Camera6DOF/` | plugin de Touch Portal (`entry.tp`, `plugin.ps1`, icono) | `es/TouchPortal/Camera6DOF.tpp` con `touchportal/build.sh` |
 | `streamdeck/` | plugin de Stream Deck (`gen.py`, `com.deliverator.camera6dof.sdPlugin/`, `vendor/ws`) | `es/StreamDeck/com.deliverator.camera6dof.streamDeckPlugin` con `streamdeck/build.sh` |
+| `native/` | `c6input.dll`: lectura directa de los mandos con DirectInput (`c6input.c`; `prueba/` = cabeceras de mentira para compilarla en Linux en `t_c6input.py`) | `es/Saved Games/DCS/Scripts/Camera6DOF/c6input.dll` y `native/c6input.dll.sello` con `sh native/build.sh` (MinGW-w64) |
 | `schema/` | esquema único de opciones (`opciones.py`: ruta, tipo, límites, valor de seguridad, texto) | con `python3 schema/build.py`: reglas de `sanitize()` en `shared.lua`, `configurador/src/schema_gen.js` y la «Referencia de opciones» del LEEME |
 | `grabador/` | herramientas del grabador (`recorder.lua`): `resumen.py` (línea de tiempo de un `.c6r`) y `reproducir.py` (lo vuelve a pasar por el código actual y compara la cámara fotograma a fotograma; usa `reproducir.lua` y `c6r.py`) | — |
 | `tests/` | pruebas del mod (Lua 5.1 simulado con `lupa`) y del configurador (Playwright) | — |

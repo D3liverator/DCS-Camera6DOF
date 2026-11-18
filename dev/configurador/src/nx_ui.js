@@ -192,7 +192,7 @@ const NXV = {
     const extra = Object.keys(state).filter(k => !KNOWN_KEYS.includes(k));
     return [
       { k:'perfiles', n:'Perfiles', body: () => [h('h3', { class:'nxt' }, 'Perfiles'), nxSub('Cada perfil es una configuración completa guardada con un nombre (en Config\\Camera6DOF profiles). Cargar uno no cambia el archivo de DCS hasta que pulses «Guardar».'), h('div', { id:'pfBody' })] },
-      { k:'mod', n:'El mod', body: () => [h('h3', { class:'nxt' }, 'El mod'), nxF('enabled'), nxF('language'), nxF('cockpit_release'), nxF('debug.overlay'), nxF('udp_port'),
+      { k:'mod', n:'El mod', body: () => [h('h3', { class:'nxt' }, 'El mod'), nxF('enabled'), nxF('language'), nxF('input_source'), nxF('cockpit_release'), nxF('debug.overlay'), nxF('udp_port'),
         extra.length ? note('', 'info', 'Opciones que este configurador no conoce y se conservan al guardar: ', h('code', { class:'k' }, extra.join(', '))) : null] },
       { k:'rec', n:'Grabador', body: () => [h('h3', { class:'nxt' }, 'Grabador'), nxSub('Para diagnosticar un fallo: graba lo que el mod lee de DCS y lo que hace.'), nxF('debug.record'), nxF('debug.record_minutes'), nxF('debug.record_radius'), nxF('debug.record_keep')] },
       { k:'archivo', n:'Archivo', body: () => [h('h3', { class:'nxt' }, 'Archivo de configuración'), nxSub('Abrir otro Camera6DOF.lua, descargar una copia o empezar de cero.'),
@@ -219,7 +219,7 @@ function nxMandos(){
     nxSub('Los ejes y botones sin mando propio usan estos. Un mando distinto (por ejemplo unos pedales) queda apuntado en su eje al asignarlo.')];
 }
 /* ---------- primeros pasos ---------- */
-const NX_CREDIT = 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.37.2.';
+const NX_CREDIT = 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.38.0.';
 const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
 /* lo que el configurador ha reconocido en la carpeta conectada */
 function nxFound(){

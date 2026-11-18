@@ -57,6 +57,13 @@ Con ese log se elige el camino:
 | `Input` (u otra tabla) tiene una función que da el estado de un eje | **A. Solo Lua**: sondear esa función en una versión de prueba y, si da la posición real, usarla. Sin DLL. |
 | No la hay | **B. DLL propia** (el resto de este documento) |
 
+**Resultado (log del usuario con la v0.37.2, DCS Stable):** `Input` tiene 83 funciones y ninguna da el estado de un eje (lo más
+parecido: `getAxesValueMax`, `setFullSync` / `getFullSync`, `process`, `clearInputActions`, `enableJoystickLog`; `DCS` tiene
+`dispatchAnalogAction`, que manda, no lee). Lua 5.1 sin `jit` ni `ffi`; `package.loadlib` existe; `io.popen` no. `package.cpath` =
+`.\lua-?.dll;.\?.dll;<instalación>\bin\…` (el mod añade su carpeta). `lensdof.dll` se carga en ese mismo entorno. **Camino B.**
+El valor de DCS para un eje es (crudo − 32768) / 32768 y el nombre del mando es `<nombre de la instancia> {GUID de la instancia}`
+(con minúsculas en algún grupo del GUID: se compara sin mirar mayúsculas).
+
 `ffi` no cambia la elección: con `ffi` se podría llamar a XInput sin DLL, pero XInput solo ve mandos de tipo Xbox (ni pedales, ni
 VKB, ni SpaceMouse), y DirectInput por `ffi` es más frágil que una DLL pequeña.
 
@@ -130,7 +137,8 @@ modificador, funciones, zoom, modo cabina, control remoto) no cambia nada.
 
 ### Fases
 
-1. **Comparar (sin cambiar nada de cómo se mueve la cámara).** La DLL se carga y lee, pero la cámara sigue con la lectura de DCS.
+1. **Comparar (sin cambiar nada de cómo se mueve la cámara). Hecha en la v0.38.0** (`dev/native/c6input.c`, `hook_mandos.lua`,
+   `input_source = 'compare'` | `'dcs'`; líneas `entrada directa:`; pruebas `t_c6input.py` y `t_mandos.py`). La DLL se carga y lee, pero la cámara sigue con la lectura de DCS.
    El log dice: qué mando de DCS casa con cuál de la DLL; por cada eje usado, la mayor diferencia entre las dos lecturas mientras
    se mueve (valida nombres, signo y escala); y cada vez que DCS se queda con un valor desviado más de 50 ms mientras la lectura
    directa ya está en el centro (`entrada: DCS se quedo en +0.412, el mando esta en +0.003`). Esa línea es a la vez la prueba de
@@ -142,6 +150,11 @@ modificador, funciones, zoom, modo cabina, control remoto) no cambia nada.
 
 ### Qué se puede probar aquí y qué no
 
+- **En la práctica (v0.38.0):** Wine no arranca en el contenedor de las sesiones, así que la DLL de Windows no se ha ejecutado
+  aquí. Lo que se prueba: que compila con MinGW y que la publicada corresponde a la fuente (sello); la misma fuente compilada
+  para Linux con unas cabeceras de mentira (`dev/native/prueba/`) y el mando simulado (`C6INPUT_FAKE`), con `lua5.1` y valgrind
+  (API, escala, botones, setas, tablas reutilizadas); y la parte de Lua con una `C6Input` de mentira. **Las llamadas a
+  DirectInput (enumerar, adquirir, leer) solo se han ejecutado en el PC del usuario.**
 - Aquí: que compila; en Wine, que se carga con un Lua 5.1 de Windows, que la API responde y que sin mandos no falla (como las
   pruebas de `lensdof.dll`); con un mando de mentira dentro de la DLL (variable de entorno, solo pruebas), la conversión de
   valores y los nombres; y en el arnés, con una tabla `C6Input` de mentira, toda la parte de Lua: emparejar mandos, ejes,

@@ -3,6 +3,29 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.38.0
+
+**Lectura directa de los mandos, primer paso: el mod trae una DLL (`c6input.dll`) que lee los mandos con DirectInput y, de momento, solo compara. La cámara se mueve exactamente igual que en la v0.37.2.**
+
+El diagnóstico de la v0.37.2 (tu log) lo deja claro: DCS no ofrece a los scripts ninguna función que diga dónde está un eje (`Input` tiene 83 funciones y ninguna lo da), y su Lua no trae `ffi`. Para leer la posición real de los mandos, que es lo que arregla de raíz los ejes colgados, hace falta una DLL propia. Esta versión la estrena en **modo comparación**, sin riesgo: el mod sigue usando lo que entrega DCS y, además, lee cada mando con la DLL y anota las diferencias.
+
+- **`Scripts\Camera6DOF\c6input.dll`** (fuente en `dev/native/c6input.c`): lee los mandos con DirectInput (lo mismo que usa DCS), en segundo plano y sin exclusividad. No engancha nada de DCS, no crea hilos, no instala nada y no se conecta a nada. La carga el hook con `require`, como la de DCS-Depth-of-Field.
+- **Qué anota** en `Camera6DOF_Hook.log`, en líneas `entrada directa: …`: los mandos que ve la DLL y con cuál de DCS casa cada uno; por cada eje asignado, cuánto se parecen las dos lecturas mientras DCS manda valores (comprueba nombres, sentido y escala); cada vez que **DCS se queda con un valor que no es el del mando** (`DCS se quedo en +0.600 … el mando esta en +0.000 (eje colgado…)`: el fallo, visto por primera vez desde fuera); cada vez que **el mod suelta un eje que sigues sujetando** (`suelta indebida`); cuándo la ventana de DCS deja de estar delante; y un resumen por eje cada minuto y al terminar la misión.
+- **Opción nueva `input_source`** (configurador → Avanzado → El mod → «Lectura de los mandos»): `compare` (de fábrica) o `dcs` (no carga la DLL). Una configuración sin esa opción usa `compare`.
+- Si la DLL no se puede cargar (un antivirus, una carpeta con caracteres raros), el log lo dice una vez y el mod funciona como antes.
+- **`Actualizar`**: con DCS abierto la DLL no se puede sustituir; ahora avisa y sigue con lo demás en vez de pararse. Esta primera vez no pasa (la DLL es nueva), pero para las siguientes versiones: actualiza con DCS cerrado.
+
+**Aviso honrado:** aquí no hay Windows ni mandos. La DLL está compilada y su lógica probada (la misma fuente compilada para Linux con un mando simulado: tabla `C6Input`, escala de los ejes, botones, setas), y el módulo que compara, con una DLL de mentira. Pero las llamadas a DirectInput **no se han ejecutado nunca** hasta que lo pruebes tú. Por eso esta versión no deja que la DLL mueva nada. Si DCS se cerrase o diese tirones al entrar en misión (no debería), pon `input_source = "dcs"` y mándame los logs.
+
+**Qué instalar:** el mod (`Actualizar.cmd`, con DCS cerrado). El plugin de Touch Portal y el de Stream Deck no cambian. El configurador es nuevo (por la opción).
+
+**Qué probar y qué mandar:**
+
+- Entra en una misión y usa la cámara como siempre, unos minutos, con **los tres mandos** (8BitDo, pedales, VKB si tiene ejes asignados): sticks sujetos, a fondo, soltados de golpe, y cambia de instancia alguna vez.
+- Mándame `Camera6DOF_Hook.log` (y el `.alt1.log` si existe) de las dos instancias. Lo que busco: que `la DLL ve N mando(s)` los liste todos, que cada mando de DCS diga `= mando N de la DLL`, que los resúmenes den una diferencia media cercana a 0, y las líneas `DCS se quedo en…` cuando un eje se quede colgado.
+- Si puedes, que la instale también el usuario del mando de Xbox 360 y mande su log: es quien tiene el fallo a menudo.
+- Con esos logs, el siguiente paso es que la cámara se mueva con la lectura directa (y desaparecen los ejes colgados y las sueltas).
+
 ## v0.37.2
 
 **Ejes: corregidas las sueltas indebidas (la cámara se paraba al sujetar el stick) y diagnóstico para leer los mandos directamente.**

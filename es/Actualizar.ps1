@@ -112,7 +112,18 @@ try {
             # copia la version nueva
             New-Item -ItemType Directory -Path $mod -Force | Out-Null
             New-Item -ItemType Directory -Path $hooks -Force | Out-Null
-            foreach ($n in $modFiles) { Copy-Item -LiteralPath (Join-Path $srcMod $n) -Destination (Join-Path $mod $n) -Force }
+            foreach ($n in $modFiles) {
+                # la DLL (c6input.dll) no se puede cambiar con DCS abierto: si es la misma no se toca; si no deja, se avisa y se sigue
+                $to = Join-Path $mod $n
+                if ($n -like '*.dll') {
+                    $from = Join-Path $srcMod $n
+                    if ((Test-Path -LiteralPath $to) -and ((Get-FileHash -LiteralPath $to).Hash -eq (Get-FileHash -LiteralPath $from).Hash)) { continue }
+                    try { Copy-Item -LiteralPath $from -Destination $to -Force -ErrorAction Stop }
+                    catch { Say ('[' + $d.Name + (L '] AVISO: no se ha podido copiar ' '] WARNING: could not copy ') + $n + (L ' (¿DCS abierto?). Cierra DCS y ejecuta Actualizar otra vez. Lo demás sí se ha copiado.' ' (is DCS running?). Close DCS and run Install again. Everything else was copied.')) }
+                    continue
+                }
+                Copy-Item -LiteralPath (Join-Path $srcMod $n) -Destination $to -Force
+            }
             Copy-Item -LiteralPath $srcHook -Destination (Join-Path $hooks 'Camera6DOF-hook.lua') -Force
             Say ('[' + $d.Name + (L '] Scripts copiada: ' '] Scripts copied: ') + ($modFiles.Count + 1) + (L ' archivos (v' ' files (v') + (Version $scripts) + ')')
         }

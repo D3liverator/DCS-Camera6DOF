@@ -11,3 +11,6 @@ Actualizar.ps1 -text
 
 # Paquete del plugin de Stream Deck (zip)
 *.streamDeckPlugin binary
+
+# DLL de lectura directa de los mandos (generada: dev/native/build.sh)
+*.dll binary

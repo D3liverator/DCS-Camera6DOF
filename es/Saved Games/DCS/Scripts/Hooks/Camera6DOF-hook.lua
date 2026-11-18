@@ -218,6 +218,7 @@ function H.bookmarkGoto(n)
     H.sendBtn('bm_goto', n)
 end
 local simOn = false                               -- hay una mision en marcha (entre onSimulationStart y onSimulationStop)
+hookModule('hook_mandos.lua')     -- Lectura directa de los mandos (c6input.dll): por ahora solo compara con lo que entrega DCS. Si falta o falla, el mod sigue igual.
 if not hookModule('hook_instance.lua') then return end   -- Varias instancias de DCS: boton que pasa el foco a la siguiente (vigilante switch_instance.ps1).
 local function bmTick(now)
     -- v0.16.2: el zoom de un marcador solo en F11 y en mision (fuera seguia cambiando el zoom de la otra vista hasta acabar el viaje)
@@ -439,6 +440,10 @@ local function tick()
     end
 
     H.poll()
+    if H.mandosTick then                        -- lectura directa de los mandos (fase de comparacion: no cambia nada)
+        local okM, eM = pcall(H.mandosTick, now)
+        if not okM and not H.mandosErr then H.mandosErr = true; H.log('entrada directa: ERROR (se deja de comparar): ' .. tostring(eM)); H.mandosTick = nil end
+    end
 
     if readyAt and now >= readyAt then
         readyAt = nil
@@ -578,6 +583,7 @@ local ok, err = pcall(function()
     cb.onSimulationStart = safe('onSimulationStart', function()
         H.S.journal('hook', 'onSimulationStart')
         reportedError = {}                  -- los errores se vuelven a anotar en cada mision
+        if H.mandosReset then pcall(H.mandosReset) end
         pcall(H.logReset); pcall(H.logCmdReset)     -- cupo de lineas por mision (el hook dura toda la sesion de DCS)
         H.cfg = H.S.load()                  -- permite editar la configuracion entre misiones
         if H.I18N then H.I18N.set(H.cfg and H.cfg.language) end
@@ -628,6 +634,7 @@ local ok, err = pcall(function()
     cb.onSimulationStop = safe('onSimulationStop', function()
         H.S.journal('hook', 'onSimulationStop')
         H.log(string.format('onSimulationStop: ordenes=%d fallos=%d', sentCount, sendFail))
+        if H.mandosSummary then H.mandosSummary() end
         H.log(string.format('motor: %s (ordenes=%d; mensajes del motor=%d)', linkLabel(), linkSeq, linkRecv))
         simOn = false                           -- fuera de mision no se manda nada (antes seguia mandando ordenes que fallaban en el menu)
         H.REC = nil                             -- Export para el grabador al terminar la mision
