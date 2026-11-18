@@ -80,19 +80,72 @@ async function idbSet(k, v){ try{ const d = await idb(); await new Promise((res,
 function safeName(n){ return n.replace(/[\\\/:*?"<>|\x00-\x1f]/g, '_').replace(/[. ]+$/, '').trim().slice(0, 60); }
 function pfFileName(n){ return safeName(n) + '.lua'; }
 
+/* La carpeta elegida puede ser Saved Games\DCS\Config, Saved Games\DCS (su Config esta dentro) o Saved Games (si solo hay una
+   carpeta DCS*). Cualquier otra se rechaza: antes se aceptaba sin mirar, no se encontraba nada y se guardaba en mal sitio. */
+let cfgRoot = null, cfgInfo = null;       // Saved Games\DCS (si se sabe cual es) y lo que se ha reconocido en la carpeta
+async function fsHas(dir, name, isDir){ try{ if(isDir) await dir.getDirectoryHandle(name); else await dir.getFileHandle(name); return true; }catch(e){ return false; } }
+async function fsText(dir, path){
+  try{ let d = dir; for(const p of path.slice(0, -1)) d = await d.getDirectoryHandle(p); return await (await (await d.getFileHandle(path[path.length - 1])).getFile()).text(); }catch(e){ return null; }
+}
+async function cfgLooks(dir){ for(const n of ['Camera6DOF.lua', 'Camera6DOF_Dispositivos.lua', 'options.lua']) if(await fsHas(dir, n)) return true; return false; }
+async function cfgResolve(dir){
+  if(dir.name === PF_DIR_NAME) return { cfg:null, root:null };
+  if(await cfgLooks(dir)) return { cfg:dir, root:null };
+  for(const n of ['bin', 'bin-mt', 'CoreMods']) if(await fsHas(dir, n, true))
+    return { err:'«' + dir.name + '» es la carpeta de instalación de DCS. La configuración del mod va en Saved Games: elige Saved Games\\DCS (o su carpeta Config).' };
+  if(await fsHas(dir, 'Config', true)) return { cfg:await dir.getDirectoryHandle('Config'), root:dir };
+  const subs = [];
+  try{ for await (const [name, hd] of dir.entries()) if(hd.kind === 'directory' && /^DCS(\.|$)/i.test(name) && await fsHas(hd, 'Config', true)) subs.push(name); }catch(e){}
+  if(subs.length === 1){ const r = await dir.getDirectoryHandle(subs[0]); return { cfg:await r.getDirectoryHandle('Config'), root:r }; }
+  if(subs.length > 1) return { err:'En «' + dir.name + '» hay varias carpetas de DCS (' + subs.sort().join(', ') + '). Elige la de la instancia que quieres configurar.' };
+  if(/^config$/i.test(dir.name)) return { cfg:dir, root:null };       // una Config en la que DCS aun no ha escrito nada
+  return { err:'«' + dir.name + '» no parece la carpeta de DCS de Saved Games: no tiene «Config», ni options.lua, ni archivos del mod. Elige Saved Games\\DCS (o su carpeta Config).' };
+}
+// lo que hay instalado: archivos del mod en Config y, si se conecto Saved Games\DCS, la version del mod en Scripts
+async function cfgScan(){
+  const I = { cfg:false, devs:false, cabs:false, mod:null, hook:null };
+  if(cfgDir){
+    I.cfg = await fsHas(cfgDir, 'Camera6DOF.lua'); I.devs = await fsHas(cfgDir, 'Camera6DOF_Dispositivos.lua'); I.cabs = await fsHas(cfgDir, 'Camera6DOF_Cabinas.lua');
+    if(cfgRoot){
+      I.hook = await fsHas(cfgRoot, 'Scripts', true) ? (await fsText(cfgRoot, ['Scripts', 'Hooks', 'Camera6DOF-hook.lua'])) != null : false;
+      const sh = await fsText(cfgRoot, ['Scripts', 'Camera6DOF', 'shared.lua']);
+      I.mod = sh == null ? '' : ((sh.match(/M\.VERSION\s*=\s*['"]([\d.]+)['"]/) || [])[1] || '?');
+    }
+  }
+  cfgInfo = I;
+}
 async function pfAttach(dir, opts){
   opts = opts || {};
-  if(dir.name === PF_DIR_NAME){ cfgDir = null; pfDir = dir; }
-  else { cfgDir = dir; pfDir = await dir.getDirectoryHandle(PF_DIR_NAME, { create:true }); }
+  const r = await cfgResolve(dir);
+  if(r.err) throw Object.assign(new Error(r.err), { name:'C6DFolder' });
+  const moved = !!(cfgDir && r.cfg && typeof cfgDir.isSameEntry === 'function' && !(await cfgDir.isSameEntry(r.cfg)));
+  if(!r.cfg){ cfgDir = null; cfgRoot = null; pfDir = dir; }
+  else { cfgDir = r.cfg; cfgRoot = r.root; pfDir = await cfgDir.getDirectoryHandle(PF_DIR_NAME, { create:true }); }
   pfNeedsPerm = false;
+  await cfgScan();
+  // otra carpeta (p. ej. la Config de la otra instancia): lo que se guarde va a ella, y se carga su configuracion
+  let movedMsg = null;
+  if(moved){
+    fileHandle = null; fileName = '';
+    if(typeof hdCab !== 'undefined') hdCab = undefined;
+    if(modDirty()){ loadedFromFile = false; movedMsg = 'Hay cambios sin guardar: no se ha cargado la configuración de «' + dirLabel() + '». Al guardar se escribirán en esa carpeta.'; }
+    else if(cfgInfo.cfg) loadedFromFile = false;
+    else { movedMsg = 'En «' + dirLabel() + '» no hay Camera6DOF.lua: sigue en pantalla la configuración que tenías; al guardar se creará ahí.'; loadedFromFile = false; saved = clone(DEFAULTS); }
+  }
   await pfList();
   if(typeof bmOnFolder === 'function') bmOnFolder();
   if(typeof vwLoad === 'function') await vwLoad();
   if(opts.autoload && cfgDir && !loadedFromFile && !modDirty()){
     try{ const hd = await cfgDir.getFileHandle('Camera6DOF.lua'); const f = await hd.getFile(); loadText(await f.text(), f.name, hd); }catch(e){ /* aun no existe */ }
   }
+  if(movedMsg) showLoadMsg('warn', movedMsg);
+  else if(cfgInfo && cfgInfo.mod === '' ) showLoadMsg('warn', 'En «' + cfgRoot.name + '\\Scripts» no encuentro el mod. Instálalo con Actualizar.cmd (o comprueba que esta es la carpeta de DCS que usas).');
+  else if(cfgInfo && cfgInfo.mod && typeof NX_VER === 'string' && cfgInfo.mod !== NX_VER)
+    showLoadMsg('warn', 'El mod instalado en «' + cfgRoot.name + '» es la v' + cfgInfo.mod + ' y este configurador es de la v' + NX_VER + ': puede faltar o sobrar alguna opción. Usa el configurador de tu versión o actualiza el mod con Actualizar.cmd.');
   updateCfgBtn();
 }
+// nombre para ensenar de la carpeta conectada: DCS\Config si se sabe cual es
+function dirLabel(){ return !cfgDir ? '' : cfgRoot ? cfgRoot.name + '\\' + cfgDir.name : cfgDir.name; }
 async function pfList(){
   pfNames = [];
   if(pfDir){
@@ -111,10 +164,11 @@ async function pfConnect(){
       if(s && await s.requestPermission({ mode:'readwrite' }) === 'granted') dir = s;
     }
     if(!dir) dir = await window.showDirectoryPicker({ id:'camera6dof-config', mode:'readwrite', startIn:'documents' });
+    clearLoadMsg();
     await pfAttach(dir, { autoload:true });
     await idbSet('dir', dir);
     toast('Carpeta conectada');
-  }catch(e){ if(e.name !== 'AbortError') showLoadMsg('err', 'No se pudo conectar la carpeta: ' + e.message); }
+  }catch(e){ if(e.name === 'C6DFolder') showLoadMsg('err', e.message); else if(e.name !== 'AbortError') showLoadMsg('err', 'No se pudo conectar la carpeta: ' + e.message); }
 }
 async function pfRestore(){
   paintProfiles();

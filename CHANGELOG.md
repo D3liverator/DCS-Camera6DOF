@@ -3,6 +3,24 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.36.1
+
+**El configurador reconoce bien la carpeta que se conecta y lo que hay instalado en ella.**
+
+Dos fallos de verdad, reproducidos con carpetas simuladas:
+
+- **Aceptaba cualquier carpeta sin mirar.** Si se elegía `Saved Games\DCS` en vez de su `Config` (o cualquier otra), decía «conectada», no encontraba ni `Camera6DOF.lua` ni los mandos, creaba ahí la carpeta de perfiles y al guardar escribía la configuración donde el mod no la lee. Ahora vale `Saved Games\DCS` (usa la `Config` de dentro; es lo que se pide desde ahora), su `Config`, o `Saved Games` si solo hay una carpeta de DCS; cualquier otra —la de instalación de DCS, una carpeta sin nada de DCS, `Saved Games` con varias instancias— se rechaza diciendo por qué y sin crear nada en ella.
+- **Al cambiar a la `Config` de la otra instancia seguía con la configuración anterior** y, peor, al guardar la escribía en la carpeta de la primera. Ahora se carga la configuración de la carpeta nueva y lo que se guarda va a ella. Si había cambios sin guardar no se pisan: se avisa y se guardarán en la carpeta nueva. Si en la nueva no hay `Camera6DOF.lua`, se dice y se crea al guardar.
+
+Además:
+
+- *Primeros pasos* dice lo que ha reconocido: `Camera6DOF.lua` (cargado o no), los mandos anotados por el mod con su fecha y, si se conectó `Saved Games\DCS`, **la versión del mod instalado**: aviso si no es la de este configurador, si el mod no está en `Scripts` o si falta el hook. El botón de la cabecera dice qué carpeta está conectada (`DCS.instancia1\Config conectada`).
+- Límites de la cabeza en cabina: los aviones de la instalación se buscan también en `CoreMods\aircraft` (antes solo en `Mods\aircraft`, y faltaban, por ejemplo, los de Heatblur).
+
+**Qué instalar:** solo cambia `Camera6DOF-Configurador.html` (el mod es el mismo salvo el número de versión; los plugins de Touch Portal y Stream Deck no cambian). La carpeta `Config` que tenías conectada sigue valiendo; para que compruebe el mod instalado, conecta `Saved Games\DCS` con «Cambiar de carpeta».
+
+**Qué probar:** conectar `Saved Games\DCS` y luego `Saved Games\DCS.instancia1`: en cada una debe salir su configuración y la versión del mod; guardar en una y comprobar que la otra no cambia. Si lo que veías mal era otra cosa, dime en qué apartado y qué archivo.
+
 ## v0.36.0
 
 **Plugin de Stream Deck.**

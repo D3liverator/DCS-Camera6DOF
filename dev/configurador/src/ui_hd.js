@@ -151,11 +151,17 @@ async function hdScan(){
   if(hdBusy) return; hdBusy = true; hdModsErr = '';
   const list = [];
   try{
-    const ac = await (await instDir.getDirectoryHandle('Mods')).getDirectoryHandle('aircraft');
-    for await (const [name, hd] of ac.entries()){
-      if(hd.kind !== 'directory') continue;
-      try{ await hd.getFileHandle('Views.lua'); list.push({ folder:name, dir:hd }); }catch(e){}
+    // los aviones estan en Mods\aircraft y en CoreMods\aircraft (como los busca el mod, hook_cabinas.lua)
+    let n = 0;
+    for(const base of ['Mods', 'CoreMods']){
+      let ac; try{ ac = await (await instDir.getDirectoryHandle(base)).getDirectoryHandle('aircraft'); }catch(e){ continue; }
+      n++;
+      for await (const [name, hd] of ac.entries()){
+        if(hd.kind !== 'directory' || list.some(x => x.folder === name)) continue;
+        try{ await hd.getFileHandle('Views.lua'); list.push({ folder:name, dir:hd }); }catch(e){}
+      }
     }
+    if(!n) throw new Error('sin carpetas');
     list.sort((a, b) => a.folder.localeCompare(b.folder));
   }catch(e){ hdModsErr = 'No encuentro Mods\\aircraft en la carpeta de instalación.'; }
   hdMods = list; hdBusy = false; renderMain();

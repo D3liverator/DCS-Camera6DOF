@@ -1,4 +1,4 @@
-# Camera6DOF v0.36.0
+# Camera6DOF v0.36.1
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -82,7 +82,7 @@ axis. The functions without a button (tracking, auto zoom, handheld camera…) a
 
 1. Load a mission. Freshly installed, the mod says on screen: *«Camera6DOF installed: no axis is assigned yet…»*.
    (With DCS open it has already listed your controllers in `Config\Camera6DOF_Dispositivos.lua`, which the configurator needs.)
-2. Open **`Camera6DOF-Configurador.html`** with Chrome or Edge and follow **First steps**: connect the `Saved Games\DCS\Config`
+2. Open **`Camera6DOF-Configurador.html`** with Chrome or Edge and follow **First steps**: connect the `Saved Games\DCS`
    folder, check that your controllers appear, assign each movement by moving its axis, and save.
 3. Load the mission again, press **F11** and move the axes: forward / back, left / right, up / down, turn, look up / down, roll
    and zoom. If a direction is reversed, tick **Invert** on that axis (Movement → Axes), save and load the mission again.
@@ -93,7 +93,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.36.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.36.1 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -107,8 +107,13 @@ list on the left and the chosen item on the right.
 `language` (`en` or `es`; Advanced → The mod). A new configuration, or a file without it, takes the language of the configurator.
 If it is not set, the mod uses English. The log files are always in Spanish.
 
-1. Press **«Connect DCS Config folder»** and choose `Saved Games\DCS\Config` (the browser remembers it). It then opens and saves
-   `Camera6DOF.lua` directly, reads your controllers and manages profiles and bookmarks.
+1. Press **«Connect DCS folder»** and choose `Saved Games\DCS` (the browser remembers it). It then opens and saves
+   `Camera6DOF.lua` directly, reads your controllers and manages profiles and bookmarks. Choosing its `Config` folder works too, and
+   so does `Saved Games` if you only have one DCS folder; any other folder (the DCS installation, for example) is rejected with an
+   explanation. *First steps* says what it has recognised: your `Camera6DOF.lua`, the controllers noted by the mod and —if you
+   connected `Saved Games\DCS`, not just `Config`— the version of the installed mod, with a warning if it is not the one of this
+   configurator or if the mod is not there. **With two instances**, each has its own `Config`: changing the folder with the same
+   button loads the configuration of that instance and what you save goes to it (unsaved changes are not overwritten: you are told).
 2. Change what you want and press **Save** (Ctrl/Cmd+S). The mod's configuration applies when the mission is loaded again.
 
 Without a connected folder, or in Firefox and Safari, you can open a file and download it (Advanced → File). When saving, the

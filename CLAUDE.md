@@ -151,6 +151,12 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     apartado, entrada)` y `nx_hand(pg, ruta, eje o botón)` para moverse por ella): `t_nx_cfg.py`, `t_nx_datos.py` y las de cada parte
     (`t_bm_cfg.py`, `t_rt_cfg.py`, `t_hd_cfg.py`, `configurador/*.py`…; mandos y carpetas simulados). El configurador anterior ya no existe.
   - El mod escribe los mandos con `H.writeDevices` (`hook_input.lua`, en `buildLayer`; `t_dispositivos.py`).
+  - **Carpeta conectada** (`ui_c.js`): `pfAttach` → `cfgResolve` acepta `Saved Games\DCS\Config`, `Saved Games\DCS` (`cfgRoot`; usa
+    su `Config`) o `Saved Games` con una sola carpeta `DCS*`, y rechaza lo demás (error `C6DFolder`) sin crear nada; `cfgScan` →
+    `cfgInfo` (archivos del mod y, con `cfgRoot`, versión instalada de `Scripts\Camera6DOF\shared.lua` frente a `NX_VER`, que sale
+    del pie `NX_CREDIT`); al cambiar de carpeta se suelta `fileHandle` y se carga la configuración de la nueva (con cambios sin
+    guardar, solo se avisa). `nxFound()` lo enseña en Primeros pasos. Prueba `t_cfg_carpeta.py` con `dev/tests/fakefs.js`
+    (File System Access API de mentira: `__fs.dir`, `__fs.pick`).
 - `TouchPortal/Camera6DOF.tpp` — **generado** (`dev/touchportal/build.sh`). `Camera6DOF-Airshow.tpz2` = la página del usuario (13 × 8,
   una mitad por instancia), pasada al plugin actual con `dev/touchportal/pagina_v29.py` desde su exportación.
 

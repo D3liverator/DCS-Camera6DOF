@@ -144,3 +144,10 @@ body.nx .f-l .hint{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-
 body.nx .f-l .hint.open{display:block;cursor:auto}
 body.nx .f-l .hint[hidden]{display:none}
 .nxlang{margin:0 4px 0 0} .nxlang button{padding:5px 9px;font:600 12px var(--fb)}
+
+/* lo reconocido en la carpeta conectada (Primeros pasos) */
+.nxfound{ list-style:none; margin:.5em 0 0; padding:0; }
+.nxfound li{ margin:.25em 0; }
+.nxfound li.ok b{ color:#3fb950; }
+.nxfound li.no b{ color:#d29922; }
+.nxfound li.na{ opacity:.8; }

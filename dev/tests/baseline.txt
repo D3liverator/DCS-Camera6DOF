@@ -18,6 +18,7 @@ t_cabina_out.py pass=16 fail=0 err=0
 t_cabinas.py pass=8 fail=0 err=0
 t_canal.py pass=9 fail=0 err=0
 t_cfg38.py pass=12 fail=0 err=0
+t_cfg_carpeta.py pass=13 fail=0 err=0
 t_cfgdef.py pass=2 fail=0 err=0
 t_cfgdef2.py pass=4 fail=0 err=0
 t_chase.py pass=13 fail=0 err=0

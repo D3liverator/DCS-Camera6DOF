@@ -1149,19 +1149,72 @@ async function idbSet(k, v){ try{ const d = await idb(); await new Promise((res,
 function safeName(n){ return n.replace(/[\\\/:*?"<>|\x00-\x1f]/g, '_').replace(/[. ]+$/, '').trim().slice(0, 60); }
 function pfFileName(n){ return safeName(n) + '.lua'; }
 
+/* La carpeta elegida puede ser Saved Games\DCS\Config, Saved Games\DCS (su Config esta dentro) o Saved Games (si solo hay una
+   carpeta DCS*). Cualquier otra se rechaza: antes se aceptaba sin mirar, no se encontraba nada y se guardaba en mal sitio. */
+let cfgRoot = null, cfgInfo = null;       // Saved Games\DCS (si se sabe cual es) y lo que se ha reconocido en la carpeta
+async function fsHas(dir, name, isDir){ try{ if(isDir) await dir.getDirectoryHandle(name); else await dir.getFileHandle(name); return true; }catch(e){ return false; } }
+async function fsText(dir, path){
+  try{ let d = dir; for(const p of path.slice(0, -1)) d = await d.getDirectoryHandle(p); return await (await (await d.getFileHandle(path[path.length - 1])).getFile()).text(); }catch(e){ return null; }
+}
+async function cfgLooks(dir){ for(const n of ['Camera6DOF.lua', 'Camera6DOF_Dispositivos.lua', 'options.lua']) if(await fsHas(dir, n)) return true; return false; }
+async function cfgResolve(dir){
+  if(dir.name === PF_DIR_NAME) return { cfg:null, root:null };
+  if(await cfgLooks(dir)) return { cfg:dir, root:null };
+  for(const n of ['bin', 'bin-mt', 'CoreMods']) if(await fsHas(dir, n, true))
+    return { err:'«' + dir.name + '» is the DCS installation folder. The configuration of the mod goes in Saved Games: choose Saved Games\\DCS (or its Config folder).' };
+  if(await fsHas(dir, 'Config', true)) return { cfg:await dir.getDirectoryHandle('Config'), root:dir };
+  const subs = [];
+  try{ for await (const [name, hd] of dir.entries()) if(hd.kind === 'directory' && /^DCS(\.|$)/i.test(name) && await fsHas(hd, 'Config', true)) subs.push(name); }catch(e){}
+  if(subs.length === 1){ const r = await dir.getDirectoryHandle(subs[0]); return { cfg:await r.getDirectoryHandle('Config'), root:r }; }
+  if(subs.length > 1) return { err:'In «' + dir.name + '» there are several DCS folders (' + subs.sort().join(', ') + '). Choose the one of the instance you want to configure.' };
+  if(/^config$/i.test(dir.name)) return { cfg:dir, root:null };       // una Config en la que DCS aun no ha escrito nada
+  return { err:'«' + dir.name + '» does not look like the DCS folder in Saved Games: it has no «Config», no options.lua and no files of the mod. Choose Saved Games\\DCS (or its Config folder).' };
+}
+// lo que hay instalado: archivos del mod en Config y, si se conecto Saved Games\DCS, la version del mod en Scripts
+async function cfgScan(){
+  const I = { cfg:false, devs:false, cabs:false, mod:null, hook:null };
+  if(cfgDir){
+    I.cfg = await fsHas(cfgDir, 'Camera6DOF.lua'); I.devs = await fsHas(cfgDir, 'Camera6DOF_Dispositivos.lua'); I.cabs = await fsHas(cfgDir, 'Camera6DOF_Cabinas.lua');
+    if(cfgRoot){
+      I.hook = await fsHas(cfgRoot, 'Scripts', true) ? (await fsText(cfgRoot, ['Scripts', 'Hooks', 'Camera6DOF-hook.lua'])) != null : false;
+      const sh = await fsText(cfgRoot, ['Scripts', 'Camera6DOF', 'shared.lua']);
+      I.mod = sh == null ? '' : ((sh.match(/M\.VERSION\s*=\s*['"]([\d.]+)['"]/) || [])[1] || '?');
+    }
+  }
+  cfgInfo = I;
+}
 async function pfAttach(dir, opts){
   opts = opts || {};
-  if(dir.name === PF_DIR_NAME){ cfgDir = null; pfDir = dir; }
-  else { cfgDir = dir; pfDir = await dir.getDirectoryHandle(PF_DIR_NAME, { create:true }); }
+  const r = await cfgResolve(dir);
+  if(r.err) throw Object.assign(new Error(r.err), { name:'C6DFolder' });
+  const moved = !!(cfgDir && r.cfg && typeof cfgDir.isSameEntry === 'function' && !(await cfgDir.isSameEntry(r.cfg)));
+  if(!r.cfg){ cfgDir = null; cfgRoot = null; pfDir = dir; }
+  else { cfgDir = r.cfg; cfgRoot = r.root; pfDir = await cfgDir.getDirectoryHandle(PF_DIR_NAME, { create:true }); }
   pfNeedsPerm = false;
+  await cfgScan();
+  // otra carpeta (p. ej. la Config de la otra instancia): lo que se guarde va a ella, y se carga su configuracion
+  let movedMsg = null;
+  if(moved){
+    fileHandle = null; fileName = '';
+    if(typeof hdCab !== 'undefined') hdCab = undefined;
+    if(modDirty()){ loadedFromFile = false; movedMsg = 'There are unsaved changes: the configuration of «' + dirLabel() + '» has not been loaded. Saving will write them to that folder.'; }
+    else if(cfgInfo.cfg) loadedFromFile = false;
+    else { movedMsg = 'In «' + dirLabel() + '» there is no Camera6DOF.lua: the configuration you had stays on screen; saving will create it there.'; loadedFromFile = false; saved = clone(DEFAULTS); }
+  }
   await pfList();
   if(typeof bmOnFolder === 'function') bmOnFolder();
   if(typeof vwLoad === 'function') await vwLoad();
   if(opts.autoload && cfgDir && !loadedFromFile && !modDirty()){
     try{ const hd = await cfgDir.getFileHandle('Camera6DOF.lua'); const f = await hd.getFile(); loadText(await f.text(), f.name, hd); }catch(e){ /* aun no existe */ }
   }
+  if(movedMsg) showLoadMsg('warn', movedMsg);
+  else if(cfgInfo && cfgInfo.mod === '' ) showLoadMsg('warn', 'In «' + cfgRoot.name + '\\Scripts» I cannot find the mod. Install it with Install.cmd (or check that this is the DCS folder you use).');
+  else if(cfgInfo && cfgInfo.mod && typeof NX_VER === 'string' && cfgInfo.mod !== NX_VER)
+    showLoadMsg('warn', 'The mod installed in «' + cfgRoot.name + '» is v' + cfgInfo.mod + ' and this configurator is for v' + NX_VER + ': some option may be missing or extra. Use the configurator of your version or update the mod with Install.cmd.');
   updateCfgBtn();
 }
+// nombre para ensenar de la carpeta conectada: DCS\Config si se sabe cual es
+function dirLabel(){ return !cfgDir ? '' : cfgRoot ? cfgRoot.name + '\\' + cfgDir.name : cfgDir.name; }
 async function pfList(){
   pfNames = [];
   if(pfDir){
@@ -1180,10 +1233,11 @@ async function pfConnect(){
       if(s && await s.requestPermission({ mode:'readwrite' }) === 'granted') dir = s;
     }
     if(!dir) dir = await window.showDirectoryPicker({ id:'camera6dof-config', mode:'readwrite', startIn:'documents' });
+    clearLoadMsg();
     await pfAttach(dir, { autoload:true });
     await idbSet('dir', dir);
     toast('Folder connected');
-  }catch(e){ if(e.name !== 'AbortError') showLoadMsg('err', 'Could not connect the folder: ' + e.message); }
+  }catch(e){ if(e.name === 'C6DFolder') showLoadMsg('err', e.message); else if(e.name !== 'AbortError') showLoadMsg('err', 'Could not connect the folder: ' + e.message); }
 }
 async function pfRestore(){
   paintProfiles();
@@ -1697,11 +1751,17 @@ async function hdScan(){
   if(hdBusy) return; hdBusy = true; hdModsErr = '';
   const list = [];
   try{
-    const ac = await (await instDir.getDirectoryHandle('Mods')).getDirectoryHandle('aircraft');
-    for await (const [name, hd] of ac.entries()){
-      if(hd.kind !== 'directory') continue;
-      try{ await hd.getFileHandle('Views.lua'); list.push({ folder:name, dir:hd }); }catch(e){}
+    // los aviones estan en Mods\aircraft y en CoreMods\aircraft (como los busca el mod, hook_cabinas.lua)
+    let n = 0;
+    for(const base of ['Mods', 'CoreMods']){
+      let ac; try{ ac = await (await instDir.getDirectoryHandle(base)).getDirectoryHandle('aircraft'); }catch(e){ continue; }
+      n++;
+      for await (const [name, hd] of ac.entries()){
+        if(hd.kind !== 'directory' || list.some(x => x.folder === name)) continue;
+        try{ await hd.getFileHandle('Views.lua'); list.push({ folder:name, dir:hd }); }catch(e){}
+      }
     }
+    if(!n) throw new Error('sin carpetas');
     list.sort((a, b) => a.folder.localeCompare(b.folder));
   }catch(e){ hdModsErr = 'I can\'t find Mods\\aircraft in the installation folder.'; }
   hdMods = list; hdBusy = false; renderMain();
@@ -2174,8 +2234,8 @@ function updateCfgBtn(){
   const b = $('#btnCfg'); if(!b) return;
   const on = !!(cfgDir || pfDir) && !pfNeedsPerm;
   b.setAttribute('aria-pressed', String(on));
-  b.replaceChildren(svg('folder'), pfNeedsPerm ? 'Reconnect Config folder…' : on ? 'DCS Config connected' : 'Connect DCS Config folder');
-  b.title = 'Saved Games\\DCS\\Config' + (cfgDir ? ' (' + cfgDir.name + ')' : '');
+  b.replaceChildren(svg('folder'), pfNeedsPerm ? 'Reconnect DCS folder…' : on ? (cfgDir ? dirLabel() + ' connected' : 'Profiles connected') : 'Connect DCS folder');
+  b.title = 'Saved Games\\DCS\\Config' + (cfgDir ? ' (' + dirLabel() + ')' : '');
 }
 function vwTab(which){ switchTab(which === 'view' ? 'view' : 'mod'); }
 
@@ -3264,6 +3324,21 @@ function nxMandos(){
     nxSub('Axes and buttons without their own controller use these. A different controller (for example pedals) is noted on its axis when you assign it.')];
 }
 /* ---------- primeros pasos ---------- */
+const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.36.1.';
+const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
+/* lo que el configurador ha reconocido en la carpeta conectada */
+function nxFound(){
+  const I = cfgInfo || {}, li = (ok, ...t) => h('li', { class: ok ? 'ok' : 'no' }, h('b', {}, ok ? '✓ ' : '✗ '), ...t), L = [];
+  L.push(li(loadedFromFile && I.cfg, I.cfg ? (loadedFromFile ? 'Camera6DOF.lua: loaded.' : 'Camera6DOF.lua: it is in the folder, but it has not been loaded (there are unsaved changes).') : 'Camera6DOF.lua: it does not exist yet; saving will create it.'));
+  L.push(li(NX.devs.length > 0, NX.devs.length ? 'Controllers noted by the mod: ' + NX.devs.length + (NX.devDate ? ' (' + NX.devDate + ').' : '.')
+    : I.devs ? 'Camera6DOF_Dispositivos.lua is there, but no controller could be read from it.' : 'The mod has not listed your controllers yet: open DCS once (the menu is enough) with Camera6DOF v0.28.0 or later.'));
+  if(I.mod == null) L.push(h('li', { class:'na' }, h('b', {}, '· '), 'Installed mod: it cannot be checked from the Config folder. If you want it checked, connect Saved Games\\DCS.'));
+  else if(I.mod === '') L.push(li(false, 'Installed mod: I cannot find it in ' + cfgRoot.name + '\\Scripts. Install it with Install.cmd.'));
+  else if(!I.hook) L.push(li(false, 'Installed mod: Scripts\\Hooks\\Camera6DOF-hook.lua is missing (DCS will not load it). Run Install.cmd again.'));
+  else if(I.mod === NX_VER) L.push(li(true, 'Installed mod: v' + I.mod + ', the same version as this configurator.'));
+  else L.push(li(false, 'Installed mod: v' + I.mod + '; this configurator is for v' + NX_VER + '. Use the configurator that comes with your version of the mod, or update the mod with Install.cmd.'));
+  return note('', 'info', h('div', {}, h('b', {}, dirLabel() + ' connected.')), h('ul', { class:'nxfound', id:'nxFound' }, ...L));
+}
 const NX_STEPS = [['DCS folder', 'where it is saved'], ['Your controller', 'which one you will use'], ['Axes', 'move them'], ['Done', 'let\'s fly']];
 function nxInicio(){
   const st = NX.step, nav = d => () => { NX.step = Math.max(0, Math.min(3, st + d)); renderMain(); };
@@ -3271,11 +3346,10 @@ function nxInicio(){
     last ? h('button', { type:'button', class:'btn primary', id:'nxFinish', onclick: async () => { await saveFile(); nxGo('movimiento'); } }, svg('save'), 'Save and finish') : h('button', { type:'button', class:'btn primary', id:'nxNext', onclick:nav(1) }, 'Next'));
   let card;
   if(st === 0){
-    card = [h('h3', {}, '1 · Connect your DCS folder'), nxSub('Es ', h('b', {}, 'Saved Games\\DCS\\Config'), ' (or the DCS.openbeta one). The configurator saves your configuration there and reads which controllers DCS sees. It only needs doing once: it is remembered.'),
+    card = [h('h3', {}, '1 · Connect your DCS folder'), nxSub('Es ', h('b', {}, 'Saved Games\\DCS'), ' (or DCS.openbeta, or the one of the instance you want to configure; its Config folder works too). The configurator saves your configuration there, reads which controllers DCS sees and checks the installed mod. You only do it once: it is remembered.'),
       !hasFS ? note('warn', 'info', 'This browser cannot open folders. With Chrome or Edge it saves directly; with this one, you can carry on and download the file at the end.')
-        : cfgDir ? note('', 'info', h('b', {}, cfgDir.name + ' connected. '), loadedFromFile ? 'Your Camera6DOF.lua has been loaded. ' : 'There is no Camera6DOF.lua yet: it will be created on saving. ',
-            NX.devs.length ? 'The mod has listed ' + NX.devs.length + ' controller(s).' : 'The mod has not listed your controllers yet: open DCS once (the menu is enough) with Camera6DOF v0.28.0 or later.')
-        : h('button', { type:'button', class:'btn primary', id:'nxConnect', onclick: () => pfConnect() }, svg('folder'), pfNeedsPerm ? 'Reconnect folder (permission)…' : 'Connect DCS Config folder…')];
+        : cfgDir ? [nxFound(), h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn sm', id:'nxChange', onclick: () => pfConnect() }, svg('folder'), 'Change folder…'))]
+        : h('button', { type:'button', class:'btn primary', id:'nxConnect', onclick: () => pfConnect() }, svg('folder'), pfNeedsPerm ? 'Reconnect folder (permission)…' : 'Connect DCS folder…')];
   } else if(st === 1){
     const P = nxPads(), names = NX.devs.length ? NX.devs.map(d => [d.name, d.axes.length + ' axes · ' + d.btns.length + ' buttons · seen by DCS']) : P.map(p => [nxDcsName(p) || nxPadName(p), 'seen by the browser']);
     const pats = (state.device_patterns || []).map(x => String(x).toLowerCase());
@@ -3353,7 +3427,7 @@ function nxRender(focusId){
         h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
         h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
   }
-  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.36.0.'));
+  kids.push(h('p', { class:'foot', id:'credit' }, NX_CREDIT));
   m.replaceChildren(...kids);
   renderHeader();
   paintLoadMsg(); paintProfiles();

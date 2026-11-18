@@ -5,8 +5,8 @@ function updateCfgBtn(){
   const b = $('#btnCfg'); if(!b) return;
   const on = !!(cfgDir || pfDir) && !pfNeedsPerm;
   b.setAttribute('aria-pressed', String(on));
-  b.replaceChildren(svg('folder'), pfNeedsPerm ? 'Reconectar carpeta Config…' : on ? 'Config de DCS conectada' : 'Conectar carpeta Config de DCS');
-  b.title = 'Saved Games\\DCS\\Config' + (cfgDir ? ' (' + cfgDir.name + ')' : '');
+  b.replaceChildren(svg('folder'), pfNeedsPerm ? 'Reconectar carpeta de DCS…' : on ? (cfgDir ? dirLabel() + ' conectada' : 'Perfiles conectados') : 'Conectar carpeta de DCS');
+  b.title = 'Saved Games\\DCS\\Config' + (cfgDir ? ' (' + dirLabel() + ')' : '');
 }
 function vwTab(which){ switchTab(which === 'view' ? 'view' : 'mod'); }
 

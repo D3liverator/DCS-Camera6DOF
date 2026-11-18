@@ -5,7 +5,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.36.0'
+M.VERSION = '0.36.1'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 

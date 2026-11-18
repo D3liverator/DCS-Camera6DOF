@@ -1,4 +1,4 @@
-# Camera6DOF v0.36.0
+# Camera6DOF v0.36.1
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -81,7 +81,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 
 1. Carga una misión. Recién instalado, el mod avisa en pantalla: *«Camera6DOF instalado: todavía no hay ningún eje asignado…»*.
    (Con DCS abierto ya ha apuntado tus mandos en `Config\Camera6DOF_Dispositivos.lua`, que es lo que necesita el configurador.)
-2. Abre **`Camera6DOF-Configurador.html`** con Chrome o Edge y sigue **Primeros pasos**: conectar la carpeta `Saved Games\DCS\Config`,
+2. Abre **`Camera6DOF-Configurador.html`** con Chrome o Edge y sigue **Primeros pasos**: conectar la carpeta `Saved Games\DCS`,
    comprobar que salen tus mandos, asignar cada movimiento moviendo su eje y guardar.
 3. Vuelve a cargar la misión, pulsa **F11** y mueve los ejes: adelante / atrás, izquierda / derecha, subir / bajar, girar, mirar
    arriba / abajo, alabeo y zoom. Si un sentido sale al revés, marca **Invertir** en ese eje (Movimiento → Ejes), guarda y vuelve a
@@ -92,7 +92,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.36.0 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.36.1 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -106,8 +106,13 @@ a la izquierda y lo elegido a la derecha.
 (`en` o `es`; Avanzado → El mod). Una configuración nueva, o un archivo que no la traiga, toma el idioma del configurador. Sin
 definir, el mod usa el inglés. Los logs están siempre en español.
 
-1. Pulsa **«Conectar carpeta Config de DCS»** y elige `Saved Games\DCS\Config` (el navegador lo recuerda). Así abre y guarda
-   `Camera6DOF.lua` directamente, lee tus mandos y gestiona los perfiles y los marcadores.
+1. Pulsa **«Conectar carpeta de DCS»** y elige `Saved Games\DCS` (el navegador lo recuerda). Así abre y guarda
+   `Camera6DOF.lua` directamente, lee tus mandos y gestiona los perfiles y los marcadores. También vale elegir su carpeta `Config`
+   o, si solo tienes una carpeta de DCS, `Saved Games`; cualquier otra (la de instalación de DCS, por ejemplo) se rechaza con su
+   explicación. En *Primeros pasos* dice lo que ha reconocido: tu `Camera6DOF.lua`, los mandos que ha anotado el mod y —si
+   conectaste `Saved Games\DCS`, no solo `Config`— la versión del mod instalado, con un aviso si no es la de este configurador o
+   si el mod no está. **Con dos instancias**, cada una tiene su `Config`: al cambiar de carpeta con el mismo botón se carga la
+   configuración de esa instancia y lo que guardes va a ella (si tenías cambios sin guardar no se pisan: se avisa).
 2. Cambia lo que quieras y pulsa **Guardar** (Ctrl/Cmd+S). La configuración del mod vale al volver a cargar la misión.
 
 Sin carpeta conectada, o en Firefox y Safari, se puede abrir un archivo y descargarlo (Avanzado → Archivo). Al guardar, el archivo

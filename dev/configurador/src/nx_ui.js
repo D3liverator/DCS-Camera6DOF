@@ -219,6 +219,21 @@ function nxMandos(){
     nxSub('Los ejes y botones sin mando propio usan estos. Un mando distinto (por ejemplo unos pedales) queda apuntado en su eje al asignarlo.')];
 }
 /* ---------- primeros pasos ---------- */
+const NX_CREDIT = 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.36.1.';
+const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
+/* lo que el configurador ha reconocido en la carpeta conectada */
+function nxFound(){
+  const I = cfgInfo || {}, li = (ok, ...t) => h('li', { class: ok ? 'ok' : 'no' }, h('b', {}, ok ? '✓ ' : '✗ '), ...t), L = [];
+  L.push(li(loadedFromFile && I.cfg, I.cfg ? (loadedFromFile ? 'Camera6DOF.lua: cargado.' : 'Camera6DOF.lua: está en la carpeta, pero no se ha cargado (hay cambios sin guardar).') : 'Camera6DOF.lua: aún no existe; se creará al guardar.'));
+  L.push(li(NX.devs.length > 0, NX.devs.length ? 'Mandos anotados por el mod: ' + NX.devs.length + (NX.devDate ? ' (' + NX.devDate + ').' : '.')
+    : I.devs ? 'Camera6DOF_Dispositivos.lua está, pero no se ha podido leer ningún mando.' : 'El mod aún no ha anotado tus mandos: abre DCS una vez (basta el menú) con Camera6DOF v0.28.0 o posterior.'));
+  if(I.mod == null) L.push(h('li', { class:'na' }, h('b', {}, '· '), 'Mod instalado: no se puede comprobar desde la carpeta Config. Si quieres que se compruebe, conecta Saved Games\\DCS.'));
+  else if(I.mod === '') L.push(li(false, 'Mod instalado: no lo encuentro en ' + cfgRoot.name + '\\Scripts. Instálalo con Actualizar.cmd.'));
+  else if(!I.hook) L.push(li(false, 'Mod instalado: falta Scripts\\Hooks\\Camera6DOF-hook.lua (DCS no lo cargará). Vuelve a ejecutar Actualizar.cmd.'));
+  else if(I.mod === NX_VER) L.push(li(true, 'Mod instalado: v' + I.mod + ', la misma versión que este configurador.'));
+  else L.push(li(false, 'Mod instalado: v' + I.mod + '; este configurador es de la v' + NX_VER + '. Usa el configurador que viene con tu versión del mod, o actualiza el mod con Actualizar.cmd.'));
+  return note('', 'info', h('div', {}, h('b', {}, dirLabel() + ' conectada.')), h('ul', { class:'nxfound', id:'nxFound' }, ...L));
+}
 const NX_STEPS = [['Carpeta de DCS', 'dónde se guarda'], ['Tu mando', 'cuál vas a usar'], ['Ejes', 'muévelos'], ['Listo', 'a volar']];
 function nxInicio(){
   const st = NX.step, nav = d => () => { NX.step = Math.max(0, Math.min(3, st + d)); renderMain(); };
@@ -226,11 +241,10 @@ function nxInicio(){
     last ? h('button', { type:'button', class:'btn primary', id:'nxFinish', onclick: async () => { await saveFile(); nxGo('movimiento'); } }, svg('save'), 'Guardar y terminar') : h('button', { type:'button', class:'btn primary', id:'nxNext', onclick:nav(1) }, 'Siguiente'));
   let card;
   if(st === 0){
-    card = [h('h3', {}, '1 · Conecta tu carpeta de DCS'), nxSub('Es ', h('b', {}, 'Saved Games\\DCS\\Config'), ' (o la de DCS.openbeta). El configurador guarda ahí tu configuración y lee qué mandos ve DCS. Solo hay que hacerlo una vez: se recuerda.'),
+    card = [h('h3', {}, '1 · Conecta tu carpeta de DCS'), nxSub('Es ', h('b', {}, 'Saved Games\\DCS'), ' (o DCS.openbeta, o la de la instancia que quieras configurar; también vale su carpeta Config). El configurador guarda ahí tu configuración, lee qué mandos ve DCS y comprueba el mod instalado. Solo hay que hacerlo una vez: se recuerda.'),
       !hasFS ? note('warn', 'info', 'Este navegador no puede abrir carpetas. Con Chrome o Edge se guarda directamente; con este, puedes seguir y descargar el archivo al final.')
-        : cfgDir ? note('', 'info', h('b', {}, cfgDir.name + ' conectada. '), loadedFromFile ? 'Se ha cargado tu Camera6DOF.lua. ' : 'Aún no hay Camera6DOF.lua: se creará al guardar. ',
-            NX.devs.length ? 'El mod ha anotado ' + NX.devs.length + ' mando(s).' : 'El mod aún no ha anotado tus mandos: abre DCS una vez (basta el menú) con Camera6DOF v0.28.0 o posterior.')
-        : h('button', { type:'button', class:'btn primary', id:'nxConnect', onclick: () => pfConnect() }, svg('folder'), pfNeedsPerm ? 'Reconectar carpeta (permiso)…' : 'Conectar carpeta Config de DCS…')];
+        : cfgDir ? [nxFound(), h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn sm', id:'nxChange', onclick: () => pfConnect() }, svg('folder'), 'Cambiar de carpeta…'))]
+        : h('button', { type:'button', class:'btn primary', id:'nxConnect', onclick: () => pfConnect() }, svg('folder'), pfNeedsPerm ? 'Reconectar carpeta (permiso)…' : 'Conectar carpeta de DCS…')];
   } else if(st === 1){
     const P = nxPads(), names = NX.devs.length ? NX.devs.map(d => [d.name, d.axes.length + ' ejes · ' + d.btns.length + ' botones · visto por DCS']) : P.map(p => [nxDcsName(p) || nxPadName(p), 'visto por el navegador']);
     const pats = (state.device_patterns || []).map(x => String(x).toLowerCase());
@@ -308,7 +322,7 @@ function nxRender(focusId){
         h('div', { class:'nxrail', role:'tablist', 'aria-label':V.t }, ...items.map(railItem)),
         h('div', { class:'nxgroup', id:'nxDetail' }, ...[].concat(cur.body()).flat().filter(Boolean))));
   }
-  kids.push(h('p', { class:'foot', id:'credit' }, 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.36.0.'));
+  kids.push(h('p', { class:'foot', id:'credit' }, NX_CREDIT));
   m.replaceChildren(...kids);
   renderHeader();
   paintLoadMsg(); paintProfiles();
