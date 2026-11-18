@@ -193,6 +193,7 @@ const RULES = [
   ['tp_buttons.b8', 'button'],
   ['remote.enabled', 'bool', true],
   ['remote.notify_port', 'int', 47700, 1024, 65535],
+  ['remote.notify_port2', 'int', 47701, 1024, 65535],
   ['remote.state_hz', 'num', 2, 0.2, 20],
   ['debug.overlay', 'bool', false],
   ['debug.journal', 'bool', true],
@@ -225,7 +226,7 @@ const ORDER = {
   "view_transition": ['duration', 'duration_long', 'max_distance'],
   "instance": ['switch', 'to1', 'to2', 'autostart'],
   "tp_buttons": ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8'],
-  "remote": ['enabled', 'port', 'notify_port', 'state_hz'],
+  "remote": ['enabled', 'port', 'notify_port', 'notify_port2', 'state_hz'],
   "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */

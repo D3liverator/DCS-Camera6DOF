@@ -94,7 +94,8 @@ def changed_groups(tests):
         elif f.startswith('es/Saved Games/DCS/Scripts/') or f.startswith('dev/grabador/'): groups.add('mod')
         elif f.startswith('dev/configurador/') or f == 'es/Camera6DOF-Configurador.html': groups.add('cfg')
         elif f.startswith('es/Actualizar'): groups.add('ps1')
-        elif f.startswith('es/TouchPortal/') or f.startswith('dev/touchportal/'): groups.add('ps1')   # t_actualizar mira la version del plugin
+        elif f.startswith('es/TouchPortal/') or f.startswith('dev/touchportal/'): groups.add('ps1'); single.add('t_streamdeck.py')   # t_actualizar mira la version del plugin; el de Stream Deck usa sus tablas
+        elif f.startswith('es/StreamDeck/') or f.startswith('dev/streamdeck/'): single.add('t_streamdeck.py')
     return groups, single
 
 def main():

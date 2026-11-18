@@ -154,6 +154,19 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
 - `TouchPortal/Camera6DOF.tpp` — **generado** (`dev/touchportal/build.sh`). `Camera6DOF-Airshow.tpz2` = la página del usuario (13 × 8,
   una mitad por instancia), pasada al plugin actual con `dev/touchportal/pagina_v29.py` desde su exportación.
 
+- `StreamDeck/com.deliverator.camera6dof.streamDeckPlugin` — **generado** (`dev/streamdeck/build.sh`): plugin de Stream Deck (v1, en
+  inglés), en Node.js 20 (el que trae Stream Deck 6.4+; `manifest.json` `Nodejs`, SDK 2, solo Windows). Fuentes en
+  `dev/streamdeck/`: `gen.py` (importa las tablas de `dev/touchportal/gen.py`: una orden nueva allí necesita su entrada en `AUTO`
+  —rótulo, dato y luz de la tecla— o `gen.py` falla; genera `manifest.json`, `bin/tablas.js`, `ui/tablas.js` e iconos),
+  `<uuid>.sdPlugin/bin/plugin.js` (a mano, ASCII: WebSocket con Stream Deck, UDP con el mod —mismo protocolo que `plugin.ps1`,
+  `getGroup` = `Get-Group`—, dibuja cada tecla en SVG con `setImage` y su estado 0 / 1 con `setState`), `ui/pi.html` (inspector de
+  propiedades: ajustes de la tecla, `setSettings`; ajustes del plugin, `setGlobalSettings`) y `vendor/ws` (biblioteca WebSocket,
+  MIT, copiada). Escucha el estado en el **47701** (`remote.notify_port2`; el 47700 es de Touch Portal). **No cambiar los UUID de
+  las acciones ni las claves de sus ajustes** (`func`, `op`, `inst`, `num`, `key`, `val`, `mode`, `label`, `show`, `light`): los
+  perfiles los guardan. Al cambiarlo: subir `VERSION` en `dev/streamdeck/gen.py`. Prueba `t_streamdeck.py` (un Stream Deck de
+  mentira, `sd_fake.js`, y el inspector en Chromium); se valida con `npx @elgato/cli validate`. No se ha probado con un Stream
+  Deck de verdad desde aquí.
+
 ### Fuera de `es/`
 
 - `dev/` — fuentes, pruebas y scripts (ver `dev/README.md`). `dev/PLAN.md` — plan acordado (los cuatro pasos están hechos) e ideas.
@@ -238,7 +251,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   argumentos. `Camera6DOF_Set` va cada fotograma mientras hay ejes movidos (si no cambia, cada 0,3 s; el motor para la cámara tras 1 s
   sin órdenes, `WATCHDOG`). Motor → hook: `res` (también órdenes rechazadas), `bm`, `tgt`, `view`, `az`, `rec` (`1|0 <archivo>`), `ch`
   (`1 <grupo>\t<unidad>\t<modo>\t<grupo de la órbita>` o `0`), `rf`, `rt`. En el motor `hookSend(tipo, datos)`; en el hook
-  `onEngineMsg` / `linkTick`. El único puerto UDP del mod es el del control remoto (`udp_port + 100`).
+  `onEngineMsg` / `linkTick`. El único puerto UDP del mod es el del control remoto (`udp_port + 100`); el estado sale hacia `remote.notify_port` (47700, Touch Portal) y `remote.notify_port2` (47701, Stream Deck).
 - **Orden de los argumentos:** `Camera6DOF_Set(fwd, up, right, pan, tilt, roll, modo, mmul, tmul, nivelado, banderas, fov)` (banderas:
   1 seguimiento, 2 zoom automático, 4 cámara en mano, 8 seguimiento fijo; `modo` no se usa), `Camera6DOF_BM('enter', capa, mapa, fov,
   duracion, 0)` y `Camera6DOF_Btn(nombre, arg, fov, mapa, codigoF11)`. `dev/grabador/reproducir.lua` pasa al formato actual las órdenes
@@ -298,7 +311,7 @@ control remoto, ejes y aviones que desaparecen al azar (ni un ERROR en los logs 
 
 1. Cambios en `es/` y `dev/`. Configurador: editar `dev/configurador/src/` y ejecutar `sh dev/configurador/build.sh`; con
    `NODE_PATH` donde esté `acorn`, para que regenere la versión inglesa (falla si queda un texto con acentos sin traducir). Plugin:
-   editar `dev/touchportal/gen.py` (y `plugin.ps1`) y `sh dev/touchportal/build.sh`.
+   editar `dev/touchportal/gen.py` (y `plugin.ps1`) y `sh dev/touchportal/build.sh`; el de Stream Deck, `sh dev/streamdeck/build.sh` (también tras cambiar `dev/touchportal/gen.py`).
 2. Pruebas: `python3 dev/tests/run_tests.py` (todas; ~1 min) o, mientras se trabaja, `--cambios` (solo los grupos afectados). No debe
    empeorar respecto a `baseline.txt` (toda en verde: cualquier FAIL es un fallo); si un cambio de comportamiento es intencionado,
    actualizar la prueba y la línea base con `--update-baseline` (no repite las pruebas si ya pasaron con esos archivos) y decirlo.

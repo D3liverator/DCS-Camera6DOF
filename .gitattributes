@@ -8,3 +8,6 @@
 
 # Actualizar.ps1: UTF-8 con BOM y CRLF (PowerShell 5.1 de Windows), tal cual
 Actualizar.ps1 -text
+
+# Paquete del plugin de Stream Deck (zip)
+*.streamDeckPlugin binary

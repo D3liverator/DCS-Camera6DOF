@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Camera6DOF</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #2d2d2d; color: #d8d8d8; font: 12px/1.35 "Segoe UI", Arial, sans-serif; }
+  body { padding: 6px 12px 14px 0; }
+  .row { display: flex; align-items: center; min-height: 30px; margin: 2px 0; }
+  .row > label { flex: 0 0 94px; text-align: right; padding-right: 11px; color: #969696; }
+  .row > select, .row > input { flex: 1 1 auto; min-width: 0; box-sizing: border-box; height: 26px; padding: 0 6px; border: 0; border-radius: 2px; background: #3d3d3d; color: #d8d8d8; font: inherit; }
+  .row > select:focus, .row > input:focus { outline: 1px solid #3d7ea6; }
+  .row > input[type=checkbox] { flex: 0 0 auto; width: 16px; height: 16px; }
+  h4 { margin: 12px 0 2px 105px; font-size: 11px; font-weight: 600; color: #969696; text-transform: uppercase; letter-spacing: .04em; }
+  details { margin-top: 12px; }
+  summary { margin-left: 105px; cursor: pointer; color: #969696; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  .note { margin: 6px 0 0 105px; color: #969696; font-size: 11px; }
+  #status { color: #c4d3dc; }
+</style>
+</head>
+<body>
+<div id="fields"></div>
+<h4>Key display</h4>
+<div class="row"><label for="d_label">Label</label><input id="d_label" type="text" placeholder="Automatic" maxlength="40"></div>
+<div class="row"><label for="d_show">Shows</label><select id="d_show"></select></div>
+<div class="row"><label for="d_light">Lights up with</label><select id="d_light"></select></div>
+<details>
+  <summary>Plugin settings (all keys)</summary>
+  <div class="row"><label for="g_port1">Instance 1 port</label><input id="g_port1" type="number" min="1024" max="65535" placeholder="47713"></div>
+  <div class="row"><label for="g_port2">Instance 2 port</label><input id="g_port2" type="number" min="1024" max="65535" placeholder="47714"></div>
+  <div class="row"><label for="g_statePort">State port</label><input id="g_statePort" type="number" min="1024" max="65535" placeholder="47701"></div>
+  <div class="row"><label for="g_folder1">Instance 1 folder</label><input id="g_folder1" type="text" placeholder="DCS"></div>
+  <div class="row"><label for="g_folder2">Instance 2 folder</label><input id="g_folder2" type="text" placeholder="empty = one instance only"></div>
+  <div class="row"><label for="g_followFocus">Follow window</label><input id="g_followFocus" type="checkbox"><span>&nbsp;Keys go to the active DCS window</span></div>
+  <div class="row"><label for="g_autoSwitcher">Switcher</label><input id="g_autoSwitcher" type="checkbox"><span>&nbsp;Start the window switcher automatically</span></div>
+</details>
+<div class="note" id="status">Camera6DOF</div>
+<script src="tablas.js"></script>
+<script>
+'use strict';
+var T = window.C6D_TABLAS, sock = null, ctx = '', kind = '', settings = {}, glob = {};
+var GDEF = { port1: '', port2: '', statePort: '', folder1: 'DCS', folder2: '', followFocus: true, autoSwitcher: true };
+function el(id) { return document.getElementById(id); }
+function send(o) { if (sock && sock.readyState === 1) sock.send(JSON.stringify(o)); }
+function save() { send({ event: 'setSettings', context: ctx, payload: settings }); }
+function addOpt(sel, text, value, parent) { var o = document.createElement('option'); o.textContent = text; o.value = value; (parent || sel).appendChild(o); }
+function current(f) {
+    var v = settings[f.id];
+    if (!f.options) return v != null ? String(v) : String(f.default || '');
+    if (v != null) for (var i = 0; i < f.options.length; i++) if (f.options[i][1] === String(v)) return String(v);
+    return f.default || f.options[0][1];
+}
+function stateList(sel, first) {
+    sel.innerHTML = '';
+    first.forEach(function (x) { addOpt(sel, x[0], x[1]); });
+    var groups = {};
+    T.states.forEach(function (s) {
+        if (!groups[s[1]]) { groups[s[1]] = document.createElement('optgroup'); groups[s[1]].label = s[1]; sel.appendChild(groups[s[1]]); }
+        addOpt(sel, s[2], s[0], groups[s[1]]);
+    });
+}
+function refreshOnly() {
+    var a = T.actions[kind]; if (!a) return;
+    var func = '';
+    a.fields.forEach(function (f) { if (f.id === 'func') func = current(f); });
+    a.fields.forEach(function (f) { if (f.only) el('row_' + f.id).style.display = f.only.indexOf(func) >= 0 ? '' : 'none'; });
+}
+function build() {
+    var box = el('fields'); box.innerHTML = '';
+    var a = T.actions[kind]; if (!a) return;
+    a.fields.forEach(function (f) {
+        var row = document.createElement('div'); row.className = 'row'; row.id = 'row_' + f.id;
+        var lb = document.createElement('label'); lb.textContent = f.label; lb.htmlFor = 'f_' + f.id; row.appendChild(lb);
+        var inp;
+        if (f.options) { inp = document.createElement('select'); f.options.forEach(function (o) { addOpt(inp, o[0], o[1]); }); }
+        else { inp = document.createElement('input'); inp.type = f.type === 'number' ? 'number' : 'text'; if (f.type === 'number') { inp.min = 1; inp.max = 999; } }
+        inp.id = 'f_' + f.id; inp.value = current(f);
+        inp.addEventListener(f.options ? 'change' : 'input', function () { settings[f.id] = inp.value; refreshOnly(); save(); });
+        row.appendChild(inp); box.appendChild(row);
+    });
+    refreshOnly();
+    stateList(el('d_show'), [['Automatic', 'auto'], ['Nothing', 'none']]);
+    stateList(el('d_light'), [['Automatic', 'auto'], ['Never', 'none']]);
+    el('d_label').value = settings.label || '';
+    el('d_show').value = settings.show || 'auto';
+    el('d_light').value = settings.light || 'auto';
+}
+function showGlobal() {
+    Object.keys(GDEF).forEach(function (k) {
+        var e = el('g_' + k), v = glob[k] == null ? GDEF[k] : glob[k];
+        if (e.type === 'checkbox') e.checked = !(v === false || v === 'false' || v === 0 || v === '0'); else e.value = v;
+    });
+}
+['d_label', 'd_show', 'd_light'].forEach(function (id) {
+    el(id).addEventListener(id === 'd_label' ? 'input' : 'change', function () { settings[id.substring(2)] = el(id).value; save(); });
+});
+Object.keys(GDEF).forEach(function (k) {
+    el('g_' + k).addEventListener('change', function () {
+        var e = el('g_' + k);
+        glob[k] = e.type === 'checkbox' ? e.checked : e.value.trim();
+        send({ event: 'setGlobalSettings', context: ctx, payload: glob });
+    });
+});
+// Stream Deck llama a esta funcion al abrir el inspector
+window.connectElgatoStreamDeckSocket = function (port, uuid, registerEvent, info, actionInfo) {
+    ctx = uuid;
+    var ai = {};
+    try { ai = JSON.parse(actionInfo); } catch (e) { ai = {}; }
+    kind = String(ai.action || '').split('.').pop();
+    settings = (ai.payload && ai.payload.settings) || {};
+    build();
+    sock = new WebSocket('ws://127.0.0.1:' + port);
+    sock.onopen = function () {
+        send({ event: registerEvent, uuid: uuid });
+        send({ event: 'getGlobalSettings', context: uuid });
+        send({ event: 'sendToPlugin', action: ai.action, context: uuid, payload: { c6d: 'status' } });
+    };
+    sock.onmessage = function (ev) {
+        var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (m.event === 'didReceiveGlobalSettings') { glob = (m.payload && m.payload.settings) || {}; showGlobal(); }
+        else if (m.event === 'didReceiveSettings') { settings = (m.payload && m.payload.settings) || {}; build(); }
+        else if (m.event === 'sendToPropertyInspector' && m.payload && m.payload.c6d === 'status') {
+            el('status').textContent = 'Camera6DOF plugin v' + m.payload.version + ' · ' + m.payload.text;
+        }
+    };
+};
+showGlobal();
+</script>
+</body>
+</html>

@@ -122,6 +122,7 @@ EN = {
     'remote.enabled': 'UDP remote control (Touch Portal); it turns itself off if its port is the same as another port of the mod',
     'remote.port': 'Port of the remote control (by default `udp_port` + 100)',
     'remote.notify_port': 'Port the state is sent to (Touch Portal plugin)',
+    'remote.notify_port2': 'Second port the state is sent to (Stream Deck plugin)',
     'remote.state_hz': 'State messages per second',
     'debug.overlay': 'Debug indicator on screen',
     'debug.journal': 'Boot journal in %TEMP%\\Camera6DOF_boot_journal.log',

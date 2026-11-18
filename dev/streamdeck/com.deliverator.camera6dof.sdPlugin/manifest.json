@@ -1,0 +1,251 @@
+{
+  "Name": "Camera6DOF",
+  "Version": "1.1.0.0",
+  "Author": "Deliverator",
+  "Actions": [
+    {
+      "Name": "Camera function",
+      "UUID": "com.deliverator.camera6dof.camera",
+      "Icon": "imgs/act_camera",
+      "Tooltip": "Turn a camera function on, off or toggle it: tracking, level horizon, auto zoom, handheld camera...",
+      "PropertyInspectorPath": "ui/pi.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/key_off",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        },
+        {
+          "Image": "imgs/key_on",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        }
+      ]
+    },
+    {
+      "Name": "Base speed",
+      "UUID": "com.deliverator.camera6dof.speed",
+      "Icon": "imgs/act_speed",
+      "Tooltip": "Raise, lower or reset the base speeds (keep the key held to repeat)",
+      "PropertyInspectorPath": "ui/pi.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/key_off",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        },
+        {
+          "Image": "imgs/key_on",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        }
+      ]
+    },
+    {
+      "Name": "Aircraft view",
+      "UUID": "com.deliverator.camera6dof.select",
+      "Icon": "imgs/act_select",
+      "Tooltip": "Choose an aircraft, onboard camera or bookmark, take it, or go now",
+      "PropertyInspectorPath": "ui/pi.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/key_off",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        },
+        {
+          "Image": "imgs/key_on",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        }
+      ]
+    },
+    {
+      "Name": "Bookmark",
+      "UUID": "com.deliverator.camera6dof.bookmark",
+      "Icon": "imgs/act_bookmark",
+      "Tooltip": "Save, next, previous, delete or go to a bookmark number",
+      "PropertyInspectorPath": "ui/pi.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/key_off",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        },
+        {
+          "Image": "imgs/key_on",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        }
+      ]
+    },
+    {
+      "Name": "Route",
+      "UUID": "com.deliverator.camera6dof.route",
+      "Icon": "imgs/act_route",
+      "Tooltip": "Camera routes: keyframes, play, stop, loop",
+      "PropertyInspectorPath": "ui/pi.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/key_off",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        },
+        {
+          "Image": "imgs/key_on",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        }
+      ]
+    },
+    {
+      "Name": "Depth of field",
+      "UUID": "com.deliverator.camera6dof.dof",
+      "Icon": "imgs/act_dof",
+      "Tooltip": "DCS-Depth-of-Field: focus, aperture, lens",
+      "PropertyInspectorPath": "ui/pi.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/key_off",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        },
+        {
+          "Image": "imgs/key_on",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        }
+      ]
+    },
+    {
+      "Name": "Depth of field: set a value",
+      "UUID": "com.deliverator.camera6dof.dofset",
+      "Icon": "imgs/act_dofset",
+      "Tooltip": "Set one value of DCS-Depth-of-Field",
+      "PropertyInspectorPath": "ui/pi.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/key_off",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        },
+        {
+          "Image": "imgs/key_on",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        }
+      ]
+    },
+    {
+      "Name": "Instances",
+      "UUID": "com.deliverator.camera6dof.focusto",
+      "Icon": "imgs/act_focusto",
+      "Tooltip": "Switch the DCS window and the target instance of the keys",
+      "PropertyInspectorPath": "ui/pi.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/key_off",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        },
+        {
+          "Image": "imgs/key_on",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        }
+      ]
+    },
+    {
+      "Name": "Status display",
+      "UUID": "com.deliverator.camera6dof.info",
+      "Icon": "imgs/act_info",
+      "Tooltip": "A key that only shows a piece of data of the mission (no command)",
+      "PropertyInspectorPath": "ui/pi.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/key_off",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        },
+        {
+          "Image": "imgs/key_on",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        }
+      ]
+    }
+  ],
+  "Category": "Camera6DOF",
+  "CategoryIcon": "imgs/category",
+  "CodePath": "bin/plugin.js",
+  "Description": "Remote control of the Camera6DOF mod for DCS World: airshow camera, aircraft view, bookmarks, routes and depth of field.",
+  "Icon": "imgs/plugin",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "6.4"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Nodejs": {
+    "Version": "20"
+  },
+  "UUID": "com.deliverator.camera6dof"
+}

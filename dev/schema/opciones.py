@@ -195,6 +195,7 @@ OPCIONES = [
     dict(p='remote.enabled', t='bool', d=True, extra=True, txt='Control remoto UDP (Touch Portal); se desactiva solo si su puerto coincide con otro del mod'),
     dict(p='remote.port', t='custom', extra=True, txt='Puerto del control remoto (por defecto `udp_port` + 100)'),
     dict(p='remote.notify_port', t='int', d=47700, lo=1024, hi=65535, extra=True, txt='Puerto al que se manda el estado (plugin de Touch Portal)'),
+    dict(p='remote.notify_port2', t='int', d=47701, lo=1024, hi=65535, extra=True, txt='Segundo puerto al que se manda el estado (plugin de Stream Deck)'),
     dict(p='remote.state_hz', t='num', d=2, lo=0.2, hi=20, extra=True, txt='Envíos de estado por segundo'),
     # --- diagnostico ---
     dict(p='debug.overlay', t='bool', d=False, txt='Indicador de depuración en pantalla'),

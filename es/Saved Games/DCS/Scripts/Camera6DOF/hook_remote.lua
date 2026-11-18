@@ -30,7 +30,7 @@ return function(H)
 --   op  = tap (pulsar y soltar; en las funciones de interruptor = alternar), toggle, on, off,
 --         down / up (mantener pulsado y soltar). Mientras se mantiene, el remitente repite 'down' (cada 0.5 s);
 --         si pasan 1.5 s sin repeticion la funcion se suelta sola (por si el programa se cierra con el boton pulsado).
--- Estado a 127.0.0.1:cfg.remote.notify_port, state_hz veces por segundo y en cuanto algo cambia:
+-- Estado a 127.0.0.1:cfg.remote.notify_port y notify_port2, state_hz veces por segundo y en cuanto algo cambia:
 --   C6S1 <puerto de ordenes> inst=<carpeta Saved Games> mission=0/1 view=free|object|external|orbit_free|other|none track=0/1 sticky=0/1
 --        level=0/1 boost_move=0/1 boost_turn=0/1 autozoom=0/1 group_fit=0/1 shake=0/1 speed_move=<m/s> speed_turn=<grados/s> ver=<version>
 --        rec=0/1 (grabador) chase=0/1 chase_grp=<grupo que sigue la vista de avion>
@@ -101,8 +101,8 @@ function H.remoteOpen(now)
     -- siguiente receivefrom del mismo socket falle con "connection reset" y retrasaria las ordenes
     local okT, tx = pcall(socket.udp)
     H.RM.sock, H.RM.tx, H.RM.port, H.RM.warned, H.RM.lastState = s, okT and tx or nil, H.cfg.remote.port, false, nil
-    H.log(string.format('control remoto: escuchando ordenes en 127.0.0.1:%d; estado a 127.0.0.1:%d (instancia %s)',
-        H.RM.port, H.cfg.remote.notify_port, H.RM.inst))
+    H.log(string.format('control remoto: escuchando ordenes en 127.0.0.1:%d; estado a 127.0.0.1:%d y %d (instancia %s)',
+        H.RM.port, H.cfg.remote.notify_port, H.cfg.remote.notify_port2, H.RM.inst))
     return true
 end
 -- descarta las ordenes acumuladas mientras no se leia el puerto (menu de DCS, carga de mision)
@@ -412,6 +412,16 @@ local function rtRead(now, enc)
     end
     return RTI.s
 end
+-- El estado y los avisos van a dos puertos: notify_port (plugin de Touch Portal) y notify_port2 (plugin de Stream Deck), para que
+-- los dos puedan estar en marcha a la vez (un puerto UDP solo lo puede escuchar un programa)
+local function notifySend(msg)
+    local r = H.cfg.remote
+    pcall(function() return H.RM.tx:sendto(msg, '127.0.0.1', r.notify_port) end)
+    if r.notify_port2 ~= r.notify_port and r.notify_port2 ~= H.RM.port then
+        pcall(function() return H.RM.tx:sendto(msg, '127.0.0.1', r.notify_port2) end)
+    end
+end
+
 function H.remoteState(now, force)
     if not H.RM.tx then return end
     local function b(name) return latched(H.FEATS[name]) and 1 or 0 end
@@ -423,7 +433,7 @@ function H.remoteState(now, force)
         (H.REC and H.REC.on) and 1 or 0, (H.CHASE and H.CHASE.on) and 1 or 0, (H.GRPMODE and not (H.CHASE and H.CHASE.on and H.CHASE.mode == 'onboard')) and 1 or 0, enc(H.CHASE and H.CHASE.on and H.CHASE.group or ''), H.NOTE.bm_i, H.NOTE.bm_n, enc(H.NOTE.bm_name), H.NOTE.grp_i, H.NOTE.grp_n, enc(H.NOTE.grp_name), H.TAKE and 1 or 0, enc(H.NOTE.msg)) .. tgtRead(now, enc) .. viewRead(now, enc) .. selRead(now, enc) .. rtRead(now, enc) .. ' cockpit=' .. (H.cockpitState and H.cockpitState() or 0) .. (H.dofState and H.dofState(now, enc) or '')
     if not force and st == H.RM.lastState and now - H.RM.stateT < 1 / H.cfg.remote.state_hz then return end
     H.RM.lastState, H.RM.stateT = st, now
-    pcall(function() return H.RM.tx:sendto('C6S1 ' .. H.RM.port .. ' ' .. st, '127.0.0.1', H.cfg.remote.notify_port) end)
+    notifySend('C6S1 ' .. H.RM.port .. ' ' .. st)
 end
 
 -- v0.31.0: aviso en el acto al plugin (sin esperar al estado): C6E1 <puerto de ordenes> <tipo> <datos...>. Hoy solo
@@ -434,7 +444,7 @@ function H.remoteEvent(kind, a, b)
         return
     end
     local msg = string.format('C6E1 %d %s %s %s', H.RM.port, tostring(kind), tostring(a), tostring(b))
-    pcall(function() return H.RM.tx:sendto(msg, '127.0.0.1', H.cfg.remote.notify_port) end)
+    notifySend(msg)
 end
 
 function H.remoteTick(now)

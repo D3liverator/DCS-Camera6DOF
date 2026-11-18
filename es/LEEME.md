@@ -1,4 +1,4 @@
-# Camera6DOF v0.35.1
+# Camera6DOF v0.36.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -27,6 +27,7 @@ Hecho por **Deliverator**. Probado con DCS World Stable en Windows.
 - **Recorridos de cámara:** listas de keyframes por las que la cámara pasa sola, con curva suave.
 - **Elegir y tomar:** para realizar en directo, se elige el avión, la cámara onboard o el marcador y se toma con un botón.
 - **Touch Portal:** plugin con todas las funciones y su estado, y una página lista para usar. Dos instancias de DCS a la vez.
+- **Stream Deck:** plugin con las mismas funciones; cada tecla enseña su dato y se enciende con su estado.
 - **Configurador HTML:** todas las opciones, perfiles, marcadores, recorridos, `View.lua` y `Server.lua` de DCS (incluida la caja de la
   cabeza en cabina de cada avión).
 - **Grabador** de sesiones para diagnosticar fallos.
@@ -48,6 +49,7 @@ Saved Games/DCS/Scripts/Camera6DOF/      sus módulos, el vigilante de instancia
                                          y la prueba del control remoto (Camera6DOF-RemoteTest.cmd)
 TouchPortal/Camera6DOF.tpp        plugin de Touch Portal
 TouchPortal/Camera6DOF-Airshow.tpz2  página de Touch Portal lista para usar (13×8, una mitad por instancia)
+StreamDeck/com.deliverator.camera6dof.streamDeckPlugin   plugin de Stream Deck (doble clic para instalarlo)
 ```
 
 ## Instalación
@@ -90,7 +92,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.35.1 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.36.0 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -328,6 +330,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `remote.enabled` | `true` / `false` | — | `true` | Control remoto UDP (Touch Portal); se desactiva solo si su puerto coincide con otro del mod |
 | `remote.port` | ver texto | — | — | Puerto del control remoto (por defecto `udp_port` + 100) |
 | `remote.notify_port` | entero de 1024 a 65535 | — | 47700 | Puerto al que se manda el estado (plugin de Touch Portal) |
+| `remote.notify_port2` | entero de 1024 a 65535 | — | 47701 | Segundo puerto al que se manda el estado (plugin de Stream Deck) |
 | `remote.state_hz` | número de 0.2 a 20 | — | 2 | Envíos de estado por segundo |
 | `debug.overlay` | `true` / `false` | `false` | `false` | Indicador de depuración en pantalla |
 | `debug.journal` | `true` / `false` | — | `true` | Diario de arranque en %TEMP%\Camera6DOF_boot_journal.log |
@@ -788,11 +791,13 @@ has elegido otro avión: entonces pasa el foco a ese. *APERTURA* y
 
 El plugin usa un canal UDP local que también puede usar otro programa **del mismo PC** (activado por defecto):
 
-- Cada instancia escucha órdenes en `127.0.0.1:` **`udp_port` + 100** y publica su estado en `127.0.0.1:47700` dos veces por segundo
-  y en cuanto algo cambia (todas en el mismo puerto; se distinguen por su puerto de órdenes).
+- Cada instancia escucha órdenes en `127.0.0.1:` **`udp_port` + 100** y publica su estado en `127.0.0.1:47700` (lo escucha el plugin de
+  Touch Portal) y en `127.0.0.1:47701` (el de Stream Deck) dos veces por segundo y en cuanto algo cambia (todas las instancias en los
+  mismos puertos; se distinguen por su puerto de órdenes).
 - Las órdenes hacen lo mismo que los botones, también en las funciones sin botón. Las que llegan con DCS en el menú se descartan, una
   orden de «mantener» se suelta sola si deja de repetirse, y los cambios de vista a menos de 0,35 s de otro se ignoran.
-- `remote = { enabled = true, port = 47713, notify_port = 47700, state_hz = 2 }` (normalmente no hace falta tocarlo).
+- `remote = { enabled = true, port = 47713, notify_port = 47700, notify_port2 = 47701, state_hz = 2 }` (normalmente no hace falta
+  tocarlo).
 - **Probarlo sin Touch Portal:** con DCS en una misión, `Scripts\Camera6DOF\Camera6DOF-RemoteTest.cmd` muestra el estado de cada
   instancia y manda órdenes con el teclado (cierra antes Touch Portal: los dos escuchan en el 47700).
 
@@ -830,6 +835,62 @@ estado: C6S1 <puerto de órdenes> inst=<carpeta> mission=0|1 view=free|object|ex
         (textos codificados como en una URL: %20 = espacio, UTF-8; i = 0 = ninguno)
 aviso:  C6E1 <puerto de órdenes> tpbtn <1-8> <1|0>   (botón del mando para Touch Portal pulsado / soltado; se manda en el acto)
 ```
+
+## Stream Deck
+
+`StreamDeck\com.deliverator.camera6dof.streamDeckPlugin` maneja el mod desde un Stream Deck de Elgato con las **mismas funciones que
+el plugin de Touch Portal** y las dos instancias de DCS. Puede estar en marcha a la vez que Touch Portal (cada plugin escucha el
+estado del mod en su puerto). **El plugin está en inglés**; los textos que manda el mod van en el idioma del mod.
+
+**Requisitos.** Windows, la aplicación Stream Deck **6.4 o posterior** (trae el Node.js con el que funciona el plugin: no hay que
+instalar nada más) y Camera6DOF v0.36.0 o posterior.
+
+**Instalación.** Doble clic en `com.deliverator.camera6dof.streamDeckPlugin` y acepta en Stream Deck. Las acciones salen en la lista
+de la derecha, en la categoría **Camera6DOF**. **Al actualizar** a una versión con plugin nuevo, doble clic otra vez en el archivo
+nuevo; si Stream Deck dice que ya está instalado, desinstálalo antes (*Preferencias → Plugins*) y repite.
+
+**Acciones.** Se arrastra una a una tecla y se elige qué hace en el panel de abajo:
+
+| Acción | Opciones | Mantener pulsada |
+|---|---|---|
+| Camera function | Tracking, Locked tracking, Level horizon, Auto zoom, Group framing, Handheld camera, Alternative translation / turn speed, Recorder, Aircraft view, Group orbit × Toggle / Turn on / Turn off / On while held | con *On while held*, activa mientras se pulsa |
+| Base speed | Translation + / −, Turn + / −, Reset | se repite |
+| Aircraft view | *Choose* (avión, cámara onboard, marcador: siguiente / anterior), *Take* (orbit, onboard, free camera, free orbit, tracking, cockpit), *Cockpit: leave / return*, *Go now*, *View* | — |
+| Bookmark | Save, Next, Previous, Delete, Go to number | — |
+| Route | keyframes, Play, Stop, Loop, Play route number, Go to keyframe number | — |
+| Depth of field | foco, diafragma y lente (elegir y tomar), encender / apagar | — |
+| Depth of field: set a value | un ajuste de DCS-Depth-of-Field con su valor, al momento o con transición | — |
+| Instances | Instance 1 / 2 / The other instance (cambian la ventana de DCS y el destino), Target only | — |
+| Status display | no manda nada: enseña un dato de la misión | — |
+
+Todas (menos *Instances*) terminan con **DCS instance**: *Active instance* (la de destino; es la que viene puesta), *Instance 1*,
+*Instance 2* o *Both*. Con una sola instancia de DCS no hay que tocarla. Una tecla con instancia fija lleva su número abajo a la
+izquierda.
+
+**Lo que enseña cada tecla.** El plugin dibuja la tecla: arriba el rótulo de la función, en el centro su dato (el avión que elegiría
+la flecha, el grupo seguido, el número f, el recorrido…) y abajo su posición en la lista (`[3/6]`). El fondo dice el estado: **verde**
+con una franja blanca = encendido (seguimiento, vista activa, recorrido en marcha, instancia de destino…), **ámbar** = a medias
+(modo cabina con la cámara fuera de la cabina), azul = apagado y **gris** = sin datos de esa instancia (DCS cerrado o en el menú).
+Los nombres largos se parten en líneas y bajan de tamaño. En *Key display* se cambia todo eso tecla a tecla: **Label** (el rótulo;
+vacío = el automático), **Shows** (el dato: *Automatic*, *Nothing* o cualquiera de los estados del mod —los mismos que en Touch
+Portal—) y **Lights up with** (el estado que la enciende). Con *Status display* y *Shows* se hace una tecla que solo enseña un
+dato: distancia al objetivo, velocidad, marcador actual, enfoque, último aviso…
+
+Si le pones un icono o un título propio a la tecla en Stream Deck, mandan los tuyos.
+
+**Ajustes del plugin** (en el panel de cualquier tecla, *Plugin settings*; valen para todas): puerto de órdenes de la instancia 1
+(47713) y de la 2 (47714) —son `udp_port` + 100 de cada instancia—, puerto de estado (47701, `remote.notify_port2` del mod), carpeta
+de Saved Games de cada instancia (la de la 2, vacía si solo usas una), si el destino sigue a la ventana de DCS activa y si el plugin
+arranca el vigilante de cambio de ventana (ver «Varias instancias de DCS»). Debajo sale la versión del plugin y el estado de cada
+instancia, para comprobar de un vistazo que el mod responde.
+
+**Lo que no tiene** respecto a Touch Portal: los eventos (en Stream Deck la tecla ya enseña el estado), los botones del mando para
+Touch Portal y una página hecha: las teclas se colocan a mano. El modelo de 15 teclas da para una página por tema (vistas y aviones,
+seguimiento y zoom, marcadores y recorridos, profundidad de campo) con las carpetas o páginas de Stream Deck.
+
+**Si no funciona:** el registro del plugin es `%TEMP%\Camera6DOF_StreamDeck.log` (dice a qué puertos manda, cada orden y cuántos
+estados recibe de cada instancia). Teclas en gris con DCS en una misión = no llega el estado: comprueba que el mod es v0.36.0 o
+posterior (en `Logs\Camera6DOF_Hook.log` debe salir «estado a 127.0.0.1:47700 y 47701») y los puertos de los ajustes.
 
 ## Multijugador
 

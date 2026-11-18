@@ -3,6 +3,24 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.36.0
+
+**Plugin de Stream Deck.**
+
+- Nuevo `StreamDeck\com.deliverator.camera6dof.streamDeckPlugin`: maneja el mod desde un Stream Deck de Elgato con las mismas órdenes que el plugin de Touch Portal (las 78: funciones de cámara, velocidades, elegir / tomar / ir, marcadores, recorridos, profundidad de campo y sus ajustes, cambio de instancia) y las dos instancias de DCS.
+- **Cada tecla se dibuja sola:** rótulo de la función, su dato (el avión que elegiría la flecha, el grupo seguido, el número f, el recorrido…) y su posición en la lista; fondo verde = encendido, ámbar = modo cabina fuera, azul = apagado, gris = sin datos de esa instancia. En el panel de la tecla (*Key display*) se cambia el rótulo, el dato que enseña (cualquiera de los 93 estados del mod, los mismos que en Touch Portal) y el estado que la enciende. La acción *Status display* hace una tecla que solo enseña un dato.
+- *Camera function* tiene además *On while held* (activa mientras se pulsa) y *Base speed* se repite al mantener.
+- Los ajustes del plugin (puertos, carpetas de las instancias, seguir la ventana activa, arrancar el vigilante) están en el panel de cualquier tecla, en *Plugin settings*, con la versión del plugin y el estado de cada instancia.
+- Funciona a la vez que Touch Portal: el mod manda ahora su estado a dos puertos, el 47700 (Touch Portal, como siempre) y el 47701 (Stream Deck; opción nueva `remote.notify_port2`).
+- Requisitos: Windows y la aplicación Stream Deck 6.4 o posterior (el plugin usa el Node.js que trae; no hay que instalar nada).
+- Lo que no lleva: eventos (la tecla ya enseña el estado), los botones del mando para Touch Portal y un perfil hecho; las teclas se colocan a mano.
+
+**Sin probar con un Stream Deck de verdad.** Está probado con un Stream Deck simulado (el protocolo, las 96 opciones de las acciones, el dibujo de las teclas, las dos instancias, el panel de ajustes) y validado con la herramienta oficial de Elgato, pero no en un aparato: es una primera versión para probar.
+
+**Qué instalar:** el mod (`Actualizar.cmd`; hace falta por el puerto nuevo) y, para Stream Deck, doble clic en `StreamDeck\com.deliverator.camera6dof.streamDeckPlugin`. El plugin y la página de Touch Portal no cambian.
+
+**Qué probar:** (1) que el plugin se instala y sus nueve acciones salen en la categoría Camera6DOF; (2) con DCS en una misión, una tecla *Camera function → Tracking*: debe encender y apagar el seguimiento y ponerse verde con el nombre del grupo; (3) *Aircraft view → Choose: next aircraft* y *Take: tracking*; (4) cómo se leen los textos en las teclas (tamaño, cortes de línea); (5) con dos instancias, la acción *Instances*. Si las teclas se quedan en gris o algo no sale, manda `%TEMP%\Camera6DOF_StreamDeck.log`.
+
 ## v0.35.1
 
 **El seguimiento ya no se va tras las bengalas.**

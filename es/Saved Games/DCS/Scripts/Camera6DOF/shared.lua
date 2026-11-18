@@ -5,7 +5,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.35.1'
+M.VERSION = '0.36.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -173,6 +173,7 @@ local RULES = {
     { 'tp_buttons.b8', 'button' },
     { 'remote.enabled', 'bool', true },
     { 'remote.notify_port', 'int', 47700, 1024, 65535 },
+    { 'remote.notify_port2', 'int', 47701, 1024, 65535 },
     { 'remote.state_hz', 'num', 2, 0.2, 20 },
     { 'debug.overlay', 'bool', false },
     { 'debug.journal', 'bool', true },
