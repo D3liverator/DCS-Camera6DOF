@@ -1,4 +1,4 @@
-# Camera6DOF v0.37.0
+# Camera6DOF v0.37.1
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -92,7 +92,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.37.0 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.37.1 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -499,6 +499,10 @@ Guarda posiciones de cámara y vuelve a ellas con viaje suave, en la cámara lib
 encenderlo (el que ya se sigue o, sin seguimiento, el que mira la cámara) aunque otro quede más cerca, y el grupo se **congela** con los aviones que tiene en ese momento (si uno se separa sale, si vuelve entra, pero no entra
 ninguno nuevo). Sin él, el grupo elegido con «avión siguiente / anterior» dura `track.hop_hold` segundos y vuelve la elección
 automática.
+
+El seguimiento fijo puede dejarse siempre puesto: cada vez que **enciendes el seguimiento** con él puesto, se fija el avión o grupo
+que está en pantalla en ese momento (el de la vista de avión o el más cercano al centro de la imagen). Si no hay ninguno delante
+de la cámara, se fija el primero que elija el seguimiento. Así, apuntar a un avión y pulsar el seguimiento es seguirlo a él.
 
 ## Zoom automático
 

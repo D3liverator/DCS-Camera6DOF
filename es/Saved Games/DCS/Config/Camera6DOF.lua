@@ -1,4 +1,4 @@
--- Camera6DOF v0.37.0 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua; la de partida: sin ejes ni botones, que se asignan con Camera6DOF-Configurador.html)
+-- Camera6DOF v0.37.1 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua; la de partida: sin ejes ni botones, que se asignan con Camera6DOF-Configurador.html)
 -- Se vuelve a leer al iniciar cada mision (no hace falta reiniciar DCS).
 return {
     enabled = true,

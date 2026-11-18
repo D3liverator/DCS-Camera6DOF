@@ -3326,7 +3326,7 @@ function nxMandos(){
     nxSub('Axes and buttons without their own controller use these. A different controller (for example pedals) is noted on its axis when you assign it.')];
 }
 /* ---------- primeros pasos ---------- */
-const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.37.0.';
+const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.37.1.';
 const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
 /* lo que el configurador ha reconocido en la carpeta conectada */
 function nxFound(){

@@ -27,7 +27,16 @@ local function send(f, op) BUS.send(47713, string.format('C6R1 %d %s %s', os.tim
 local function ST() local r=BUS.sent(47700); return r[#r] or '' end
 -- el elegido en Touch Portal: el que no esta en camara
 local function selTo(name) for _=1,3 do if ST():find('sel_ac='..name, 1, true) then return end; send('sel_ac_next'); W.frame(40) end end
-if SC=='sin' then
+if SC=='re' or SC=='nada' then
+  -- el fijo se queda puesto de una vez anterior (fijado BRAVO); con el seguimiento apagado la camara se lleva a mirar a ALFA
+  -- ('re') o al cielo ('nada'), y se enciende el seguimiento
+  send('track','on'); W.frame(150); send('sticky','on'); W.frame(120); R.tgt0=ST():match('tgt=(%S+)')
+  send('track','off'); W.frame(30); R.st0=ST():match(' sticky=(%d)')
+  if SC=='re' then W.cam={p=W.cam.p,x={x=1,y=0,z=0},y={x=0,y=1,z=0},z={x=0,y=0,z=1}}
+  else W.cam={p=W.cam.p,x={x=0,y=1,z=0},y={x=-1,y=0,z=0},z={x=0,y=0,z=1}} end
+  W.frame(30); R.sel=ST():match('sel_ac=(%S+)')
+  send('track','on'); W.frame(200)
+elseif SC=='sin' then
   selTo('BRAVO-1'); R.sel=ST():match('sel_ac=(%S+)')
   send('sticky','on'); W.frame(10); send('track','on'); W.frame(120)
 else
@@ -64,4 +73,10 @@ R = run('con')
 Qs = [l for l in (R.get('log') or '').splitlines() if 'seguimiento: calidad en 30 s' in l]
 chk('K3. v0.33.11: con el seguimiento, cada 30 s el log del motor dice la calidad de los datos (fotogramas, repetidos, saltos de la posicion)',
     len(Qs) >= 1 and 'fotogramas de' in Qs[0] and 'maximo' in Qs[0], Qs[:1] or (R.get('log') or '')[-300:])
+R = run('re')
+chk('K4. v0.37.1: con el seguimiento fijo ya puesto (fijado BRAVO de antes) y la camara mirando a ALFA, encender el seguimiento fija a ALFA, el que esta en pantalla',
+    R.get('tgt0') == 'BRAVO-1' and R.get('st0') == '1' and R.get('tgt') == 'ALFA-1' and R.get('tgt2') == 'ALFA-1' and 'el que esta en pantalla' in R.get('log', ''), {k: v for k, v in R.items() if k != 'log'})
+R = run('nada')
+chk('K5. ... y sin ningun avion en pantalla, suelta el anterior y fija el primero que elige el seguimiento',
+    R.get('tgt0') == 'BRAVO-1' and R.get('tgt') in ('ALFA-1', 'BRAVO-1') and R.get('tgt2') == R.get('tgt') and 'ningun avion en pantalla' in R.get('log', '') and 'ERROR' not in R.get('log', ''), {k: v for k, v in R.items() if k != 'log'})
 print('%d / %d' % (sum(res), len(res)))

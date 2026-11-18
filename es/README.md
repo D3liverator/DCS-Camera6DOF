@@ -1,4 +1,4 @@
-# Camera6DOF v0.37.0
+# Camera6DOF v0.37.1
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -93,7 +93,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.37.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.37.1 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -504,6 +504,10 @@ aircraft).
 one already followed or, without tracking, the one the camera looks at) even if another one gets closer, and the group is **frozen** with the aircraft it has at that moment (if one splits off it leaves, if it returns it joins,
 but no new one joins). Without it, the group chosen with «next / previous aircraft» lasts `track.hop_hold` seconds and then the
 automatic choice returns.
+
+Locked tracking can be left always on: every time you **turn tracking on** with it on, it locks onto the aircraft or group that is
+on screen at that moment (the one of the aircraft view or the one closest to the centre of the image). If there is none in front
+of the camera, it locks onto the first one tracking chooses. So pointing at an aircraft and pressing tracking follows that one.
 
 ## Auto zoom
 

@@ -358,6 +358,11 @@ return function(B)
         B.trk.forceUntil = (not B.trk.sticky and B.trackHopHold > 0) and (B.ctx.now() + B.trackHopHold) or nil
     end
     function B.M.trackForced() return B.trk.force end
+    -- suelta el avion fijado: con el seguimiento fijo, se fijara el primero que elija el seguimiento
+    function B.M.forceClear()
+        B.trk.force, B.trk.forceUntil, B.trk.forceUnit, B.trk.ids, B.trk.nextT = nil, nil, nil, nil, 0
+        B.trk.pool, B.trk.poolFor = nil, nil
+    end
     -- v0.34.0: seguimiento tomado de un solo avion (sin su formacion). Al cambiar se rehace el grupo
     function B.M.setSolo(on)
         on = on and true or false

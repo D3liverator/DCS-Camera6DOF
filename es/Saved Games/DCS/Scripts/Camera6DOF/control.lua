@@ -442,6 +442,26 @@ function K.button(name, arg, fov, map, freeCode)
     return 'ok'
 end
 
+-- v0.37.1: el seguimiento se enciende con el seguimiento fijo ya puesto (a peticion del usuario): se fija el avion que esta en
+-- pantalla en ese momento (el de la vista de avion o al que mira la camara), no el que quedo fijado la vez anterior. Sin ninguno
+-- en pantalla se suelta el anterior y se fija el primero que elija el seguimiento.
+local function stickyOnScreen()
+    if not (C.BM and C.BM.forceTarget) or not inFree() then return end
+    local list = acList()
+    local id
+    if chaseOn() then local ids = CH().shown(); id = ids and ids[1]
+    else local e = CH() and CH().looked(list); id = e and e.id end
+    if id == nil then
+        if C.BM.forceClear then pcall(C.BM.forceClear) end
+        log('seguimiento fijo: ningun avion en pantalla al encender el seguimiento: se fija el primero que elija')
+        return
+    end
+    local name = tostring(id)
+    for _, e in ipairs(list) do if e.id == id then name = e.name end end
+    pcall(C.BM.forceTarget, id)
+    log('seguimiento fijo: objetivo ' .. name .. ', el que esta en pantalla (seguimiento encendido con el fijo puesto)')
+end
+
 -- cada fotograma (director): lo pendiente de entrar en F11
 function K.tick(now)
     -- seguimiento fijo recien encendido: su objetivo es el avion elegido
@@ -450,7 +470,10 @@ function K.tick(now)
         if sticky and not SEL.sticky then
             if SEL.takeId and C.BM.forceTarget then pcall(C.BM.forceTarget, SEL.takeId)     -- tomar seguimiento: el avion elegido
             else stickyApply('seguimiento fijo encendido') end
+        elseif trOn and SEL.trOn == false and sticky and not SEL.take then
+            stickyOnScreen()
         end
+        SEL.trOn = trOn and true or false
         if sticky then SEL.takeId = nil end
         -- el seguimiento tomado se acaba al apagar el seguimiento o el fijo (1 s de margen: los interruptores llegan del hook)
         if SEL.take and not (trOn and sticky) and now - (SEL.takeT or 0) > 1 then SEL.take, SEL.takeId = nil, nil end

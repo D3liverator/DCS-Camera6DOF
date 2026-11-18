@@ -3,6 +3,20 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.37.1
+
+**Seguimiento automático con el seguimiento fijo puesto: se fija lo que está en pantalla.**
+
+- Si enciendes el **seguimiento automático** con el **seguimiento fijo (STICKY FOLLOW) ya puesto**, se fija el avión o grupo que está en pantalla en ese momento: el de la vista de avión (órbita, onboard, órbita libre) o, en cámara libre, el más cercano al centro de la imagen. Antes se quedaba con el que había quedado fijado la vez anterior, y para seguir al de pantalla había que apagar y encender el fijo antes que el seguimiento. Ahora el fijo puede dejarse siempre puesto: apuntar a un avión y pulsar SEGUIMIENTO AUTOMÁTICO es seguirlo a él.
+- Si no hay ningún avión delante de la cámara, se suelta el anterior y se fija el primero que elija el seguimiento (el más cercano).
+- Con el seguimiento fijo apagado, el seguimiento automático elige como siempre.
+- **Tomar seguimiento** (el botón SEGUIMIENTO) no cambia: seguimiento + fijo sobre el avión elegido, o su formación con el modo grupo.
+- **Apagar el seguimiento** con el botón del seguimiento automático o con el botón del mando apaga también el seguimiento tomado y su fijo. Esto ya era así; ahora lo comprueba una prueba (con el botón en modo alternar).
+
+**Qué instalar:** el mod (`Actualizar.cmd`). Los plugins, la página y el configurador no cambian (salvo el número de versión).
+
+**Qué probar:** (1) STICKY FOLLOW puesto, seguimiento apagado, apunta a un avión que no sea el más cercano y pulsa SEGUIMIENTO AUTOMÁTICO: debe seguir a ese; apaga, apunta a otro y pulsa otra vez: debe pasar al nuevo. (2) Lo mismo desde la órbita de un avión. (3) Con SEGUIMIENTO (tomar) encendido, pulsa SEGUIMIENTO AUTOMÁTICO o el botón del mando: debe apagarse todo.
+
 ## v0.37.0
 
 **Transición suave cuando el grupo seguido se separa.**

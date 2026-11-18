@@ -39,6 +39,10 @@ selTo('ALFA-1'); send('take_track'); W.frame(250); snap('g')              -- con
 send('chase_orbit','off'); W.frame(250); snap('g2')                       -- se apaga el modo grupo: solo el avion
 send('track','off'); W.frame(60); snap('d')                               -- apagar el seguimiento (automatico): el fijo se apaga con el
 send('track','on'); W.frame(200); snap('e')                               -- el seguimiento automatico sigue como siempre (el mas cercano, con su grupo)
+send('track','off'); W.frame(60)
+selTo('ALFA-1'); send('take_track'); W.frame(200); snap('h')              -- tomado otra vez...
+send('track','toggle'); W.frame(90); snap('h2')                           -- ... y el boton del seguimiento automatico (alternar) lo apaga todo
+send('track','toggle'); W.frame(200); snap('h3')                          -- y otra vez: seguimiento automatico normal, sin el fijo
 do local fh=io.open(DIR..'Logs/Camera6DOF_Engine.log','rb'); R.log=fh and fh:read('*a') or ''; if fh then fh:close() end end
 do local fh=io.open(DIR..'Logs/Camera6DOF_Hook.log','rb'); R.hlog=fh and fh:read('*a') or ''; if fh then fh:close() end end
 """
@@ -71,4 +75,7 @@ chk('T7. al apagar el modo grupo: solo el avion', S('g2').get('n') == '1' and S(
 chk('T8. al apagar el seguimiento por otro lado, el fijo se apaga con el', S('d').get('track') == '0' and S('d').get('sticky') == '0' and S('d').get('take') == '0', S('d'))
 chk('T9. el seguimiento automatico sigue como siempre', S('e').get('track') == '1' and S('e').get('sticky') == '0' and S('e').get('take') == '0' and S('e').get('tgt') in ('BRAVO', 'ALFA'), S('e'))
 chk('T10. sin errores', 'ERROR' not in (R.get('log') or '') and 'ERROR' not in (R.get('hlog') or ''), [l for l in ((R.get('log') or '') + (R.get('hlog') or '')).splitlines() if 'ERROR' in l][:3])
+chk('T11. con el seguimiento tomado, el boton del seguimiento automatico (alternar) apaga el seguimiento, el fijo y el tomado; pulsado otra vez, seguimiento automatico normal',
+    S('h').get('take') == '1' and S('h2').get('track') == '0' and S('h2').get('sticky') == '0' and S('h2').get('take') == '0' and S('h2').get('tgt') in ('', None)
+    and S('h3').get('track') == '1' and S('h3').get('sticky') == '0' and S('h3').get('take') == '0', (S('h'), S('h2'), S('h3')))
 print('%d / %d' % (sum(res), len(res)))
