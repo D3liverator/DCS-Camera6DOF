@@ -103,7 +103,7 @@ const NX_FN = [
   { k:'track', n:'Seguimiento', d:'La cámara mira sola al avión o a la formación más cercana a donde apuntas.',
     btns:[['track.button'], ['sticky.button', 'Se queda con el avión actual aunque otro pase más cerca']],
     basic:[['track.smoothing', 'Suavidad'], ['track.radius', 'Distancia entre aviones de un grupo']],
-    more:[['track.toggle', 'Seguimiento: alternar (un pulso enciende, otro apaga)'], ['sticky.toggle', 'Seguimiento fijo: alternar'], 'track.rate', 'track.lead', 'track.compensate', 'track.stabilize', 'track.offset_frame', 'track.offset_max', 'track.offset_return', 'track.approach', 'track.switch_margin', 'track.hop_hold'] },
+    more:[['track.toggle', 'Seguimiento: alternar (un pulso enciende, otro apaga)'], ['sticky.toggle', 'Seguimiento fijo: alternar'], 'track.rate', 'track.lead', 'track.compensate', 'track.stabilize', 'track.offset_frame', 'track.offset_max', 'track.offset_return', 'track.approach', 'track.switch_margin', 'track.hop_hold', 'track.regroup'] },
   { k:'autozoom', n:'Zoom automático', need:'Seguimiento', d:'Mantiene el avión del mismo tamaño en pantalla aunque se acerque o se aleje.',
     btns:[['autozoom.button']], basic:['autozoom.auto', 'autozoom.strength', 'autozoom.smoothing'], more:[['autozoom.toggle', 'Alternar (un pulso enciende, otro apaga)']] },
   { k:'fit', n:'Encuadre de grupo', need:'Seguimiento', d:'Abre el zoom lo justo para que toda la formación quepa en la imagen.',
@@ -219,7 +219,7 @@ function nxMandos(){
     nxSub('Los ejes y botones sin mando propio usan estos. Un mando distinto (por ejemplo unos pedales) queda apuntado en su eje al asignarlo.')];
 }
 /* ---------- primeros pasos ---------- */
-const NX_CREDIT = 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.36.1.';
+const NX_CREDIT = 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.37.0.';
 const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
 /* lo que el configurador ha reconocido en la carpeta conectada */
 function nxFound(){

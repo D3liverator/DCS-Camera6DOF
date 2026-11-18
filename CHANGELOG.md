@@ -3,6 +3,21 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.37.0
+
+**Transición suave cuando el grupo seguido se separa.**
+
+Reproducido en el arnés con tu configuración: dos aviones juntos, uno se separa a 100 m/s; 2,7 s después el seguimiento lo saca del grupo, el centro al que apunta la cámara salta 167 m de un fotograma al siguiente y el giro de la cámara pasa de 0,9 a 6,9 °/s en un solo fotograma (380 °/s² de aceleración): el golpe.
+
+- Cuando el grupo seguido cambia —un avión se separa, se une o desaparece—, el punto que sigue la cámara ya no salta: va del centro anterior al nuevo en `track.regroup` segundos (**3** si no se dice otra cosa), con una curva que arranca y termina sin tirón. En la misma prueba, la aceleración del giro baja de 380 a 26 °/s² y la cámara acaba igual sobre el avión que queda.
+- Vale para el seguimiento automático y para el tomado con el modo grupo, en cámara libre y en órbita libre.
+- Opción nueva `track.regroup` (0 a 15 s; 0 = de golpe, como antes). En el configurador: *Funciones → Seguimiento → más opciones → Transición al cambiar el grupo*.
+- No cambia cuándo se decide que un avión ha salido del grupo (a 1,3 × `radius` y tras 1 s), ni el cambio a otro objetivo distinto, que ya va con la suavidad del seguimiento. El zoom automático no se ha tocado.
+
+**Qué instalar:** el mod (`Actualizar.cmd`) y el configurador que viene con él. Los plugins no cambian. Tu `Camera6DOF.lua` no hace falta tocarlo: sin la opción, vale 3 s.
+
+**Qué probar:** seguir a una formación que rompe: la cámara debe irse al avión (o grupo) que queda con un giro continuo, sin golpe. Si 3 s te parece lento o rápido, cámbialo en el configurador. Mira también si en ese momento notas algo raro en el zoom automático o el encuadre de grupo.
+
 ## v0.36.1
 
 **El configurador reconoce bien la carpeta que se conecta y lo que hay instalado en ella.**

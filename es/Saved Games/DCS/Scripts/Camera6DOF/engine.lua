@@ -110,7 +110,7 @@ do
             simTime = function() local m = C.modelTimeMs and C.modelTimeMs(); return m and m / 1000 or nil end })
         if okB and type(m) == 'table' then
             BM = m
-            if BM.setTrackParams then BM.setTrackParams(cfg.track.approach, cfg.track.switch_margin / 100, cfg.track.hop_hold) end
+            if BM.setTrackParams then BM.setTrackParams(cfg.track.approach, cfg.track.switch_margin / 100, cfg.track.hop_hold, cfg.track.regroup) end
             BM.setNotify(function(text, fov, dur, label)
                 bmN = bmN + 1
                 local f = S.hookFile('bm')
@@ -233,7 +233,7 @@ function Camera6DOF_Reload()
     if BM then pcall(BM.reset) end
     if C.control then pcall(C.control.reset) end
     if C.route then pcall(C.route.reset) end
-    if BM and BM.setTrackParams then pcall(BM.setTrackParams, cfg.track.approach, cfg.track.switch_margin / 100, cfg.track.hop_hold) end
+    if BM and BM.setTrackParams then pcall(BM.setTrackParams, cfg.track.approach, cfg.track.switch_margin / 100, cfg.track.hop_hold, cfg.track.regroup) end
     if cfg.debug.record and not REC.active() then
         local okR, errR = pcall(REC.start, 'debug.record al empezar la mision')
         if not okR then noteError('grabador: ' .. tostring(errR)) end

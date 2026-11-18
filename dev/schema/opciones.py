@@ -112,6 +112,7 @@ OPCIONES = [
     dict(p='track.approach', t='num', d=4, lo=0, hi=15, txt='Segundos de previsión al elegir objetivo (se prefieren los que se acercan)'),
     dict(p='track.switch_margin', t='num', d=25, lo=0, hi=90, txt='% más cerca que tiene que estar otro grupo para cambiar'),
     dict(p='track.hop_hold', t='num', d=10, lo=0, hi=600, txt='Segundos que dura el grupo elegido con «avión siguiente» (0 = hasta apagar)'),
+    dict(p='track.regroup', t='num', d=3, lo=0, hi=15, txt='Segundos de la transición cuando cambia el grupo seguido (un avión se separa o se une); 0 = de golpe'),
     dict(p='track.compensate', t='num', d=100, lo=0, hi=100, txt='Compensación del retraso del giro (%)'),
     dict(p='track.offset_frame', t='num', d=60, lo=0, hi=100, txt='Límite del desplazamiento manual en % de la imagen (0 = usar `offset_max`)'),
     dict(p='sticky.button', t='button', txt='Botón del seguimiento fijo (se queda con el objetivo actual)'),

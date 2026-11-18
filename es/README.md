@@ -1,4 +1,4 @@
-# Camera6DOF v0.36.1
+# Camera6DOF v0.37.0
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -93,7 +93,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.36.1 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.37.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -268,6 +268,7 @@ clipped to the limit, both in the mod and in the configurator.
 | `track.approach` | number from 0 to 15 | 4 | 4 | Seconds of look-ahead when choosing a target (approaching ones are preferred) |
 | `track.switch_margin` | number from 0 to 90 | 25 | 25 | % closer another group has to be to switch to it |
 | `track.hop_hold` | number from 0 to 600 | 10 | 10 | Seconds the group chosen with «next aircraft» lasts (0 = until turned off) |
+| `track.regroup` | number from 0 to 15 | 3 | 3 | Seconds of the transition when the tracked group changes (an aircraft splits off or joins); 0 = at once |
 | `track.compensate` | number from 0 to 100 | 100 | 100 | Compensation of the turn lag (%) |
 | `track.offset_frame` | number from 0 to 100 | 80 | 60 | Limit of the manual offset in % of the image (0 = use `offset_max`) |
 | `sticky.button` | button | — | no button | Button of the locked tracking (stays with the current target) |
@@ -485,6 +486,8 @@ aircraft).
 - **Which target it picks:** in F11 it prefers those that **approach** (it considers where each will be in `approach` seconds).
   At similar distances it keeps the current one: another has to be `switch_margin` % closer and the current one must have been
   chosen for 2 s. An aircraft joins the group at `radius` m and leaves at 1.3 × `radius`, so the group does not flicker.
+- **When the group changes** (an aircraft splits off or joins), the centre the camera points at moves: the camera goes from the
+  previous centre to the new one in `regroup` seconds (3), without a jolt. With 0, at once.
 - **Smoothness:** `smoothing` (seconds of damping) and `rate` (maximum turn, °/s). `compensate` (100 %) makes the camera turn by
   itself with the movement of the target, so you can raise `smoothing` a lot without it falling behind. `lead` leaves room ahead
   of the aircraft in the frame. `stabilize` filters the target position (raise it only if aircraft arrive in jumps in

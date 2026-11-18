@@ -1056,5 +1056,7 @@
 "El mod instalado en «": "The mod installed in «",
 "» es la v": "» is v",
 "y este configurador es de la v": "and this configurator is for v",
-": puede faltar o sobrar alguna opción. Usa el configurador de tu versión o actualiza el mod con Actualizar.cmd.": ": some option may be missing or extra. Use the configurator of your version or update the mod with Install.cmd."
+": puede faltar o sobrar alguna opción. Usa el configurador de tu versión o actualiza el mod con Actualizar.cmd.": ": some option may be missing or extra. Use the configurator of your version or update the mod with Install.cmd.",
+"Transición al cambiar el grupo": "Transition when the group changes",
+"Cuando un avión se separa del grupo seguido (o se une a él), el centro al que apunta la cámara cambia de sitio. Con estos segundos la cámara va del centro anterior al nuevo con suavidad; con 0, de golpe.": "When an aircraft splits off from the tracked group (or joins it), the centre the camera points at moves. With these seconds the camera goes from the previous centre to the new one smoothly; with 0, at once."
 }

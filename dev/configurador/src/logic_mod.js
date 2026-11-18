@@ -260,7 +260,7 @@ function toLua(cfg){
   L.push('    },');
   L.push('    level = ' + inl(cfg.level, ORDER.level) + ',');
   L.push('    -- seguimiento de objetivo: la camara apunta al avion mas cercano o al centro del grupo (radius = metros entre aviones del grupo)');
-  L.push('    -- approach = segundos de prevision (se prefieren los que se acercan), switch_margin = % para cambiar de grupo, hop_hold = segundos del grupo elegido con avion siguiente');
+  L.push('    -- approach = segundos de prevision (se prefieren los que se acercan), switch_margin = % para cambiar de grupo, hop_hold = segundos del grupo elegido con avion siguiente, regroup = segundos de la transicion cuando el grupo cambia');
   L.push('    track = ' + inl(cfg.track, ORDER.track) + ',');
   L.push('    -- seguimiento fijo: se queda con el objetivo actual (o el elegido con avion siguiente / anterior)');
   L.push('    sticky = ' + inl(cfg.sticky, ORDER.sticky) + ',');

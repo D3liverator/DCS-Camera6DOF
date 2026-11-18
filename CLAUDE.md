@@ -113,7 +113,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   - Las pruebas copian toda la carpeta `Scripts/Camera6DOF/`: un archivo nuevo no hay que apuntarlo en ningún sitio.
 - `Scripts/Camera6DOF/bookmarks.lua` — marcadores (`M.step`, `M.command`, `M.onboardPick`); carga sus partes con `loadModule()`
   compartiendo `B` (mismas reglas que `H`): `bm_files.lua` (archivos ↔ pose), `bm_world.lua` (objetos, `objFrame`, `camNearest`,
-  `groupInfo`), `bm_track.lua` (seguimiento; cada 30 s anota `seguimiento: calidad en 30 s:` —duración de los fotogramas, tiempo de
+  `groupInfo`), `bm_track.lua` (seguimiento; al cambiar el grupo seguido —un avión se separa, se une o desaparece— el punto va del centro anterior al nuevo en `track.regroup` s: `B.trk.rg` = lo que salta, que se suma al centro y baja a cero con una curva sin saltos de velocidad, antes del filtro; `t_grupo_separa.py`; cada 30 s anota `seguimiento: calidad en 30 s:` —duración de los fotogramas, tiempo de
   simulación o posición del objetivo repetidos, salto de la posición medida frente a la prevista—, para diagnosticar tirones sin grabar), `bm_groups.lua` (grupos, salto de grupo, `viewInfo`, `bmPreview`; `airClusters` con rejilla de celdas de `radius` m: con cientos de
   aviones daba tirones cada 0,5 s; para los datos de la vista se calcula repartido entre fotogramas, `clustersCached` lo empieza y
   `B.clusterTick` —desde `B.M.step`— lo sigue con `coroutine`, 40 aviones por trozo; el salto de grupo lo calcula de golpe; `t_grupos.py`). La lista de objetos (`B.eachObject`, `BM.aircraftList`) se pide una vez por fotograma para todo el

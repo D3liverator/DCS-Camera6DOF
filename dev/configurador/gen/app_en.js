@@ -22,7 +22,7 @@ const DEFAULTS = {
     turn: { step: 1.25, min: 1, max: 120, repeat_delay: 0.4, repeat_rate: 8 }
   },
   level: { toggle: true, roll: true, pitch: false, rate: 90, smoothing: 0.2, vertical_off: 88.5, vertical_on: 80 },
-  track: { toggle: true, radius: 150, smoothing: 1, rate: 180, lead: 0.15, offset_max: 10, offset_return: 1.5, stabilize: 0, approach: 4, switch_margin: 25, hop_hold: 10, compensate: 100, offset_frame: 80 },
+  track: { toggle: true, radius: 150, smoothing: 1, rate: 180, lead: 0.15, offset_max: 10, offset_return: 1.5, stabilize: 0, approach: 4, switch_margin: 25, hop_hold: 10, regroup: 3, compensate: 100, offset_frame: 80 },
   sticky: { toggle: true },
   autozoom: { toggle: true, auto: false, strength: 75, smoothing: 1, fit: 75 },
   group_fit: { toggle: true, auto: false },
@@ -118,6 +118,7 @@ const RULES = [
   ['track.approach', 'num', 4, 0, 15],
   ['track.switch_margin', 'num', 25, 0, 90],
   ['track.hop_hold', 'num', 10, 0, 600],
+  ['track.regroup', 'num', 3, 0, 15],
   ['track.compensate', 'num', 100, 0, 100],
   ['track.offset_frame', 'num', 60, 0, 100],
   ['sticky.button', 'button'],
@@ -216,7 +217,7 @@ const ORDER = {
   "speed_step.move": ['up', 'down', 'step', 'min', 'max', 'repeat_delay', 'repeat_rate'],
   "speed_step.turn": ['up', 'down', 'step', 'min', 'max', 'repeat_delay', 'repeat_rate'],
   "level": ['button', 'toggle', 'roll', 'pitch', 'rate', 'smoothing', 'vertical_off', 'vertical_on'],
-  "track": ['button', 'toggle', 'radius', 'smoothing', 'rate', 'lead', 'offset_max', 'offset_return', 'stabilize', 'approach', 'switch_margin', 'hop_hold', 'compensate', 'offset_frame'],
+  "track": ['button', 'toggle', 'radius', 'smoothing', 'rate', 'lead', 'offset_max', 'offset_return', 'stabilize', 'approach', 'switch_margin', 'hop_hold', 'regroup', 'compensate', 'offset_frame'],
   "sticky": ['button', 'toggle'],
   "autozoom": ['button', 'toggle', 'auto', 'strength', 'smoothing', 'fit'],
   "group_fit": ['button', 'toggle', 'auto'],
@@ -494,7 +495,7 @@ function toLua(cfg){
   L.push('    },');
   L.push('    level = ' + inl(cfg.level, ORDER.level) + ',');
   L.push('    -- target tracking: the camera points at the nearest aircraft or at the group centre (radius = metres between aircraft of the group)');
-  L.push('    -- approach = look-ahead seconds (approaching aircraft are preferred), switch_margin = % to change group, hop_hold = seconds the group picked with next aircraft is kept');
+  L.push('    -- approach = segundos de prevision (se prefieren los que se acercan), switch_margin = % para cambiar de grupo, hop_hold = segundos del grupo elegido con avion siguiente, regroup = segundos de la transicion cuando el grupo cambia');
   L.push('    track = ' + inl(cfg.track, ORDER.track) + ',');
   L.push('    -- sticky tracking: keeps the current target (or the one picked with next / previous aircraft)');
   L.push('    sticky = ' + inl(cfg.sticky, ORDER.sticky) + ',');
@@ -2463,6 +2464,7 @@ const FLD = {
   'track.approach': () => numField('track.approach', 'Look-ahead (approaching aircraft)', 0, 10, 0.5, 'The target is the aircraft that will be closest to the camera within these seconds, according to its speed: those approaching (about to enter the display box) are preferred to those already moving away. 0 = current distance only.', { unit:'s', hard:[0, 15] }),
   'track.switch_margin': () => numField('track.switch_margin', 'Margin to change target', 0, 60, 5, 'At similar distances the current target is kept: another group must be at least this percentage closer (counting the look-ahead) to switch. Also, a newly chosen target is kept for 2 s.', { unit:'%', hard:[0, 90] }),
   'track.hop_hold': () => numField('track.hop_hold', 'Group picked with «next aircraft»', 0, 60, 1, 'In F11, «next/previous aircraft» locks that group as the target for these seconds and then automatic selection returns. 0 = until tracking is turned off. With sticky tracking it stays for good.', { unit:'s', hard:[0, 600] }),
+  'track.regroup': () => numField('track.regroup', 'Transition when the group changes', 0, 10, 0.5, 'When an aircraft splits off from the tracked group (or joins it), the centre the camera points at moves. With these seconds the camera goes from the previous centre to the new one smoothly; with 0, at once.', 's'),
   'sticky.toggle': () => boolField('sticky.toggle', 'Toggle (one press turns on, another turns off)', ''),
   'autozoom.toggle': () => boolField('autozoom.toggle', 'Toggle (one press turns on, another turns off)', ''),
   'autozoom.auto': () => boolField('autozoom.auto', 'Always with tracking', 'Active whenever tracking is on, no button needed.'),
@@ -3208,7 +3210,7 @@ const NX_FN = [
   { k:'track', n:'Tracking', d:'The camera looks by itself at the aircraft or formation nearest to where you are aiming.',
     btns:[['track.button'], ['sticky.button', 'Stays with the current aircraft even if another one passes closer']],
     basic:[['track.smoothing', 'Smoothness'], ['track.radius', 'Distance between aircraft of a group']],
-    more:[['track.toggle', 'Tracking: toggle (one press turns it on, another off)'], ['sticky.toggle', 'Locked tracking: toggle'], 'track.rate', 'track.lead', 'track.compensate', 'track.stabilize', 'track.offset_frame', 'track.offset_max', 'track.offset_return', 'track.approach', 'track.switch_margin', 'track.hop_hold'] },
+    more:[['track.toggle', 'Tracking: toggle (one press turns it on, another off)'], ['sticky.toggle', 'Locked tracking: toggle'], 'track.rate', 'track.lead', 'track.compensate', 'track.stabilize', 'track.offset_frame', 'track.offset_max', 'track.offset_return', 'track.approach', 'track.switch_margin', 'track.hop_hold', 'track.regroup'] },
   { k:'autozoom', n:'Auto zoom', need:'Tracking', d:'Keeps the aircraft the same size on screen as it gets closer or farther.',
     btns:[['autozoom.button']], basic:['autozoom.auto', 'autozoom.strength', 'autozoom.smoothing'], more:[['autozoom.toggle', 'Toggle (one press turns it on, another off)']] },
   { k:'fit', n:'Group framing', need:'Tracking', d:'Opens the zoom just enough for the whole formation to fit in the picture.',
@@ -3324,7 +3326,7 @@ function nxMandos(){
     nxSub('Axes and buttons without their own controller use these. A different controller (for example pedals) is noted on its axis when you assign it.')];
 }
 /* ---------- primeros pasos ---------- */
-const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.36.1.';
+const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.37.0.';
 const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
 /* lo que el configurador ha reconocido en la carpeta conectada */
 function nxFound(){

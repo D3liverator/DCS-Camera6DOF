@@ -1,4 +1,4 @@
-# Camera6DOF v0.36.1
+# Camera6DOF v0.37.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -92,7 +92,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.36.1 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.37.0 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -266,6 +266,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `track.approach` | número de 0 a 15 | 4 | 4 | Segundos de previsión al elegir objetivo (se prefieren los que se acercan) |
 | `track.switch_margin` | número de 0 a 90 | 25 | 25 | % más cerca que tiene que estar otro grupo para cambiar |
 | `track.hop_hold` | número de 0 a 600 | 10 | 10 | Segundos que dura el grupo elegido con «avión siguiente» (0 = hasta apagar) |
+| `track.regroup` | número de 0 a 15 | 3 | 3 | Segundos de la transición cuando cambia el grupo seguido (un avión se separa o se une); 0 = de golpe |
 | `track.compensate` | número de 0 a 100 | 100 | 100 | Compensación del retraso del giro (%) |
 | `track.offset_frame` | número de 0 a 100 | 80 | 60 | Límite del desplazamiento manual en % de la imagen (0 = usar `offset_max`) |
 | `sticky.button` | botón | — | sin botón | Botón del seguimiento fijo (se queda con el objetivo actual) |
@@ -481,6 +482,8 @@ Guarda posiciones de cámara y vuelve a ellas con viaje suave, en la cámara lib
 - **Qué objetivo elige:** en F11 prefiere a los que **se acercan** (cuenta dónde estará cada uno dentro de `approach` segundos). Con
   distancias parecidas se queda con el actual: otro tiene que estar `switch_margin` % más cerca y el actual llevar 2 s elegido. Un
   avión entra en el grupo a `radius` m y sale a 1,3 × `radius`, así el grupo no parpadea.
+- **Cuando el grupo cambia** (un avión se separa o se une), el centro al que apunta la cámara cambia de sitio: la cámara va del
+  centro anterior al nuevo en `regroup` segundos (3), sin golpe. Con 0, de golpe.
 - **Suavidad:** `smoothing` (segundos de amortiguación) y `rate` (giro máximo, °/s). `compensate` (100 %) hace que la cámara gire
   sola con el movimiento del objetivo, así que puedes subir mucho `smoothing` sin que se quede detrás. `lead` deja aire delante del
   avión en el encuadre. `stabilize` filtra la posición del objetivo (súbelo solo si en multijugador los aviones llegan a saltos).

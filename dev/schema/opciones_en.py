@@ -61,6 +61,7 @@ EN = {
     'track.approach': 'Seconds of look-ahead when choosing a target (approaching ones are preferred)',
     'track.switch_margin': '% closer another group has to be to switch to it',
     'track.hop_hold': 'Seconds the group chosen with «next aircraft» lasts (0 = until turned off)',
+    'track.regroup': 'Seconds of the transition when the tracked group changes (an aircraft splits off or joins); 0 = at once',
     'track.compensate': 'Compensation of the turn lag (%)',
     'track.offset_frame': 'Limit of the manual offset in % of the image (0 = use `offset_max`)',
     'sticky.button': 'Button of the locked tracking (stays with the current target)',

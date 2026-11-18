@@ -5,7 +5,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.36.1'
+M.VERSION = '0.37.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -97,6 +97,7 @@ local RULES = {
     { 'track.approach', 'num', 4, 0, 15 },
     { 'track.switch_margin', 'num', 25, 0, 90 },
     { 'track.hop_hold', 'num', 10, 0, 600 },
+    { 'track.regroup', 'num', 3, 0, 15 },
     { 'track.compensate', 'num', 100, 0, 100 },
     { 'track.offset_frame', 'num', 60, 0, 100 },
     { 'sticky.button', 'button' },

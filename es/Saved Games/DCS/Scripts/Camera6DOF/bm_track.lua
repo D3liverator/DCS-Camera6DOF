@@ -16,7 +16,7 @@ return function(B)
     --     y el actual lleva al menos 'dwell' segundos.
     --   * "Avion siguiente/anterior" en F11 fija un grupo durante 'hop_hold' s; con el seguimiento fijo (sticky) se queda fijado.
     B.trk = { ids = nil, seed = nil, nextT = 0, point = nil, members = nil, name = nil, hist = {}, view = 'ext', seedT = -1e9 }   -- view: igual que extLayer = 'none' al cargar
-    B.trackApproach, B.trackMargin, B.trackHopHold = 4, 0.25, 10
+    B.trackApproach, B.trackMargin, B.trackHopHold, B.trackRegroup = 4, 0.25, 10, 0
     local function d2(a, b) local x, y, z = a.x - b.x, a.y - b.y, a.z - b.z; return x * x + y * y + z * z end   -- (sin crear tablas: v0.33.9)
     local function idSig(ids)
         local t = {}
@@ -195,6 +195,20 @@ return function(B)
             if B.trk.members then local m = {}; for _, id in ipairs(here) do m[id] = true end; B.trk.members = m end
         end
         local P = { x = sx / n, y = sy / n, z = sz / n }
+        -- v0.37.0: transicion al cambiar el grupo (un avion se separa, entra o desaparece). El centro salta de golpe (con dos
+        -- aviones que se separan, la mitad de su distancia) y la camara daba un golpe. Se guarda lo que salta (centro anterior -
+        -- centro nuevo) y se le suma al nuevo, bajandolo a cero en 'regroup' s con una curva sin saltos de velocidad ni de
+        -- aceleracion: el punto que se sigue va del centro anterior al nuevo con suavidad. Es el punto con el que trabaja todo lo
+        -- demas (filtro, velocidad, giro propio de la camara, anticipacion).
+        local rg = B.trk.rg
+        if rg then
+            local u = (rg.seed == B.trk.seed and rg.T > 0) and (now - rg.t0) / rg.T or 1
+            if u >= 1 then B.trk.rg = nil
+            else
+                local w = 1 - u * u * u * (u * (u * 6 - 15) + 10)
+                P = { x = P.x + rg.off.x * w, y = P.y + rg.off.y * w, z = P.z + rg.off.z * w }
+            end
+        end
         -- Filtro del punto objetivo. DCS no da la posicion de los objetos en cada fotograma (en multijugador llega por red, a
         -- saltos; en un jugador puede repetirse un fotograma): apuntar a la medida tal cual hace que el avion "tiemble" en
         -- pantalla. Se estima posicion y velocidad: entre medidas se predice con la velocidad y cada medida nueva corrige
@@ -228,8 +242,18 @@ return function(B)
             local dm = B.sub(P, f.mp)
             local isNew = B.dot(dm, dm) > 1e-6
             if f.sig ~= sig then
-                -- cambia el grupo (entra o sale un avion): el centro salta; sin tocar la velocidad, se corrige con suavidad
-                f.sig, f.mp, f.mt = sig, P, now
+                -- cambia el grupo (entra o sale un avion): el centro salta. Con 'regroup' el salto se reparte en esos segundos (el
+                -- punto sigue donde estaba y va al centro nuevo); sin el, como antes: sin tocar la velocidad, se corrige con el filtro
+                f.sig = sig
+                local T = tonumber(B.trackRegroup) or 0
+                local was = f.v and B.add(f.mp, B.scale(f.v, math.min(now - f.mt, 0.5))) or f.mp     -- donde estaba el punto, llevado a ahora
+                local off = B.sub(was, P)
+                if T > 0 and B.finiteVec(off) and B.dot(off, off) < 4e6 then
+                    B.trk.rg = { off = off, t0 = now, T = T, seed = B.trk.seed }
+                    P = was
+                    B.log(string.format('seguimiento: el grupo cambia, el centro se mueve %.0f m: transicion de %.1f s', math.sqrt(B.dot(off, off)), T))
+                else B.trk.rg = nil end
+                f.mp, f.mt = P, now
             elseif isNew then
                 local mdt = now - f.mt
                 if f.v and mdt > 0 and mdt < 0.5 then               -- (calidad: lo que se aparta la medida de lo previsto)
@@ -294,7 +318,8 @@ return function(B)
         if was and not B.trackWanted and not B.trk.sticky then B.trk.force, B.trk.forceUntil = nil, nil end   -- el grupo fijado se olvida al apagar el seguimiento (salvo seguimiento fijo)
     end
     -- approach = segundos de prevision (0 = solo distancia), margin = 0..1, hold = segundos que dura el grupo elegido con "avion siguiente"
-    function B.M.setTrackParams(approach, margin, hold)
+    function B.M.setTrackParams(approach, margin, hold, regroup)
+        B.trackRegroup = tonumber(regroup) or B.trackRegroup
         B.trackApproach = tonumber(approach) or B.trackApproach
         B.trackMargin = tonumber(margin) or B.trackMargin
         B.trackHopHold = tonumber(hold) or B.trackHopHold
