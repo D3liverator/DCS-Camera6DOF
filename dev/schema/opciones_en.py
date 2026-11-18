@@ -10,7 +10,7 @@ EN = {
     'udp_port': 'Base number of the ports of the instance: the remote control (Touch Portal) listens on `udp_port` + 100; each DCS instance needs its own',
     'smoothing': 'Smoothing of the movement in seconds (0 = none)',
     'deadzone': 'Dead zone of the axes',
-    'axis_release': 'Axes that DCS leaves hanging: an axis outside the dead zone that receives no new value for these seconds is released (back to 0 until it moves); if it was heading quickly to the centre, after 0.25 s. 0 = never',
+    'axis_release': 'Axes that DCS leaves hanging: an axis that was coming down towards the centre and stops receiving values is released after these seconds (back to 0 until it moves); if it was coming quickly, after 0.25 s. An axis held still is not released. 0 = never',
     'expo': 'Curve of the axes: 0 linear; positive = finer near the centre (1 = cubic); negative = more sensitive',
     'speed.move': 'Translation speed at full deflection (m/s)',
     'speed.turn': 'Turn speed at full deflection (°/s)',

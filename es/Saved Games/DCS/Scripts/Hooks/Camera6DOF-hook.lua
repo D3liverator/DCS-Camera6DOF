@@ -556,6 +556,10 @@ local ok, err = pcall(function()
         local okU, u = pcall(require, 'Input.Utils')
         if okU then H.InputUtils = u else H.log('Input.Utils no disponible: ' .. tostring(u)) end
         H.buildLayer('arranque')
+        do                                         -- diagnostico: que ofrece DCS para leer los mandos (una vez)
+            local okD, eD = pcall(H.inputApiDump)
+            if not okD then H.log('diagnostico entrada: no se pudo terminar: ' .. tostring(eD)) end
+        end
         if H.zoomWanted() then pcall(H.discoverZoom, 'arranque') end
         pcall(H.Input.addDeviceChangeCallback, safe('cambio de dispositivo', function()
             H.buildLayer('cambio de dispositivo')

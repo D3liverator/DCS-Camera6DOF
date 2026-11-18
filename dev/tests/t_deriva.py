@@ -54,6 +54,14 @@ if SC=='diag' then
 end
 if SC=='fondo' then W.axis('JOY_RX', 1) end
 if SC=='lento' then W.axis('JOY_RX', 0.4) end
+if SC=='baja' then for _, v in ipairs({0.60, 0.57, 0.54, 0.51}) do W.axis('JOY_RX', v); W.frame(6) end end                 -- baja despacio y se corta
+if SC=='sujeto' then      -- como el XBOX 360 del log: sujeto, un cambio de 0,003 de vez en cuando
+  for _, v in ipairs({-0.450, -0.453, -0.455, -0.458, -0.460, -0.463}) do W.axis('JOY_RX', v); W.frame(3) end
+  W.frame(85); W.axis('JOY_RX', -0.460); W.frame(95); W.axis('JOY_RX', -0.463)
+end
+if SC=='cruce' then       -- cruza el centro deprisa y llega al tope: +0,000 y +1,000 a 31 ms segun DCS (a un fotograma de reloj)
+  axt(-0.88, 1296); W.frame(1); axt(0, 1328); W.frame(1); axt(1, 1359)
+end
 if SC=='otra' then table.insert(W.queue, {hasValue=true, action=2001, value=0.25, deviceId=3}) end
 for i=1,(N or 900) do
   if SC=='track' then P={x=P.x+2,y=P.y,z=P.z} end
@@ -108,7 +116,14 @@ S = solt(h)
 chk('D11. axis_release = 1: el eje venia deprisa hacia el centro y deja de llegar: se suelta a los 0,25 s', len(S) == 1 and 'deprisa' in S[0] and re.search(r'llevaba 0\.2[5-9]', S[0]), S)
 _, _, _, h = run('lento', n=120, rel=1)
 S = solt(h)
-chk('D12. eje quieto en 0,4 sin valores nuevos: se suelta a 1 s', len(S) == 1 and 'deprisa' not in S[0] and re.search(r'llevaba 1\.0', S[0]), S)
+chk('D12. v0.37.2: eje quieto en 0,4 sin valores nuevos: NO se suelta (quieto no es colgado; antes, a 1 s)', not S, S)
+_, _, _, h = run('baja', n=120, rel=1)
+S = solt(h)
+chk('D12b. el eje venia bajando despacio hacia el centro (0,60 -> 0,51) y deja de llegar: se suelta a 1 s', len(S) == 1 and 'bajando' in S[0] and re.search(r'llevaba 1\.0', S[0]), S)
+_, _, _, h = run('sujeto', n=300, rel=1)
+chk('D12c. stick sujeto en un mando que no tiembla (un cambio de 0,003 cada segundo o mas), 8 s: no se suelta', not solt(h), solt(h))
+_, _, _, h = run('cruce', n=300, rel=1)
+chk('D12d. el stick cruza el centro deprisa y se queda a fondo (+0,000 y +1,000 a 31 ms por la hora de DCS): no se suelta', not solt(h), solt(h))
 _, _, _, h = run('orden', n=120, rel=1)
 S = solt(h)
 chk('D15. como en DCS: el eje llega al centro y en la misma lectura llega despues un valor anterior (-0,147): se suelta en un momento (0,06 s)', len(S) == 1 and 'fuera de orden' in S[0] and re.search(r'llevaba 0\.0[6-9]', S[0]) and 'lectura' in S[0], S)

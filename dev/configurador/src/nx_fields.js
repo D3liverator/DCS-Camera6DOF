@@ -8,7 +8,7 @@ const FLD = {
   'speed.turn': () => numField('speed.turn', 'Velocidad de giro', 0, 360, 1, 'Grados por segundo con el eje a fondo. El deslizador llega a 360; el cuadro numérico, a 3600.', { unit:'°/s', hard:[0, 3600] }),
   'smoothing': () => numField('smoothing', 'Suavizado', 0, 1.5, 0.01, 'Segundos que tarda en responder. 0 = sin suavizado. El deslizador llega a 1.5; el cuadro, a 5.', { unit:'s', hard:[0, 5] }),
   'deadzone': () => numField('deadzone', 'Zona muerta', 0, 0.5, 0.01, 'Parte central del eje que se ignora. El deslizador llega a 0.5; el cuadro admite hasta 0.95.', { hard:[0, 0.95] }),
-  'axis_release': () => numField('axis_release', 'Soltar ejes colgados', 0, 5, 0.1, 'A veces DCS no le manda al mod la vuelta al centro de un stick y el eje se queda puesto. Un eje desviado que no recibe ningún valor nuevo en estos segundos se suelta (si venía deprisa hacia el centro, a los 0,25 s). 0 = nunca.', { hard:[0, 10] }),
+  'axis_release': () => numField('axis_release', 'Soltar ejes colgados', 0, 5, 0.1, 'A veces DCS no le manda al mod la vuelta al centro de un stick y el eje se queda puesto. Un eje que venía bajando hacia el centro y deja de recibir valores se suelta a estos segundos (si venía deprisa, a los 0,25 s). Un stick sujeto quieto no se suelta. 0 = nunca.', { hard:[0, 10] }),
   'expo': () => numField('expo', 'Curva (expo)', -1, 1, 0.01, '0 = lineal. Positivo: más fino cerca del centro (1 = cúbica). Negativo: más sensible cerca del centro (−1 = máximo).', { hard:[-1, 1] }),
   'zoom.mode': () => selField('zoom.mode', 'Modo', [['fov', 'Campo de visión'], ['off', 'Desactivado']],
       'El eje cambia el FOV real de la cámara: suave y proporcional. «Desactivado» quita el zoom aunque haya un eje asignado.', { id:'zoomMode', re:true }),

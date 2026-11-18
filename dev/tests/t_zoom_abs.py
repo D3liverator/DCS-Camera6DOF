@@ -52,10 +52,15 @@ W.frame(300)
 log=slurp(DIR..'Logs/Camera6DOF_Hook.log')
 check('B2. con axis_release = 1 tampoco se suelta', not log:find('eje soltado',1,true), log:match('eje soltado[^\n]*'))
 
--- sin absolute, el mismo eje sigue siendo de velocidad y se suelta
+-- sin absolute, el mismo eje sigue siendo de velocidad. v0.37.2: quieto no se suelta (un eje quieto no es un eje colgado);
+-- si venia bajando hacia el centro y se queda a medias, si
 W=setup("{src='JOY_Z', device='spacemouse'}", "axis_release=1,")
 W.axis('JOY_Z',0.5); W.frame(300)
 log=slurp(DIR..'Logs/Camera6DOF_Hook.log')
-check('C1. sin absolute el eje de velocidad se suelta al segundo', log:find('eje soltado',1,true)~=nil)
+check('C1. sin absolute, el eje de velocidad quieto no se suelta (v0.37.2) y se avisa en el log (eje parado)', not log:find('eje soltado',1,true) and log:find('eje parado',1,true)~=nil)
+for _, v in ipairs({0.44, 0.40, 0.36}) do W.axis('JOY_Z', v); W.frame(6) end
+W.frame(120)
+log=slurp(DIR..'Logs/Camera6DOF_Hook.log')
+check('C1b. si venia bajando hacia el centro y deja de llegar, se suelta al segundo', log:find('eje soltado',1,true)~=nil)
 ''')
 shutil.rmtree(DIR,ignore_errors=True)

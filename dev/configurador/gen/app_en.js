@@ -2431,7 +2431,7 @@ const FLD = {
   'speed.turn': () => numField('speed.turn', 'Rotation speed', 0, 360, 1, 'Degrees per second at full axis. The slider goes up to 360; the number box, to 3600.', { unit:'°/s', hard:[0, 3600] }),
   'smoothing': () => numField('smoothing', 'Smoothing', 0, 1.5, 0.01, 'Seconds it takes to respond. 0 = no smoothing. The slider goes up to 1.5; the box, to 5.', { unit:'s', hard:[0, 5] }),
   'deadzone': () => numField('deadzone', 'Dead zone', 0, 0.5, 0.01, 'Central part of the axis that is ignored. The slider goes up to 0.5; the box accepts up to 0.95.', { hard:[0, 0.95] }),
-  'axis_release': () => numField('axis_release', 'Release hanging axes', 0, 5, 0.1, 'Sometimes DCS does not send the mod the return to the centre of a stick and the axis stays on. A deflected axis that receives no new value for these seconds is released (if it was heading quickly to the centre, after 0.25 s). 0 = never.', { hard:[0, 10] }),
+  'axis_release': () => numField('axis_release', 'Release hanging axes', 0, 5, 0.1, 'Sometimes DCS does not send the mod the return to centre of a stick and the axis stays on. An axis that was coming down towards the centre and stops receiving values is released after these seconds (if it was coming quickly, after 0.25 s). A stick held still is not released. 0 = never.', { hard:[0, 10] }),
   'expo': () => numField('expo', 'Curve (expo)', -1, 1, 0.01, '0 = linear. Positive: finer near the centre (1 = cubic). Negative: more sensitive near the centre (−1 = maximum).', { hard:[-1, 1] }),
   'zoom.mode': () => selField('zoom.mode', 'Mode', [['fov', 'Field of view'], ['off', 'Off']],
       'The axis changes the camera’s real FOV: smooth and proportional. «Off» removes the zoom even if an axis is assigned.', { id:'zoomMode', re:true }),
@@ -3326,7 +3326,7 @@ function nxMandos(){
     nxSub('Axes and buttons without their own controller use these. A different controller (for example pedals) is noted on its axis when you assign it.')];
 }
 /* ---------- primeros pasos ---------- */
-const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.37.1.';
+const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.37.2.';
 const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
 /* lo que el configurador ha reconocido en la carpeta conectada */
 function nxFound(){

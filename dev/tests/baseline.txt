@@ -31,7 +31,8 @@ t_combo_real.py pass=21 fail=0 err=0
 t_conflict.py pass=10 fail=0 err=0
 t_control.py pass=11 fail=0 err=0
 t_dbg.py pass=8 fail=0 err=0
-t_deriva.py pass=21 fail=0 err=0
+t_deriva.py pass=24 fail=0 err=0
+t_diag_entrada.py pass=5 fail=0 err=0
 t_dispositivos.py pass=3 fail=0 err=0
 t_dof.py pass=39 fail=0 err=0
 t_dof_punto.py pass=16 fail=0 err=0
@@ -100,7 +101,7 @@ t_vburst.py pass=4 fail=0 err=0
 t_views_cfg.py pass=10 fail=0 err=0
 t_wcache.py pass=2 fail=0 err=0
 t_wcache2.py pass=2 fail=0 err=0
-t_zoom_abs.py pass=13 fail=0 err=0
+t_zoom_abs.py pass=14 fail=0 err=0
 t_zoom_cfg.py pass=7 fail=0 err=0
 t_zoomview.py pass=4 fail=0 err=0
 test_bm.py pass=18 fail=0 err=0

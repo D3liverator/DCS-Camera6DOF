@@ -3,6 +3,28 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.37.2
+
+**Ejes: corregidas las sueltas indebidas (la cámara se paraba al sujetar el stick) y diagnóstico para leer los mandos directamente.**
+
+Hay un reporte de problemas con los ejes en la última versión pese a la suelta de ejes. No es una regresión (desde la v0.33.8 la entrada solo cambió para el zoom con eje absoluto): es la propia suelta de ejes, que adivina por el silencio del eje si el stick está suelto o sujeto. En el log del usuario afectado (mando XBOX 360, v0.37.1) hay 63 sueltas en unos 20 minutos, y casi todas son indebidas:
+
+- **58 eran el plazo de 1 s cortando un stick sujeto.** Ese mando, cuando se sujeta el stick quieto, manda un cambio minúsculo (0,003) cada medio segundo o cada dos; al pasar 1 s sin valores el mod soltaba el eje y la cámara se paraba, hasta el siguiente cambio. Ahora **un eje quieto no se suelta**: el plazo `axis_release` solo vale si el eje venía bajando hacia el centro (0,05 como poco en el último medio segundo) y se quedó a medias.
+- **5 eran un fallo de la regla del centro.** Si el stick cruzaba el centro deprisa y llegaba al tope (+0,000 y +1,000 a 31 ms), el mod lo tomaba por un valor fuera de orden y soltaba el eje sujeto a fondo. Ahora, si los dos valores traen la hora de DCS, manda la hora.
+- Lo que sigue igual: el centro llegado en la misma tanda (0,06 s) y la bajada rápida (0,25 s), que son los casos vistos en los logs del 8BitDo.
+- **Lo que queda sin cubrir:** un stick que se suelta y del que DCS no manda la vuelta, si estaba a fondo o no venía bajando, se queda puesto hasta que se mueve. Con reglas no se puede distinguir de un stick sujeto. La solución de fondo es leer la posición real de los mandos en vez de la lista de cambios que entrega DCS.
+
+Y el diagnóstico para esa solución:
+
+- Al arrancar DCS, `Camera6DOF_Hook.log` anota una vez (líneas `diagnostico entrada:`) todo lo que ofrece DCS para leer los mandos y cómo carga las DLL de los hooks. Con eso se decide si la lectura directa se puede hacer solo con Lua o hace falta una DLL propia. No llama a nada nuevo de DCS.
+- El diseño de la lectura directa está en `dev/DISENO_ENTRADA_DIRECTA.md` del repositorio.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). Los plugins, la página y el configurador no cambian (salvo el número de versión).
+
+**Qué mandar:** arranca DCS con esta versión (basta llegar al menú) y manda `Logs\Camera6DOF_Hook.log`: son las líneas `diagnostico entrada:`.
+
+**Qué probar** (sobre todo quien lo reportó): paneos largos sujetando el stick quieto a medio recorrido y a fondo, y cambios rápidos de un lado a otro: la cámara no debe pararse sola. Si un eje se queda puesto al soltar, que mande el log con la hora aproximada.
+
 ## v0.37.1
 
 **Seguimiento automático con el seguimiento fijo puesto: se fija lo que está en pantalla.**

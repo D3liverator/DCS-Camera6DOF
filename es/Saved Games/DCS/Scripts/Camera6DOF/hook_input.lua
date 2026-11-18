@@ -708,19 +708,38 @@ function H.axisWatch(now)
                         -- otro desviado, uno anterior (con la misma hora), que se queda como el ultimo. Si en la misma tanda (misma hora o
                         -- 30 ms) llego el centro y ya no llega nada, el stick esta quieto en el centro: se suelta enseguida
                         for jj = #hs - 1, math.max(1, #hs - 8), -1 do
-                            local same = (hs[jj][6] and b[6]) and (b[6] - hs[jj][6] <= (H.EV.unit or 1000) * 0.02) or (b[1] - hs[jj][1] <= 0.03)
+                            -- v0.37.2: si los dos valores traen hora, manda la hora (antes, si la hora decia que no eran de la misma
+                            -- tanda, se miraba ademas el reloj: un stick que cruza el centro deprisa y llega al tope, +0,000 y +1,000
+                            -- a 31 ms, se tomaba por un valor fuera de orden y se soltaba el eje sujeto a fondo)
+                            local same
+                            if hs[jj][6] and b[6] then same = b[6] - hs[jj][6] <= (H.EV.unit or 1000) * 0.02
+                            else same = b[1] - hs[jj][1] <= 0.03 end
                             if not same then break end
                             if math.abs(hs[jj][2]) <= dz then w.zc = true; break end
                         end
                     end
+                    -- v0.37.2: quieto no es colgado. Un mando que no tiembla (XBOX 360: al sujetar el stick manda un cambio de 0,003
+                    -- cada medio segundo o cada dos) se quedaba sin valores nuevos mas de axis_release y el eje se soltaba mientras
+                    -- se sujetaba: la camara se paraba (58 de 63 sueltas en el log de un usuario). El plazo largo solo vale si el
+                    -- eje venia bajando hacia el centro (0,05 como poco en el ultimo medio segundo) y se quedo a medias
+                    local falling = false
+                    if hs and #hs >= 2 then
+                        local b = hs[#hs]
+                        local top = math.abs(b[2])
+                        for jj = #hs - 1, 1, -1 do
+                            if b[1] - hs[jj][1] > 0.5 then break end
+                            if hs[jj][2] * b[2] >= 0 and math.abs(hs[jj][2]) > top then top = math.abs(hs[jj][2]) end
+                        end
+                        falling = top - math.abs(b[2]) >= 0.05
+                    end
                     local lim = w.zc and math.min(0.06, rel) or (fast and math.min(0.25, rel) or rel)
-                    if now - w.t >= lim and (w.zc or fast or (not nearGate and math.abs(v) < 0.97)) then
+                    if now - w.t >= lim and (w.zc or fast or (falling and not nearGate and math.abs(v) < 0.97)) then
                         w.released = true
                         t[src] = 0
                         if H.EV.relN < 40 then
                             H.EV.relN = H.EV.relN + 1
                             H.log(string.format('eje soltado: %s de %s llevaba %.2f s en %+.3f sin ningun valor nuevo%s: a 0 hasta que se mueva. ' ..
-                                'Ultimos valores: %s', src, dev, now - w.t, v, w.zc and ' (en la misma tanda habia llegado el centro: valor de antes fuera de orden)' or (fast and ' (venia deprisa hacia el centro)' or ''), histText(k, now)))
+                                'Ultimos valores: %s', src, dev, now - w.t, v, w.zc and ' (en la misma tanda habia llegado el centro: valor de antes fuera de orden)' or (fast and ' (venia deprisa hacia el centro)' or ' (venia bajando hacia el centro)'), histText(k, now)))
                         end
                     end
                 end
@@ -743,6 +762,52 @@ function H.axisWatch(now)
             end
         end
     end
+end
+
+-- v0.37.2, diagnostico (una vez por arranque de DCS): que ofrece DCS para leer los mandos. El mod lee la lista de cambios de los
+-- ejes (getInputActions) y DCS a veces no entrega la vuelta al centro; se busca una forma de leer la posicion real de cada eje:
+-- una funcion de DCS que la de (si existe, saldra en estas listas) o, si no, una DLL propia (para la que hace falta saber como
+-- carga DCS las DLL de los hooks: package.cpath, package.loadlib). Solo anota nombres: no llama a nada que no se usara ya.
+function H.inputApiDump()
+    if H.EV.apiDumped then return end
+    H.EV.apiDumped = true
+    local seen = {}
+    local function dump(label, t, depth)
+        if type(t) ~= 'table' then H.log('diagnostico entrada: ' .. label .. ' = ' .. type(t)); return end
+        if seen[t] then return end
+        seen[t] = true
+        local names = {}
+        for k, v in pairs(t) do
+            local ty = type(v)
+            names[#names + 1] = tostring(k) .. (ty == 'function' and '()' or (ty == 'table' and '{}' or (':' .. ty)))
+            if #names >= 700 then break end
+        end
+        table.sort(names)
+        H.log(string.format('diagnostico entrada: %s: %d entradas', label, #names))
+        local line = ''
+        for _, s in ipairs(names) do
+            if #line + #s > 170 then H.log('diagnostico entrada:   ' .. line); line = '' end
+            line = line .. (line ~= '' and ', ' or '') .. s
+        end
+        if line ~= '' then H.log('diagnostico entrada:   ' .. line) end
+        local mt = getmetatable(t)
+        if type(mt) == 'table' and (depth or 0) < 2 then
+            dump(label .. ' (metatabla)', mt, (depth or 0) + 1)
+            if type(mt.__index) == 'table' then dump(label .. ' (__index)', mt.__index, (depth or 0) + 1) end
+        end
+    end
+    dump('Input', H.Input)
+    dump('Input.Utils', H.InputUtils)
+    dump('DCS', DCS)
+    dump('entorno de los hooks (_G)', _G)
+    dump('package.loaded', package.loaded)
+    dump('package.preload', package.preload)
+    local okF, ffi = pcall(require, 'ffi')
+    local okW, wd = pcall(function() return lfs.writedir() end)
+    H.log(string.format('diagnostico entrada: %s; jit %s; ffi %s; package.loadlib %s; io.popen %s; os.execute %s; carpeta de escritura %s',
+        tostring(_VERSION), type(rawget(_G, 'jit')), okF and type(ffi) or 'no', type(package.loadlib), type(io and io.popen), type(os and os.execute), okW and tostring(wd) or '?'))
+    H.log('diagnostico entrada: package.cpath = ' .. tostring(package.cpath))
+    H.log('diagnostico entrada: package.path = ' .. tostring(package.path))
 end
 
 function H.zeroTargets()

@@ -38,7 +38,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     (`H.EV.hist`) y a los 10 s `eje quieto:`; DCS entrega los valores en tandas (~16 ms, todos con el mismo `time`, en ms) y a veces, detrás del centro, uno anterior de la misma
     tanda; `H.poll` descarta un `time` anterior al último usado (`EV.lastT`; casi nunca actúa) y `calTime` deduce sus unidades. Con
     `axis_release` (s) el eje se suelta a 0 (`eje soltado:`): en 0,06 s si en su última tanda llegó el centro (`w.zc`), a los 0,25 s si
-    bajaba deprisa (≥ 0,1), si no a `axis_release`; cerca del tope (`EV.gateT`: el eje pasó por 0,97, o el stick con su pareja `STICK_PAIR` por 0,95, hace < 0,5 s y sigue ≥ 0,85) solo con el centro; el arnés pone `axis_release = 0` en `cfgfile` porque sus ejes no tiemblan; `t_deriva.py`); un eje de nuestros mandos que llega a otra capa de DCS, `entrada: … va a otra capa`. Pruebas
+    bajaba deprisa (≥ 0,1), y a `axis_release` solo si venía bajando (≥ 0,05 en el último medio segundo: un eje quieto no se suelta, hay mandos que sujetos no mandan nada en segundos; v0.37.2); el centro «en la misma tanda» se mide con la hora de DCS si los dos valores la traen; cerca del tope (`EV.gateT`: el eje pasó por 0,97, o el stick con su pareja `STICK_PAIR` por 0,95, hace < 0,5 s y sigue ≥ 0,85) solo con el centro; el arnés pone `axis_release = 0` en `cfgfile` porque sus ejes no tiemblan; `t_deriva.py`); un eje de nuestros mandos que llega a otra capa de DCS, `entrada: … va a otra capa`. Pruebas
     `t_instancia.py`, `t_focus.py`.
   - `hook_engine.lua` — arranca el motor: carga `engine.lua` en un entorno propio cuyas `Lo*` se buscan en la tabla `Export` del hook
     (o en `_G`: solo en pruebas), con las colas `__Camera6DOF_bus`; `onSimulationStart` → `H.engineStart`, `onSimulationStop` →
@@ -176,6 +176,11 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
 ### Fuera de `es/`
 
 - `dev/` — fuentes, pruebas y scripts (ver `dev/README.md`). `dev/PLAN.md` — plan acordado (los cuatro pasos están hechos) e ideas.
+- `dev/DISENO_ENTRADA_DIRECTA.md` — **en curso**: leer los mandos directamente en vez de por la lista de cambios de DCS (los ejes
+  colgados no tienen arreglo con reglas: a fondo no se sueltan nunca, a medias tardan `axis_release`). Fase 0 hecha (v0.37.2:
+  `H.inputApiDump` anota una vez en el log del hook lo que ofrecen `Input`, `DCS` y el entorno, líneas `diagnostico entrada:`;
+  `t_diag_entrada.py`). Según ese log: una función de DCS que dé el estado de un eje (solo Lua) o una DLL propia con DirectInput
+  (`c6input.dll`, tabla `C6Input`, primero en modo comparación). El usuario ha aprobado migrar a la DLL si el diagnóstico no da otra salida.
 - `dev/en/` — traducción del configurador (`apply.js`, `es_en.json`). `dev/configurador/gen/` — su versión inglesa generada.
 - `CHANGELOG.md` — una entrada por versión (es también el texto de la Release).
 

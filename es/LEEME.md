@@ -1,4 +1,4 @@
-# Camera6DOF v0.37.1
+# Camera6DOF v0.37.2
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -92,7 +92,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.37.1 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.37.2 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -215,7 +215,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `udp_port` | entero de 1024 a 65535 | 47613 | 47613 | Número base de los puertos de la instancia: el control remoto (Touch Portal) escucha en `udp_port` + 100; cada instancia de DCS necesita el suyo |
 | `smoothing` | número de 0 a 5 | 0.15 | 0.15 | Suavizado del movimiento en segundos (0 = sin suavizado) |
 | `deadzone` | número de 0 a 0.95 | 0.01 | 0.01 | Zona muerta de los ejes |
-| `axis_release` | número de 0 a 10 | 1 | 1 | Ejes que DCS deja colgados: un eje fuera de la zona muerta que no recibe ningún valor nuevo en estos segundos se suelta (vuelve a 0 hasta que se mueva); si venía deprisa hacia el centro, a los 0,25 s. 0 = nunca |
+| `axis_release` | número de 0 a 10 | 1 | 1 | Ejes que DCS deja colgados: un eje que venía bajando hacia el centro y deja de recibir valores se suelta a estos segundos (vuelve a 0 hasta que se mueva); si venía deprisa, a los 0,25 s. Un eje quieto no se suelta. 0 = nunca |
 | `expo` | número de -1 a 1 | 0.1 | 0.2 | Curva de los ejes: 0 lineal; positivo = más fino cerca del centro (1 = cúbica); negativo = más sensible |
 | `speed.move` | número de 0 a 100000 | 160 | 20 | Velocidad de traslación con el eje a fondo (m/s) |
 | `speed.turn` | número de 0 a 3600 | 55 | 40 | Velocidad de giro con el eje a fondo (°/s) |
@@ -976,11 +976,15 @@ Windows contestó), y `%TEMP%\Camera6DOF_TouchPortal.log`.
   Movimiento → Más opciones):
   - si en la última tanda llegó el centro y ya no llega nada, el stick está quieto en el centro: lo pone a 0 en 0,06 s;
   - si venía deprisa hacia el centro, a los 0,25 s;
-  - si no, a los `axis_release` segundos sin ningún valor nuevo. Un stick sujeto contra el borde (ha pasado por él hace nada y sigue
-    por encima de 0,85, también en diagonal) no se suelta así, porque ahí el valor no cambia aunque lo sujetes.
+  - si venía bajando despacio hacia el centro (0,05 como poco en el último medio segundo) y se quedó a medias, a los
+    `axis_release` segundos sin ningún valor nuevo.
 
-  Cada vez, `Camera6DOF_Hook.log` anota `eje soltado: …`. Si al sujetar un stick quieto la cámara se para, sube `axis_release` o
-  ponlo a 0 (no soltar nunca). Un zoom en un eje sin muelle (palanca de gases): ponlo como eje absoluto (ver «Zoom»).
+  Un stick **sujeto quieto no se suelta**, lleve el tiempo que lleve sin mandar valores (hay mandos que al sujetarlos no mandan
+  nada durante segundos), y uno sujeto contra el borde tampoco. Por eso queda un caso sin cubrir: un stick a fondo que se suelta
+  y del que DCS no manda la vuelta se queda puesto hasta que lo mueves.
+
+  Cada vez, `Camera6DOF_Hook.log` anota `eje soltado: …`. Si al sujetar un stick quieto la cámara se para, pon `axis_release` a 0
+  (no soltar nunca) y manda el log. Un zoom en un eje sin muelle (palanca de gases): ponlo como eje absoluto (ver «Zoom»).
 
 Los logs están en `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Engine.log`** y **`Camera6DOF_Commands.log`**.
 Ahí se ve qué dispositivos ha detectado, qué botones existen y qué hace el mod. Con `debug.overlay = true` salen además en pantalla

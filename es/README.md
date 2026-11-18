@@ -1,4 +1,4 @@
-# Camera6DOF v0.37.1
+# Camera6DOF v0.37.2
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -93,7 +93,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.37.1 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.37.2 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -217,7 +217,7 @@ clipped to the limit, both in the mod and in the configurator.
 | `udp_port` | integer from 1024 to 65535 | 47613 | 47613 | Base number of the ports of the instance: the remote control (Touch Portal) listens on `udp_port` + 100; each DCS instance needs its own |
 | `smoothing` | number from 0 to 5 | 0.15 | 0.15 | Smoothing of the movement in seconds (0 = none) |
 | `deadzone` | number from 0 to 0.95 | 0.01 | 0.01 | Dead zone of the axes |
-| `axis_release` | number from 0 to 10 | 1 | 1 | Axes that DCS leaves hanging: an axis outside the dead zone that receives no new value for these seconds is released (back to 0 until it moves); if it was heading quickly to the centre, after 0.25 s. 0 = never |
+| `axis_release` | number from 0 to 10 | 1 | 1 | Axes that DCS leaves hanging: an axis that was coming down towards the centre and stops receiving values is released after these seconds (back to 0 until it moves); if it was coming quickly, after 0.25 s. An axis held still is not released. 0 = never |
 | `expo` | number from -1 to 1 | 0.1 | 0.2 | Curve of the axes: 0 linear; positive = finer near the centre (1 = cubic); negative = more sensitive |
 | `speed.move` | number from 0 to 100000 | 160 | 20 | Translation speed at full deflection (m/s) |
 | `speed.turn` | number from 0 to 3600 | 55 | 40 | Turn speed at full deflection (°/s) |
@@ -988,11 +988,15 @@ what Windows answered), and `%TEMP%\Camera6DOF_TouchPortal.log`.
   configurator → Movement → More options):
   - if the centre arrived in the last batch and nothing else arrives, the stick is resting at the centre: it sets it to 0 in 0.06 s;
   - if it was heading quickly to the centre, after 0.25 s;
-  - otherwise, after `axis_release` seconds without any new value. A stick held against the rim (it has just reached it and stays
-    above 0.85, also diagonally) is not released this way, because there the value does not change while you hold it.
+  - if it was coming down slowly towards the centre (at least 0.05 in the last half second) and stopped halfway, after
+    `axis_release` seconds without any new value.
 
-  Each time, `Camera6DOF_Hook.log` writes `eje soltado: …`. If the camera stops while you hold a stick still, raise `axis_release`
-  or set it to 0 (never release). A zoom on a springless axis (throttle lever): make it an absolute axis (see "Zoom").
+  A stick **held still is not released**, however long it goes without sending values (some controllers send nothing for seconds
+  while held), and neither is one held against the rim. That leaves one case uncovered: a stick at full deflection that is let go
+  and whose return DCS does not send stays on until you move it.
+
+  Each time, `Camera6DOF_Hook.log` writes `eje soltado: …`. If the camera stops while you hold a stick still, set `axis_release`
+  to 0 (never release) and send the log. A zoom on a springless axis (throttle lever): make it an absolute axis (see "Zoom").
 
 The logs are in `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Engine.log`** and
 **`Camera6DOF_Commands.log`** (written in Spanish). They show which devices were detected, which buttons exist and what the mod

@@ -44,7 +44,7 @@ OPCIONES = [
     # --- movimiento ---
     dict(p='smoothing', t='num', d=0.15, lo=0, hi=5, txt='Suavizado del movimiento en segundos (0 = sin suavizado)'),
     dict(p='deadzone', t='num', d=0.01, lo=0, hi=0.95, txt='Zona muerta de los ejes'),
-    dict(p='axis_release', t='num', d=1, lo=0, hi=10, txt='Ejes que DCS deja colgados: un eje fuera de la zona muerta que no recibe ningún valor nuevo en estos segundos se suelta (vuelve a 0 hasta que se mueva); si venía deprisa hacia el centro, a los 0,25 s. 0 = nunca'),
+    dict(p='axis_release', t='num', d=1, lo=0, hi=10, txt='Ejes que DCS deja colgados: un eje que venía bajando hacia el centro y deja de recibir valores se suelta a estos segundos (vuelve a 0 hasta que se mueva); si venía deprisa, a los 0,25 s. Un eje quieto no se suelta. 0 = nunca'),
     dict(p='expo', t='num', d=0.2, lo=-1, hi=1, txt='Curva de los ejes: 0 lineal; positivo = más fino cerca del centro (1 = cúbica); negativo = más sensible'),
     dict(p='speed.move', t='num', d=20, lo=0, hi=100000, txt='Velocidad de traslación con el eje a fondo (m/s)'),
     dict(p='speed.turn', t='num', d=40, lo=0, hi=3600, txt='Velocidad de giro con el eje a fondo (°/s)'),
