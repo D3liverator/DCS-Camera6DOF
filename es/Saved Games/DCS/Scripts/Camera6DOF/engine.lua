@@ -99,7 +99,7 @@ do
         return f()
     end)
     if okM and type(modOrErr) == 'function' then
-        local okB, m = pcall(modOrErr, { log = log, now = function() return C.now() end,
+        local okB, m = pcall(modOrErr, { log = log, now = function() return C.now() end, isAircraft = S.isAircraft,
             -- velocidad de la camara al empezar este fotograma (m/s y rad/s; nil si no se sabe), para viajes sin tiron
             camVel = function() if C.camObs then return C.camObs.vel(C.now()) end return nil end,
             -- vista de avion (chase.lua): con ella encendida, los marcadores son los del avion seguido (v0.9.3)

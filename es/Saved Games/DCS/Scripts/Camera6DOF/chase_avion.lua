@@ -44,7 +44,7 @@ local function aircraft()
     local ok, list = pcall(LoGetWorldObjects)
     if not ok or type(list) ~= 'table' then return r end
     for id, o in pairs(list) do
-        if type(o) == 'table' and type(o.Type) == 'table' and o.Type.level1 == 1 and finiteVec(o.Position) then r[#r + 1] = { id = id, o = o } end
+        if C.S.isAircraft(o) and finiteVec(o.Position) then r[#r + 1] = { id = id, o = o } end
     end
     return r
 end

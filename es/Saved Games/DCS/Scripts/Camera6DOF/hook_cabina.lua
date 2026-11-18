@@ -100,7 +100,7 @@ local function nearest(cam)
     if type(list) ~= 'table' then return nil end
     local best, bd, bid
     for id, o in pairs(list) do
-        if type(o) == 'table' and type(o.Type) == 'table' and o.Type.level1 == 1 and vok(o.Position) then
+        if H.S.isAircraft(o) and vok(o.Position) then
             local d = len(sub(o.Position, cam.p))
             if not bd or d < bd then best, bd, bid = o, d, id end
         end

@@ -264,7 +264,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   `Export` (78 funciones; faltan las de texturas compartidas y `LoCreateCoroutineActivity`).
 - Texto en pantalla: `net.dostring_in('mission', 'a_do_script("trigger.action.outText(...)")')` (en multijugador como cliente no sale).
   Con `debug.overlay` apagado el mod solo muestra los avisos de `H.notice`.
-- `Type.level1 == 1` = aeronaves. Marcadores F11 en `Config\View\Bookmarks\terrains\CameraBookmarks<Mapa>.lua` (km).
+- `Type.level1 == 1` = objetos aéreos: las aeronaves (`level2` = 1 avión, 2 helicóptero), pero también las **bengalas** (sin `Name`) y el piloto eyectado (`Name = 'Pilot'` / `PILOT_…`, `level2 = 3`). Para saber si algo es una aeronave, `S.isAircraft(o)` de `shared.lua` (en los `bm_*`, `B.ctx.isAircraft`; `t_bengalas.py`); no mirar `level1` a mano. Marcadores F11 en `Config\View\Bookmarks\terrains\CameraBookmarks<Mapa>.lua` (km).
 - La `PositionAsMatrix` de los objetos trae mal la tercera fila (= la segunda): los ejes del avión salen de las dos primeras con la
   tercera = fila 1 × fila 2 (`objFrame`). `Heading / Pitch / Bank` NO son la actitud del avión (rumbo de la velocidad y trayectoria
   + ángulo de ataque): solo se usan si falta la matriz.

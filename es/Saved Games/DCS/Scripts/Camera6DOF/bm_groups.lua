@@ -15,7 +15,7 @@ return function(B)
         local list = {}
         for r = 1, #raw, 2 do
             local k, o = raw[r], raw[r + 1]
-            if type(o) == 'table' and type(o.Name) == 'string' and B.finiteVec(o.Position) and type(o.Type) == 'table' and o.Type.level1 == 1 then
+            if B.ctx.isAircraft(o) and B.finiteVec(o.Position) then
                 local g = o.GroupName
                 if type(g) ~= 'string' or g == '' then g = o.UnitName end
                 local gi = type(g) == 'string' and GI[g]
@@ -265,7 +265,7 @@ return function(B)
     function B.M.aircraftList()
         local r = {}
         B.eachObject(function(k, o)
-            if type(o) == 'table' and type(o.Type) == 'table' and o.Type.level1 == 1 and B.finiteVec(o.Position) then r[#r + 1] = { id = k, o = o } end
+            if B.ctx.isAircraft(o) and B.finiteVec(o.Position) then r[#r + 1] = { id = k, o = o } end
         end)
         return r
     end

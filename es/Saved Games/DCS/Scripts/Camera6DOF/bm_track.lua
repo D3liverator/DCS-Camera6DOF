@@ -28,9 +28,7 @@ return function(B)
         now = now or B.ctx.now()
         local list = {}
         B.eachObject(function(k, o)
-            if type(o) ~= 'table' or type(o.Name) ~= 'string' or not B.finiteVec(o.Position) then return end
-            local t = o.Type
-            if not (type(t) == 'table' and t.level1 == 1) then return end   -- solo aeronaves (level1 = 1: aviones y helicopteros; 2 = terrestres)
+            if not B.ctx.isAircraft(o) or not B.finiteVec(o.Position) then return end   -- solo aeronaves (ni bengalas ni pilotos eyectados)
             list[#list + 1] = { id = k, p = o.Position, name = o.Name, unit = o.UnitName }
         end)
         if #list == 0 then B.trk.ids, B.trk.members, B.trk.seed = nil, nil, nil; return end

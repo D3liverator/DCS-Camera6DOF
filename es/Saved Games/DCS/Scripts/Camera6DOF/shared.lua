@@ -5,7 +5,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.35.0'
+M.VERSION = '0.35.1'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -187,6 +187,16 @@ local RULES = {
 -- Proporcion de la imagen (ancho / alto), para pasar del FOV horizontal al vertical (encuadre de grupo y encuadre del seguimiento).
 -- Sale de las opciones de DCS (Saved Games\DCS\Config\options.lua: graphics.aspect o width / height), que es la de toda la imagen
 -- (ultrapanoramica, tres pantallas...); si no se puede leer, 16:9. Se lee cada vez que se carga este archivo (el motor, en cada mision).
+-- Un objeto del mundo de DCS es una aeronave (avion o helicoptero). v0.35.1: Type.level1 == 1 no basta: tambien lo llevan las
+-- bengalas (objetos sin nombre) y el piloto eyectado (level2 = 3, caida libre), y el seguimiento automatico se iba tras ellos.
+-- Aviones: level2 = 1; helicopteros: level2 = 2.
+function M.isAircraft(o)
+    if type(o) ~= 'table' then return false end
+    local t = o.Type
+    if type(t) ~= 'table' or t.level1 ~= 1 then return false end
+    if t.level2 ~= nil and t.level2 ~= 1 and t.level2 ~= 2 then return false end
+    return type(o.Name) == 'string' and o.Name ~= ''
+end
 M.ASPECT, M.ASPECT_SRC = 16 / 9, '16:9 (no se pudo leer options.lua de DCS)'
 pcall(function()
     local chunk = loadfile(lfs.writedir() .. 'Config/options.lua')

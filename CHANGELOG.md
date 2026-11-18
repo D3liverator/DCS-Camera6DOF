@@ -3,6 +3,18 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.35.1
+
+**El seguimiento ya no se va tras las bengalas.**
+
+En tu registro se ve: el seguimiento automático toma objetivos sin nombre con «18, 25, 22… avión(es) en el grupo» que cambian varias veces por segundo (20:56:37 a 20:56:47): son las bengalas de un avión. DCS las da en su lista de objetos con el mismo tipo general que las aeronaves, y el mod solo miraba ese tipo. Pasaba lo mismo con el piloto eyectado (`PILOT_F18`, 21:10:32).
+
+- El mod cuenta como aeronave solo lo que es avión o helicóptero y tiene nombre. Las bengalas y los pilotos eyectados quedan fuera del seguimiento, de los grupos, del salto de grupo, de la lista de aviones de Touch Portal, de la vista de avión y del enfoque.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El plugin y la página no cambian respecto a la v0.35.0.
+
+**Qué probar:** seguimiento automático sobre un avión que suelta bengalas: la cámara debe quedarse con el avión.
+
 ## v0.35.0
 
 **Enfocar un punto elegido y seguirlo** (con DCS-Depth-of-Field v0.11.0 o posterior).

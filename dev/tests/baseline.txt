@@ -8,6 +8,7 @@ configurador/t_vwinst.py pass=17 fail=0 err=0
 t_actualizar.py pass=15 fail=0 err=0
 t_aspecto.py pass=5 fail=0 err=0
 t_az.py pass=10 fail=0 err=0
+t_bengalas.py pass=9 fail=0 err=0
 t_bm_cfg.py pass=31 fail=0 err=0
 t_bmgoto.py pass=7 fail=0 err=0
 t_bmnames.py pass=4 fail=0 err=0
