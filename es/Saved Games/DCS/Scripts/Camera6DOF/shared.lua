@@ -5,7 +5,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.39.0'
+M.VERSION = '0.39.1'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -512,12 +512,13 @@ function M.logger(fileName, maxLines)
         if not checked then
             -- al primer uso del proceso: si el log de sesiones anteriores es enorme, se empieza de cero
             checked = true
+            -- El tamano se pide a lfs, SIN abrir el archivo: en DCS, abrir el log para leerlo lo dejaba bloqueado para las
+            -- escrituras siguientes (CreateFile(APPEND): being used by another process) y el log acababa en .alt1.log en cada
+            -- mision (v0.39.1; logs del usuario: fallaba justo la primera linea tras esta comprobacion, y solo si el archivo existia)
             pcall(function()
-                local fs = io.open(path, 'rb')
-                if fs then
-                    local size = fs:seek('end'); fs:close()
-                    if size and size > 1000000 then local fz = io.open(path, 'wb'); if fz then fz:close() end end
-                end
+                local a = lfs.attributes(path)
+                local size = type(a) == 'table' and tonumber(a.size) or nil
+                if size and size > 1000000 then os.remove(path) end
             end)
         end
         local line = os.date('%H:%M:%S') .. '  ' .. tostring(msg) .. '\n'

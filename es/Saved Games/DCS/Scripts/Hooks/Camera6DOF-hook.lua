@@ -330,7 +330,12 @@ local function onEngineMsg(kind, data, now)
             local g, u, md = (rest or ''):match('^([^\t]*)\t?([^\t]*)\t?(.*)$')
             local orb = false                                  -- v0.11.5: cuarto campo 'grupo' = orbita de grupo
             if md then local m1, m2 = md:match('^([^\t]*)\t(.*)$'); if m1 then md, orb = m1, m2 == 'grupo' end end
+            local prevCh = H.CHASE
             H.CHASE = { on = on == '1', group = g or '', unit = u or '', mode = (md ~= nil and md ~= '') and md or 'chase', orbit = orb }
+            -- v0.39.1 (peticion del usuario): al ENTRAR en una vista de avion (onboard, orbita, orbita libre: se enciende, cambia de
+            -- modo o de avion) el seguimiento se apaga: tan cerca del avion daba movimientos raros. Despues se puede encender con su boton
+            if H.CHASE.on and not (prevCh and prevCh.on and prevCh.mode == H.CHASE.mode and prevCh.unit == H.CHASE.unit and prevCh.group == H.CHASE.group)
+                and H.trackOffForView then H.trackOffForView(H.CHASE.mode) end
             if on == '1' then H.overlay((md == 'onboard' and 'Onboard: ' or (md == 'ofree' and (orb and 'Orbita libre de grupo: ' or 'Orbita libre: ') or (orb and 'Orbita de grupo: ' or 'Vista de avion: '))) .. tostring(g), 2, true) end
             if H.RM then H.RM.lastState = nil end
         elseif kind == 'rec' then
@@ -561,10 +566,6 @@ local ok, err = pcall(function()
         local okU, u = pcall(require, 'Input.Utils')
         if okU then H.InputUtils = u else H.log('Input.Utils no disponible: ' .. tostring(u)) end
         H.buildLayer('arranque')
-        do                                         -- diagnostico: que ofrece DCS para leer los mandos (una vez)
-            local okD, eD = pcall(H.inputApiDump)
-            if not okD then H.log('diagnostico entrada: no se pudo terminar: ' .. tostring(eD)) end
-        end
         if H.zoomWanted() then pcall(H.discoverZoom, 'arranque') end
         pcall(H.Input.addDeviceChangeCallback, safe('cambio de dispositivo', function()
             H.buildLayer('cambio de dispositivo')

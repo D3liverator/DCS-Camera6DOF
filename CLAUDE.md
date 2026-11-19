@@ -47,7 +47,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     escala de DCS, `t.b`, `t.pov`—, `foreground()`, `messages()`); busca la API de Lua en la lua.dll que la carga, como LensDOF.
     El módulo empareja los mandos por el GUID del nombre de DCS (sin mirar mayúsculas; solo vuelve a enumerar si cambian los
     mandos de DCS: la capa se rehace en cada entrada en F11) y compara con lo que manda DCS. `input_source = 'auto'` (v0.39.0):
-    un eje **comprobado** (`MD.val`: ≥ 25 lecturas con valor reciente de DCS, 0,25 de recorrido, diferencia media < 0,04) se
+    un eje **comprobado** (`MD.val`: ≥ 12 lecturas con valor reciente de DCS, 0,25 de recorrido, diferencia media < 0,04) se
     escribe cada fotograma en `H.raw` con su posición real (`MD.dir[k]`, `MD.dirList`; 0 con otra ventana delante) y
     `H.axisWatch` no lo toca (ni `eje parado` ni `axis_release`); si el mando deja de leerse, a 0 una vez y vuelve DCS. Los
     botones siguen por DCS. `'compare'` = solo compara; `'dcs'` = no carga la DLL. Log: `entrada directa: …` (mandos, ejes
@@ -98,7 +98,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     Modos `CH.mode`: `'chase'` (persecución; órbita de grupo `CH.orbit` alrededor de `groupCenter`), `'onboard'` (cámaras fijas en el
     avión: marcadores `CameraObject\<tipo>.lua`, `CH.goLocal`) y `'ofree'` (órbita libre: `CH.step` devuelve `'carry'` y el director
     llama después a `FC.step`; `FC.carry(d)`). `CH.command('next'|'prev'|'leader'|'mode_chase'|'mode_onboard'|'out_next'|'out_prev'|
-    'orbit_on'|'orbit_off'|'orbit_toggle')`; avisa al hook con `ch`. Partes (cargadas con `C.module`, comparten la tabla `X`):
+    'orbit_on'|'orbit_off'|'orbit_toggle')`; avisa al hook con `ch`. **Al entrar en una vista de avión el hook apaga el seguimiento** (v0.39.1, petición del usuario: `H.trackOffForView` al llegar un `ch` que la enciende, cambia de modo o de avión; no con el modo grupo; después se enciende con su botón; un seguimiento tomado se apaga con su fijo; `t_vista_sin_seguimiento.py`). Partes (cargadas con `C.module`, comparten la tabla `X`):
     `chase_avion.lua` (aviones, grupos, líder, ejes del avión, `groupCenter`, leer / poner la cámara, `onboardPick`),
     `chase_soporte.lua` (`mountShake`: soporte de la cámara en mano onboard) y `chase_pose.lua` (cada fotograma: punto que se sigue,
     ejes, poses, viajes, nivelado, órbita libre). En onboard la traslación va en los ejes de la cámara que se ve (`CH.dispL`: tras el
@@ -133,7 +133,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   aviones daba tirones cada 0,5 s; para los datos de la vista se calcula repartido entre fotogramas, `clustersCached` lo empieza y
   `B.clusterTick` —desde `B.M.step`— lo sigue con `coroutine`, 40 aviones por trozo; el salto de grupo lo calcula de golpe; `t_grupos.py`). La lista de objetos (`B.eachObject`, `BM.aircraftList`) se pide una vez por fotograma para todo el
   motor (también la vista de avión); medir con muchos aviones: `dev/tests/` no tiene prueba de tiempos (el arnés es Lua sin JIT).
-- `Scripts/Camera6DOF/shared.lua` — configuración y saneado, logs, `M.VERSION`, `M.ASPECT` (proporción de la imagen, leída de
+- `Scripts/Camera6DOF/shared.lua` — configuración y saneado, logs (`M.logger`: **nunca abrir un log del mod para leerlo**: en DCS eso lo deja bloqueado para las escrituras siguientes y acababa en `.alt1.log`; el tamaño se pide con `lfs.attributes`; `t_log_lectura.py`), `M.VERSION`, `M.ASPECT` (proporción de la imagen, leída de
   `Config\options.lua` de DCS al cargarse; 16:9 si no se puede).
 - `Scripts/Camera6DOF/switch_instance.ps1` + `Camera6DOF-SwitchHelper.cmd` — vigilante que cambia de ventana de DCS y publica la
   ventana activa (`%TEMP%\Camera6DOF_focus.txt`). Señal: sola = la siguiente; `index=<n>` = la n-ésima por puerto de órdenes (la 1 =
@@ -193,7 +193,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
 - `dev/` — fuentes, pruebas y scripts (ver `dev/README.md`). `dev/PLAN.md` — plan acordado (los cuatro pasos están hechos) e ideas.
 - `dev/DISENO_ENTRADA_DIRECTA.md` — **en curso**: leer los mandos directamente en vez de por la lista de cambios de DCS (los ejes
   colgados no tienen arreglo con reglas: a fondo no se sueltan nunca, a medias tardan `axis_release`). Fase 0 hecha (v0.37.2:
-  `H.inputApiDump` anota una vez en el log del hook lo que ofrecen `Input`, `DCS` y el entorno, líneas `diagnostico entrada:`;
+  `H.inputApiDump` anota lo que ofrecen `Input`, `DCS` y el entorno, líneas `diagnostico entrada:` —desde la v0.39.1 solo si `c6input.dll` no se puede cargar—;
   `t_diag_entrada.py`): DCS no tiene ninguna función que dé el estado de un eje. Fases 1 y 2 hechas (v0.38.0: comparar; v0.39.0:
   la cámara con la lectura directa, eje a eje, tras comprobarlo; ver `hook_mandos.lua`). **Queda:** botones por la DLL (hoy
   por DCS), y la fase 3 (quitar `axis_release` y compañía del modo directo) cuando lleve un tiempo sin fallos.

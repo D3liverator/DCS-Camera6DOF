@@ -305,15 +305,22 @@ end
 -- v0.34.0: tomar seguimiento. El motor decide (control.lua, take_track) y avisa con 'trk 1|0': aqui se encienden o apagan a la vez
 -- el seguimiento y el seguimiento fijo. H.TAKE = hay un seguimiento tomado (estado take_track); se acaba al apagar cualquiera de los
 -- dos por otro lado (H.takeWatch, cada fotograma): si se apaga el seguimiento, el fijo se apaga con el.
-local function featSet(name, want)
+local function featSet(name, want, why)
     local f = H.FEATS[name]
     if not f then return false end
     if latched(f) ~= want then
         if f.toggle then f.on = want else f.held = want end
         f.rHeld = false
-        H.log(string.format('boton remoto: %s -> %s (tomar seguimiento)', H.FEAT_LABEL[f.name], want and 'ACTIVADO' or 'desactivado'))
+        H.log(string.format('%s: %s -> %s (%s)', why and 'vista de avion' or 'boton remoto', H.FEAT_LABEL[f.name], want and 'ACTIVADO' or 'desactivado', why or 'tomar seguimiento'))
     end
     return true
+end
+-- v0.39.1: al entrar en una vista de avion (onboard, orbita, orbita libre) se apaga el seguimiento (y, si era un seguimiento
+-- tomado, el fijo con el). Lo llama el hook al llegar el aviso 'ch' del motor; despues se pueden volver a encender con sus botones
+function H.trackOffForView(mode)
+    local why = 'al entrar en ' .. (mode == 'onboard' and 'onboard' or (mode == 'ofree' and 'orbita libre' or 'orbita'))
+    featSet('track', false, why)          -- (si era un seguimiento tomado, H.takeWatch apaga el fijo con el)
+    if H.RM then H.RM.lastState = nil end
 end
 function H.takeTrack(on)
     if not (featSet('track', on) and featSet('sticky', on)) then

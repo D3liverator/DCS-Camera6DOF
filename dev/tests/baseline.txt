@@ -56,6 +56,7 @@ t_hoplr.py pass=4 fail=0 err=0
 t_idioma.py pass=8 fail=0 err=0
 t_inst_cfg.py pass=9 fail=0 err=0
 t_instancia.py pass=6 fail=0 err=0
+t_log_lectura.py pass=3 fail=0 err=0
 t_logalt.py pass=5 fail=0 err=0
 t_luacheck.py pass=2 fail=0 err=0
 t_mandos.py pass=17 fail=0 err=0
@@ -101,6 +102,7 @@ t_v016.py pass=8 fail=0 err=0
 t_v0162.py pass=12 fail=0 err=0
 t_vburst.py pass=4 fail=0 err=0
 t_views_cfg.py pass=10 fail=0 err=0
+t_vista_sin_seguimiento.py pass=8 fail=0 err=0
 t_wcache.py pass=2 fail=0 err=0
 t_wcache2.py pass=2 fail=0 err=0
 t_zoom_abs.py pass=14 fail=0 err=0

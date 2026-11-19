@@ -1,4 +1,4 @@
-# Camera6DOF v0.39.0
+# Camera6DOF v0.39.1
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -94,7 +94,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.39.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.39.1 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -540,6 +540,10 @@ the frequency (~2) and the damping (~0.2).
 An aircraft view of the mod's own, **inside the free camera (F11)**: the camera follows an aircraft by reading its position,
 without the limits of the F2 and object views of DCS (travel from any distance, direct change of aircraft). It has three modes.
 
+- **Entering turns tracking off.** Every time you enter onboard, orbit or free orbit (turning the view on, changing mode or
+  moving to another aircraft) target tracking is turned off: that close to the aircraft, tracking it gives odd movements. If
+  you want it inside the view, turn it on afterwards with its button (or with *Take tracking*); it stays on until the next
+  time you enter a view. Without tracking, DCS-Depth-of-Field focuses with its own autofocus.
 - **Turning it on:** with the view buttons of the mod or of Touch Portal (*Aircraft view* → *View: aircraft view (F2)* = chase,
   *View: onboard*, *View: free orbit*), or with *Take* (see «Choose and take»). From outside F11 they enter F11 first. It follows
   the tracked aircraft or, if there is none, the one the camera looks at (up to 20 km). The F11 button turns it off and leaves the

@@ -144,7 +144,7 @@ modificador, funciones, zoom, modo cabina, control remoto) no cambia nada.
    directa ya está en el centro (`entrada: DCS se quedo en +0.412, el mando esta en +0.003`). Esa línea es a la vez la prueba de
    que la lectura directa arregla el problema.
 2. **Usar. Hecha en la v0.39.0** (ejes; los botones siguen por DCS). En vez de fiarse de la DLL de entrada, cada eje se pasa a
-   la lectura directa cuando, al moverlo, se ve que da lo mismo que DCS (25 lecturas, 0,25 de recorrido, diferencia media
+   la lectura directa cuando, al moverlo, se ve que da lo mismo que DCS (12 lecturas; 25 hasta la v0.39.0, 0,25 de recorrido, diferencia media
    < 0,04): así un mando con otro reparto de ejes no puede mover mal la cámara. Log del usuario con la v0.38.0 (8BitDo): 3
    mandos vistos, diferencia media 0,001 en los cinco ejes. Plan original: `input_source = 'auto'`: la cámara va con la lectura directa. Probado con los mandos del usuario (8BitDo, pedales
    Saitek, VKB) y con las dos instancias.

@@ -39,6 +39,9 @@ local function load()
     local api = rawget(_G, 'C6Input')
     if type(api) ~= 'table' or type(api.read) ~= 'function' then
         say('no se pudo cargar c6input.dll (' .. tostring(okR and 'sin tabla C6Input' or eR):gsub('%s+', ' '):sub(1, 300) .. '): el mod sigue igual, leyendo por DCS')
+        -- solo entonces sirve el diagnostico del entorno (que ofrece DCS, como carga las DLL): 145 lineas, una vez
+        local okD, eD = pcall(H.inputApiDump)
+        if not okD then H.log('diagnostico entrada: no se pudo terminar: ' .. tostring(eD)) end
         return false
     end
     MD.api = api
@@ -113,9 +116,9 @@ local function summary(force)
 end
 H.mandosSummary = function() pcall(summary, true) end
 
--- un eje pasa a leerse por la DLL cuando se ha visto que da lo mismo que DCS: al menos VAL_N lecturas con un valor de DCS
+-- un eje pasa a leerse por la DLL cuando se ha visto que da lo mismo que DCS: al menos VAL_N lecturas (12: un gatillo apretado deprisa da unas 10 por pulsacion; con 25 el zoom tardaba minutos) con un valor de DCS
 -- reciente, moviendose (VAL_RANGE de recorrido: en el centro cualquier eje coincide) y con una diferencia media pequena
-local VAL_N, VAL_RANGE, VAL_DIFF = 25, 0.25, 0.04
+local VAL_N, VAL_RANGE, VAL_DIFF = 12, 0.25, 0.04
 
 -- cada fotograma, despues de H.poll() (los valores de DCS ya estan en H.raw)
 function H.mandosTick(now)

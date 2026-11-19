@@ -73,10 +73,11 @@ local last=LD.calls[#LD.calls]
 local e3=last and math.min(math.abs(last.d-planeTo(U[1])), math.abs(last.d-planeTo(U[2])))
 check("D3. vista de avion con seguimiento: enfoca cada fotograma al plano del avion seguido (~60 m)", #LD.calls-n0>=29 and e3 and e3<2.5 and math.abs(last.d-60)<3, last and string.format("%d %.2f (error %.2f)", #LD.calls-n0, last.d, e3))
 send('take_orbit_free'); W.frame(900)
+-- (v0.39.1: entrar en una vista de avion apaga el seguimiento; se vuelve a encender con su boton)
+W.button(true,5006); W.frame(2); W.button(false,5006); W.frame(300)
 n0=#LD.calls; W.frame(30); last=LD.calls[#LD.calls]
 check('D35. orbita libre con seguimiento: enfoca al avion del grupo seguido', #LD.calls-n0>=29 and last and math.min(math.abs(last.d-planeTo(U[1])), math.abs(last.d-planeTo(U[2])))<2.5, string.format('%d %s %.1f %.1f', #LD.calls-n0, last and last.d, planeTo(U[1]), planeTo(U[2])))
-send('take_orbit'); W.frame(400)
-W.button(true,5006); W.frame(2); W.button(false,5006); W.frame(30)
+send('take_orbit'); W.frame(400)                 -- (y esta lo apaga otra vez: ya no hace falta el boton)
 
 -- salir de la vista de avion y seguimiento: el avion del grupo mas proximo al centro
 send('chase', 'off'); W.frame(30)

@@ -1,4 +1,4 @@
-# Camera6DOF v0.39.0
+# Camera6DOF v0.39.1
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -93,7 +93,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.39.0 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.39.1 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -535,6 +535,10 @@ amortiguación (~0,2).
 Una vista de avión propia del mod, **dentro de la cámara libre (F11)**: la cámara sigue a un avión leyendo su posición, sin los
 límites de la F2 y la vista de objeto de DCS (viaje a cualquier distancia, cambio directo de avión). Tiene tres modos.
 
+- **Al entrar se apaga el seguimiento.** Cada vez que entras en onboard, órbita u órbita libre (al encender la vista, al cambiar
+  de modo o al pasar a otro avión) el seguimiento de objetivo se apaga: tan cerca del avión, seguirlo da movimientos raros. Si lo
+  quieres dentro de la vista, enciéndelo después con su botón (o con *Tomar seguimiento*); se queda encendido hasta la próxima
+  vez que entres en una vista. Sin seguimiento, el enfoque de DCS-Depth-of-Field lo lleva su autofoco.
 - **Encenderla:** con los botones de vista del mod o de Touch Portal (*Aircraft view* → *View*: F2 = persecución, onboard, free orbit),
   o con *Tomar* (ver «Elegir y tomar»). Desde fuera de F11 entran antes en F11. Sigue al avión del seguimiento o, si no hay, al que
   mira la cámara (hasta 20 km). El botón F11 la apaga y deja la cámara donde está; también se apaga con un salto de grupo, un

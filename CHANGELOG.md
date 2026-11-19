@@ -3,6 +3,21 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.39.1
+
+**Entrar en una vista de avión apaga el seguimiento, los logs del mod ya no acaban en `.alt1.log` y los ejes pasan antes a la lectura directa.** Lo segundo y lo tercero salen de tus logs de las dos instancias con la v0.39.0.
+
+- **Al entrar en onboard, órbita u órbita libre se apaga el seguimiento** (petición tuya: tan cerca del avión, seguirlo daba movimientos raros). Pasa cada vez que entras en una vista: al encenderla, al cambiar de modo o al pasar a otro avión con *Tomar*; un seguimiento tomado se apaga con su fijo. Después puedes encenderlo con el botón de seguimiento o con *Tomar seguimiento* y se queda encendido hasta la próxima entrada. Encender o apagar el modo grupo no lo toca. Sin seguimiento, el enfoque dentro de la vista lo lleva el autofoco de LensDOF (como ya pasaba al entrar sin seguimiento). En el log: `vista de avion: seguimiento de objetivo -> desactivado (al entrar en onboard)`.
+- **Logs «bloqueados por otro proceso»: era el propio mod.** Para saber si un log había crecido demasiado, el mod lo abría un momento en lectura, al primer uso y al empezar cada misión. En DCS eso deja el archivo bloqueado para las escrituras siguientes: en `dcs.log` el primer `CreateFile(APPEND): … being used by another process` cae justo en la primera línea tras esa comprobación, y solo cuando el archivo ya existía (por eso la instancia 2, con logs antiguos, no escribía nunca en `Camera6DOF_Hook.log` ni en `Camera6DOF_Engine.log`, y la 1 dejaba de hacerlo al empezar la misión). Ahora el tamaño se pide sin abrir el archivo. Todo vuelve a `Camera6DOF_Hook.log` y `Camera6DOF_Engine.log`, y desaparecen esos errores de `dcs.log`.
+- **Lectura directa: un eje se da por comprobado con 12 lecturas iguales a las de DCS en vez de 25** (con el mismo recorrido mínimo y la misma tolerancia). Con 25, el zoom en el gatillo tardaba minutos en pasar (en la instancia 2, dos minutos, con un `eje parado` por el camino) y el stick izquierdo de la instancia 1 no llegó a pasar.
+- **El diagnóstico del arranque** (145 líneas `diagnostico entrada:` en cada inicio de DCS) ya solo se escribe si `c6input.dll` no se puede cargar, que es cuando sirve.
+
+Y la buena noticia de esos logs: **el primer eje colgado de verdad con la lectura directa, y la cámara ni se enteró.** Instancia 1, 10:42:37, al volver de la otra instancia con el stick derecho empujado: `DCS se quedo en -0.424 en JOY_RX … y el mando esta en +0.000 (eje colgado…; la camara usa la lectura directa: no le afecta)`.
+
+**Qué instalar:** el mod (`Actualizar.cmd`, con DCS cerrado). La DLL, el configurador y los plugins no cambian. Puedes borrar los `Camera6DOF_*.alt1.log` de las dos carpetas `Logs`.
+
+**Qué probar:** con el seguimiento encendido, entra en onboard, órbita y órbita libre (también con *Tomar* sobre otro avión): debe apagarse cada vez, y encenderse si pulsas su botón dentro de la vista. Y lo mismo que con la v0.39.0, con las dos instancias: en `Logs` no debe aparecer ningún `.alt1.log` nuevo, y `dcs.log` no debe traer errores de `Camera6DOF_Hook.log`.
+
 ## v0.39.0
 
 **La cámara lee los ejes directamente de los mandos: se acabaron los ejes colgados y las sueltas indebidas.**
