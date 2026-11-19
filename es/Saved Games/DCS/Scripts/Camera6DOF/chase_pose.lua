@@ -142,10 +142,18 @@ end
 local function attitudeRate()
     local MO, h = C.motion, CH.hist
     local a, b = h and h.prev, h and h.cur
-    if not (MO and a and b and a.fr and b.fr and a.id == CH.id and b.id == CH.id) then return nil end
+    local qa, qb
+    if MO and a and b and a.fr and b.fr and a.id == CH.id and b.id == CH.id then
+        qa, qb = MO.qnorm(quat(a.fr.x, a.fr.y)), MO.qnorm(quat(b.fr.x, b.fr.y))
+    else
+        -- v0.41.1: viniendo de la orbita libre no hay historia de onboard: la actitud de sus dos ultimos fotogramas (CH.att)
+        local t = CH.att
+        a, b = t and t.prev, t and t.cur
+        if not (MO and a and b and a.id == CH.id and b.id == CH.id and C.now() - b.t < 0.25) then return nil end
+        qa, qb = a.q, b.q
+    end
     local dt = b.t - a.t
     if not (dt > 0.001 and dt < 0.25) then return nil end
-    local qa, qb = MO.qnorm(quat(a.fr.x, a.fr.y)), MO.qnorm(quat(b.fr.x, b.fr.y))
     if not (qa and qb) then return nil end
     local w = scale(MO.qlog(MO.qmul(qb, MO.qconj(qa))), 1 / dt)
     if dot(w, w) > 36 then return nil end                   -- > ~6 rad/s: salto, no un giro
@@ -161,29 +169,6 @@ local function onboardPose(o, OP)
     fr.p = OP
     CH.curFr = fr
     CH.rigQ = fr.x and fr.y and quat(fr.x, fr.y) or nil      -- v0.40.1: actitud del avion en este fotograma (para soltarse en la orbita libre)
-    -- v0.41.0: viniendo de la orbita libre (CH.spd.eng) la camara se engancha al avion poco a poco: de lo que gira el avion en el
-    -- fotograma solo se lleva una parte w (de 0 a 1 en chase.speed_blend s); el resto se le quita a la pose onboard
-    local sp = CH.spd
-    if sp and sp.eng and CH.rigQ and C.motion and C.BM.worldToLocal then
-        local q0 = sp.q
-        sp.q = CH.rigQ
-        local dur = tonumber(C.cfg.chase.speed_blend) or 0
-        local u = dur > 0 and (C.now() - sp.t0) / dur or 1
-        if u >= 1 then sp.eng = nil
-        elseif q0 then
-            if u < 0 then u = 0 end
-            local w = u * u * u * (u * (u * 6 - 15) + 10)
-            local MO = C.motion
-            local r = MO.qlog(MO.qmul(CH.rigQ, MO.qconj(q0)))
-            local th = math.sqrt(dot(r, r))
-            if th > 1e-7 and th < 0.6 then
-                local a, ang = scale(r, 1 / th), -(1 - w) * th
-                local wp, wF, wU = C.BM.localToWorld(fr, CH.bm.p, CH.bm.F, CH.bm.U)
-                local lp, lF, lU = C.BM.worldToLocal(fr, add3(fr.p, rot(sub(wp, fr.p), a, ang)), rot(wF, a, ang), rot(wU, a, ang))
-                CH.bm = { p = lp, F = lF, U = lU }
-            end
-        end
-    end
     local bp, bF, bU = C.BM.localToWorld(fr, CH.bm.p, CH.bm.F, CH.bm.U)
     bF = unit(bF); bU = bF and unit(sub(bU, scale(bF, dot(bF, bU))))
     if bF and bU then return bp, bF, bU end
@@ -255,7 +240,14 @@ local function stepWorld(B, now, dt, p, F, U, OP, upRef, tv, tvPrev)
         if C.camObs then B.v, B.w, fdt = C.camObs.vel(now) end
         local t0 = now - (fdt or 0)
         -- el desfase de partida es respecto al punto de la vista en t0 (un fotograma antes)
-        B.mo = MO.travel({ p = B.p, q = quat(B.F, B.U), v = B.v }, { p = sub(p, scale(tv, now - t0)), q = quat(F, U), v = tvPrev or tv }, B.dur, t0)
+        -- v0.41.1: a una camara del avion, el destino se mueve ademas con el giro del avion (giro x brazo). Sin contarlo, con el
+        -- avion virando la camara daba un tiron al salir (de la orbita libre a onboard: 4,6 m/s de golpe a 15 m de un avion que vira)
+        local tv0, tvS = tv, tvPrev or tv
+        if CH.bm then
+            local aw = attitudeRate()
+            if aw then local rv = cross(aw, sub(p, OP)); tv0, tvS = add3(tv0, rv), add3(tvS, rv) end
+        end
+        B.mo = MO.travel({ p = B.p, q = quat(B.F, B.U), v = B.v }, { p = sub(p, scale(tv0, now - t0)), q = quat(F, U), v = tvS }, B.dur, t0)
         -- a donde mirar al salir: al punto en t0, como el destino de la posicion (v0.11.6: con el de ahora salia girada)
         local Fl0 = unit(sub(sub(OP, scale(tv, now - t0)), B.p)) or F
         local Ul0 = unit(sub(upRef, scale(Fl0, dot(Fl0, upRef)))) or UP
@@ -388,6 +380,10 @@ local function freeOrbit(Pm, OP, dt, now, o)
     CH.fprev = { ref = ref, id = CH.id, t = now, p = { x = OP.x, y = OP.y, z = OP.z }, pm = { x = Pm.x, y = Pm.y, z = Pm.z } }
     CH.refP = { x = OP.x, y = OP.y, z = OP.z }
     CH.hist = nil
+    -- actitud del avion en los dos ultimos fotogramas: para que un viaje a onboard salga contando su giro (attitudeRate)
+    local of = o and C.BM and C.BM.objFrame and C.BM.objFrame(o)
+    local q = of and of.x and of.y and C.motion and C.motion.qnorm(quat(of.x, of.y))
+    CH.att = q and { prev = CH.att and CH.att.cur, cur = { q = q, t = now, id = CH.id } } or nil
     return 'carry'
 end
 

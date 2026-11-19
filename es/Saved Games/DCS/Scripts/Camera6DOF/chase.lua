@@ -102,7 +102,7 @@ end
 function CH.stop(why)
     if not CH.on then return end
     CH.on, CH.blend, CH.off, CH.lastT, CH.prevOP, CH.bm, CH.mode, CH.grp = false, nil, nil, nil, nil, nil, 'chase', nil
-    CH.spd, CH.here = nil, nil
+    CH.spd = nil
     CH.distSave, CH.refit, CH.hist, CH.tvLast = nil, nil, nil, nil
     CH.otr, CH.dTr, CH.otrK = nil, nil, nil
     CH.fprev = nil
@@ -177,30 +177,6 @@ function CH.speedScale(now)
 end
 -- 'next' / 'prev': grupo siguiente / anterior en orden natural de los nombres (a su lider); 'leader': lider del grupo actual
 -- cambio de modo ('chase' / 'onboard'); con la vista apagada se guarda para cuando se encienda
--- v0.41.0 (pedido por el usuario): de la orbita libre a onboard sin viaje. Si la camara esta a menos de LOCAL_MAX m del avion,
--- onboard la toma donde esta (su pose en los ejes del avion pasa a ser la camara onboard) y se engancha al avion poco a poco: lo
--- contrario de soltarse (CH.spd.eng, rigEngage de chase_pose.lua). Mas lejos, el viaje de siempre a la camara elegida. Para ir a la
--- camara elegida del avion: Tomar onboard otra vez.
-local function engageHere(o, now)
-    if not (o and C.BM and C.BM.objFrame and C.BM.worldToLocal and C.vec) then return false end
-    local cam, fr = readCam(), C.BM.objFrame(o)
-    if not (cam and cam.p and cam.F and cam.U and fr and fr.x and fr.y and fr.z) then return false end
-    -- la camara leida es la del fotograma anterior: su sitio respecto al avion se mide con la posicion del avion de entonces
-    local fp = CH.fprev
-    local P = (fp and fp.id == CH.id and fp.pm) or o.Position
-    if not P then return false end
-    fr.p = { x = P.x, y = P.y, z = P.z }
-    local dx, dy, dz = cam.p.x - P.x, cam.p.y - P.y, cam.p.z - P.z
-    if dx * dx + dy * dy + dz * dz >= LOCAL_MAX * LOCAL_MAX then return false end
-    local lp, lF, lU = C.BM.worldToLocal(fr, cam.p, cam.F, cam.U)
-    CH.bm, CH.blend, CH.off = { p = lp, F = lF, U = lU }, nil, nil
-    CH.spd = CH.spd or { t0 = now }
-    CH.spd.eng, CH.spd.q = true, C.vec.quat(fr.x, fr.y)
-    CH.here = true                 -- la camara onboard es "donde estaba": otro Tomar onboard la lleva a la camara del avion
-    local c = C.free and C.free.curAxes and C.free.curAxes()
-    if c then for k in pairs(CH.cur) do CH.cur[k] = tonumber(c[k]) or 0 end end
-    return true
-end
 function CH.setMode(mode, now)
     now = now or C.now()
     if mode ~= 'onboard' and mode ~= 'ofree' then mode = 'chase' end
@@ -209,7 +185,6 @@ function CH.setMode(mode, now)
     -- v0.40.0 (peticion del usuario): entre onboard y la orbita libre la velocidad de los ejes no salta (onboard va a
     -- chase.onboard_speed y la orbita libre a speed.move): pasa de una a otra en chase.speed_blend s (CH.speedScale)
     local old = CH.mode
-    CH.here = nil
     CH.spd = ((old == 'onboard' and mode == 'ofree') or (old == 'ofree' and mode == 'onboard')) and { t0 = now } or nil
     -- v0.40.1 (el usuario: al pasar de onboard a la orbita libre la camara daba un tiron): en onboard la camara va rigida con el
     -- avion (gira con el) y en la orbita libre solo se lleva su desplazamiento; de golpe, la camara dejaba de girar alrededor del
@@ -232,15 +207,6 @@ function CH.setMode(mode, now)
         return
     end
     local o = getObj(CH.id)
-    if mode == 'onboard' and old == 'ofree' then
-        local okE, eng = pcall(engageHere, o, now)
-        if okE and eng then
-            log('modo onboard (camaras en el avion): desde la orbita libre, la camara se queda donde esta y se engancha al avion')
-            CH.fprev = nil
-            notify()
-            return
-        end
-    end
     local dur = math.max(0, tonumber(C.cfg.bookmarks.duration) or 0)
     local cam = readCam()
     if mode == 'onboard' and o then onboardPick(o, dur) else CH.bm, CH.off = nil, nil; aimFromCam(o, cam) end
@@ -444,20 +410,7 @@ function CH.take_(id, mode, vi, now)
         return 'ok'
     end
     if mode ~= CH.mode then CH.setMode(mode, now); return 'ok' end
-    if mode == 'onboard' and vi then CH.here = nil; return 'goto' end
-    if mode == 'onboard' and CH.here then
-        -- enganchada donde estaba y el avion no tiene camaras guardadas: a la de por defecto, con el viaje de siempre
-        CH.here = nil
-        local dur = math.max(0, tonumber(C.cfg.bookmarks.duration) or 0)
-        local cam = readCam()
-        onboardPick(e.o, dur)
-        if cam and dur > 0 then
-            local v, w
-            if C.camObs then v, w = C.camObs.vel(now) end
-            CH.blend = { p = cam.p, F = cam.F, U = cam.U, v = v, w = w, dur = dur }
-        end
-        if CH.spd then CH.spd.eng = nil end
-    end
+    if mode == 'onboard' and vi then return 'goto' end
     return 'ok'
 end
 return CH

@@ -3,6 +3,18 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.41.1
+
+**De la órbita libre a onboard: otra vez viaje a la cámara del avión, y ahora sin tirón.**
+
+- **Vuelve el viaje al marcador.** Lo de la v0.41.0 (la cámara se quedaba donde estaba y se enganchaba al avión) está quitado: *Take: onboard* desde la órbita libre lleva siempre la cámara, con una transición suave, a la cámara elegida del avión, a cualquier distancia. Ya no hace falta pulsar dos veces.
+- **El viaje ya no da un tirón al salir si el avión está virando.** El destino (la cámara del avión) se mueve con el avión y además gira con él, y al calcular la salida del viaje no se contaba ese giro: la cámara pasaba de golpe de estar quieta respecto al avión a moverse (4,6 m/s en un fotograma con una cámara a 15 m de un avión que vira; más con un tonel). Ahora sale desde cero y acelera poco a poco. Pasaba desde siempre en este cambio, no solo en la v0.41.0.
+- Lo demás de la v0.41.0 (las dos instancias desde el configurador, «Soltar ejes colgados») y la suelta gradual de onboard a órbita libre de la v0.40.1 siguen igual.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El configurador solo cambia de número de versión; la DLL y los plugins no cambian.
+
+**Qué probar:** órbita libre junto a un avión que vira o hace un tonel y *Take: onboard*: la cámara debe ir a la cámara elegida del avión en 10 s, arrancando suave, sin salto.
+
 ## v0.41.0
 
 **Órbita libre → onboard sin viaje, las dos instancias se guardan a la vez desde el configurador, y «Soltar ejes colgados» desaparece con la lectura directa.**

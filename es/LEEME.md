@@ -1,4 +1,4 @@
-# Camera6DOF v0.41.0
+# Camera6DOF v0.41.1
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -93,7 +93,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.41.0 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.41.1 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -590,10 +590,8 @@ respecto al avión (no gira con él ni lo mira; ponle el seguimiento si quieres 
   `chase.speed_blend` segundos (3; configurador → Vista de avión → más ajustes; 0 = de golpe). En ese mismo tiempo, al pasar
   de onboard a la órbita libre, **la cámara se suelta del avión poco a poco**: en onboard gira con él y en la órbita libre no,
   así que en vez de dejar de girar de golpe va acompañando cada vez menos sus giros hasta quedarse libre.
-- **De la órbita libre a onboard, sin viaje:** si la cámara está a menos de 300 m del avión, *Take: onboard* la deja donde
-  está y la **engancha al avión poco a poco** (en ese mismo tiempo empieza a girar con él): esa posición pasa a ser la cámara
-  onboard. Otro *Take: onboard* la lleva, con el viaje de siempre, a la cámara elegida del avión (dos pulsaciones seguidas =
-  corte a esa cámara). Desde más lejos, el viaje de siempre.
+- **De la órbita libre a onboard:** viaje suave a la cámara elegida del avión (el marcador onboard), en `bookmarks.duration`
+  segundos, saliendo con la velocidad que llevaba la cámara y contando lo que gira el avión (sin tirón aunque esté virando).
 
 ## Modo cabina
 

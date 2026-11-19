@@ -1,4 +1,4 @@
-# Camera6DOF v0.41.0
+# Camera6DOF v0.41.1
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -94,7 +94,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.41.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.41.1 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -600,10 +600,9 @@ relative to the aircraft (it does not turn with it or look at it; turn tracking 
   that same time, going from onboard to the free orbit, **the camera lets go of the aircraft little by little**: in onboard
   it turns with the aircraft and in the free orbit it does not, so instead of stopping at once it follows the aircraft's
   turns less and less until it is free.
-- **From the free orbit to onboard, without travel:** if the camera is less than 300 m from the aircraft, *Take: onboard*
-  leaves it where it is and **attaches it to the aircraft little by little** (over that same time it starts turning with it):
-  that position becomes the onboard camera. Another *Take: onboard* takes it, with the usual travel, to the chosen camera of
-  the aircraft (two presses in a row = cut to that camera). From farther away, the usual travel.
+- **From the free orbit to onboard:** a smooth travel to the chosen camera of the aircraft (the onboard bookmark), in
+  `bookmarks.duration` seconds, leaving with the speed the camera had and taking the aircraft's turning into account (no jerk
+  even while it is turning).
 
 ## Cockpit mode
 
