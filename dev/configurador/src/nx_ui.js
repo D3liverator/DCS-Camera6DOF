@@ -120,7 +120,7 @@ const NX_FN = [
   { k:'chase', n:'Vista de avión', d:'La cámara va con un avión: en órbita a su alrededor, fija a bordo, o libre junto a él.',
     btns:[['views.next_aircraft'], ['views.prev_aircraft'], ['views.f2', 'La cámara sigue al avión y los ejes la orbitan'], ['views.object', 'Cámaras fijas en el avión'], ['views.orbit_free', 'Va con el avión y se mueve con los seis ejes'], ['views.free', 'Suelta el avión'], ['chase.button']],
     basic:['chase.distance', ['view_transition.duration', 'Tiempo del viaje hasta el avión'], ['chase.onboard_speed', 'A bordo: velocidad al mover la cámara']],
-    more:['views.buttons', ['chase.toggle', 'Vista de avión: alternar'], 'chase.elevation', 'chase.azimuth', 'chase.frame', 'chase.lag', 'chase.orbit_rate', 'chase.zoom_rate', 'chase.min_distance', 'chase.max_distance', ['chase.onboard_turn', 'A bordo: velocidad de giro'], 'view_transition.duration_long', 'view_transition.max_distance'] },
+    more:['views.buttons', ['chase.toggle', 'Vista de avión: alternar'], 'chase.elevation', 'chase.azimuth', 'chase.frame', 'chase.lag', 'chase.orbit_rate', 'chase.zoom_rate', 'chase.min_distance', 'chase.max_distance', ['chase.onboard_turn', 'A bordo: velocidad de giro'], 'chase.speed_blend', 'view_transition.duration_long', 'view_transition.max_distance'] },
   { k:'cockpit', n:'Modo cabina', d:'Mueve la cabeza dentro de la cabina con los seis ejes. Al llegar al borde, la cámara sale a la vista a bordo y vuelve.',
     btns:[['views.cockpit']], basic:['views.cockpit_exit'], more:[] },
   { k:'inst', n:'Dos instancias de DCS', d:'Con dos DCS abiertos, un botón pasa el mando de uno a otro, o a uno concreto (la instancia 1 es la de puerto base más bajo). Asigna los mismos botones en la configuración de cada instancia. Necesita el vigilante de cambio de ventana: lo arranca el plugin de Touch Portal, o tú con Camera6DOF-SwitchHelper.cmd.',
@@ -219,7 +219,7 @@ function nxMandos(){
     nxSub('Los ejes y botones sin mando propio usan estos. Un mando distinto (por ejemplo unos pedales) queda apuntado en su eje al asignarlo.')];
 }
 /* ---------- primeros pasos ---------- */
-const NX_CREDIT = 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.39.1.';
+const NX_CREDIT = 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.40.0.';
 const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
 /* lo que el configurador ha reconocido en la carpeta conectada */
 function nxFound(){
@@ -232,7 +232,27 @@ function nxFound(){
   else if(!I.hook) L.push(li(false, 'Mod instalado: falta Scripts\\Hooks\\Camera6DOF-hook.lua (DCS no lo cargará). Vuelve a ejecutar Actualizar.cmd.'));
   else if(I.mod === NX_VER) L.push(li(true, 'Mod instalado: v' + I.mod + ', la misma versión que este configurador.'));
   else L.push(li(false, 'Mod instalado: v' + I.mod + '; este configurador es de la v' + NX_VER + '. Usa el configurador que viene con tu versión del mod, o actualiza el mod con Actualizar.cmd.'));
-  return note('', 'info', h('div', {}, h('b', {}, dirLabel() + ' conectada.')), h('ul', { class:'nxfound', id:'nxFound' }, ...L));
+  return note('', 'info', h('div', {}, h('b', {}, dirLabel() + ' conectada.')), h('ul', { class:'nxfound', id:'nxFound' }, ...L), ...nxLogInfo(I));
+}
+// v0.40.0: lo que dice el log del mod de la ultima vez que DCS lo cargo (solo con Saved Games\\DCS conectada: cfgInfo.log, logParse)
+function nxLogInfo(I){
+  const G = I.log;
+  if(!G) return [];
+  const li = (c, ...t) => h('li', { class:c }, h('b', {}, c === 'ok' ? '✓ ' : c === 'no' ? '✗ ' : '· '), ...t), L = [];
+  const when = G.mtime ? new Date(G.mtime).toLocaleDateString(C6D_LANG === 'en' ? 'en-GB' : 'es-ES', { day:'numeric', month:'short' }) : '';
+  if(I.mod && I.mod !== '?' && G.ver !== I.mod) L.push(li('no', 'DCS cargó la v' + G.ver + ' y la instalada es la v' + I.mod + ': todavía no has abierto DCS con la versión instalada.'));
+  else L.push(li('ok', 'DCS cargó el mod v' + G.ver + (when ? ' (' + when + ', ' + G.at + ').' : ' (' + G.at + ').')));
+  if(!G.mission) L.push(li('na', 'En esa sesión no se llegó a entrar en una misión.'));
+  if(G.dll === 'on') L.push(li('ok', 'Lectura directa de los mandos: en marcha' + (G.devs.length ? ' (' + G.devs.join(', ') + ')' : '') + '. Ejes leídos del mando: ' + G.axDir
+    + (G.axDcs ? '; todavía por DCS (sin comprobar): ' + G.axDcs : '') + (G.btnAll != null ? '. Botones leídos del mando: ' + G.btnDir + ' de ' + G.btnAll + '.' : '.')));
+  else if(G.dll === 'compare') L.push(li('na', 'Lectura directa de los mandos: solo compara (la cámara va por DCS). Se cambia en Avanzado → El mod.'));
+  else if(G.dll === 'off') L.push(li('na', 'Lectura directa de los mandos: desactivada (los mandos se leen por DCS). Se cambia en Avanzado → El mod.'));
+  else if(G.dll === 'fail') L.push(li('no', 'Lectura directa de los mandos: no funcionó (c6input.dll no se pudo cargar o dio un error) y los mandos se leen por DCS. Mira las líneas «entrada directa» de Logs\\Camera6DOF_Hook.log.'));
+  else L.push(li('na', 'Lectura directa de los mandos: el log no dice nada (el mod aún no había leído los mandos).'));
+  if(G.stuck) L.push(li('ok', 'DCS dejó colgado un eje o un botón ' + G.stuck + (G.stuck === 1 ? ' vez' : ' veces') + ' en esa sesión' + (G.dll === 'on' ? '; con la lectura directa no afectó.' : '.')));
+  if(G.warns.length){ const w = G.warns[G.warns.length - 1]; L.push(li('no', 'Avisos en el log: ' + G.warns.length + '. El último: «' + (w.length > 180 ? w.slice(0, 180) + '…' : w) + '»')); }
+  else L.push(li('ok', 'Sin avisos en el log.'));
+  return [h('div', { class:'nxlogt' }, h('b', {}, 'Última sesión de DCS con el mod'), h('small', {}, ' (según Logs\\Camera6DOF_Hook.log)')), h('ul', { class:'nxfound', id:'nxLog' }, ...L)];
 }
 const NX_STEPS = [['Carpeta de DCS', 'dónde se guarda'], ['Tu mando', 'cuál vas a usar'], ['Ejes', 'muévelos'], ['Listo', 'a volar']];
 function nxInicio(){

@@ -20,7 +20,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   mover —sin ejes, sin datos de los mandos, configuración mal, motor parado—: sale siempre, una vez por misión). Carga los módulos `Scripts/Camera6DOF/hook_*.lua` con `hookModule()` en orden (**NUNCA** poner módulos en
   `Scripts/Hooks`: DCS ejecuta como hook cualquier .lua de esa carpeta). Lo compartido va en la tabla `H` (`H.cfg`, `H.log`, `H.FEATS`,
   `H.curLayer`, `H.Z`…); lo de una sola parte, `local` (si pasa a usarse en otro módulo, convertirlo en `H.x` en todos los sitios).
-  - `hook_input.lua` — botones (`FEATS`, `featPress`, shift), capa de entrada (`buildLayer`, `poll`, `isFreeCam`), ejes
+  - `hook_input.lua` — botones (`FEATS`, `featPress`, shift), capa de entrada (`buildLayer` —una línea en el log por capa y el detalle de cada mando solo si cambia lo asignado, `H.layerSig`—, `poll`, `isFreeCam`), ejes
     (`computeTargets`), velocidad aumentada y subir / bajar (`H.BOOST`, `H.ADJ`).
   - `hook_zoom.lua` — zoom por FOV (`DCS.setCurrentFOV` solo existe en el hook; `'off'` lo apaga), eje absoluto (`axes.zoom.absolute`: la posición es el FOV, `H.zoomAbs` → `absZoomStep`, `H.ZA`; solo manda mientras se mueve y 0,5 s más; sin `axis_release` ni avisos de eje parado, `watchAbs`; `t_zoom_abs.py`), límites de View.lua `DZ` (no se
     aprenden 1,5 s tras un cambio de vista o `H.zoomViewRequested`) y zoom automático (`AZ`; el FOV que necesita el grupo lo mide el motor, `publishAutozoom` de `freecam.lua`: tras un cambio de objetivo, `TK.azHold`, lo mide como si la cámara ya lo mirase hasta que llega —si no, el zoom se abría de golpe—; `t_encuadre_cambio.py`).
@@ -49,8 +49,15 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     mandos de DCS: la capa se rehace en cada entrada en F11) y compara con lo que manda DCS. `input_source = 'auto'` (v0.39.0):
     un eje **comprobado** (`MD.val`: ≥ 12 lecturas con valor reciente de DCS, 0,25 de recorrido, diferencia media < 0,04) se
     escribe cada fotograma en `H.raw` con su posición real (`MD.dir[k]`, `MD.dirList`; 0 con otra ventana delante) y
-    `H.axisWatch` no lo toca (ni `eje parado` ni `axis_release`); si el mando deja de leerse, a 0 una vez y vuelve DCS. Los
-    botones siguen por DCS. `'compare'` = solo compara; `'dcs'` = no carga la DLL. Log: `entrada directa: …` (mandos, ejes
+    `H.axisWatch` no lo toca (ni `eje parado` ni `axis_release`); si el mando deja de leerse, a 0 una vez y vuelve DCS. **Botones** (v0.40.0; `btnRef` = `JOY_BTNn` y `JOY_BTN_POVp_U|UR|R|DR|D|DL|L|UL`, `btnRebuild` desde `H.keyByKey`): comprobado con dos
+    pulsaciones que DCS y la DLL ven a la vez; desde entonces `H.poll` pasa sus sucesos por `H.mandosButton` (la pulsación,
+    por DCS o por la DLL, la que llegue antes: una de DCS a < 0,1 s de la de la DLL no cuenta; **el soltar, solo de la DLL**;
+    `DCS no aviso de que se solto…`, `MD.bstuck`). **Lo comprobado se guarda** en `Config\Camera6DOF_Mandos.lua` (`{ dll,
+    mandos = { ["<guid>"] = { nombre, ejes, botones } } }`, `storeLoad` / `storeSave`, como mucho cada 2 s; otra versión de la
+    DLL = se empieza de cero) y `match()` lo da por comprobado al emparejar (`ya comprobados:`); un eje comprobado cuya
+    diferencia media con DCS pasa de 0,2 en 40 lecturas vuelve a DCS y se borra (`YA NO coincide`). Un error en
+    `H.mandosTick` lo apaga para la sesión y `H.mandosPanic` suelta ejes y botones directos. `t_mandos_botones.py`.
+    `'compare'` = solo compara; `'dcs'` = no carga la DLL. Log: `entrada directa: …` (mandos, ejes
     comprobados, `DCS se quedo en…`, sueltas indebidas, foco, resumen cada 60 s y al terminar la misión). Wine no arranca en
     estas sesiones: la lógica de la DLL se prueba compilando la fuente para Linux con `dev/native/prueba/` y `C6INPUT_FAKE`
     (`t_c6input.py`) y el módulo con una `C6Input` de mentira (`t_mandos.py`); DirectInput de verdad, solo en el PC del usuario
@@ -77,7 +84,9 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   `C.noteError`, `C.lastApplied`, `C.vec`, `C.views`, `C.free`, `C.chase`, `C.motion`, `C.camObs`, `C.route`):
   - `director.lua` — cada fotograma (`D.frame`): canal → marcadores → vista de avión → movimiento (solo en F11). Compara la cámara al
     empezar el fotograma con la que dejó el anterior (`driftBegin` / `driftEnd`): lo que cambie entre medias lo hizo DCS (sus
-    asignaciones de la cámara libre) y lo anota (`la camara se mueve sola:`; `t_deriva.py`).
+    asignaciones de la cámara libre) y lo anota (`la camara se mueve sola:`; `t_deriva.py`). Desde la v0.40.0 solo si dura
+    (daba falsas alarmas): dos tramos seguidos de 3 s (`DW.hit`), pasados 3 s desde que la vista es libre (`DW.since`), sin
+    medir casi en vertical (|F.y| > 0,94) y con 0,8 °/s de giro como mínimo.
   - `views.lua` — vista de la cámara: `V.kind()` = `'free'` / `'object'` / `'none'` (la que avisa el hook). El mod solo actúa en F11.
   - `freecam.lua` — `FC.step` (ejes, seguimiento —el giro propio, `compensate`, dura el paso de la simulación del fotograma, `sdt` de `C.modelTimeMs()`, no el del reloj: DCS da pasos de 19 / 20 / 21 ms con fotogramas de 20 y el avión bailaba en la imagen; la parte de la cámara es lo que ella se ha movido en el fotograma, `TK.camD`, exacto; `t_track_paso.py`, `W.simStep` del arnés—, nivelado, cámara en mano), `FC.set` (= `Camera6DOF_Set`), `FC.mul()` (multiplicadores
     de velocidad). **Zona de la vertical** (v0.31.2, propuesta del usuario; el «cabezal de trípode» de la v0.31.0, que mantenía el
@@ -98,7 +107,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     Modos `CH.mode`: `'chase'` (persecución; órbita de grupo `CH.orbit` alrededor de `groupCenter`), `'onboard'` (cámaras fijas en el
     avión: marcadores `CameraObject\<tipo>.lua`, `CH.goLocal`) y `'ofree'` (órbita libre: `CH.step` devuelve `'carry'` y el director
     llama después a `FC.step`; `FC.carry(d)`). `CH.command('next'|'prev'|'leader'|'mode_chase'|'mode_onboard'|'out_next'|'out_prev'|
-    'orbit_on'|'orbit_off'|'orbit_toggle')`; avisa al hook con `ch`. **Al entrar en una vista de avión el hook apaga el seguimiento** (v0.39.1, petición del usuario: `H.trackOffForView` al llegar un `ch` que la enciende, cambia de modo o de avión; no con el modo grupo; después se enciende con su botón; un seguimiento tomado se apaga con su fijo; `t_vista_sin_seguimiento.py`). Partes (cargadas con `C.module`, comparten la tabla `X`):
+    'orbit_on'|'orbit_off'|'orbit_toggle')`; avisa al hook con `ch`. **Al entrar en una vista de avión el hook apaga el seguimiento** (v0.39.1, petición del usuario: `H.trackOffForView` al llegar un `ch` que la enciende, cambia de modo o de avión; no con el modo grupo; después se enciende con su botón; un seguimiento tomado se apaga con su fijo; `t_vista_sin_seguimiento.py`). **Entre onboard y órbita libre la velocidad de los ejes no salta** (v0.40.0): `CH.setMode` deja `CH.spd` y `CH.speedScale(now)` da los factores (movimiento, giro) que llevan de la velocidad del modo anterior a la del nuevo en `chase.speed_blend` s (interpolación geométrica); los aplican `FC.step` y `readAxes` de `chase_pose.lua`; `t_vel_vistas.py`. Partes (cargadas con `C.module`, comparten la tabla `X`):
     `chase_avion.lua` (aviones, grupos, líder, ejes del avión, `groupCenter`, leer / poner la cámara, `onboardPick`),
     `chase_soporte.lua` (`mountShake`: soporte de la cámara en mano onboard) y `chase_pose.lua` (cada fotograma: punto que se sigue,
     ejes, poses, viajes, nivelado, órbita libre). En onboard la traslación va en los ejes de la cámara que se ve (`CH.dispL`: tras el
@@ -170,7 +179,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     su `Config`) o `Saved Games` con una sola carpeta `DCS*`, y rechaza lo demás (error `C6DFolder`) sin crear nada; `cfgScan` →
     `cfgInfo` (archivos del mod y, con `cfgRoot`, versión instalada de `Scripts\Camera6DOF\shared.lua` frente a `NX_VER`, que sale
     del pie `NX_CREDIT`); al cambiar de carpeta se suelta `fileHandle` y se carga la configuración de la nueva (con cambios sin
-    guardar, solo se avisa). `nxFound()` lo enseña en Primeros pasos. Prueba `t_cfg_carpeta.py` con `dev/tests/fakefs.js`
+    guardar, solo se avisa). `nxFound()` lo enseña en Primeros pasos, y debajo `nxLogInfo()` la **última sesión de DCS** según `Logs\Camera6DOF_Hook.log` (`cfgInfo.log` = `logParse()` de `ui_c.js`: versión cargada, DLL, mandos, ejes y botones en lectura directa, colgados, avisos; lee líneas literales del log: **si cambia el texto de una línea `entrada directa:` o la de carga del hook, cambiar `logParse` y K14-K18**). Prueba `t_cfg_carpeta.py` con `dev/tests/fakefs.js`
     (File System Access API de mentira: `__fs.dir`, `__fs.pick`).
 - `TouchPortal/Camera6DOF.tpp` — **generado** (`dev/touchportal/build.sh`). `Camera6DOF-Airshow.tpz2` = la página del usuario (13 × 8,
   una mitad por instancia), pasada al plugin actual con `dev/touchportal/pagina_v29.py` desde su exportación.
@@ -195,8 +204,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   colgados no tienen arreglo con reglas: a fondo no se sueltan nunca, a medias tardan `axis_release`). Fase 0 hecha (v0.37.2:
   `H.inputApiDump` anota lo que ofrecen `Input`, `DCS` y el entorno, líneas `diagnostico entrada:` —desde la v0.39.1 solo si `c6input.dll` no se puede cargar—;
   `t_diag_entrada.py`): DCS no tiene ninguna función que dé el estado de un eje. Fases 1 y 2 hechas (v0.38.0: comparar; v0.39.0:
-  la cámara con la lectura directa, eje a eje, tras comprobarlo; ver `hook_mandos.lua`). **Queda:** botones por la DLL (hoy
-  por DCS), y la fase 3 (quitar `axis_release` y compañía del modo directo) cuando lleve un tiempo sin fallos.
+  la cámara con la lectura directa, eje a eje, tras comprobarlo; ver `hook_mandos.lua`). Botones y memoria de lo comprobado, v0.40.0. **Queda:** la fase 3 (quitar `axis_release` y compañía del modo directo) cuando lleve un tiempo sin fallos.
 - `dev/en/` — traducción del configurador (`apply.js`, `es_en.json`). `dev/configurador/gen/` — su versión inglesa generada.
 - `CHANGELOG.md` — una entrada por versión (es también el texto de la Release).
 

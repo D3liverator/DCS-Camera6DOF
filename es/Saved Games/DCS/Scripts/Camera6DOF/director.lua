@@ -56,10 +56,14 @@ end
 -- v0.33.3: diagnostico de "la camara se mueve sola". Compara la camara al empezar cada fotograma con la del final del anterior
 -- (la que puso el mod o, si no puso ninguna, la que habia): lo que cambia entre medias lo ha hecho DCS (sus propias asignaciones
 -- de la camara libre: otro mando, el raton, el teclado). Se suma con signo en ventanas de 3 s (el ruido se anula, lo que deriva
--- no) y se anota en el log si pasa de 0,3 grados/s o 0,5 m/s. Solo en F11 con la camara de los ejes (no en viajes ni en la
+-- no) y se anota en el log si pasa de 0,8 grados/s o 0,5 m/s. Solo en F11 con la camara de los ejes (no en viajes ni en la
 -- vista de avion, que ponen la camara sin leerla).
-local DW = { prev = nil, t0 = nil, yaw = 0, pitch = 0, mv = nil, idle = 0, n = 0, logT = -1e9, logs = 0 }
-local function driftReset() DW.t0, DW.yaw, DW.pitch, DW.mv, DW.idle, DW.n = nil, 0, 0, { x = 0, y = 0, z = 0 }, 0, 0 end
+-- v0.40.0: saltaba sin motivo (logs del usuario). Ahora: (1) hacen falta DOS ventanas seguidas por encima del umbral (6 s: un
+-- momento suelto no cuenta); (2) no se mide en los 3 s siguientes a entrar en F11 o a recuperar la camara de los ejes (DCS
+-- todavia acomoda su camara); (3) no se mide mirando casi en vertical (a menos de 20 grados): alli DCS devuelve la camara algo
+-- distinta de la que se le puso (sus angulos no dan para mas) y parecia un giro; (4) el umbral de giro pasa de 0,3 a 0,8 grados/s.
+local DW = { prev = nil, t0 = nil, yaw = 0, pitch = 0, mv = nil, idle = 0, n = 0, logT = -1e9, logs = 0, hit = 0, since = nil }
+local function driftReset(keep) DW.t0, DW.yaw, DW.pitch, DW.mv, DW.idle, DW.n = nil, 0, 0, { x = 0, y = 0, z = 0 }, 0, 0; if not keep then DW.hit = 0 end end
 driftReset()
 local function driftBegin(now, c0)
     local p = DW.prev
@@ -70,6 +74,7 @@ local function driftBegin(now, c0)
     local yaw, pitch = vec.dot(dF, vec.cross(p.F, p.U)), vec.dot(dF, p.U)
     local d = vec.sub(c0.p, p.p)
     if math.abs(yaw) > 0.09 or math.abs(pitch) > 0.09 or vec.dot(d, d) > 2500 then driftReset(); return end   -- salto (cambio de vista, corte)
+    if math.abs(c0.F.y) > 0.94 or math.abs(p.F.y) > 0.94 then driftReset(); return end                         -- casi en vertical: no se mide
     DW.t0 = DW.t0 or p.t
     DW.yaw, DW.pitch, DW.n = DW.yaw + yaw, DW.pitch + pitch, DW.n + 1
     if p.idle then DW.idle = DW.idle + 1; DW.mv = vec.add3(DW.mv, d) end    -- la posicion, solo si el mod no la puso (precision)
@@ -77,18 +82,22 @@ local function driftBegin(now, c0)
     if T < 3 then return end
     local wy, wp = math.deg(DW.yaw) / T, math.deg(DW.pitch) / T
     local v = DW.idle > 0 and math.sqrt(vec.dot(DW.mv, DW.mv)) / T or 0
-    if (math.abs(wy) > 0.3 or math.abs(wp) > 0.3 or v > 0.5) and now - DW.logT >= 20 and DW.logs < 20 then
+    local over = math.abs(wy) > 0.8 or math.abs(wp) > 0.8 or v > 0.5
+    DW.hit = over and DW.hit + 1 or 0
+    if over and DW.hit >= 2 and now - DW.logT >= 20 and DW.logs < 20 then
         DW.logT, DW.logs = now, DW.logs + 1
         C.log(string.format('la camara se mueve sola: DCS la gira %+.2f grados/s a la derecha y %+.2f grados/s hacia arriba%s entre ' ..
             'fotogramas (%s). No es el mod: revisar en los controles de DCS las asignaciones de la camara libre (otro mando, raton, teclado)',
             wy, wp, DW.idle > 0 and string.format(' y la desplaza %.2f m/s', v) or '',
             DW.idle >= DW.n and 'el mod no la movia' or (DW.idle > 0 and 'el mod la movia a ratos' or 'ademas de lo que la mueve el mod')))
     end
-    driftReset()
+    driftReset(true)
 end
 local function driftEnd(now, c0, owner)
     DW.prev = nil
-    if V.layer ~= 'free' or owner ~= 'normal' then return end
+    if V.layer ~= 'free' or owner ~= 'normal' then DW.since = nil; return end
+    DW.since = DW.since or now
+    if now - DW.since < 3 then return end                 -- recien llegada a la camara de los ejes: aun no se mide
     local set = C.frameCamGet and C.frameCamGet()
     if set then
         local vec = C.vec

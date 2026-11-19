@@ -19,7 +19,7 @@ function rollOf(c)
   local Ut=(function() local d=dot(up,F); local v={x=up.x-F.x*d,y=up.y-F.y*d,z=up.z-F.z*d}; local n=math.sqrt(dot(v,v)); return {x=v.x/n,y=v.y/n,z=v.z/n} end)()
   return math.atan2(dot(cross(Ut,c.y),F),dot(Ut,c.y))*deg
 end
-local ev={[4096]='JOY_X',[4100]='JOY_Y',[4104]='JOY_Z',[4108]='JOY_RX',[4112]='JOY_RY',[4116]='JOY_RZ',[5004]='JOY_BTN4',[5005]='JOY_BTN5',[5006]='JOY_BTN6',[5007]='JOY_BTN7',[5008]='JOY_BTN8'}
+local ev={[4096]='JOY_X',[4100]='JOY_Y',[4104]='JOY_Z',[4108]='JOY_RX',[4112]='JOY_RY',[4116]='JOY_RZ',[5004]='JOY_BTN4',[5005]='JOY_BTN5',[5006]='JOY_BTN6',[5007]='JOY_BTN7',[5008]='JOY_BTN8',[5101]='JOY_BTN_POV1_U'}
 function newWorld()
   BUS.ports={}     -- DCS nuevo: ningun puerto ocupado
   local W={T=0,stack={'Unit F-16C_50'},queue={},layers={},cam=tilted(0,0),keys={},sets=0,cmds={},sends=0}
@@ -28,7 +28,7 @@ function newWorld()
   function I.getDeviceId(n) return n=='Keyboard' and 1 or 3 end
   function I.getDeviceTypeName(n) return n=='Keyboard' and 'keyboard' or 'joystick' end
   function I.getDeviceAxes(n) return {4096,4100,4104,4108,4112,4116} end
-  function I.getDeviceKeys(n) return {5004,5005,5006,5007,5008} end
+  function I.getDeviceKeys(n) return {5004,5005,5006,5007,5008,5101} end
   function I.createLayer(n) W.layers[n]=true end
   function I.deleteLayer(n) W.layers[n]=nil end
   function I.addAxisCombo() end

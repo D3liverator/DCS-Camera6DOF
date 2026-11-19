@@ -1,4 +1,4 @@
-# Camera6DOF v0.39.1
+# Camera6DOF v0.40.0
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -94,7 +94,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.39.1 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.40.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -113,7 +113,10 @@ If it is not set, the mod uses English. The log files are always in Spanish.
    so does `Saved Games` if you only have one DCS folder; any other folder (the DCS installation, for example) is rejected with an
    explanation. *First steps* says what it has recognised: your `Camera6DOF.lua`, the controllers noted by the mod and —if you
    connected `Saved Games\DCS`, not just `Config`— the version of the installed mod, with a warning if it is not the one of this
-   configurator or if the mod is not there. **With two instances**, each has its own `Config`: changing the folder with the same
+   configurator or if the mod is not there— and **how the last DCS session with the mod went** (read from
+   `Logs\Camera6DOF_Hook.log`): the version DCS loaded, whether direct reading of the controllers is running and with which
+   controllers, how many axes and buttons are read from the controller, whether DCS left any of them stuck and the last
+   warning or error in the log, if there is one. **With two instances**, each has its own `Config`: changing the folder with the same
    button loads the configuration of that instance and what you save goes to it (unsaved changes are not overwritten: you are told).
 2. Change what you want and press **Save** (Ctrl/Cmd+S). The mod's configuration applies when the mission is loaded again.
 
@@ -219,7 +222,7 @@ clipped to the limit, both in the mod and in the configurator.
 | `smoothing` | number from 0 to 5 | 0.15 | 0.15 | Smoothing of the movement in seconds (0 = none) |
 | `deadzone` | number from 0 to 0.95 | 0.01 | 0.01 | Dead zone of the axes |
 | `axis_release` | number from 0 to 10 | 1 | 1 | Axes that DCS leaves hanging: an axis that was coming down towards the centre and stops receiving values is released after these seconds (back to 0 until it moves); if it was coming quickly, after 0.25 s. An axis held still is not released. 0 = never |
-| `input_source` | `'auto'` / `'compare'` / `'dcs'` | `'auto'` | `'auto'` | How the controllers are read: `auto` = each axis is read directly from the controller (c6input.dll) as soon as it is checked to give the same as DCS, and it cannot get stuck; `compare` = the camera uses what DCS delivers and the direct reading is only compared in the log; `dcs` = DCS only, without loading the DLL |
+| `input_source` | `'auto'` / `'compare'` / `'dcs'` | `'auto'` | `'auto'` | How the controllers are read: `auto` = each axis and each button is read directly from the controller (c6input.dll) as soon as it is checked to give the same as DCS, and it cannot get stuck; `compare` = the camera uses what DCS delivers and the direct reading is only compared in the log; `dcs` = DCS only, without loading the DLL |
 | `expo` | number from -1 to 1 | 0.1 | 0.2 | Curve of the axes: 0 linear; positive = finer near the centre (1 = cubic); negative = more sensitive |
 | `speed.move` | number from 0 to 100000 | 160 | 20 | Translation speed at full deflection (m/s) |
 | `speed.turn` | number from 0 to 3600 | 55 | 40 | Turn speed at full deflection (°/s) |
@@ -306,6 +309,7 @@ clipped to the limit, both in the mod and in the configurator.
 | `chase.max_distance` | number from 10 to 50000 | 3000 | 3000 | Maximum distance to the aircraft (m) |
 | `chase.onboard_speed` | number from 0.1 to 200 | 5 | 5 | Onboard (cameras fixed to the aircraft, object view button): metres per second at full deflection when moving the camera (in the axes of the camera, with the aircraft) |
 | `chase.onboard_turn` | number from 1 to 360 | 45 | 45 | Onboard: degrees per second at full deflection when turning the camera |
+| `chase.speed_blend` | number from 0 to 30 | 3 | 3 | Seconds the axis speed takes to go from the onboard one to the free orbit one (and back) when switching between those two views; 0 = at once |
 | `bookmarks.save` | button | — | no button | Button to save a bookmark |
 | `bookmarks.next` | button | — | no button | Button for the next bookmark |
 | `bookmarks.prev` | button | — | no button | Button for the previous bookmark |
@@ -583,6 +587,10 @@ relative to the aircraft (it does not turn with it or look at it; turn tracking 
   aircraft it stays where it is.
 - Everything of the free camera works: speeds, levelling, tracking, auto zoom, handheld camera. *Group orbit* changes the
   reference between the aircraft and its formation without moving the camera.
+- **Speed when coming from onboard (or going to it):** the free orbit moves at the free camera speed (`speed.move`,
+  `speed.turn`) and onboard at its own, much slower one (`chase.onboard_speed`, `chase.onboard_turn`), meant for moving
+  centimetres away from the aircraft. When switching between them on the same aircraft the speed does not jump: it goes
+  from one to the other in `chase.speed_blend` seconds (3; configurator → Aircraft view → more settings; 0 = at once).
 
 ## Cockpit mode
 
@@ -977,7 +985,8 @@ what Windows answered), and `%TEMP%\Camera6DOF_TouchPortal.log`.
 **The camera moves by itself.** There are two possible causes, and the logs say which:
 
 - **DCS moves it, not the mod.** `Camera6DOF_Engine.log` compares the camera at the start of each frame with the one the
-  previous frame left and, if DCS has turned or moved it on its own, writes `la camara se mueve sola: DCS la gira … grados/s`.
+  previous frame left and, if DCS has turned or moved it on its own, writes `la camara se mueve sola: DCS la gira … grados/s` (only if
+  it lasts: more than 0.8 °/s for two 3 s stretches in a row, 3 s after entering F11 and not looking almost straight up or down).
   It is usually a DCS assignment in the free camera (Options → Controls, the views category) of another controller, the mouse
   or a virtual device (e.g. the 3Dconnexion emulator): DCS applies it with no dead zone, so an axis that does not return fully
   to the centre is enough to make it turn slowly. Remove that assignment in DCS.
@@ -1010,12 +1019,20 @@ what Windows answered), and `%TEMP%\Camera6DOF_TouchPortal.log`.
   Advanced → The mod → "Controller reading") **each axis is read directly from the controller as soon as, on
   moving it, the DLL is checked to give the same as DCS**; until then (the first movement of each axis after starting DCS) it
   goes through DCS. An axis read this way cannot get stuck and is not released while you hold it: `axis_release` and the
-  `eje parado` notes no longer apply to it. With another window in front it is 0. Buttons still go through DCS. If an axis
-  does not match DCS, or the DLL does not find a controller, that one stays on DCS as before; if the DLL cannot be loaded
-  (an antivirus, for instance), the log says so once and everything goes through DCS. In `Camera6DOF_Hook.log`, lines
-  `entrada directa: …`: the controllers the DLL sees, each axis `comprobado` (checked), every time DCS keeps a value that
-  is not the controller's (`DCS se quedo en … (eje colgado…)`) and a summary per axis every minute and when the mission
-  ends. `input_source = "compare"` only compares and notes (the camera uses DCS) and `"dcs"` does not load the DLL. To
+  `eje parado` notes no longer apply to it. With another window in front it is 0. **Buttons work the same way:** each button (and each
+  hat direction) is read from the controller once, on pressing it twice, the DLL sees it pressed at the same time as DCS;
+  from then on the press still arrives through DCS (or the controller, whichever comes first) but **the controller says when
+  it is released**, so a held button (the modifier, the alternative speed, up / down) cannot stay on if DCS does not report
+  the release. **What has been checked is remembered** in `Config\Camera6DOF_Mandos.lua` (per controller and DLL version): in
+  later sessions axes and buttons use direct reading from the first moment. If a checked axis stops matching DCS (another
+  controller on that port, for instance), it goes back to DCS and is forgotten; deleting that file makes everything be
+  checked again. If an axis does not match DCS, or the DLL does not find a controller, that one stays on DCS as before; if
+  the DLL cannot be loaded (an antivirus, for instance), the log says so once and everything goes through DCS; and if direct
+  reading gives an error while running, it turns itself off, releases what it held and everything goes back to DCS. In
+  `Camera6DOF_Hook.log`, lines `entrada directa: …`: the controllers the DLL sees (and what is `ya comprobado`, already
+  checked, on each), each axis or button `comprobado` (checked), every time DCS keeps a value that is not the controller's
+  (`DCS se quedo en … (eje colgado…)`, `DCS no aviso de que se solto … (boton colgado…)`) and a summary per axis and of the
+  buttons every minute and when the mission ends. `input_source = "compare"` only compares and notes (the camera uses DCS) and `"dcs"` does not load the DLL. To
   update the DLL DCS must be closed (`Install` warns if it cannot).
 
 The logs are in `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Engine.log`** and
@@ -1039,7 +1056,7 @@ instances. Turn it off with `debug = { journal = false }`.
 ## Uninstall
 
 Delete `Scripts\Hooks\Camera6DOF-hook.lua`, the `Scripts\Camera6DOF\` folder, `Config\Camera6DOF.lua` and, if you want,
-`Config\Camera6DOF profiles` and `Config\Camera6DOF_Cabinas.lua`. To stop using your `View.lua` / `Server.lua` settings, delete
+`Config\Camera6DOF profiles`, `Config\Camera6DOF_Cabinas.lua` and `Config\Camera6DOF_Mandos.lua`. To stop using your `View.lua` / `Server.lua` settings, delete
 the copies in `Config\View` (the configurator has a button for it).
 
 ## Licence and authorship

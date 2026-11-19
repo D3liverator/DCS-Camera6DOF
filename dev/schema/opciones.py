@@ -45,7 +45,7 @@ OPCIONES = [
     dict(p='smoothing', t='num', d=0.15, lo=0, hi=5, txt='Suavizado del movimiento en segundos (0 = sin suavizado)'),
     dict(p='deadzone', t='num', d=0.01, lo=0, hi=0.95, txt='Zona muerta de los ejes'),
     dict(p='axis_release', t='num', d=1, lo=0, hi=10, txt='Ejes que DCS deja colgados: un eje que venía bajando hacia el centro y deja de recibir valores se suelta a estos segundos (vuelve a 0 hasta que se mueva); si venía deprisa, a los 0,25 s. Un eje quieto no se suelta. 0 = nunca'),
-    dict(p='input_source', t='enum', d='auto', v=['auto', 'compare', 'dcs'], txt='Lectura de los mandos: `auto` = cada eje se lee directamente del mando (c6input.dll) en cuanto se comprueba que da lo mismo que DCS, y no se queda colgado; `compare` = la cámara va con lo que entrega DCS y la lectura directa solo se compara en el log; `dcs` = solo DCS, sin cargar la DLL'),
+    dict(p='input_source', t='enum', d='auto', v=['auto', 'compare', 'dcs'], txt='Lectura de los mandos: `auto` = cada eje y cada botón se lee directamente del mando (c6input.dll) en cuanto se comprueba que da lo mismo que DCS, y no se queda colgado; `compare` = la cámara va con lo que entrega DCS y la lectura directa solo se compara en el log; `dcs` = solo DCS, sin cargar la DLL'),
     dict(p='expo', t='num', d=0.2, lo=-1, hi=1, txt='Curva de los ejes: 0 lineal; positivo = más fino cerca del centro (1 = cúbica); negativo = más sensible'),
     dict(p='speed.move', t='num', d=20, lo=0, hi=100000, txt='Velocidad de traslación con el eje a fondo (m/s)'),
     dict(p='speed.turn', t='num', d=40, lo=0, hi=3600, txt='Velocidad de giro con el eje a fondo (°/s)'),
@@ -154,6 +154,7 @@ OPCIONES = [
     dict(p='chase.max_distance', t='num', d=3000, lo=10, hi=50000, txt='Distancia máxima al avión (m)'),
     dict(p='chase.onboard_speed', t='num', d=5, lo=0.1, hi=200, txt='Onboard (cámaras fijas en el avión, botón de la vista de objeto): metros por segundo con el eje a fondo al mover la cámara (en los ejes de la cámara, con el avión)'),
     dict(p='chase.onboard_turn', t='num', d=45, lo=1, hi=360, txt='Onboard: grados por segundo con el eje a fondo al girar la cámara'),
+    dict(p='chase.speed_blend', t='num', d=3, lo=0, hi=30, txt='Segundos que tarda la velocidad de los ejes en pasar de la de onboard a la de la órbita libre (y al revés) al cambiar entre esas dos vistas; 0 = de golpe'),
     dict(p='chase.from_f2', t='removed', txt='Opción de la v0.8.1: desde la v0.9.0 «avión siguiente / anterior» fuera de F11 siempre pasan a F11 con la vista de avión'),
     # --- marcadores y vistas ---
     dict(p='bookmarks.save', t='button', txt='Botón de guardar marcador'),

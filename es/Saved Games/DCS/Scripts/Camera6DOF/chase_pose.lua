@@ -72,8 +72,11 @@ local function readAxes(ax, dt, cfg)
         -- v0.21.2: con los multiplicadores de velocidad (velocidad aumentada y ajuste), como la camara libre y el modo cabina
         local mm, tm = 1, 1
         if C.free and C.free.mul then mm, tm = C.free.mul() end
-        local mv = (tonumber(cfg.onboard_speed) or 5) * (tonumber(mm) or 1) * dt
-        local tr = math.rad(tonumber(cfg.onboard_turn) or 45) * (tonumber(tm) or 1) * dt
+        -- v0.40.0: viniendo de la orbita libre, la velocidad baja de la de la camara libre a la de onboard en chase.speed_blend s
+        local sm, st = 1, 1
+        if CH.speedScale then sm, st = CH.speedScale(C.now()) end
+        local mv = (tonumber(cfg.onboard_speed) or 5) * (tonumber(mm) or 1) * dt * sm
+        local tr = math.rad(tonumber(cfg.onboard_turn) or 45) * (tonumber(tm) or 1) * dt * st
         local bF, bU = CH.bm.F, CH.bm.U
         if math.abs(c.fwd) + math.abs(c.right) + math.abs(c.up) + math.abs(c.pan) + math.abs(c.tilt) + math.abs(c.roll) > 0.002 then
             -- v0.25.0: la traslacion en los ejes de la camara tal como se ve (con el nivelado; los guarda chase.lua en CH.dispL cada

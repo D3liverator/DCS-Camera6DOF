@@ -19,7 +19,7 @@ t_cabina_out.py pass=16 fail=0 err=0
 t_cabinas.py pass=8 fail=0 err=0
 t_canal.py pass=9 fail=0 err=0
 t_cfg38.py pass=12 fail=0 err=0
-t_cfg_carpeta.py pass=13 fail=0 err=0
+t_cfg_carpeta.py pass=18 fail=0 err=0
 t_cfgdef.py pass=2 fail=0 err=0
 t_cfgdef2.py pass=4 fail=0 err=0
 t_chase.py pass=13 fail=0 err=0
@@ -32,7 +32,7 @@ t_combo_real.py pass=21 fail=0 err=0
 t_conflict.py pass=10 fail=0 err=0
 t_control.py pass=11 fail=0 err=0
 t_dbg.py pass=8 fail=0 err=0
-t_deriva.py pass=24 fail=0 err=0
+t_deriva.py pass=27 fail=0 err=0
 t_diag_entrada.py pass=5 fail=0 err=0
 t_dispositivos.py pass=3 fail=0 err=0
 t_dof.py pass=39 fail=0 err=0
@@ -60,6 +60,7 @@ t_log_lectura.py pass=3 fail=0 err=0
 t_logalt.py pass=5 fail=0 err=0
 t_luacheck.py pass=2 fail=0 err=0
 t_mandos.py pass=17 fail=0 err=0
+t_mandos_botones.py pass=15 fail=0 err=0
 t_motion.py pass=13 fail=0 err=0
 t_nivel_vertical.py pass=13 fail=0 err=0
 t_nocfg.py pass=2 fail=0 err=0
@@ -101,6 +102,7 @@ t_v0141.py pass=7 fail=0 err=0
 t_v016.py pass=8 fail=0 err=0
 t_v0162.py pass=12 fail=0 err=0
 t_vburst.py pass=4 fail=0 err=0
+t_vel_vistas.py pass=6 fail=0 err=0
 t_views_cfg.py pass=10 fail=0 err=0
 t_vista_sin_seguimiento.py pass=8 fail=0 err=0
 t_wcache.py pass=2 fail=0 err=0

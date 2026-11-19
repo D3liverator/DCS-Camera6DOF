@@ -102,6 +102,7 @@ end
 function CH.stop(why)
     if not CH.on then return end
     CH.on, CH.blend, CH.off, CH.lastT, CH.prevOP, CH.bm, CH.mode, CH.grp = false, nil, nil, nil, nil, nil, 'chase', nil
+    CH.spd = nil
     CH.distSave, CH.refit, CH.hist, CH.tvLast = nil, nil, nil, nil
     CH.otr, CH.dTr, CH.otrK = nil, nil, nil
     CH.fprev = nil
@@ -154,6 +155,26 @@ function CH.fromCockpit(id, t, now, cur)
     return r
 end
 function CH.active() return CH.on end
+-- Factor de la velocidad de los ejes (traslacion, giro) en el modo actual mientras dura el cambio onboard <-> orbita libre:
+-- empieza en la velocidad del modo anterior y acaba en 1 (la del modo actual), en escala logaritmica y sin saltos al empezar ni
+-- al acabar. Fuera de ese cambio, 1 y 1. La usan freecam.lua (orbita libre) y chase_pose.lua (onboard).
+function CH.speedScale(now)
+    local sp = CH.spd
+    if not (CH.on and sp) then return 1, 1 end
+    if CH.mode ~= 'onboard' and CH.mode ~= 'ofree' then CH.spd = nil; return 1, 1 end
+    local cfg = C.cfg
+    local dur = tonumber(cfg.chase.speed_blend) or 0
+    local u = dur > 0 and ((now or C.now()) - sp.t0) / dur or 1
+    if u >= 1 then CH.spd = nil; return 1, 1 end
+    if u < 0 then u = 0 end
+    local s = u * u * u * (u * (u * 6 - 15) + 10)
+    local fm, ft = tonumber(cfg.speed.move) or 0, tonumber(cfg.speed.turn) or 0
+    local om, ot = tonumber(cfg.chase.onboard_speed) or 0, tonumber(cfg.chase.onboard_turn) or 0
+    if not (fm > 0 and ft > 0 and om > 0 and ot > 0) then return 1, 1 end
+    local rm, rt = om / fm, ot / ft                       -- onboard / libre
+    if CH.mode == 'onboard' then rm, rt = 1 / rm, 1 / rt end
+    return rm ^ (1 - s), rt ^ (1 - s)
+end
 -- 'next' / 'prev': grupo siguiente / anterior en orden natural de los nombres (a su lider); 'leader': lider del grupo actual
 -- cambio de modo ('chase' / 'onboard'); con la vista apagada se guarda para cuando se encienda
 function CH.setMode(mode, now)
@@ -161,6 +182,10 @@ function CH.setMode(mode, now)
     if mode ~= 'onboard' and mode ~= 'ofree' then mode = 'chase' end
     if not CH.on then CH.reqMode = mode; return end
     if mode == CH.mode then return end
+    -- v0.40.0 (peticion del usuario): entre onboard y la orbita libre la velocidad de los ejes no salta (onboard va a
+    -- chase.onboard_speed y la orbita libre a speed.move): pasa de una a otra en chase.speed_blend s (CH.speedScale)
+    local old = CH.mode
+    CH.spd = ((old == 'onboard' and mode == 'ofree') or (old == 'ofree' and mode == 'onboard')) and { t0 = now } or nil
     CH.mode = mode
     CH.prevOP, CH.tvLast = nil, nil          -- velocidad del punto: de cero (en la orbita libre no se mide; v0.14.0)
     for k in pairs(CH.cur) do CH.cur[k] = 0 end   -- v0.16.2: los ejes suavizados de antes no pasan al modo nuevo
@@ -369,6 +394,7 @@ function CH.take_(id, mode, vi, now)
     if not CH.on then CH.reqMode = mode; CH.pend = { id = id, t = now }; return 'start' end
     if e.id ~= CH.id then
         CH.mode = mode
+        CH.spd = nil
         if mode ~= 'onboard' then CH.bm = nil end
         follow(e, mode == 'onboard' and 'onboard elegido' or (mode == 'ofree' and 'orbita libre elegida' or 'persecucion elegida'), now)
         return 'ok'

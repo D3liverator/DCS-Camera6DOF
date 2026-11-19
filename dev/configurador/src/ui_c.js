@@ -87,6 +87,39 @@ async function fsHas(dir, name, isDir){ try{ if(isDir) await dir.getDirectoryHan
 async function fsText(dir, path){
   try{ let d = dir; for(const p of path.slice(0, -1)) d = await d.getDirectoryHandle(p); return await (await (await d.getFileHandle(path[path.length - 1])).getFile()).text(); }catch(e){ return null; }
 }
+// Ultima sesion de DCS con el mod, segun Logs\\Camera6DOF_Hook.log (v0.40.0): desde la ultima linea «Camera6DOF-hook vX cargado».
+// Devuelve null si el log no tiene ninguna. No interpreta nada: cuenta lineas que el mod escribe siempre igual.
+function logParse(text, mtime){
+  const all = String(text || '').split(/\r?\n/);
+  let i0 = -1;
+  for(let i = all.length - 1; i >= 0; i--) if(/Camera6DOF-hook v[\d.]+ cargado/.test(all[i])){ i0 = i; break; }
+  if(i0 < 0) return null;
+  const L = all.slice(i0), dir = new Set(), viaDcs = new Set();
+  const R = { ver:(L[0].match(/hook v([\d.]+)/) || [])[1] || '?', at:L[0].slice(0, 5), mtime:mtime || 0, dll:null, devs:[], axDir:0, axDcs:0, btnDir:null, btnAll:null, stuck:0, mission:false, warns:[] };
+  for(const raw of L){
+    const m = raw.replace(/^\d\d:\d\d:\d\d\s+/, '');
+    if(m.includes('onSimulationStart')) R.mission = true;
+    if(/AVISO|ERROR/.test(m)) R.warns.push(m);
+    if(!m.startsWith('entrada directa: ')) continue;
+    const e = m.slice(17);
+    let a;
+    if(/^c6input\.dll v\S+ cargada/.test(e)) R.dll = e.includes('Solo compara') ? 'compare' : 'on';
+    else if(e.startsWith('no se pudo cargar') || e.startsWith('ERROR')) R.dll = 'fail';
+    else if(e.startsWith('desactivada')) R.dll = 'off';
+    else if(/ = mando \d+ de la DLL/.test(e)){
+      const n = e.split(' = mando')[0].replace(/\s*\{[^}]*\}\s*$/, ''); if(!R.devs.includes(n)) R.devs.push(n);
+      a = e.match(/ya comprobados: ([A-Z0-9_ ]+)/); if(a) a[1].trim().split(/\s+/).forEach(x => dir.add(x));
+    }
+    else if(/DCS se quedo en|DCS no aviso de que se solto/.test(e)) R.stuck++;
+    else if((a = e.match(/^(JOY_[A-Z0-9_]+) de .*: comprobado \(.*desde ahora/))) dir.add(a[1]);
+    else if((a = e.match(/^(JOY_[A-Z0-9_]+) de .*(YA NO coincide|se deja la lectura directa)/))) dir.delete(a[1]);
+    else if((a = e.match(/^resumen: botones: (\d+) de (\d+) leidos/))){ R.btnDir = +a[1]; R.btnAll = +a[2]; }
+    else if((a = e.match(/^resumen: (JOY_[A-Z0-9_]+) \((lectura directa|por DCS)\)/))){ if(a[2] === 'por DCS') viaDcs.add(a[1]); else { viaDcs.delete(a[1]); dir.add(a[1]); } }
+  }
+  dir.forEach(x => viaDcs.delete(x));
+  R.axDir = dir.size; R.axDcs = viaDcs.size;
+  return R;
+}
 async function cfgLooks(dir){ for(const n of ['Camera6DOF.lua', 'Camera6DOF_Dispositivos.lua', 'options.lua']) if(await fsHas(dir, n)) return true; return false; }
 async function cfgResolve(dir){
   if(dir.name === PF_DIR_NAME) return { cfg:null, root:null };
@@ -103,13 +136,17 @@ async function cfgResolve(dir){
 }
 // lo que hay instalado: archivos del mod en Config y, si se conecto Saved Games\DCS, la version del mod en Scripts
 async function cfgScan(){
-  const I = { cfg:false, devs:false, cabs:false, mod:null, hook:null };
+  const I = { cfg:false, devs:false, cabs:false, mod:null, hook:null, log:null };
   if(cfgDir){
     I.cfg = await fsHas(cfgDir, 'Camera6DOF.lua'); I.devs = await fsHas(cfgDir, 'Camera6DOF_Dispositivos.lua'); I.cabs = await fsHas(cfgDir, 'Camera6DOF_Cabinas.lua');
     if(cfgRoot){
       I.hook = await fsHas(cfgRoot, 'Scripts', true) ? (await fsText(cfgRoot, ['Scripts', 'Hooks', 'Camera6DOF-hook.lua'])) != null : false;
       const sh = await fsText(cfgRoot, ['Scripts', 'Camera6DOF', 'shared.lua']);
       I.mod = sh == null ? '' : ((sh.match(/M\.VERSION\s*=\s*['"]([\d.]+)['"]/) || [])[1] || '?');
+      try{
+        const f = await (await (await cfgRoot.getDirectoryHandle('Logs')).getFileHandle('Camera6DOF_Hook.log')).getFile();
+        if(f.size < 4e6) I.log = logParse(await f.text(), f.lastModified);
+      }catch(e){ /* sin log: DCS aun no ha arrancado con el mod */ }
     }
   }
   cfgInfo = I;

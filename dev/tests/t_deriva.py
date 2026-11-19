@@ -63,9 +63,10 @@ if SC=='cruce' then       -- cruza el centro deprisa y llega al tope: +0,000 y +
   axt(-0.88, 1296); W.frame(1); axt(0, 1328); W.frame(1); axt(1, 1359)
 end
 if SC=='otra' then table.insert(W.queue, {hasValue=true, action=2001, value=0.25, deviceId=3}) end
+if SC=='vertical' then W.cam={p=W.cam.p,x={x=0.2,y=-0.9798,z=0},y={x=0.9798,y=0.2,z=0},z={x=0,y=0,z=1}}; W.frame(5) end   -- mirando casi recto hacia abajo
 for i=1,(N or 900) do
   if SC=='track' then P={x=P.x+2,y=P.y,z=P.z} end
-  if DRIFT ~= 0 then yawBy(W.cam, DRIFT) end
+  if DRIFT ~= 0 and not (SC=='breve' and i > 240) then yawBy(W.cam, DRIFT) end
   W.frame(1)
 end
 """
@@ -88,6 +89,12 @@ def chk(n, ok, i=''):
     ok = bool(ok); res.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (' | ' + str(i) if i != '' else ''))
 L, _, e, _ = run('quieta', drift=1)
 chk('D1. F11 sin tocar nada y DCS gira la camara 1 grado/s: se anota que la mueve DCS, no el mod', len(L) >= 1 and 'el mod no la movia' in L[0] and '+1.0' in L[0], L or e[-600:])
+L, _, _, _ = run('breve', drift=2)
+chk('D1b. v0.40.0: DCS la gira solo un momento (4 s) y para: no se anota (hacen falta dos ventanas seguidas)', not L, L)
+L, _, _, _ = run('vertical', drift=20)
+chk('D1c. v0.40.0: mirando casi en vertical no se mide (alli DCS no devuelve la camara que se le puso): no se anota', not L, L)
+L, _, _, _ = run('quieta', drift=0.6)
+chk('D1d. v0.40.0: por debajo de 0,8 grados/s no se anota', not L, L)
 L, _, _, _ = run('quieta')
 chk('D2. sin nada que la mueva: no se anota nada', not L, L)
 L, _, _, _ = run('pan')

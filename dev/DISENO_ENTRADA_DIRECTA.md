@@ -148,6 +148,11 @@ modificador, funciones, zoom, modo cabina, control remoto) no cambia nada.
    < 0,04): así un mando con otro reparto de ejes no puede mover mal la cámara. Log del usuario con la v0.38.0 (8BitDo): 3
    mandos vistos, diferencia media 0,001 en los cinco ejes. Plan original: `input_source = 'auto'`: la cámara va con la lectura directa. Probado con los mandos del usuario (8BitDo, pedales
    Saitek, VKB) y con las dos instancias.
+   **Botones y memoria (v0.40.0, a petición del usuario tras confirmar que funciona):** cada botón o dirección de seta se da
+   por comprobado con dos pulsaciones vistas a la vez por DCS y por la DLL; desde entonces el soltar lo dice la DLL (lo que
+   DCS pierde es justo eso) y la pulsación llega por el primero de los dos. Lo comprobado (ejes y botones) se guarda por GUID
+   en `Config\Camera6DOF_Mandos.lua` y vale desde el primer momento en las sesiones siguientes; un eje guardado que deja de
+   coincidir vuelve a DCS. Un error en marcha apaga la lectura directa y suelta todo. Prueba `t_mandos_botones.py`.
 3. **Recoger.** Cuando lleve un tiempo sin fallos: `axis_release` y compañía quedan solo para el modo `dcs`, y se quitan del
    configurador los ajustes que ya no hacen nada en `auto`.
 

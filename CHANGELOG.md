@@ -3,6 +3,24 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.40.0
+
+**Los botones también se leen del mando, lo comprobado se recuerda entre sesiones, transición de velocidad entre onboard y órbita libre, el configurador dice cómo fue la última sesión, y menos ruido en los logs.**
+
+- **Botones por la lectura directa.** Como los ejes: cada botón (y cada dirección de la seta) se da por comprobado cuando, al pulsarlo dos veces, la DLL lo ve pulsado a la vez que DCS (`entrada directa: JOY_BTN5 de …: boton comprobado`). Desde entonces la pulsación llega por DCS o por el mando, lo que llegue antes, y **cuándo se suelta lo dice el mando**: un botón mantenido (el modificador, la velocidad aumentada, subir / bajar) ya no se puede quedar puesto porque DCS no avise de que se soltó (si pasa, el log anota `DCS no aviso de que se solto … (boton colgado…)`). Con otra ventana delante, los botones mantenidos se sueltan. `c6input.dll` no cambia.
+- **Lo comprobado se recuerda.** Ejes y botones comprobados se guardan en `Config\Camera6DOF_Mandos.lua` (por mando); en las sesiones siguientes van por la lectura directa desde el primer momento, sin el primer movimiento por DCS (`…; ya comprobados: JOY_X JOY_Y …`). Si un eje guardado deja de coincidir con DCS (otro mando, otro reparto de ejes), vuelve a DCS y se olvida. Cada instancia tiene su archivo. Borrarlo = volver a comprobar todo.
+- **Si la lectura directa da un error en marcha**, se apaga sola para esa sesión, suelta los ejes y botones que llevaba y todo vuelve a DCS (antes un eje podía quedarse con su último valor).
+- **Onboard ↔ órbita libre: la velocidad ya no salta.** Onboard se mueve a `chase.onboard_speed` (5 m/s) y la órbita libre a la de la cámara libre (`speed.move`, 100 m/s en tu configuración): al cambiar de una a otra con el eje empujado, la velocidad daba un salto de 20 veces. Ahora pasa de una a otra en **3 s**, sin tirón al empezar ni al acabar. Opción nueva `chase.speed_blend` (configurador → Vista de avión → más ajustes; 0 = como antes).
+- **«La cámara se mueve sola»: fuera la falsa alarma.** El aviso del log saltaba con giros breves que no eran una asignación de DCS (el arranque de F11, mirar casi en vertical). Ahora solo se anota si dura: más de 0,8 °/s durante dos tramos seguidos de 3 s, pasados 3 s desde la entrada en F11 y sin mirar casi en vertical.
+- **Log más corto.** Cada entrada en F11 escribía la capa entera (una línea por eje y botón de cada mando). Ahora es una línea (`capa construida (…): 3 mando(s), lo mismo que antes -> OK`) y el detalle solo sale la primera vez y cuando cambia lo asignado.
+- **Configurador: última sesión de DCS con el mod.** Con `Saved Games\DCS` conectada, *Primeros pasos* enseña, sacado de `Logs\Camera6DOF_Hook.log`: la versión que cargó DCS (y si no es la instalada), si la lectura directa está en marcha y con qué mandos, cuántos ejes y botones se leen del mando, cuántas veces dejó DCS algo colgado y el último aviso o error del log.
+
+Sobre la velocidad de onboard, que preguntabas: es más lenta a propósito. Es una opción aparte (`chase.onboard_speed` y `chase.onboard_turn`) porque a centímetros del avión los 100 m/s de la cámara libre son inmanejables. No se ha tocado.
+
+**Qué instalar:** el mod (`Actualizar.cmd`, con DCS cerrado) y el configurador nuevo (va en el zip). La DLL y los plugins de Touch Portal y Stream Deck no cambian.
+
+**Qué probar:** (1) Pulsa un par de veces cada botón del mando que uses en F11 y mira en `Camera6DOF_Hook.log` las líneas `boton comprobado`; el modificador, la velocidad aumentada y la seta deben ir como siempre, también al cambiar de instancia con uno pulsado. (2) Cierra DCS, vuelve a abrirlo: el log debe decir `ya comprobados: …` y los ejes ir por la lectura directa sin moverlos antes. (3) De onboard a órbita libre y vuelta con un eje empujado: la velocidad debe cambiar poco a poco en unos 3 s. (4) Abre el configurador, conecta `Saved Games\DCS` y mira «Última sesión de DCS con el mod» en *Primeros pasos*. Los botones por la DLL y el archivo de lo comprobado están probados aquí con un mando simulado, no con DirectInput de verdad: si algún botón hace algo raro, `input_source = "compare"` lo deja todo por DCS, y manda el log.
+
 ## v0.39.1
 
 **Entrar en una vista de avión apaga el seguimiento, los logs del mod ya no acaban en `.alt1.log` y los ejes pasan antes a la lectura directa.** Lo segundo y lo tercero salen de tus logs de las dos instancias con la v0.39.0.

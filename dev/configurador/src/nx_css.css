@@ -151,3 +151,5 @@ body.nx .f-l .hint[hidden]{display:none}
 .nxfound li.ok b{ color:#3fb950; }
 .nxfound li.no b{ color:#d29922; }
 .nxfound li.na{ opacity:.8; }
+.nxlogt{ margin-top:.9em; }
+.nxlogt small{ opacity:.75; }

@@ -445,9 +445,14 @@ local function tick()
     end
 
     H.poll()
-    if H.mandosTick then                        -- lectura directa de los mandos (fase de comparacion: no cambia nada)
+    if H.mandosTick then                        -- lectura directa de los mandos (hook_mandos.lua)
         local okM, eM = pcall(H.mandosTick, now)
-        if not okM and not H.mandosErr then H.mandosErr = true; H.log('entrada directa: ERROR (se deja de comparar): ' .. tostring(eM)); H.mandosTick = nil end
+        if not okM and not H.mandosErr then
+            H.mandosErr = true
+            H.log('entrada directa: ERROR (se apaga: ejes a 0, botones soltados y todo vuelve por DCS): ' .. tostring(eM))
+            H.mandosTick, H.mandosButton = nil, nil
+            pcall(H.mandosPanic)
+        end
     end
 
     if readyAt and now >= readyAt then

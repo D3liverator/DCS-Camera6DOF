@@ -28,7 +28,7 @@ const DEFAULTS = {
   autozoom: { toggle: true, auto: false, strength: 75, smoothing: 1, fit: 75 },
   group_fit: { toggle: true, auto: false },
   shake: { toggle: true, amplitude: 0.1, position: 0, frequency: 0.15, ramp: 2, onboard_gain: 0.6, onboard_frequency: 2.5, onboard_damping: 0.3 },
-  chase: { toggle: true, distance: 60, elevation: 8, azimuth: 180, frame: 'heading', lag: 0.6, orbit_rate: 60, zoom_rate: 1, min_distance: 10, max_distance: 3000, onboard_speed: 5, onboard_turn: 45 },
+  chase: { toggle: true, distance: 60, elevation: 8, azimuth: 180, frame: 'heading', lag: 0.6, orbit_rate: 60, zoom_rate: 1, min_distance: 10, max_distance: 3000, onboard_speed: 5, onboard_turn: 45, speed_blend: 3 },
   bookmarks: { duration: 10, route_time: 5 },
   views: { cockpit_exit: true },
   view_transition: { duration: 10, duration_long: 15, max_distance: 20000 },
@@ -159,6 +159,7 @@ const RULES = [
   ['chase.max_distance', 'num', 3000, 10, 50000],
   ['chase.onboard_speed', 'num', 5, 0.1, 200],
   ['chase.onboard_turn', 'num', 45, 1, 360],
+  ['chase.speed_blend', 'num', 3, 0, 30],
   ['chase.from_f2', 'removed'],
   ['bookmarks.save', 'button'],
   ['bookmarks.next', 'button'],
@@ -224,7 +225,7 @@ const ORDER = {
   "autozoom": ['button', 'toggle', 'auto', 'strength', 'smoothing', 'fit'],
   "group_fit": ['button', 'toggle', 'auto'],
   "shake": ['button', 'toggle', 'amplitude', 'position', 'frequency', 'ramp', 'onboard_gain', 'onboard_frequency', 'onboard_damping'],
-  "chase": ['button', 'toggle', 'distance', 'elevation', 'azimuth', 'frame', 'lag', 'orbit_rate', 'zoom_rate', 'min_distance', 'max_distance', 'onboard_speed', 'onboard_turn'],
+  "chase": ['button', 'toggle', 'distance', 'elevation', 'azimuth', 'frame', 'lag', 'orbit_rate', 'zoom_rate', 'min_distance', 'max_distance', 'onboard_speed', 'onboard_turn', 'speed_blend'],
   "bookmarks": ['save', 'next', 'prev', 'delete', 'duration', 'route_time'],
   "views": ['buttons', 'f2', 'object', 'free', 'orbit_free', 'cockpit', 'cockpit_exit', 'next_aircraft', 'prev_aircraft', 'codes'],
   "view_transition": ['duration', 'duration_long', 'max_distance'],
@@ -1160,6 +1161,39 @@ async function fsHas(dir, name, isDir){ try{ if(isDir) await dir.getDirectoryHan
 async function fsText(dir, path){
   try{ let d = dir; for(const p of path.slice(0, -1)) d = await d.getDirectoryHandle(p); return await (await (await d.getFileHandle(path[path.length - 1])).getFile()).text(); }catch(e){ return null; }
 }
+// Ultima sesion de DCS con el mod, segun Logs\\Camera6DOF_Hook.log (v0.40.0): desde la ultima linea «Camera6DOF-hook vX cargado».
+// Devuelve null si el log no tiene ninguna. No interpreta nada: cuenta lineas que el mod escribe siempre igual.
+function logParse(text, mtime){
+  const all = String(text || '').split(/\r?\n/);
+  let i0 = -1;
+  for(let i = all.length - 1; i >= 0; i--) if(/Camera6DOF-hook v[\d.]+ cargado/.test(all[i])){ i0 = i; break; }
+  if(i0 < 0) return null;
+  const L = all.slice(i0), dir = new Set(), viaDcs = new Set();
+  const R = { ver:(L[0].match(/hook v([\d.]+)/) || [])[1] || '?', at:L[0].slice(0, 5), mtime:mtime || 0, dll:null, devs:[], axDir:0, axDcs:0, btnDir:null, btnAll:null, stuck:0, mission:false, warns:[] };
+  for(const raw of L){
+    const m = raw.replace(/^\d\d:\d\d:\d\d\s+/, '');
+    if(m.includes('onSimulationStart')) R.mission = true;
+    if(/AVISO|ERROR/.test(m)) R.warns.push(m);
+    if(!m.startsWith('entrada directa: ')) continue;
+    const e = m.slice(17);
+    let a;
+    if(/^c6input\.dll v\S+ cargada/.test(e)) R.dll = e.includes('Solo compara') ? 'compare' : 'on';
+    else if(e.startsWith('no se pudo cargar') || e.startsWith('ERROR')) R.dll = 'fail';
+    else if(e.startsWith('desactivada')) R.dll = 'off';
+    else if(/ = mando \d+ de la DLL/.test(e)){
+      const n = e.split(' = mando')[0].replace(/\s*\{[^}]*\}\s*$/, ''); if(!R.devs.includes(n)) R.devs.push(n);
+      a = e.match(/ya comprobados: ([A-Z0-9_ ]+)/); if(a) a[1].trim().split(/\s+/).forEach(x => dir.add(x));
+    }
+    else if(/DCS se quedo en|DCS no aviso de que se solto/.test(e)) R.stuck++;
+    else if((a = e.match(/^(JOY_[A-Z0-9_]+) de .*: comprobado \(.*desde ahora/))) dir.add(a[1]);
+    else if((a = e.match(/^(JOY_[A-Z0-9_]+) de .*(YA NO coincide|se deja la lectura directa)/))) dir.delete(a[1]);
+    else if((a = e.match(/^resumen: botones: (\d+) de (\d+) leidos/))){ R.btnDir = +a[1]; R.btnAll = +a[2]; }
+    else if((a = e.match(/^resumen: (JOY_[A-Z0-9_]+) \((lectura directa|por DCS)\)/))){ if(a[2] === 'por DCS') viaDcs.add(a[1]); else { viaDcs.delete(a[1]); dir.add(a[1]); } }
+  }
+  dir.forEach(x => viaDcs.delete(x));
+  R.axDir = dir.size; R.axDcs = viaDcs.size;
+  return R;
+}
 async function cfgLooks(dir){ for(const n of ['Camera6DOF.lua', 'Camera6DOF_Dispositivos.lua', 'options.lua']) if(await fsHas(dir, n)) return true; return false; }
 async function cfgResolve(dir){
   if(dir.name === PF_DIR_NAME) return { cfg:null, root:null };
@@ -1176,13 +1210,17 @@ async function cfgResolve(dir){
 }
 // lo que hay instalado: archivos del mod en Config y, si se conecto Saved Games\DCS, la version del mod en Scripts
 async function cfgScan(){
-  const I = { cfg:false, devs:false, cabs:false, mod:null, hook:null };
+  const I = { cfg:false, devs:false, cabs:false, mod:null, hook:null, log:null };
   if(cfgDir){
     I.cfg = await fsHas(cfgDir, 'Camera6DOF.lua'); I.devs = await fsHas(cfgDir, 'Camera6DOF_Dispositivos.lua'); I.cabs = await fsHas(cfgDir, 'Camera6DOF_Cabinas.lua');
     if(cfgRoot){
       I.hook = await fsHas(cfgRoot, 'Scripts', true) ? (await fsText(cfgRoot, ['Scripts', 'Hooks', 'Camera6DOF-hook.lua'])) != null : false;
       const sh = await fsText(cfgRoot, ['Scripts', 'Camera6DOF', 'shared.lua']);
       I.mod = sh == null ? '' : ((sh.match(/M\.VERSION\s*=\s*['"]([\d.]+)['"]/) || [])[1] || '?');
+      try{
+        const f = await (await (await cfgRoot.getDirectoryHandle('Logs')).getFileHandle('Camera6DOF_Hook.log')).getFile();
+        if(f.size < 4e6) I.log = logParse(await f.text(), f.lastModified);
+      }catch(e){ /* sin log: DCS aun no ha arrancado con el mod */ }
     }
   }
   cfgInfo = I;
@@ -2496,6 +2534,7 @@ const FLD = {
   'chase.min_distance': () => numField('chase.min_distance', 'Minimum distance', 1, 200, 1, '', { unit:'m', hard:[1, 1000] }),
   'chase.max_distance': () => numField('chase.max_distance', 'Maximum distance', 100, 10000, 50, '', { unit:'m', hard:[10, 50000] }),
   'chase.onboard_speed': () => numField('chase.onboard_speed', 'Onboard: camera movement speed', 0.5, 30, 0.5, 'With the object view button (onboard), the camera is fixed on the aircraft, at its bookmarks (those of the DCS object view). The axes move it relative to the aircraft: metres per second at full axis.', { unit:'m/s', hard:[0.1, 200] }),
+  'chase.speed_blend': () => numField('chase.speed_blend', 'Onboard ↔ free orbit: speed change', 0, 10, 0.5, 'Onboard moves much more slowly than the free orbit (each has its own speed). When switching from one to the other, the axis speed goes from the old one to the new one in this time, instead of jumping. 0 = at once.', { unit:'s', hard:[0, 30] }),
   'chase.onboard_turn': () => numField('chase.onboard_turn', 'Onboard: rotation speed', 5, 180, 5, 'Degrees per second at full axis when rotating the onboard camera relative to the aircraft.', { unit:'°/s', hard:[1, 360] }),
   'views.buttons': () => selField('views.buttons', 'What the buttons do', [['select', 'Pick and take (like Touch Portal)'], ['direct', 'Direct (as before v0.12.0)']], '«Pick and take»: next / previous aircraft and next / previous bookmark only PICK (the aircraft, the F11 bookmark; the selection shows in Touch Portal); F2 = Orbit (chase of the picked aircraft), RCtrl+F2 = Onboard (at the picked onboard camera) and F11 = Free (to the picked bookmark; with tracking, the target is the picked aircraft). «Direct»: each button moves the camera when pressed, as described below.'),
   'views.cockpit_exit': () => boolField('views.cockpit_exit', 'Cockpit mode: leave to onboard at the stops', 'Pushing against a cockpit stop switches the camera to the F11 onboard view (it stays attached to the aircraft and turns with it) from where it is, and going back inside the cockpit box returns to the cockpit. Off, the camera stays at the stop. The exterior model and outside sound are noticeable in the switch.'),
@@ -3231,7 +3270,7 @@ const NX_FN = [
   { k:'chase', n:'Aircraft view', d:'The camera goes with an aircraft: orbiting around it, fixed onboard, or free next to it.',
     btns:[['views.next_aircraft'], ['views.prev_aircraft'], ['views.f2', 'The camera follows the aircraft and the axes orbit it'], ['views.object', 'Fixed cameras on the aircraft'], ['views.orbit_free', 'Goes with the aircraft and moves with the six axes'], ['views.free', 'Lets go of the aircraft'], ['chase.button']],
     basic:['chase.distance', ['view_transition.duration', 'Travel time to the aircraft'], ['chase.onboard_speed', 'Onboard: speed when moving the camera']],
-    more:['views.buttons', ['chase.toggle', 'Aircraft view: toggle'], 'chase.elevation', 'chase.azimuth', 'chase.frame', 'chase.lag', 'chase.orbit_rate', 'chase.zoom_rate', 'chase.min_distance', 'chase.max_distance', ['chase.onboard_turn', 'Onboard: turn speed'], 'view_transition.duration_long', 'view_transition.max_distance'] },
+    more:['views.buttons', ['chase.toggle', 'Aircraft view: toggle'], 'chase.elevation', 'chase.azimuth', 'chase.frame', 'chase.lag', 'chase.orbit_rate', 'chase.zoom_rate', 'chase.min_distance', 'chase.max_distance', ['chase.onboard_turn', 'Onboard: turn speed'], 'chase.speed_blend', 'view_transition.duration_long', 'view_transition.max_distance'] },
   { k:'cockpit', n:'Cockpit mode', d:'Moves the head inside the cockpit with the six axes. On reaching the edge, the camera leaves to the onboard view and comes back.',
     btns:[['views.cockpit']], basic:['views.cockpit_exit'], more:[] },
   { k:'inst', n:'Two DCS instances', d:'With two DCS open, a button passes the controller from one to the other, or to a specific one (instance 1 is the one with the lowest base port). Assign the same buttons in the configuration of each instance. It needs the window switcher: the Touch Portal plugin starts it, or you do with Camera6DOF-SwitchHelper.cmd.',
@@ -3330,7 +3369,7 @@ function nxMandos(){
     nxSub('Axes and buttons without their own controller use these. A different controller (for example pedals) is noted on its axis when you assign it.')];
 }
 /* ---------- primeros pasos ---------- */
-const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.39.1.';
+const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.40.0.';
 const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
 /* lo que el configurador ha reconocido en la carpeta conectada */
 function nxFound(){
@@ -3343,7 +3382,27 @@ function nxFound(){
   else if(!I.hook) L.push(li(false, 'Installed mod: Scripts\\Hooks\\Camera6DOF-hook.lua is missing (DCS will not load it). Run Install.cmd again.'));
   else if(I.mod === NX_VER) L.push(li(true, 'Installed mod: v' + I.mod + ', the same version as this configurator.'));
   else L.push(li(false, 'Installed mod: v' + I.mod + '; this configurator is for v' + NX_VER + '. Use the configurator that comes with your version of the mod, or update the mod with Install.cmd.'));
-  return note('', 'info', h('div', {}, h('b', {}, dirLabel() + ' connected.')), h('ul', { class:'nxfound', id:'nxFound' }, ...L));
+  return note('', 'info', h('div', {}, h('b', {}, dirLabel() + ' connected.')), h('ul', { class:'nxfound', id:'nxFound' }, ...L), ...nxLogInfo(I));
+}
+// v0.40.0: lo que dice el log del mod de la ultima vez que DCS lo cargo (solo con Saved Games\\DCS conectada: cfgInfo.log, logParse)
+function nxLogInfo(I){
+  const G = I.log;
+  if(!G) return [];
+  const li = (c, ...t) => h('li', { class:c }, h('b', {}, c === 'ok' ? '✓ ' : c === 'no' ? '✗ ' : '· '), ...t), L = [];
+  const when = G.mtime ? new Date(G.mtime).toLocaleDateString(C6D_LANG === 'en' ? 'en-GB' : 'es-ES', { day:'numeric', month:'short' }) : '';
+  if(I.mod && I.mod !== '?' && G.ver !== I.mod) L.push(li('no', 'DCS loaded v' + G.ver + ' and the installed one is v' + I.mod + ': you have not started DCS with the installed version yet.'));
+  else L.push(li('ok', 'DCS loaded the mod v' + G.ver + (when ? ' (' + when + ', ' + G.at + ').' : ' (' + G.at + ').')));
+  if(!G.mission) L.push(li('na', 'No mission was entered in that session.'));
+  if(G.dll === 'on') L.push(li('ok', 'Direct reading of the controllers: running' + (G.devs.length ? ' (' + G.devs.join(', ') + ')' : '') + '. Axes read from the controller: ' + G.axDir
+    + (G.axDcs ? '; still through DCS (not checked yet): ' + G.axDcs : '') + (G.btnAll != null ? '. Buttons read from the controller: ' + G.btnDir + ' of ' + G.btnAll + '.' : '.')));
+  else if(G.dll === 'compare') L.push(li('na', 'Direct reading of the controllers: compare only (the camera uses DCS). Change it in Advanced → The mod.'));
+  else if(G.dll === 'off') L.push(li('na', 'Direct reading of the controllers: off (the controllers are read through DCS). Change it in Advanced → The mod.'));
+  else if(G.dll === 'fail') L.push(li('no', 'Direct reading of the controllers: it did not work (c6input.dll could not be loaded or gave an error) and the controllers are read through DCS. See the "entrada directa" lines of Logs\\Camera6DOF_Hook.log.'));
+  else L.push(li('na', 'Direct reading of the controllers: the log says nothing (the mod had not read the controllers yet).'));
+  if(G.stuck) L.push(li('ok', 'DCS left an axis or a button stuck ' + G.stuck + (G.stuck === 1 ? ' time' : ' times') + ' in that session' + (G.dll === 'on' ? '; with direct reading it had no effect.' : '.')));
+  if(G.warns.length){ const w = G.warns[G.warns.length - 1]; L.push(li('no', 'Warnings in the log: ' + G.warns.length + '. The last one: «' + (w.length > 180 ? w.slice(0, 180) + '…' : w) + '»')); }
+  else L.push(li('ok', 'No warnings in the log.'));
+  return [h('div', { class:'nxlogt' }, h('b', {}, 'Last DCS session with the mod'), h('small', {}, ' (from Logs\\Camera6DOF_Hook.log)')), h('ul', { class:'nxfound', id:'nxLog' }, ...L)];
 }
 const NX_STEPS = [['DCS folder', 'where it is saved'], ['Your controller', 'which one you will use'], ['Axes', 'move them'], ['Done', 'let\'s fly']];
 function nxInicio(){

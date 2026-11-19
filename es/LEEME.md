@@ -1,4 +1,4 @@
-# Camera6DOF v0.39.1
+# Camera6DOF v0.40.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -93,7 +93,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.39.1 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.40.0 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -112,7 +112,9 @@ definir, el mod usa el inglés. Los logs están siempre en español.
    o, si solo tienes una carpeta de DCS, `Saved Games`; cualquier otra (la de instalación de DCS, por ejemplo) se rechaza con su
    explicación. En *Primeros pasos* dice lo que ha reconocido: tu `Camera6DOF.lua`, los mandos que ha anotado el mod y —si
    conectaste `Saved Games\DCS`, no solo `Config`— la versión del mod instalado, con un aviso si no es la de este configurador o
-   si el mod no está. **Con dos instancias**, cada una tiene su `Config`: al cambiar de carpeta con el mismo botón se carga la
+   si el mod no está— y **cómo fue la última sesión de DCS con el mod** (lo lee de `Logs\Camera6DOF_Hook.log`): la versión que
+   cargó DCS, si la lectura directa de los mandos está en marcha y con qué mandos, cuántos ejes y botones se leen del mando,
+   si DCS dejó colgado alguno y el último aviso o error del log, si lo hay. **Con dos instancias**, cada una tiene su `Config`: al cambiar de carpeta con el mismo botón se carga la
    configuración de esa instancia y lo que guardes va a ella (si tenías cambios sin guardar no se pisan: se avisa).
 2. Cambia lo que quieras y pulsa **Guardar** (Ctrl/Cmd+S). La configuración del mod vale al volver a cargar la misión.
 
@@ -217,7 +219,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `smoothing` | número de 0 a 5 | 0.15 | 0.15 | Suavizado del movimiento en segundos (0 = sin suavizado) |
 | `deadzone` | número de 0 a 0.95 | 0.01 | 0.01 | Zona muerta de los ejes |
 | `axis_release` | número de 0 a 10 | 1 | 1 | Ejes que DCS deja colgados: un eje que venía bajando hacia el centro y deja de recibir valores se suelta a estos segundos (vuelve a 0 hasta que se mueva); si venía deprisa, a los 0,25 s. Un eje quieto no se suelta. 0 = nunca |
-| `input_source` | `'auto'` / `'compare'` / `'dcs'` | `'auto'` | `'auto'` | Lectura de los mandos: `auto` = cada eje se lee directamente del mando (c6input.dll) en cuanto se comprueba que da lo mismo que DCS, y no se queda colgado; `compare` = la cámara va con lo que entrega DCS y la lectura directa solo se compara en el log; `dcs` = solo DCS, sin cargar la DLL |
+| `input_source` | `'auto'` / `'compare'` / `'dcs'` | `'auto'` | `'auto'` | Lectura de los mandos: `auto` = cada eje y cada botón se lee directamente del mando (c6input.dll) en cuanto se comprueba que da lo mismo que DCS, y no se queda colgado; `compare` = la cámara va con lo que entrega DCS y la lectura directa solo se compara en el log; `dcs` = solo DCS, sin cargar la DLL |
 | `expo` | número de -1 a 1 | 0.1 | 0.2 | Curva de los ejes: 0 lineal; positivo = más fino cerca del centro (1 = cúbica); negativo = más sensible |
 | `speed.move` | número de 0 a 100000 | 160 | 20 | Velocidad de traslación con el eje a fondo (m/s) |
 | `speed.turn` | número de 0 a 3600 | 55 | 40 | Velocidad de giro con el eje a fondo (°/s) |
@@ -304,6 +306,7 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `chase.max_distance` | número de 10 a 50000 | 3000 | 3000 | Distancia máxima al avión (m) |
 | `chase.onboard_speed` | número de 0.1 a 200 | 5 | 5 | Onboard (cámaras fijas en el avión, botón de la vista de objeto): metros por segundo con el eje a fondo al mover la cámara (en los ejes de la cámara, con el avión) |
 | `chase.onboard_turn` | número de 1 a 360 | 45 | 45 | Onboard: grados por segundo con el eje a fondo al girar la cámara |
+| `chase.speed_blend` | número de 0 a 30 | 3 | 3 | Segundos que tarda la velocidad de los ejes en pasar de la de onboard a la de la órbita libre (y al revés) al cambiar entre esas dos vistas; 0 = de golpe |
 | `bookmarks.save` | botón | — | sin botón | Botón de guardar marcador |
 | `bookmarks.next` | botón | — | sin botón | Botón de marcador siguiente |
 | `bookmarks.prev` | botón | — | sin botón | Botón de marcador anterior |
@@ -575,6 +578,10 @@ respecto al avión (no gira con él ni lo mira; ponle el seguimiento si quieres 
   se mira) o `views.orbit_free`. Desde lejos viaja como la órbita; desde la órbita o el onboard del mismo avión se queda donde está.
 - Funciona todo lo de la cámara libre: velocidades, nivelado, seguimiento, zoom automático, cámara en mano. La *Órbita de grupo*
   cambia la referencia entre el avión y su formación sin mover la cámara.
+- **Velocidad al venir de onboard (o al ir a él):** la órbita libre se mueve a la velocidad de la cámara libre (`speed.move`,
+  `speed.turn`) y onboard a la suya, mucho más lenta (`chase.onboard_speed`, `chase.onboard_turn`), pensada para moverse a
+  centímetros del avión. Al pasar de una a otra en el mismo avión la velocidad no salta: va de una a otra en
+  `chase.speed_blend` segundos (3; configurador → Vista de avión → más ajustes; 0 = de golpe).
 
 ## Modo cabina
 
@@ -965,7 +972,8 @@ Windows contestó), y `%TEMP%\Camera6DOF_TouchPortal.log`.
 **La cámara se mueve sola.** Hay dos causas posibles, y los logs dicen cuál es:
 
 - **La mueve DCS, no el mod.** `Camera6DOF_Engine.log` compara la cámara al empezar cada fotograma con la que dejó el anterior y,
-  si DCS la ha girado o desplazado por su cuenta, anota `la camara se mueve sola: DCS la gira … grados/s`. Suele ser una
+  si DCS la ha girado o desplazado por su cuenta, anota `la camara se mueve sola: DCS la gira … grados/s` (solo si dura: más
+  de 0,8 °/s durante dos tramos seguidos de 3 s, pasados 3 s desde que entraste en F11 y sin mirar casi en vertical). Suele ser una
   asignación de DCS en la cámara libre (Opciones → Controles, categoría de las vistas) de otro mando, del ratón o de un
   dispositivo virtual (p. ej. el emulador de 3Dconnexion): DCS la aplica sin zona muerta, así que un eje que no vuelve del todo
   al centro basta para que gire despacio. Quita esa asignación en DCS.
@@ -998,10 +1006,18 @@ Windows contestó), y `%TEMP%\Camera6DOF_TouchPortal.log`.
   los mandos») **cada eje pasa a leerse directamente del mando en cuanto, al moverlo, se comprueba que la DLL da lo mismo que
   DCS**; hasta ese momento (el primer movimiento de cada eje tras arrancar DCS) va por DCS. Un eje leído así no se puede
   quedar colgado ni se suelta mientras lo sujetas: `axis_release` y los avisos `eje parado` ya no le afectan. Con otra
-  ventana delante vale 0. Los botones siguen por DCS. Si un eje no coincide con DCS, o un mando no lo encuentra la DLL, ese
-  sigue por DCS como siempre; si la DLL no se puede cargar (un antivirus, por ejemplo), el log lo dice una vez y todo va por DCS.
-  En `Camera6DOF_Hook.log`, líneas `entrada directa: …`: los mandos que ve la DLL, cada eje `comprobado`, cada vez que DCS se
-  queda con un valor que no es el del mando (`DCS se quedo en … (eje colgado…)`) y un resumen por eje cada minuto y al terminar
+  ventana delante vale 0. **Los botones, igual:** cada botón (y cada dirección de la seta) pasa a leerse del mando cuando, al
+  pulsarlo dos veces, la DLL lo ve pulsado a la vez que DCS; desde entonces la pulsación sigue llegando por DCS (o por el mando,
+  lo que llegue antes) pero **cuándo se suelta lo dice el mando**, así que un botón mantenido (el modificador, la velocidad
+  aumentada, subir / bajar) no se puede quedar puesto si DCS no avisa de que se soltó. **Lo comprobado se recuerda** en
+  `Config\Camera6DOF_Mandos.lua` (por mando y versión de la DLL): en las sesiones siguientes ejes y botones van por la lectura
+  directa desde el primer momento. Si un eje ya comprobado deja de coincidir con DCS (otro mando en ese puerto, por ejemplo),
+  vuelve a DCS y se olvida; borrar ese archivo hace que se compruebe todo otra vez. Si un eje no coincide con DCS, o un mando
+  no lo encuentra la DLL, ese sigue por DCS como siempre; si la DLL no se puede cargar (un antivirus, por ejemplo), el log lo
+  dice una vez y todo va por DCS; y si la lectura directa da un error en marcha, se apaga sola, suelta lo que tenía y todo
+  vuelve a DCS. En `Camera6DOF_Hook.log`, líneas `entrada directa: …`: los mandos que ve la DLL (y lo `ya comprobado` de cada
+  uno), cada eje o botón `comprobado`, cada vez que DCS se queda con un valor que no es el del mando (`DCS se quedo en … (eje
+  colgado…)`, `DCS no aviso de que se solto … (boton colgado…)`) y un resumen por eje y de los botones cada minuto y al terminar
   la misión. `input_source = "compare"` solo compara y anota (la cámara va por DCS) y `"dcs"` no carga la DLL. Para actualizar
   la DLL hay que tener DCS cerrado (`Actualizar` avisa si no puede).
 
@@ -1026,7 +1042,7 @@ Se desactiva con `debug = { journal = false }`.
 ## Desinstalar
 
 Borra `Scripts\Hooks\Camera6DOF-hook.lua`, la carpeta `Scripts\Camera6DOF\`, `Config\Camera6DOF.lua` y, si quieres,
-`Config\Camera6DOF profiles` y `Config\Camera6DOF_Cabinas.lua`. Para dejar de usar tus ajustes de `View.lua` / `Server.lua`, borra
+`Config\Camera6DOF profiles`, `Config\Camera6DOF_Cabinas.lua` y `Config\Camera6DOF_Mandos.lua`. Para dejar de usar tus ajustes de `View.lua` / `Server.lua`, borra
 las copias de `Config\View` (el configurador tiene un botón para ello).
 
 ## Licencia y autoría

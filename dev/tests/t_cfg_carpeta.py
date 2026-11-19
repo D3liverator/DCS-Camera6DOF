@@ -119,5 +119,41 @@ with sync_playwright() as pw:
     pick('__fs.dir("DCS", T4)', '#nxConnect'); fe = found()
     chk('K12. en ingles: el rechazo y lo reconocido, traducidos', 'does not look like the DCS folder' in me and btn() == 'DCS\\Config connected' and 'loaded' in fe[0][1]
         and 'Controllers noted by the mod: 1' in fe[1][1] and 'Installed mod: v0.30.1; this configurator is for v' + VER in fe[2][1], (me, btn(), fe))
+    # ---- v0.40.0: estado del mod segun el log de la ultima sesion (Logs\Camera6DOF_Hook.log), solo con Saved Games\DCS
+    LOGOLD = '10:00:00 Camera6DOF-hook v0.30.0 cargado\n10:00:01 AVISO: cosa vieja que no cuenta\n'
+    LOG = LOGOLD + '\n'.join([
+        '11:08:01  Camera6DOF-hook v%s cargado (hook)' % VER,
+        '11:08:02 entrada directa: c6input.dll v1 cargada. Lectura directa: cada eje pasa a leerse del mando en cuanto se comprueba que da lo mismo que DCS',
+        '11:09:00  onSimulationStart: configuracion recargada',
+        '11:09:05 entrada directa: Controller (8BitDo) {AAAA-1} = mando 1 de la DLL (ejes JOY_X,JOY_Y,JOY_Z,JOY_RX,JOY_RY,JOY_RZ; 16 botones, 1 setas); ya comprobados: JOY_X JOY_Y',
+        '11:09:05 entrada directa: Saitek Pro Flight Rudder Pedals {BBBB-2} = mando 2 de la DLL (ejes JOY_X,JOY_Y,JOY_RZ; 0 botones, 0 setas)',
+        '11:09:30 entrada directa: JOY_RZ de Saitek Pro Flight Rudder Pedals: comprobado (14 lecturas iguales a las de DCS, diferencia media 0.002): desde ahora la camara lo lee directamente del mando',
+        '11:10:00 entrada directa: DCS se quedo en -0.424 en JOY_RX de Controller (8BitDo) y el mando esta en +0.000 (eje colgado; ultimo valor de DCS hace 1.20 s)',
+        '11:20:00 entrada directa: resumen: JOY_X (lectura directa): 900 lecturas con valor reciente de DCS, diferencia media 0.001 y maxima 0.010; DCS colgado 0 veces',
+        '11:20:00 entrada directa: resumen: JOY_Z (por DCS): 3 lecturas con valor reciente de DCS, diferencia media 0.001 y maxima 0.010; DCS colgado 0 veces',
+        '11:20:00 entrada directa: resumen: botones: 5 de 6 leidos del mando; DCS no aviso de soltar 0 veces', ''])
+    def logst(text, ver=VER, lang='es', t=1794820000000):
+        fresh(lang); tr = tree(CFG, ver=ver)
+        if text is not None: tr['Logs'] = {'Camera6DOF_Hook.log': {'__file': True, 'v': text, 't': t}}
+        put('TL', tr); pick('__fs.dir("DCS", TL)', '#nxConnect'); found()
+        return p.evaluate('Array.from(document.querySelectorAll("#nxLog li")).map(l => [l.className, l.innerText])')
+    g = logst(LOG); gt = ' | '.join(x[1] for x in g)
+    chk('K14. con Saved Games\\DCS: la ultima sesion del log (version, mandos, ejes y botones leidos del mando, eje colgado sin efecto, sin avisos; la sesion anterior no cuenta)',
+        [x[0] for x in g] == ['ok', 'ok', 'ok', 'ok'] and 'DCS cargó el mod v' + VER in g[0][1] and '11:08' in g[0][1] and 'en marcha (Controller (8BitDo), Saitek Pro Flight Rudder Pedals)' in g[1][1]
+        and 'Ejes leídos del mando: 3; todavía por DCS (sin comprobar): 1' in g[1][1] and 'Botones leídos del mando: 5 de 6' in g[1][1] and '1 vez' in g[2][1] and 'no afectó' in g[2][1]
+        and 'Sin avisos' in g[3][1] and 'cosa vieja' not in gt, g)
+    g = logst(LOG + '11:30:00 AVISO: no hay ejes asignados\n11:31:00 ERROR en tick: algo\n', ver='9.9.9')
+    chk('K15. otra version instalada que la que cargo DCS, y avisos en el log: lo dice y ensena el ultimo',
+        g[0][0] == 'no' and 'DCS cargó la v' + VER + ' y la instalada es la v9.9.9' in g[0][1] and g[-1][0] == 'no' and 'Avisos en el log: 2' in g[-1][1] and 'ERROR en tick: algo' in g[-1][1], g)
+    g1 = logst('12:00:00 Camera6DOF-hook v%s cargado\n12:00:01 entrada directa: no se pudo cargar c6input.dll (module not found): el mod sigue igual, leyendo por DCS\n' % VER)
+    g2 = logst('12:00:00 Camera6DOF-hook v%s cargado\n12:00:01 entrada directa: desactivada (input_source = dcs): no se carga c6input.dll\n' % VER)
+    chk('K16. DLL que no carga (aviso) o desactivada (nota); sin mision, lo dice', g1[1][0] == 'na' and 'no se llegó a entrar' in g1[1][1] and g1[2][0] == 'no' and 'no funcionó' in g1[2][1]
+        and g2[2][0] == 'na' and 'desactivada' in g2[2][1], (g1, g2))
+    g3 = logst(None); g4 = logst('basura sin sesiones\n'); fresh(); put('T1', tree(CFG)); pick('__fs.dir("Config", T1.Config)', '#nxConnect'); found()
+    g5 = p.evaluate('document.querySelectorAll("#nxLog").length')
+    chk('K17. sin log, con un log sin sesiones o con solo la carpeta Config: no se ensena nada de la sesion', g3 == [] and g4 == [] and g5 == 0, (g3, g4, g5))
+    g = logst(LOG, lang='en')
+    chk('K18. en ingles', len(g) == 4 and 'DCS loaded the mod v' + VER in g[0][1] and 'Axes read from the controller: 3' in g[1][1] and 'Buttons read from the controller: 5 of 6' in g[1][1]
+        and '1 time ' in g[2][1] and 'No warnings in the log' in g[3][1], g)
     chk('K13. sin errores de la pagina', not errs, errs[:3])
     b.close()

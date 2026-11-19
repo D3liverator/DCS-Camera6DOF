@@ -245,6 +245,13 @@ local function step()
     end
 
     -- Traslacion relativa a la camara
+    -- v0.40.0: al pasar de onboard a la orbita libre la velocidad no salta de la de onboard a la de la camara libre: la vista de
+    -- avion da un factor que va de una a otra en chase.speed_blend s (1 fuera de ese cambio). Solo dentro de step().
+    local moveMul, turnMul = moveMul, turnMul
+    if C.chase and C.chase.speedScale then
+        local okS, sm, st = pcall(C.chase.speedScale, now)
+        if okS and tonumber(sm) and tonumber(st) then moveMul, turnMul = moveMul * sm, turnMul * st end
+    end
     local mv = cfg.speed.move * moveMul * dt
     local p = cam.p
     cam.p = {

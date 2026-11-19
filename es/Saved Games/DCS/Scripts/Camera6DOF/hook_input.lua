@@ -190,6 +190,8 @@ local function onButton(dev, src, down)
     end
 end
 
+H.onButton = onButton
+
 ---------------------------------------------------------------------------
 -- Capa de entrada
 ---------------------------------------------------------------------------
@@ -258,7 +260,12 @@ function H.buildLayer(tag)
     end
 
     pcall(H.writeDevices, devices)
-    local bound, used = 0, {}
+    local bound, used, usedN = 0, {}, {}       -- used[mando] = { ejes = n, btn = { [boton] = { funciones } } }: para el log
+    local function usedOf(dev)
+        local u = used[dev]
+        if not u then u = { ejes = nil, btn = {} }; used[dev] = u; usedN[#usedN + 1] = dev end
+        return u
+    end
     for _, deviceName in ipairs(devices) do
         local okT, typeName = pcall(H.Input.getDeviceTypeName, deviceName)
         if okT and (typeName == 'keyboard' or typeName == 'mouse') then
@@ -283,7 +290,7 @@ function H.buildLayer(tag)
                             H.log('addAxisCombo fallo (evento ' .. tostring(event) .. '): ' .. tostring(errC or 'identificador no numerico'))
                         end
                     end
-                    used[#used + 1] = deviceName .. ' (' .. n .. ' ejes)'
+                    usedOf(deviceName).ejes = n
                 else
                     H.log('getDeviceAxes fallo para ' .. deviceName .. ': ' .. tostring(axes))
                 end
@@ -306,7 +313,9 @@ function H.buildLayer(tag)
                                     H.keyByKey[k] = { dev = deviceName, src = nm }
                                     bound = bound + 1
                                     found = true
-                                    used[#used + 1] = deviceName .. ' (boton ' .. nm .. ': ' .. H.FEAT_LABEL[fname] .. ')'
+                                    local ub = usedOf(deviceName).btn
+                                    ub[nm] = ub[nm] or {}
+                                    ub[nm][#ub[nm] + 1] = (f.spec.shift and 'shift + ' or '') .. H.FEAT_LABEL[fname]
                                 else
                                     H.log('addKeyCombo fallo (' .. nm .. '): ' .. tostring(errC))
                                 end
@@ -327,9 +336,25 @@ function H.buildLayer(tag)
     local okTop, errTop = pcall(H.Input.setTopLayer, H.LAYER)
     if not okTop then H.log('setTopLayer fallo: ' .. tostring(errTop)) end
     H.layerOk = bound > 0 and okTop
+    -- v0.40.0: una linea corta y, solo si cambia lo enlazado, una linea por mando (antes: una de 3 KB en cada mision, con el
+    -- nombre entero del mando delante de cada boton)
+    local detail = {}
+    for _, dev in ipairs(usedN) do
+        local u, bs = used[dev], {}
+        for nm, fs in pairs(u.btn) do table.sort(fs); bs[#bs + 1] = nm .. ' = ' .. table.concat(fs, ' / ') end
+        table.sort(bs)
+        detail[#detail + 1] = string.format('    %s: %s%s', dev, u.ejes and (u.ejes .. ' ejes') or 'sin ejes',
+            #bs > 0 and ('; ' .. #bs .. ' botones: ' .. table.concat(bs, ', ')) or '')
+    end
+    table.sort(detail)
+    local sig = table.concat(detail, '\n')
     H.log(string.format('capa construida (%s): %s -> %s', tag,
-        #used > 0 and table.concat(used, ', ') or 'ningun dispositivo',
+        #usedN > 0 and (#usedN .. ' mando(s)' .. (sig == H.layerSig and ', lo mismo que antes' or '')) or 'ningun dispositivo',
         H.layerOk and 'OK' or 'SIN ENTRADA'))
+    if sig ~= H.layerSig then
+        H.layerSig = sig
+        for _, l in ipairs(detail) do H.log(l) end
+    end
     if bound == 0 then
         H.log('AVISO: ningun dispositivo coincide con device_patterns / device de los ejes; dispositivos presentes:')
         for _, d in ipairs(devices) do H.log('    ' .. tostring(d)) end
@@ -374,7 +399,8 @@ function H.poll()
             local act = tonumber(a.action)
             if act and math.abs(act) > H.OFFSET then
                 local info = H.keyByKey[H.ekey(a.deviceId, math.abs(act) - H.OFFSET) or 0]
-                if info then onButton(info.dev, info.src, act > 0) end
+                -- (un boton que ya se lee del mando lo lleva hook_mandos.lua: se pulsa con este aviso o con la DLL y se suelta con la DLL)
+                if info and not (H.mandosButton and H.mandosButton(info.dev, info.src, act > 0, now)) then onButton(info.dev, info.src, act > 0) end
             end
         elseif a.hasValue then
             local act = tonumber(a.action)
