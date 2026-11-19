@@ -1,4 +1,4 @@
-# Camera6DOF v0.40.1
+# Camera6DOF v0.41.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -93,7 +93,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.40.1 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.41.0 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -109,13 +109,19 @@ definir, el mod usa el inglés. Los logs están siempre en español.
 
 1. Pulsa **«Conectar carpeta de DCS»** y elige `Saved Games\DCS` (el navegador lo recuerda). Así abre y guarda
    `Camera6DOF.lua` directamente, lee tus mandos y gestiona los perfiles y los marcadores. También vale elegir su carpeta `Config`
-   o, si solo tienes una carpeta de DCS, `Saved Games`; cualquier otra (la de instalación de DCS, por ejemplo) se rechaza con su
+   o `Saved Games` (con una sola carpeta de DCS usa esa; con varias, todas: ver «Con dos instancias»); cualquier otra (la de instalación de DCS, por ejemplo) se rechaza con su
    explicación. En *Primeros pasos* dice lo que ha reconocido: tu `Camera6DOF.lua`, los mandos que ha anotado el mod y —si
    conectaste `Saved Games\DCS`, no solo `Config`— la versión del mod instalado, con un aviso si no es la de este configurador o
    si el mod no está— y **cómo fue la última sesión de DCS con el mod** (lo lee de `Logs\Camera6DOF_Hook.log`): la versión que
    cargó DCS, si la lectura directa de los mandos está en marcha y con qué mandos, cuántos ejes y botones se leen del mando,
-   si DCS dejó colgado alguno y el último aviso o error del log, si lo hay. **Con dos instancias**, cada una tiene su `Config`: al cambiar de carpeta con el mismo botón se carga la
-   configuración de esa instancia y lo que guardes va a ella (si tenías cambios sin guardar no se pisan: se avisa).
+   si DCS dejó colgado alguno y el último aviso o error del log, si lo hay. **Con dos instancias**, conecta `Saved Games` (la carpeta que
+   contiene `DCS` y `DCS.instancia1`): el configurador las reconoce todas, enseña y edita la de `DCS` y, **al guardar, escribe
+   la misma configuración en todas, cada una con su puerto** (`udp_port`, lo único que es de cada instancia; a una que aún no
+   tenga `Camera6DOF.lua` se le crea con el puerto siguiente). En *Primeros pasos* salen las instancias, su puerto y si alguna
+   tiene una configuración distinta (al guardar se iguala). Los perfiles, los mandos anotados y los archivos de vistas
+   (`View.lua` / `Server.lua`) son los de `DCS`. Si prefieres llevarlas por separado, conecta la carpeta de una sola: al cambiar
+   de carpeta con el mismo botón se carga la configuración de esa instancia y lo que guardes va solo a ella (si tenías cambios
+   sin guardar no se pisan: se avisa).
 2. Cambia lo que quieras y pulsa **Guardar** (Ctrl/Cmd+S). La configuración del mod vale al volver a cargar la misión.
 
 Sin carpeta conectada, o en Firefox y Safari, se puede abrir un archivo y descargarlo (Avanzado → Archivo). Al guardar, el archivo
@@ -584,6 +590,10 @@ respecto al avión (no gira con él ni lo mira; ponle el seguimiento si quieres 
   `chase.speed_blend` segundos (3; configurador → Vista de avión → más ajustes; 0 = de golpe). En ese mismo tiempo, al pasar
   de onboard a la órbita libre, **la cámara se suelta del avión poco a poco**: en onboard gira con él y en la órbita libre no,
   así que en vez de dejar de girar de golpe va acompañando cada vez menos sus giros hasta quedarse libre.
+- **De la órbita libre a onboard, sin viaje:** si la cámara está a menos de 300 m del avión, *Take: onboard* la deja donde
+  está y la **engancha al avión poco a poco** (en ese mismo tiempo empieza a girar con él): esa posición pasa a ser la cámara
+  onboard. Otro *Take: onboard* la lleva, con el viaje de siempre, a la cámara elegida del avión (dos pulsaciones seguidas =
+  corte a esa cámara). Desde más lejos, el viaje de siempre.
 
 ## Modo cabina
 
@@ -988,8 +998,9 @@ Windows contestó), y `%TEMP%\Camera6DOF_TouchPortal.log`.
   cortaron (p. ej. 0,9, 0,7, 0,41 y nada más), DCS no mandó la vuelta al centro.
 
   DCS entrega a veces los valores de un eje desordenados: los manda en tandas (unos 16 ms, todos con la misma hora) y, detrás del
-  centro, llega uno de antes de la misma tanda. Por eso el mod **suelta los ejes colgados** (`axis_release`, 1 s; configurador →
-  Movimiento → Más opciones):
+  centro, llega uno de antes de la misma tanda. Por eso el mod **suelta los ejes colgados** (`axis_release`, 1 s; solo actúa en los ejes
+  que se leen por DCS, así que en el configurador solo aparece —Avanzado → El mod, bajo «Lectura de los mandos»— cuando esta no
+  es «Directa»):
   - si en la última tanda llegó el centro y ya no llega nada, el stick está quieto en el centro: lo pone a 0 en 0,06 s;
   - si venía deprisa hacia el centro, a los 0,25 s;
   - si venía bajando despacio hacia el centro (0,05 como poco en el último medio segundo) y se quedó a medias, a los

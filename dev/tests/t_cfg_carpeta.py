@@ -88,14 +88,36 @@ with sync_playwright() as pw:
     chk('K7. sin el mod en Scripts: aviso de que no esta instalado; sin el hook en Scripts\\Hooks: aviso de que DCS no lo cargara',
         'no encuentro el mod' in m and f[2][0] == 'no' and 'no lo encuentro' in f[2][1] and f6[2][0] == 'no' and 'Camera6DOF-hook.lua' in f6[2][1], (m, f[2:], f6[2:]))
 
-    # ---- Saved Games: una sola carpeta DCS = esa; varias = que se elija
-    fresh(); put('SG1', {'DCS': tree(CFG), 'Otro juego': {'x.txt': 'x'}}); put('SG2', {'DCS': tree(CFG), 'DCS.instancia1': tree(PKG), 'Otro': {}})
-    pick('__fs.dir("Saved Games", SG1)', '#nxConnect'); a1, b1 = axes(), btn()
-    fresh(); put('SG2', {'DCS': tree(CFG), 'DCS.instancia1': tree(PKG), 'Otro': {}})
-    pick('__fs.dir("Saved Games", SG2)', '#nxConnect'); m = msg()
-    chk('K8. Saved Games: con una sola carpeta de DCS se usa esa; con varias no se conecta ninguna, se dice cuales hay y no se crea nada',
-        a1 == 7 and b1 == 'DCS\\Config conectada' and 'varias carpetas de DCS (DCS, DCS.instancia1)' in m and axes() == 0 and 'Conectar' in btn()
-        and p.evaluate('Object.keys(SG2).join()') == 'DCS,DCS.instancia1,Otro' and p.locator('#nxConnect').count() == 1, (a1, b1, m, btn()))
+    # ---- Saved Games: una sola carpeta DCS = esa; varias = todas (v0.41.0: la principal se edita y las demas se actualizan al guardar)
+    fresh(); put('SG1', {'DCS': tree(CFG), 'Otro juego': {'x.txt': 'x'}})
+    pick('__fs.dir("Saved Games", SG1)', '#nxConnect'); a1, b1 = axes(), btn(); found()
+    i1 = p.evaluate('document.querySelectorAll("#nxInst").length')
+    chk('K8. Saved Games con una sola carpeta de DCS: se usa esa, como siempre (sin lista de instancias)', a1 == 7 and b1 == 'DCS\\Config conectada' and i1 == 0, (a1, b1, i1))
+    inst = lambda: p.evaluate('Array.from(document.querySelectorAll("#nxInst li")).map(l => [l.className, l.innerText])')
+    C2 = CFG.replace('udp_port = 47613', 'udp_port = 47614'); assert C2 != CFG
+    fresh(); put('SG2', {'DCS.instancia1': tree(C2), 'DCS': tree(CFG), 'DCS.sinmod': {'Config': {'options.lua': 'options = {}'}}, 'Otro': {}})
+    pick('__fs.dir("Saved Games", SG2)', '#nxConnect'); found(); L = inst()
+    chk('K8b. Saved Games con varias: se conectan todas; la principal es DCS (se carga la suya) y de las demas se dice su puerto y si son iguales',
+        axes() == 7 and btn() == 'DCS + DCS.instancia1 + DCS.sinmod conectada' and p.evaluate('window.__c6.state.udp_port') == 47613 and len(L) == 3 and L[0][0] == 'ok' and 'DCS: puerto 47613' in L[0][1]
+        and L[1][0] == 'ok' and 'DCS.instancia1: puerto 47614' in L[1][1] and 'Misma' in L[1][1] and L[2][0] == 'na' and 'DCS.sinmod' in L[2][1] and 'puerto 47615' in L[2][1] and msg() == '', (btn(), L, msg()))
+    p.evaluate('window.__c6.state.deadzone = 0.123'); p.evaluate('saveFile()'); p.wait_for_timeout(300)
+    t0, t1, t2 = rd('SG2', 'DCS/Config/Camera6DOF.lua'), rd('SG2', 'DCS.instancia1/Config/Camera6DOF.lua'), rd('SG2', 'DCS.sinmod/Config/Camera6DOF.lua')
+    chk('K8c. al guardar: la misma configuracion en las tres, cada una con su puerto (la que no tenia archivo, el siguiente)',
+        'deadzone = 0.123' in t0 and 'udp_port = 47613' in t0 and t1 == t0.replace('udp_port = 47613', 'udp_port = 47614') and t2 == t0.replace('udp_port = 47613', 'udp_port = 47615')
+        and p.evaluate('modDirty()') is False and not errs, (t0[:80], t1 == t0, errs[:2]))
+    fresh(); put('SG3', {'DCS': tree(CFG), 'DCS.instancia1': tree(PKG.replace('udp_port = 47613', 'udp_port = 47650'))})
+    pick('__fs.dir("Saved Games", SG3)', '#nxConnect'); found(); L = inst()
+    p.evaluate('saveFile()'); p.wait_for_timeout(300); t1 = rd('SG3', 'DCS.instancia1/Config/Camera6DOF.lua'); found(); L2 = inst()
+    chk('K8d. una instancia con otra configuracion: se avisa antes de guardar; al guardar se iguala y conserva su puerto',
+        L[1][0] == 'no' and 'distinta' in L[1][1] and '47650' in L[1][1] and 'udp_port = 47650' in t1 and t1 == rd('SG3', 'DCS/Config/Camera6DOF.lua').replace('udp_port = 47613', 'udp_port = 47650')
+        and L2[1][0] == 'ok', (L, L2))
+    pick('__fs.dir("DCS", SG3.DCS)'); found()
+    p.evaluate('window.__c6.state.deadzone = 0.2'); p.evaluate('saveFile()'); p.wait_for_timeout(300)
+    chk('K8e. si despues se conecta una sola carpeta, se guarda solo en ella', p.evaluate('document.querySelectorAll("#nxInst").length') == 0 and 'deadzone = 0.2' in rd('SG3', 'DCS/Config/Camera6DOF.lua')
+        and 'deadzone = 0.2' not in rd('SG3', 'DCS.instancia1/Config/Camera6DOF.lua'))
+    fresh('en'); put('SG2', {'DCS.instancia1': tree(C2), 'DCS': tree(CFG)}); pick('__fs.dir("Saved Games", SG2)', '#nxConnect'); found(); L = inst()
+    chk('K8f. en ingles', len(L) == 2 and 'DCS: port 47613' in L[0][1] and 'Same configuration' in L[1][1] and 'connected' in btn(), (L, btn()))
+    fresh()
     # ---- la instalacion de DCS u otra carpeta cualquiera: no se aceptan y no se toca nada
     put('INST', {'bin': {}, 'Config': {'View': {'View.lua': '--'}}, 'Mods': {'aircraft': {'FA-18C': {'Views.lua': '--'}, 'Sin vistas': {}}},
                  'CoreMods': {'aircraft': {'F14': {'Views.lua': '--'}, 'ChinaAssetPack': {}}}})
@@ -155,5 +177,14 @@ with sync_playwright() as pw:
     g = logst(LOG, lang='en')
     chk('K18. en ingles', len(g) == 4 and 'DCS loaded the mod v' + VER in g[0][1] and 'Axes read from the controller: 3' in g[1][1] and 'Buttons read from the controller: 5 of 6' in g[1][1]
         and '1 time ' in g[2][1] and 'No warnings in the log' in g[3][1], g)
+    # ---- v0.41.0 (fase 3 de la lectura directa): «Soltar ejes colgados» solo se ensena si los mandos no se leen directamente
+    fresh(); nx_go(p, 'avanzado', 'mod'); p.wait_for_timeout(100)
+    h1 = p.evaluate('document.querySelector("#nxRelease").hidden')
+    p.evaluate('set("input_source", "dcs")'); p.wait_for_timeout(80); h2 = p.evaluate('document.querySelector("#nxRelease").hidden')
+    p.evaluate('set("input_source", "auto")'); p.wait_for_timeout(80); h3 = p.evaluate('document.querySelector("#nxRelease").hidden')
+    nx_go(p, 'movimiento'); p.wait_for_timeout(100)
+    chk('K19. axis_release: oculto con la lectura directa, visible bajo «Lectura de los mandos» con DCS, y ya no esta en Movimiento; se conserva al guardar',
+        h1 is True and h2 is False and h3 is True and p.evaluate('document.querySelectorAll("#nxRelease").length') == 0
+        and 'axis_release' in p.evaluate('toLua(window.__c6.state)'), (h1, h2, h3))
     chk('K13. sin errores de la pagina', not errs, errs[:3])
     b.close()

@@ -153,7 +153,7 @@ modificador, funciones, zoom, modo cabina, control remoto) no cambia nada.
    DCS pierde es justo eso) y la pulsación llega por el primero de los dos. Lo comprobado (ejes y botones) se guarda por GUID
    en `Config\Camera6DOF_Mandos.lua` y vale desde el primer momento en las sesiones siguientes; un eje guardado que deja de
    coincidir vuelve a DCS. Un error en marcha apaga la lectura directa y suelta todo. Prueba `t_mandos_botones.py`.
-3. **Recoger.** Cuando lleve un tiempo sin fallos: `axis_release` y compañía quedan solo para el modo `dcs`, y se quitan del
+3. **Recoger. Hecha en la v0.41.0** (a petición del usuario): `axis_release` desaparece del configurador con `input_source = auto` (se enseña bajo «Lectura de los mandos» con `compare` / `dcs`). En el mod no se quita: es lo que cubre a un eje que sigue por DCS (mando que la DLL no encuentra, eje sin comprobar). Plan original: Cuando lleve un tiempo sin fallos: `axis_release` y compañía quedan solo para el modo `dcs`, y se quitan del
    configurador los ajustes que ya no hacen nada en `auto`.
 
 ### Qué se puede probar aquí y qué no

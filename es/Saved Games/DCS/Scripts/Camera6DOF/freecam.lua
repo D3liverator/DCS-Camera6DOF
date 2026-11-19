@@ -593,6 +593,13 @@ function FC.set(fwd, up, right, pan, tilt, roll, mode, mmul, tmul, level, track,
 end
 
 FC.step = step
+-- v0.41.0: los ejes suavizados de la camara libre, si esta en marcha (para que sigan igual al engancharse al avion desde la orbita libre)
+function FC.curAxes()
+    if not lastStep or C.now() - lastStep > 0.25 then return nil end
+    local c = {}
+    for _, k in ipairs(KEYS) do c[k] = cur[k] end
+    return c
+end
 function FC.axes()
     -- v0.16.2: con la misma parada que la camara libre (si el hook deja de mandar ordenes, la vista de avion tampoco sigue girando)
     if C.now() - lastSet > WATCHDOG then return { fwd = 0, pan = 0, tilt = 0, right = 0, up = 0, roll = 0 } end

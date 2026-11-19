@@ -1,4 +1,4 @@
-# Camera6DOF v0.40.1
+# Camera6DOF v0.41.0
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -94,7 +94,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.40.1 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.41.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -110,14 +110,20 @@ If it is not set, the mod uses English. The log files are always in Spanish.
 
 1. Press **«Connect DCS folder»** and choose `Saved Games\DCS` (the browser remembers it). It then opens and saves
    `Camera6DOF.lua` directly, reads your controllers and manages profiles and bookmarks. Choosing its `Config` folder works too, and
-   so does `Saved Games` if you only have one DCS folder; any other folder (the DCS installation, for example) is rejected with an
+   so does `Saved Games` (with a single DCS folder it uses that one; with several, all of them: see «With two instances»); any other folder (the DCS installation, for example) is rejected with an
    explanation. *First steps* says what it has recognised: your `Camera6DOF.lua`, the controllers noted by the mod and —if you
    connected `Saved Games\DCS`, not just `Config`— the version of the installed mod, with a warning if it is not the one of this
    configurator or if the mod is not there— and **how the last DCS session with the mod went** (read from
    `Logs\Camera6DOF_Hook.log`): the version DCS loaded, whether direct reading of the controllers is running and with which
    controllers, how many axes and buttons are read from the controller, whether DCS left any of them stuck and the last
-   warning or error in the log, if there is one. **With two instances**, each has its own `Config`: changing the folder with the same
-   button loads the configuration of that instance and what you save goes to it (unsaved changes are not overwritten: you are told).
+   warning or error in the log, if there is one. **With two instances**, connect `Saved Games` (the folder that contains
+   `DCS` and `DCS.instancia1`): the configurator recognises all of them, shows and edits the one in `DCS` and, **on saving,
+   writes the same configuration to all of them, each with its own port** (`udp_port`, the only thing that belongs to each
+   instance; one that has no `Camera6DOF.lua` yet gets it created with the next port). *First steps* lists the instances,
+   their port and whether any has a different configuration (saving makes it the same). The profiles, the noted controllers
+   and the view files (`View.lua` / `Server.lua`) are those of `DCS`. If you prefer to handle them separately, connect the
+   folder of just one: changing the folder with the same button loads the configuration of that instance and what you save
+   goes only to it (unsaved changes are not overwritten: you are told).
 2. Change what you want and press **Save** (Ctrl/Cmd+S). The mod's configuration applies when the mission is loaded again.
 
 Without a connected folder, or in Firefox and Safari, you can open a file and download it (Advanced → File). When saving, the
@@ -594,6 +600,10 @@ relative to the aircraft (it does not turn with it or look at it; turn tracking 
   that same time, going from onboard to the free orbit, **the camera lets go of the aircraft little by little**: in onboard
   it turns with the aircraft and in the free orbit it does not, so instead of stopping at once it follows the aircraft's
   turns less and less until it is free.
+- **From the free orbit to onboard, without travel:** if the camera is less than 300 m from the aircraft, *Take: onboard*
+  leaves it where it is and **attaches it to the aircraft little by little** (over that same time it starts turning with it):
+  that position becomes the onboard camera. Another *Take: onboard* takes it, with the usual travel, to the chosen camera of
+  the aircraft (two presses in a row = cut to that camera). From farther away, the usual travel.
 
 ## Cockpit mode
 
@@ -1003,7 +1013,8 @@ what Windows answered), and `%TEMP%\Camera6DOF_TouchPortal.log`.
 
   DCS sometimes delivers the values of an axis out of order: it sends them in batches (about 16 ms, all with the same time) and,
   after the centre, an earlier one of the same batch arrives. That is why the mod **releases hanging axes** (`axis_release`, 1 s;
-  configurator → Movement → More options):
+  it only acts on axes read through DCS, so the configurator only shows it —Advanced → The mod, under «Controller reading»—
+  when that is not «Direct»):
   - if the centre arrived in the last batch and nothing else arrives, the stick is resting at the centre: it sets it to 0 in 0.06 s;
   - if it was heading quickly to the centre, after 0.25 s;
   - if it was coming down slowly towards the centre (at least 0.05 in the last half second) and stopped halfway, after

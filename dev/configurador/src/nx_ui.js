@@ -23,6 +23,14 @@ function nxF(p){                      // campo por su ruta; [ruta, 'otra etiquet
   if(Array.isArray(p)){ const l = r.querySelector('label, .lbl'); if(l) l.textContent = p[1]; }
   return r;
 }
+// v0.41.0 (fase 3 de la lectura directa): «Soltar ejes colgados» solo se ensena cuando los mandos se leen por DCS; con la lectura
+// directa no hace nada en los ejes leidos del mando (sigue valiendo, con su valor, para un mando que la DLL no encuentre)
+function nxRelease(){
+  const box = h('div', { id:'nxRelease' }, nxF('axis_release'));
+  const upd = () => { box.hidden = get('input_source') === 'auto'; };
+  bind('input_source', upd); upd();
+  return box;
+}
 function nxMore(list, title, plain){
   const kids = list.flatMap(p => Array.isArray(p) && typeof p[0] !== 'string' ? p : [nxF(p)]).filter(Boolean);
   if(!kids.length) return null;
@@ -167,7 +175,7 @@ const NXV = {
     { k:'tacto', n:'Tacto', body: () => [h('h3', { class:'nxt' }, 'Tacto'), nxSub('Vale para todos los ejes; cada eje puede llevar su zona muerta y su curva en sus «Más opciones».'),
       nxF('speed.move'), nxF('speed.turn'), nxF('smoothing'),
       h('div', { class:'peekrow' }, h('button', { type:'button', class:'btn sm', onclick: () => openSheet(true) }, svg('curve'), 'Ver la curva de respuesta')),
-      nxMore(['deadzone', 'expo', 'axis_release', 'zoom.mode', ['zoom.fov_rate', 'Zoom: velocidad'], ['zoom.fov_min', 'Zoom más cerrado'], ['zoom.fov_max', 'Zoom más abierto']])] },
+      nxMore(['deadzone', 'expo', 'zoom.mode', ['zoom.fov_rate', 'Zoom: velocidad'], ['zoom.fov_min', 'Zoom más cerrado'], ['zoom.fov_max', 'Zoom más abierto']])] },
     { k:'mandos', n:'Mandos', tag:String(NX.devs.length || nxPads().length), body: nxMandos },
   ] },
   funciones:{ t:'Funciones', lead:'Cada función, con su botón y sus ajustes en el mismo sitio. Sin botón, se maneja desde Touch Portal.',
@@ -192,7 +200,7 @@ const NXV = {
     const extra = Object.keys(state).filter(k => !KNOWN_KEYS.includes(k));
     return [
       { k:'perfiles', n:'Perfiles', body: () => [h('h3', { class:'nxt' }, 'Perfiles'), nxSub('Cada perfil es una configuración completa guardada con un nombre (en Config\\Camera6DOF profiles). Cargar uno no cambia el archivo de DCS hasta que pulses «Guardar».'), h('div', { id:'pfBody' })] },
-      { k:'mod', n:'El mod', body: () => [h('h3', { class:'nxt' }, 'El mod'), nxF('enabled'), nxF('language'), nxF('input_source'), nxF('cockpit_release'), nxF('debug.overlay'), nxF('udp_port'),
+      { k:'mod', n:'El mod', body: () => [h('h3', { class:'nxt' }, 'El mod'), nxF('enabled'), nxF('language'), nxF('input_source'), nxRelease(), nxF('cockpit_release'), nxF('debug.overlay'), nxF('udp_port'),
         extra.length ? note('', 'info', 'Opciones que este configurador no conoce y se conservan al guardar: ', h('code', { class:'k' }, extra.join(', '))) : null] },
       { k:'rec', n:'Grabador', body: () => [h('h3', { class:'nxt' }, 'Grabador'), nxSub('Para diagnosticar un fallo: graba lo que el mod lee de DCS y lo que hace.'), nxF('debug.record'), nxF('debug.record_minutes'), nxF('debug.record_radius'), nxF('debug.record_keep')] },
       { k:'archivo', n:'Archivo', body: () => [h('h3', { class:'nxt' }, 'Archivo de configuración'), nxSub('Abrir otro Camera6DOF.lua, descargar una copia o empezar de cero.'),
@@ -219,7 +227,7 @@ function nxMandos(){
     nxSub('Los ejes y botones sin mando propio usan estos. Un mando distinto (por ejemplo unos pedales) queda apuntado en su eje al asignarlo.')];
 }
 /* ---------- primeros pasos ---------- */
-const NX_CREDIT = 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.40.1.';
+const NX_CREDIT = 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.41.0.';
 const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
 /* lo que el configurador ha reconocido en la carpeta conectada */
 function nxFound(){
@@ -232,7 +240,19 @@ function nxFound(){
   else if(!I.hook) L.push(li(false, 'Mod instalado: falta Scripts\\Hooks\\Camera6DOF-hook.lua (DCS no lo cargará). Vuelve a ejecutar Actualizar.cmd.'));
   else if(I.mod === NX_VER) L.push(li(true, 'Mod instalado: v' + I.mod + ', la misma versión que este configurador.'));
   else L.push(li(false, 'Mod instalado: v' + I.mod + '; este configurador es de la v' + NX_VER + '. Usa el configurador que viene con tu versión del mod, o actualiza el mod con Actualizar.cmd.'));
-  return note('', 'info', h('div', {}, h('b', {}, dirLabel() + ' conectada.')), h('ul', { class:'nxfound', id:'nxFound' }, ...L), ...nxLogInfo(I));
+  return note('', 'info', h('div', {}, h('b', {}, dirLabel() + (cfgMirrors.length ? ' conectadas.' : ' conectada.'))), h('ul', { class:'nxfound', id:'nxFound' }, ...L), ...nxInstances(), ...nxLogInfo(I));
+}
+// v0.41.0: con Saved Games conectada y varias carpetas DCS*, las instancias que se actualizan a la vez al guardar
+function nxInstances(){
+  if(!cfgMirrors.length) return [];
+  const li = (c, ...t) => h('li', { class:c }, h('b', {}, c === 'ok' ? '✓ ' : c === 'no' ? '✗ ' : '· '), ...t), L = [];
+  L.push(li('ok', cfgRoot.name + ': puerto ' + state.udp_port + '. Es la que se ve y se edita aquí (sus perfiles, sus mandos y sus archivos de vistas).'));
+  cfgMirrors.forEach((m, i) => {
+    if(!m.has) L.push(li('na', m.name + ': aún no tiene Camera6DOF.lua; al guardar se creará con el puerto ' + mirrorPort(m, i) + '.'));
+    else if(m.same === false) L.push(li('no', m.name + ': puerto ' + mirrorPort(m, i) + '. Su configuración es distinta de la de ' + cfgRoot.name + ': al guardar se igualará (conserva su puerto).'));
+    else L.push(li('ok', m.name + ': puerto ' + mirrorPort(m, i) + '. Misma configuración; al guardar se actualiza a la vez (conserva su puerto).'));
+  });
+  return [h('div', { class:'nxlogt' }, h('b', {}, 'Instancias de DCS'), h('small', {}, ' (al guardar se escribe la misma configuración en todas; solo cambia el puerto)')), h('ul', { class:'nxfound', id:'nxInst' }, ...L)];
 }
 // v0.40.0: lo que dice el log del mod de la ultima vez que DCS lo cargo (solo con Saved Games\\DCS conectada: cfgInfo.log, logParse)
 function nxLogInfo(I){

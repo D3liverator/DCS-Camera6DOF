@@ -1117,6 +1117,15 @@ async function saveFile(){
     if(!fileHandle && cfgDir){ fileHandle = await cfgDir.getFileHandle('Camera6DOF.lua', { create:true }); fileName = 'Camera6DOF.lua'; }
     if(fileHandle && fileHandle.createWritable){
       const w = await fileHandle.createWritable(); await w.write(text); await w.close();
+      // con varias instancias conectadas (Saved Games): la misma configuracion en todas, cada una con su puerto
+      if(cfgMirrors.length && cfgDir && fileName === 'Camera6DOF.lua'){
+        const r = await mirrorSave();
+        markSaved();
+        if(r.bad.length) showLoadMsg('err', 'Saved to ' + cfgRoot.name + ', but it could not be saved in: ' + r.bad.join(', ') + '.');
+        toast('Saved to ' + (r.done.length + 1) + ' instances: ' + [cfgRoot.name].concat(r.done).join(', '));
+        if(ui.tab === 'mod') renderMain();
+        return;
+      }
       markSaved(); toast('Saved to ' + fileName); return;
     }
     if(window.showSaveFilePicker){
@@ -1156,6 +1165,8 @@ function pfFileName(n){ return safeName(n) + '.lua'; }
 
 /* La carpeta elegida puede ser Saved Games\DCS\Config, Saved Games\DCS (su Config esta dentro) o Saved Games (si solo hay una
    carpeta DCS*). Cualquier otra se rechaza: antes se aceptaba sin mirar, no se encontraba nada y se guardaba en mal sitio. */
+// cfgMirrors (v0.41.0): las demas instancias, si se conecto Saved Games con varias carpetas DCS*: { name, cfg, port, has, same }
+let cfgMirrors = [];
 let cfgRoot = null, cfgInfo = null;       // Saved Games\DCS (si se sabe cual es) y lo que se ha reconocido en la carpeta
 async function fsHas(dir, name, isDir){ try{ if(isDir) await dir.getDirectoryHandle(name); else await dir.getFileHandle(name); return true; }catch(e){ return false; } }
 async function fsText(dir, path){
@@ -1204,7 +1215,14 @@ async function cfgResolve(dir){
   const subs = [];
   try{ for await (const [name, hd] of dir.entries()) if(hd.kind === 'directory' && /^DCS(\.|$)/i.test(name) && await fsHas(hd, 'Config', true)) subs.push(name); }catch(e){}
   if(subs.length === 1){ const r = await dir.getDirectoryHandle(subs[0]); return { cfg:await r.getDirectoryHandle('Config'), root:r }; }
-  if(subs.length > 1) return { err:'In «' + dir.name + '» there are several DCS folders (' + subs.sort().join(', ') + '). Choose the one of the instance you want to configure.' };
+  if(subs.length > 1){
+    // varias instancias (v0.41.0): la principal es «DCS» (o la primera por nombre); las demas se actualizan al guardar
+    subs.sort((a, b) => a.localeCompare(b));
+    const main = subs.find(n => /^DCS$/i.test(n)) || subs[0], mirrors = [];
+    for(const n of subs) if(n !== main){ const r2 = await dir.getDirectoryHandle(n); mirrors.push({ name:n, cfg:await r2.getDirectoryHandle('Config'), port:null, has:false, same:null }); }
+    const r = await dir.getDirectoryHandle(main);
+    return { cfg:await r.getDirectoryHandle('Config'), root:r, mirrors };
+  }
   if(/^config$/i.test(dir.name)) return { cfg:dir, root:null };       // una Config en la que DCS aun no ha escrito nada
   return { err:'«' + dir.name + '» does not look like the DCS folder in Saved Games: it has no «Config», no options.lua and no files of the mod. Choose Saved Games\\DCS (or its Config folder).' };
 }
@@ -1224,12 +1242,46 @@ async function cfgScan(){
     }
   }
   cfgInfo = I;
+  await mirrorScan();
+}
+// Otras instancias: su puerto (lo unico que es de cada una) y si su configuracion es igual que la de la principal
+function mirrorText(port){ const c = clone(state); c.udp_port = port; return toLua(c); }
+function mirrorPort(m, i){ return m.port != null ? m.port : Math.min(65535, (Number(state.udp_port) || 47613) + i + 1); }
+async function mirrorScan(){
+  let main = null;
+  if(cfgMirrors.length && cfgDir){ const t = await fsText(cfgDir, ['Camera6DOF.lua']); if(t != null){ try{ main = mergeConfig(parseLua(t)); }catch(e){ main = null; } } }
+  for(const m of cfgMirrors){
+    const t = await fsText(m.cfg, ['Camera6DOF.lua']);
+    m.has = t != null; m.port = null; m.same = null;
+    if(t != null){
+      try{
+        const c = mergeConfig(parseLua(t));
+        if(Number.isFinite(Number(c.udp_port))) m.port = Number(c.udp_port);
+        if(main){ const a = clone(c), b = clone(main); a.udp_port = b.udp_port = 0; m.same = deq(a, b); }
+      }catch(e){ /* archivo que no se puede leer: se reescribira al guardar, con el puerto que le toque */ }
+    }
+  }
+}
+// al guardar: el mismo Camera6DOF.lua en las demas instancias, cada una con su puerto. Devuelve los nombres escritos y los fallos
+async function mirrorSave(){
+  const done = [], bad = [];
+  for(let i = 0; i < cfgMirrors.length; i++){
+    const m = cfgMirrors[i];
+    try{
+      const port = mirrorPort(m, i);
+      const hd = await m.cfg.getFileHandle('Camera6DOF.lua', { create:true });
+      const w = await hd.createWritable(); await w.write(mirrorText(port)); await w.close();
+      m.port = port; m.has = true; m.same = true; done.push(m.name);
+    }catch(e){ bad.push(m.name + ' (' + e.message + ')'); }
+  }
+  return { done, bad };
 }
 async function pfAttach(dir, opts){
   opts = opts || {};
   const r = await cfgResolve(dir);
   if(r.err) throw Object.assign(new Error(r.err), { name:'C6DFolder' });
   const moved = !!(cfgDir && r.cfg && typeof cfgDir.isSameEntry === 'function' && !(await cfgDir.isSameEntry(r.cfg)));
+  cfgMirrors = r.mirrors || [];
   if(!r.cfg){ cfgDir = null; cfgRoot = null; pfDir = dir; }
   else { cfgDir = r.cfg; cfgRoot = r.root; pfDir = await cfgDir.getDirectoryHandle(PF_DIR_NAME, { create:true }); }
   pfNeedsPerm = false;
@@ -1256,7 +1308,7 @@ async function pfAttach(dir, opts){
   updateCfgBtn();
 }
 // nombre para ensenar de la carpeta conectada: DCS\Config si se sabe cual es
-function dirLabel(){ return !cfgDir ? '' : cfgRoot ? cfgRoot.name + '\\' + cfgDir.name : cfgDir.name; }
+function dirLabel(){ return !cfgDir ? '' : cfgMirrors.length ? [cfgRoot.name].concat(cfgMirrors.map(m => m.name)).join(' + ') : cfgRoot ? cfgRoot.name + '\\' + cfgDir.name : cfgDir.name; }
 async function pfList(){
   pfNames = [];
   if(pfDir){
@@ -3173,6 +3225,14 @@ function nxF(p){                      // campo por su ruta; [ruta, 'otra etiquet
   if(Array.isArray(p)){ const l = r.querySelector('label, .lbl'); if(l) l.textContent = p[1]; }
   return r;
 }
+// v0.41.0 (fase 3 de la lectura directa): «Soltar ejes colgados» solo se ensena cuando los mandos se leen por DCS; con la lectura
+// directa no hace nada en los ejes leidos del mando (sigue valiendo, con su valor, para un mando que la DLL no encuentre)
+function nxRelease(){
+  const box = h('div', { id:'nxRelease' }, nxF('axis_release'));
+  const upd = () => { box.hidden = get('input_source') === 'auto'; };
+  bind('input_source', upd); upd();
+  return box;
+}
 function nxMore(list, title, plain){
   const kids = list.flatMap(p => Array.isArray(p) && typeof p[0] !== 'string' ? p : [nxF(p)]).filter(Boolean);
   if(!kids.length) return null;
@@ -3317,7 +3377,7 @@ const NXV = {
     { k:'tacto', n:'Feel', body: () => [h('h3', { class:'nxt' }, 'Feel'), nxSub('It applies to all axes; each axis can have its own deadzone and curve in its «More options».'),
       nxF('speed.move'), nxF('speed.turn'), nxF('smoothing'),
       h('div', { class:'peekrow' }, h('button', { type:'button', class:'btn sm', onclick: () => openSheet(true) }, svg('curve'), 'See the response curve')),
-      nxMore(['deadzone', 'expo', 'axis_release', 'zoom.mode', ['zoom.fov_rate', 'Zoom: speed'], ['zoom.fov_min', 'Tightest zoom'], ['zoom.fov_max', 'Widest zoom']])] },
+      nxMore(['deadzone', 'expo', 'zoom.mode', ['zoom.fov_rate', 'Zoom: speed'], ['zoom.fov_min', 'Tightest zoom'], ['zoom.fov_max', 'Widest zoom']])] },
     { k:'mandos', n:'Controllers', tag:String(NX.devs.length || nxPads().length), body: nxMandos },
   ] },
   funciones:{ t:'Functions', lead:'Each function, with its button and its settings in the same place. Without a button, it is operated from Touch Portal.',
@@ -3342,7 +3402,7 @@ const NXV = {
     const extra = Object.keys(state).filter(k => !KNOWN_KEYS.includes(k));
     return [
       { k:'perfiles', n:'Profiles', body: () => [h('h3', { class:'nxt' }, 'Profiles'), nxSub('Each profile is a full configuration saved under a name (in Config\\Camera6DOF profiles). Loading one does not change the DCS file until you press «Save».'), h('div', { id:'pfBody' })] },
-      { k:'mod', n:'The mod', body: () => [h('h3', { class:'nxt' }, 'The mod'), nxF('enabled'), nxF('language'), nxF('input_source'), nxF('cockpit_release'), nxF('debug.overlay'), nxF('udp_port'),
+      { k:'mod', n:'The mod', body: () => [h('h3', { class:'nxt' }, 'The mod'), nxF('enabled'), nxF('language'), nxF('input_source'), nxRelease(), nxF('cockpit_release'), nxF('debug.overlay'), nxF('udp_port'),
         extra.length ? note('', 'info', 'Options this configurator does not know, kept when saving: ', h('code', { class:'k' }, extra.join(', '))) : null] },
       { k:'rec', n:'Recorder', body: () => [h('h3', { class:'nxt' }, 'Recorder'), nxSub('To diagnose a fault: it records what the mod reads from DCS and what it does.'), nxF('debug.record'), nxF('debug.record_minutes'), nxF('debug.record_radius'), nxF('debug.record_keep')] },
       { k:'file', n:'File', body: () => [h('h3', { class:'nxt' }, 'Configuration file'), nxSub('Open another Camera6DOF.lua, download a copy or start from scratch.'),
@@ -3369,7 +3429,7 @@ function nxMandos(){
     nxSub('Axes and buttons without their own controller use these. A different controller (for example pedals) is noted on its axis when you assign it.')];
 }
 /* ---------- primeros pasos ---------- */
-const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.40.1.';
+const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.41.0.';
 const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
 /* lo que el configurador ha reconocido en la carpeta conectada */
 function nxFound(){
@@ -3382,7 +3442,19 @@ function nxFound(){
   else if(!I.hook) L.push(li(false, 'Installed mod: Scripts\\Hooks\\Camera6DOF-hook.lua is missing (DCS will not load it). Run Install.cmd again.'));
   else if(I.mod === NX_VER) L.push(li(true, 'Installed mod: v' + I.mod + ', the same version as this configurator.'));
   else L.push(li(false, 'Installed mod: v' + I.mod + '; this configurator is for v' + NX_VER + '. Use the configurator that comes with your version of the mod, or update the mod with Install.cmd.'));
-  return note('', 'info', h('div', {}, h('b', {}, dirLabel() + ' connected.')), h('ul', { class:'nxfound', id:'nxFound' }, ...L), ...nxLogInfo(I));
+  return note('', 'info', h('div', {}, h('b', {}, dirLabel() + (cfgMirrors.length ? ' connected.' : ' connected.'))), h('ul', { class:'nxfound', id:'nxFound' }, ...L), ...nxInstances(), ...nxLogInfo(I));
+}
+// v0.41.0: con Saved Games conectada y varias carpetas DCS*, las instancias que se actualizan a la vez al guardar
+function nxInstances(){
+  if(!cfgMirrors.length) return [];
+  const li = (c, ...t) => h('li', { class:c }, h('b', {}, c === 'ok' ? '✓ ' : c === 'no' ? '✗ ' : '· '), ...t), L = [];
+  L.push(li('ok', cfgRoot.name + ': port ' + state.udp_port + '. It is the one shown and edited here (its profiles, its controllers and its view files).'));
+  cfgMirrors.forEach((m, i) => {
+    if(!m.has) L.push(li('na', m.name + ': it has no Camera6DOF.lua yet; saving will create it with port ' + mirrorPort(m, i) + '.'));
+    else if(m.same === false) L.push(li('no', m.name + ': port ' + mirrorPort(m, i) + '. Its configuration differs from that of ' + cfgRoot.name + ': saving will make it the same (it keeps its port).'));
+    else L.push(li('ok', m.name + ': port ' + mirrorPort(m, i) + '. Same configuration; saving updates it at the same time (it keeps its port).'));
+  });
+  return [h('div', { class:'nxlogt' }, h('b', {}, 'DCS instances'), h('small', {}, ' (saving writes the same configuration to all of them; only the port differs)')), h('ul', { class:'nxfound', id:'nxInst' }, ...L)];
 }
 // v0.40.0: lo que dice el log del mod de la ultima vez que DCS lo cargo (solo con Saved Games\\DCS conectada: cfgInfo.log, logParse)
 function nxLogInfo(I){

@@ -161,6 +161,29 @@ local function onboardPose(o, OP)
     fr.p = OP
     CH.curFr = fr
     CH.rigQ = fr.x and fr.y and quat(fr.x, fr.y) or nil      -- v0.40.1: actitud del avion en este fotograma (para soltarse en la orbita libre)
+    -- v0.41.0: viniendo de la orbita libre (CH.spd.eng) la camara se engancha al avion poco a poco: de lo que gira el avion en el
+    -- fotograma solo se lleva una parte w (de 0 a 1 en chase.speed_blend s); el resto se le quita a la pose onboard
+    local sp = CH.spd
+    if sp and sp.eng and CH.rigQ and C.motion and C.BM.worldToLocal then
+        local q0 = sp.q
+        sp.q = CH.rigQ
+        local dur = tonumber(C.cfg.chase.speed_blend) or 0
+        local u = dur > 0 and (C.now() - sp.t0) / dur or 1
+        if u >= 1 then sp.eng = nil
+        elseif q0 then
+            if u < 0 then u = 0 end
+            local w = u * u * u * (u * (u * 6 - 15) + 10)
+            local MO = C.motion
+            local r = MO.qlog(MO.qmul(CH.rigQ, MO.qconj(q0)))
+            local th = math.sqrt(dot(r, r))
+            if th > 1e-7 and th < 0.6 then
+                local a, ang = scale(r, 1 / th), -(1 - w) * th
+                local wp, wF, wU = C.BM.localToWorld(fr, CH.bm.p, CH.bm.F, CH.bm.U)
+                local lp, lF, lU = C.BM.worldToLocal(fr, add3(fr.p, rot(sub(wp, fr.p), a, ang)), rot(wF, a, ang), rot(wU, a, ang))
+                CH.bm = { p = lp, F = lF, U = lU }
+            end
+        end
+    end
     local bp, bF, bU = C.BM.localToWorld(fr, CH.bm.p, CH.bm.F, CH.bm.U)
     bF = unit(bF); bU = bF and unit(sub(bU, scale(bF, dot(bF, bU))))
     if bF and bU then return bp, bF, bU end

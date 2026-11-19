@@ -43,6 +43,15 @@ async function saveFile(){
     if(!fileHandle && cfgDir){ fileHandle = await cfgDir.getFileHandle('Camera6DOF.lua', { create:true }); fileName = 'Camera6DOF.lua'; }
     if(fileHandle && fileHandle.createWritable){
       const w = await fileHandle.createWritable(); await w.write(text); await w.close();
+      // con varias instancias conectadas (Saved Games): la misma configuracion en todas, cada una con su puerto
+      if(cfgMirrors.length && cfgDir && fileName === 'Camera6DOF.lua'){
+        const r = await mirrorSave();
+        markSaved();
+        if(r.bad.length) showLoadMsg('err', 'Guardado en ' + cfgRoot.name + ', pero no se pudo guardar en: ' + r.bad.join(', ') + '.');
+        toast('Guardado en ' + (r.done.length + 1) + ' instancias: ' + [cfgRoot.name].concat(r.done).join(', '));
+        if(ui.tab === 'mod') renderMain();
+        return;
+      }
       markSaved(); toast('Guardado en ' + fileName); return;
     }
     if(window.showSaveFilePicker){
@@ -82,6 +91,8 @@ function pfFileName(n){ return safeName(n) + '.lua'; }
 
 /* La carpeta elegida puede ser Saved Games\DCS\Config, Saved Games\DCS (su Config esta dentro) o Saved Games (si solo hay una
    carpeta DCS*). Cualquier otra se rechaza: antes se aceptaba sin mirar, no se encontraba nada y se guardaba en mal sitio. */
+// cfgMirrors (v0.41.0): las demas instancias, si se conecto Saved Games con varias carpetas DCS*: { name, cfg, port, has, same }
+let cfgMirrors = [];
 let cfgRoot = null, cfgInfo = null;       // Saved Games\DCS (si se sabe cual es) y lo que se ha reconocido en la carpeta
 async function fsHas(dir, name, isDir){ try{ if(isDir) await dir.getDirectoryHandle(name); else await dir.getFileHandle(name); return true; }catch(e){ return false; } }
 async function fsText(dir, path){
@@ -130,7 +141,14 @@ async function cfgResolve(dir){
   const subs = [];
   try{ for await (const [name, hd] of dir.entries()) if(hd.kind === 'directory' && /^DCS(\.|$)/i.test(name) && await fsHas(hd, 'Config', true)) subs.push(name); }catch(e){}
   if(subs.length === 1){ const r = await dir.getDirectoryHandle(subs[0]); return { cfg:await r.getDirectoryHandle('Config'), root:r }; }
-  if(subs.length > 1) return { err:'En «' + dir.name + '» hay varias carpetas de DCS (' + subs.sort().join(', ') + '). Elige la de la instancia que quieres configurar.' };
+  if(subs.length > 1){
+    // varias instancias (v0.41.0): la principal es «DCS» (o la primera por nombre); las demas se actualizan al guardar
+    subs.sort((a, b) => a.localeCompare(b));
+    const main = subs.find(n => /^DCS$/i.test(n)) || subs[0], mirrors = [];
+    for(const n of subs) if(n !== main){ const r2 = await dir.getDirectoryHandle(n); mirrors.push({ name:n, cfg:await r2.getDirectoryHandle('Config'), port:null, has:false, same:null }); }
+    const r = await dir.getDirectoryHandle(main);
+    return { cfg:await r.getDirectoryHandle('Config'), root:r, mirrors };
+  }
   if(/^config$/i.test(dir.name)) return { cfg:dir, root:null };       // una Config en la que DCS aun no ha escrito nada
   return { err:'«' + dir.name + '» no parece la carpeta de DCS de Saved Games: no tiene «Config», ni options.lua, ni archivos del mod. Elige Saved Games\\DCS (o su carpeta Config).' };
 }
@@ -150,12 +168,46 @@ async function cfgScan(){
     }
   }
   cfgInfo = I;
+  await mirrorScan();
+}
+// Otras instancias: su puerto (lo unico que es de cada una) y si su configuracion es igual que la de la principal
+function mirrorText(port){ const c = clone(state); c.udp_port = port; return toLua(c); }
+function mirrorPort(m, i){ return m.port != null ? m.port : Math.min(65535, (Number(state.udp_port) || 47613) + i + 1); }
+async function mirrorScan(){
+  let main = null;
+  if(cfgMirrors.length && cfgDir){ const t = await fsText(cfgDir, ['Camera6DOF.lua']); if(t != null){ try{ main = mergeConfig(parseLua(t)); }catch(e){ main = null; } } }
+  for(const m of cfgMirrors){
+    const t = await fsText(m.cfg, ['Camera6DOF.lua']);
+    m.has = t != null; m.port = null; m.same = null;
+    if(t != null){
+      try{
+        const c = mergeConfig(parseLua(t));
+        if(Number.isFinite(Number(c.udp_port))) m.port = Number(c.udp_port);
+        if(main){ const a = clone(c), b = clone(main); a.udp_port = b.udp_port = 0; m.same = deq(a, b); }
+      }catch(e){ /* archivo que no se puede leer: se reescribira al guardar, con el puerto que le toque */ }
+    }
+  }
+}
+// al guardar: el mismo Camera6DOF.lua en las demas instancias, cada una con su puerto. Devuelve los nombres escritos y los fallos
+async function mirrorSave(){
+  const done = [], bad = [];
+  for(let i = 0; i < cfgMirrors.length; i++){
+    const m = cfgMirrors[i];
+    try{
+      const port = mirrorPort(m, i);
+      const hd = await m.cfg.getFileHandle('Camera6DOF.lua', { create:true });
+      const w = await hd.createWritable(); await w.write(mirrorText(port)); await w.close();
+      m.port = port; m.has = true; m.same = true; done.push(m.name);
+    }catch(e){ bad.push(m.name + ' (' + e.message + ')'); }
+  }
+  return { done, bad };
 }
 async function pfAttach(dir, opts){
   opts = opts || {};
   const r = await cfgResolve(dir);
   if(r.err) throw Object.assign(new Error(r.err), { name:'C6DFolder' });
   const moved = !!(cfgDir && r.cfg && typeof cfgDir.isSameEntry === 'function' && !(await cfgDir.isSameEntry(r.cfg)));
+  cfgMirrors = r.mirrors || [];
   if(!r.cfg){ cfgDir = null; cfgRoot = null; pfDir = dir; }
   else { cfgDir = r.cfg; cfgRoot = r.root; pfDir = await cfgDir.getDirectoryHandle(PF_DIR_NAME, { create:true }); }
   pfNeedsPerm = false;
@@ -182,7 +234,7 @@ async function pfAttach(dir, opts){
   updateCfgBtn();
 }
 // nombre para ensenar de la carpeta conectada: DCS\Config si se sabe cual es
-function dirLabel(){ return !cfgDir ? '' : cfgRoot ? cfgRoot.name + '\\' + cfgDir.name : cfgDir.name; }
+function dirLabel(){ return !cfgDir ? '' : cfgMirrors.length ? [cfgRoot.name].concat(cfgMirrors.map(m => m.name)).join(' + ') : cfgRoot ? cfgRoot.name + '\\' + cfgDir.name : cfgDir.name; }
 async function pfList(){
   pfNames = [];
   if(pfDir){

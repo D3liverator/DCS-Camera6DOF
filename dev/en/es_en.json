@@ -1024,7 +1024,6 @@
 "Soltar ejes colgados": "Release hanging axes",
 "» es la carpeta de instalación de DCS. La configuración del mod va en Saved Games: elige Saved Games\\\\DCS (o su carpeta Config).": "» is the DCS installation folder. The configuration of the mod goes in Saved Games: choose Saved Games\\\\DCS (or its Config folder).",
 "En «": "In «",
-"» hay varias carpetas de DCS (": "» there are several DCS folders (",
 "). Elige la de la instancia que quieres configurar.": "). Choose the one of the instance you want to configure.",
 "» no parece la carpeta de DCS de Saved Games: no tiene «Config», ni options.lua, ni archivos del mod. Elige Saved Games\\\\DCS (o su carpeta Config).": "» does not look like the DCS folder in Saved Games: it has no «Config», no options.lua and no files of the mod. Choose Saved Games\\\\DCS (or its Config folder).",
 "Hay cambios sin guardar: no se ha cargado la configuración de «": "There are unsaved changes: the configuration of «",
@@ -1089,5 +1088,16 @@
 ". El último: «": ". The last one: «",
 "Sin avisos en el log.": "No warnings in the log.",
 "Última sesión de DCS con el mod": "Last DCS session with the mod",
-"(según Logs\\\\Camera6DOF_Hook.log)": "(from Logs\\\\Camera6DOF_Hook.log)"
+"(según Logs\\\\Camera6DOF_Hook.log)": "(from Logs\\\\Camera6DOF_Hook.log)",
+", pero no se pudo guardar en:": ", but it could not be saved in:",
+"instancias:": "instances:",
+"conectadas.": "connected.",
+": puerto": ": port",
+". Es la que se ve y se edita aquí (sus perfiles, sus mandos y sus archivos de vistas).": ". It is the one shown and edited here (its profiles, its controllers and its view files).",
+": aún no tiene Camera6DOF.lua; al guardar se creará con el puerto": ": it has no Camera6DOF.lua yet; saving will create it with port",
+". Su configuración es distinta de la de": ". Its configuration differs from that of",
+": al guardar se igualará (conserva su puerto).": ": saving will make it the same (it keeps its port).",
+". Misma configuración; al guardar se actualiza a la vez (conserva su puerto).": ". Same configuration; saving updates it at the same time (it keeps its port).",
+"Instancias de DCS": "DCS instances",
+"(al guardar se escribe la misma configuración en todas; solo cambia el puerto)": "(saving writes the same configuration to all of them; only the port differs)"
 }

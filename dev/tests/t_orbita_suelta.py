@@ -59,4 +59,31 @@ chk('S7. con el eje empujado: la camara no se para al cambiar (antes, un fotogra
 rl = run(3, level='true'); dl = rl['d']
 chk('S8. con el nivelado: igual de suave', max(abs(dl[i] - dl[i - 1]) for i in range(1, 260)) < 0.05 * dl[5] and dl[5] > 0.05, dl[8:14])
 chk('S9. sin errores en el log del motor', 'ERROR' not in r['log'] + ra['log'] + rl['log'])
+
+# ---- v0.41.0: de la orbita libre a onboard, la camara se queda donde esta y se engancha al avion poco a poco (sin viaje)
+LUA2 = LUA.replace("send('take_onboard'); send('take_onboard'); W.frame(150)", "send('take_orbit_free'); W.frame(250); PRE").replace(
+    "if i==11 then send('take_orbit_free') end", "if i==11 then send('take_onboard') end; if i==AGAIN then send('take_onboard') end")
+assert LUA2 != LUA
+def run2(blend, axis=False, pre='', again=0):
+    global LUA
+    keep = LUA; LUA = LUA2.replace('PRE', pre).replace('AGAIN', str(again))
+    try: return run(blend, axis)
+    finally: LUA = keep
+e = run2(3); d = e['d']
+chk('E1. orbita libre con el avion virando: la camara no gira con el (quieta respecto a el)', max(d[:10]) < 1e-6, d[:10])
+chk('E2. al tomar onboard no hay viaje ni salto: la camara sigue donde estaba y empieza a girar con el avion desde cero',
+    max(d[10:14]) < 0.002 and 'se queda donde esta y se engancha' in e['log'], (d[8:16], e['log'][-300:]))
+vf = sum(d[200:250]) / 50
+chk('E3. se engancha sin saltos, a mitad va a la mitad y a los 3 s gira rigida con el avion (velocidad constante)',
+    vf > 0.05 and max(abs(d[i] - d[i - 1]) for i in range(1, 260)) < 0.03 * vf and 0.35 * vf < d[85] < 0.65 * vf and max(abs(x - vf) for x in d[170:]) < 0.01 * vf, (vf, d[85], d[170]))
+chk('E4. la distancia al avion no cambia', max(e['len']) - min(e['len']) < 0.01, (min(e['len']), max(e['len'])))
+e0 = run2(0); d0 = e0['d']
+chk('E5. con chase.speed_blend = 0 se engancha de golpe (rigida desde el primer fotograma), tambien sin viaje', min(d0[12:]) > 0.9 * vf and max(e0['len']) - min(e0['len']) < 0.01, d0[8:14])
+ea = run2(3, axis=True); da = ea['d']
+chk('E6. con el eje empujado: la camara no se para al cambiar', min(da[9:16]) > 0.5 * da[5] and da[5] > 0.05, da[5:16])
+far = run2(3, pre="W.cam.p={x=W.obj.pos.x+800,y=W.obj.pos.y,z=W.obj.pos.z}; W.frame(5)")
+chk('E7. a mas de 300 m del avion: el viaje de siempre a la camara onboard', 'se queda donde esta' not in far['log'] and far['len'][-1] < 100 and far['len'][9] > 300, (far['len'][9], far['len'][-1]))
+g = run2(3, again=120)
+chk('E8. Tomar onboard otra vez (ya enganchada): va a la camara elegida del avion', abs(g['len'][-1] - g['len'][100]) > 1, (g['len'][100], g['len'][-1]))
+chk('E9. sin errores en el log del motor', 'ERROR' not in e['log'] + ea['log'] + far['log'] + g['log'])
 print('RESULT %d fails' % fails); sys.exit(1 if fails else 0)

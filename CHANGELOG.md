@@ -3,6 +3,18 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.41.0
+
+**Órbita libre → onboard sin viaje, las dos instancias se guardan a la vez desde el configurador, y «Soltar ejes colgados» desaparece con la lectura directa.**
+
+- **De la órbita libre a onboard, la cámara se queda donde está.** Si está a menos de 300 m del avión, *Take: onboard* (o el botón de onboard) ya no la hace viajar 10 s a la cámara del avión: la deja donde está y la **engancha al avión poco a poco** (en `chase.speed_blend` segundos, 3, empieza a girar con él; es lo contrario de la suelta de la v0.40.1, sin saltos de posición ni de velocidad). Esa posición pasa a ser la cámara onboard, y los ejes siguen como iban. **Para ir a la cámara elegida del avión, pulsa *Take: onboard* otra vez** (viaje de siempre; dos pulsaciones seguidas = corte a esa cámara). A más de 300 m, o desde la órbita o la cámara libre, todo como antes.
+- **Configurador: varias instancias a la vez.** Conecta `Saved Games` (la carpeta que contiene `DCS` y `DCS.instancia1`) en vez de una de ellas: el configurador las reconoce todas, enseña y edita la de `DCS` y, **al guardar, escribe la misma configuración en todas, cada una con su puerto** (`udp_port`, lo único distinto). *Primeros pasos* lista las instancias, su puerto y si alguna tiene una configuración distinta (al guardar se iguala). Con una sola carpeta de DCS, o conectando `Saved Games\DCS` como hasta ahora, nada cambia. Los perfiles, los mandos y los archivos de vistas (`View.lua` / `Server.lua`) siguen siendo los de `DCS`; los marcadores ya los compartes por el *junction*.
+- **«Soltar ejes colgados» (`axis_release`) ya no aparece en Movimiento.** Con la lectura directa no hace nada en los ejes leídos del mando. Solo se enseña en Avanzado → El mod, bajo «Lectura de los mandos», cuando esta no es «Directa». El mod lo conserva y lo sigue aplicando a un eje que vaya por DCS (un mando que la DLL no encuentre), así que no pierdes esa red.
+
+**Qué instalar:** el mod (`Actualizar.cmd`) y el configurador nuevo (va en el zip). La DLL y los plugins no cambian.
+
+**Qué probar:** (1) Órbita libre cerca de un avión que vira, y *Take: onboard*: la cámara no debe moverse de sitio y en unos 3 s queda girando con el avión; otro *Take: onboard* la lleva a la cámara elegida. (2) En el configurador, «Conectar carpeta» → `Saved Games`: deben salir las dos instancias con 47613 y 47614; cambia algo, guarda y comprueba que los dos `Camera6DOF.lua` son iguales salvo `udp_port`. **Antes de guardar la primera vez, mira si dice que la de `DCS.instancia1` es distinta:** si tenía algo propio a propósito, se perdería.
+
 ## v0.40.1
 
 **De onboard a órbita libre sin tirón.** Lo que notabas como un salto de la cámara al cambiar era esto: en onboard la cámara va rígida con el avión (gira con él) y en la órbita libre solo se lleva su desplazamiento. En el fotograma del cambio la cámara dejaba de girar alrededor del avión de golpe: a 15 m de un avión que vira, 4,5 m/s que se paraban en seco; con un tonel, mucho más.
