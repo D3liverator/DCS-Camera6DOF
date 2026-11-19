@@ -680,7 +680,8 @@ function H.axisWatch(now)
         for src, v in pairs(t) do
             local k = dev .. '|' .. src
             local w = H.rawT[k]
-            if math.abs(v) < 0.005 or watchAbs(dev, src) then H.rawT[k] = nil
+            -- (un eje que se lee directamente del mando, hook_mandos.lua, no se cuelga: ni avisos ni sueltas)
+            if math.abs(v) < 0.005 or watchAbs(dev, src) or (H.MD and H.MD.dir[k]) then H.rawT[k] = nil
             elseif not w then H.rawT[k] = { t = now, n0 = H.EV.n }
             else
                 local dz = watchDz(dev, src)

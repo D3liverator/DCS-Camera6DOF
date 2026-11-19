@@ -3,6 +3,32 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.39.0
+
+**La cámara lee los ejes directamente de los mandos: se acabaron los ejes colgados y las sueltas indebidas.**
+
+Tus logs de la v0.38.0 dan la lectura directa por buena: la DLL se cargó sin problemas, vio los tres mandos en un segundo y, en unas 7.000 lecturas del 8BitDo, la diferencia media con lo que dice DCS fue de 0,001 en los cinco ejes. Con eso, esta versión da el paso.
+
+- **`input_source = "auto"` (nuevo, de fábrica):** cada eje pasa a leerse directamente del mando (con `c6input.dll`) **en cuanto, al moverlo, se comprueba que la DLL da lo mismo que DCS** (25 lecturas iguales con el eje en movimiento: una fracción de segundo). Hasta ese momento va por DCS, como siempre. Así un mando en el que algún eje no coincida no puede mover mal la cámara: ese eje se queda en DCS y el log lo dice.
+- **Un eje leído así no se puede quedar colgado:** su valor es la posición real del stick en cada fotograma, no el último cambio que DCS quiso mandar. Si sueltas el stick, vale 0 aunque DCS no mande la vuelta al centro.
+- **Tampoco se suelta mientras lo sujetas:** `axis_release` y los avisos `eje parado` / `eje soltado` no actúan sobre un eje leído del mando.
+- **Con otra ventana delante el eje vale 0** (como hasta ahora, pero sin depender del vigilante de instancias) y al volver sigue donde esté el stick.
+- **Si algo falla, vuelve DCS:** si el mando deja de leerse, el eje se pone a 0 una vez y se sigue por DCS; si la DLL no carga, todo va por DCS.
+- **Los botones siguen por DCS** (no han dado problemas). El zoom con eje absoluto y el modo cabina usan los mismos ejes, así que también se benefician.
+- **En el log** (`entrada directa: …`): `JOY_X de … : comprobado (… ) : desde ahora la camara lo lee directamente del mando`; `DCS se quedo en +0.600 … (eje colgado…; la camara usa la lectura directa: no le afecta)` cada vez que DCS falle; y el resumen de cada eje dice si va en `lectura directa` o `por DCS`.
+- `input_source = "compare"` (lo de la v0.38.0: solo comparar) y `"dcs"` (sin DLL) siguen ahí. **Si tu `Camera6DOF.lua` tiene `input_source = 'compare'` escrito** (lo tendrá si guardaste con el configurador de la v0.38.0), cámbialo a `'auto'` o elige «Directa» en el configurador → Avanzado → El mod → Lectura de los mandos; si no tiene esa línea, ya es `auto`.
+
+La DLL es la misma de la v0.38.0 (no cambia). Lo nuevo está probado aquí con una DLL simulada (eje colgado, eje sujeto, otra ventana delante, mando que deja de leerse, eje que no coincide); con mandos de verdad solo se ha visto la comparación del 8BitDo. Los pedales y el VKB se comprobarán solos al moverlos: mira que salgan sus líneas `comprobado`.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). El configurador es nuevo (por la opción). Los plugins de Touch Portal y Stream Deck no cambian.
+
+**Qué probar:**
+
+- Mueve todos los ejes de cada mando al entrar y mira en `Camera6DOF_Hook.log` que cada uno diga `comprobado … desde ahora la camara lo lee directamente del mando` (los pedales también, si los tienes asignados).
+- Lo de siempre que fallaba: stick a fondo y soltarlo de golpe, stick sujeto quieto mucho rato, cambiar de instancia con un eje empujado. La cámara debe pararse al soltar y no pararse mientras sujetas.
+- Con las dos instancias: la que no está delante no debe moverse.
+- Mándame el log (y que lo pruebe el usuario del mando de Xbox 360): las líneas `DCS se quedo en…` dirán cuántas veces habría fallado antes.
+
 ## v0.38.0
 
 **Lectura directa de los mandos, primer paso: el mod trae una DLL (`c6input.dll`) que lee los mandos con DirectInput y, de momento, solo compara. La cámara se mueve exactamente igual que en la v0.37.2.**

@@ -40,17 +40,21 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     `axis_release` (s) el eje se suelta a 0 (`eje soltado:`): en 0,06 s si en su última tanda llegó el centro (`w.zc`), a los 0,25 s si
     bajaba deprisa (≥ 0,1), y a `axis_release` solo si venía bajando (≥ 0,05 en el último medio segundo: un eje quieto no se suelta, hay mandos que sujetos no mandan nada en segundos; v0.37.2); el centro «en la misma tanda» se mide con la hora de DCS si los dos valores la traen; cerca del tope (`EV.gateT`: el eje pasó por 0,97, o el stick con su pareja `STICK_PAIR` por 0,95, hace < 0,5 s y sigue ≥ 0,85) solo con el centro; el arnés pone `axis_release = 0` en `cfgfile` porque sus ejes no tiemblan; `t_deriva.py`); un eje de nuestros mandos que llega a otra capa de DCS, `entrada: … va a otra capa`. Pruebas
     `t_instancia.py`, `t_focus.py`.
-  - `hook_mandos.lua` + `c6input.dll` — **lectura directa de los mandos, fase 1: solo compara** (v0.38.0; `H.MD`,
-    `H.mandosTick` en `tick()` después de `H.poll()`). La DLL (**generada**, se versiona; fuente `dev/native/c6input.c`, `sh
-    dev/native/build.sh` con MinGW-w64, sello `c6input.dll.sello`: `t_c6input.py` falla si no corresponde a la fuente) lee con
-    DirectInput (segundo plano, no exclusivo, sin ganchos ni hilos) y crea la tabla global `C6Input` (`version`, `refresh()`,
-    `device(i)`, `read(i, t)` —ejes 1-8 con la escala de DCS, `t.b`, `t.pov`—, `foreground()`, `messages()`); busca la API de
-    Lua en la lua.dll que la carga, como LensDOF. El módulo empareja los mandos por el GUID del nombre de DCS (sin mirar
-    mayúsculas), compara con `H.raw` y anota `entrada directa: …` (colgados, sueltas indebidas, foco, resumen cada 60 s y al
-    terminar la misión). **No cambia `H.raw` ni los botones.** `input_source` = `compare` | `dcs` (no carga la DLL). Wine no
-    arranca en estas sesiones: la lógica se prueba compilando la fuente para Linux con `dev/native/prueba/` y `C6INPUT_FAKE`
-    (`t_c6input.py`) y el módulo con una `C6Input` de mentira (`t_mandos.py`); DirectInput de verdad, solo en el PC del usuario.
-    `Actualizar.ps1` no falla si DCS tiene la DLL abierta (avisa).
+  - `hook_mandos.lua` + `c6input.dll` — **lectura directa de los mandos** (`H.MD`, `H.mandosTick` en `tick()` después de
+    `H.poll()`). La DLL (**generada**, se versiona; fuente `dev/native/c6input.c`, `sh dev/native/build.sh` con MinGW-w64, sello
+    `c6input.dll.sello`: `t_c6input.py` falla si no corresponde a la fuente) lee con DirectInput (segundo plano, no exclusivo,
+    sin ganchos ni hilos) y crea la tabla global `C6Input` (`version`, `refresh()`, `device(i)`, `read(i, t)` —ejes 1-8 con la
+    escala de DCS, `t.b`, `t.pov`—, `foreground()`, `messages()`); busca la API de Lua en la lua.dll que la carga, como LensDOF.
+    El módulo empareja los mandos por el GUID del nombre de DCS (sin mirar mayúsculas; solo vuelve a enumerar si cambian los
+    mandos de DCS: la capa se rehace en cada entrada en F11) y compara con lo que manda DCS. `input_source = 'auto'` (v0.39.0):
+    un eje **comprobado** (`MD.val`: ≥ 25 lecturas con valor reciente de DCS, 0,25 de recorrido, diferencia media < 0,04) se
+    escribe cada fotograma en `H.raw` con su posición real (`MD.dir[k]`, `MD.dirList`; 0 con otra ventana delante) y
+    `H.axisWatch` no lo toca (ni `eje parado` ni `axis_release`); si el mando deja de leerse, a 0 una vez y vuelve DCS. Los
+    botones siguen por DCS. `'compare'` = solo compara; `'dcs'` = no carga la DLL. Log: `entrada directa: …` (mandos, ejes
+    comprobados, `DCS se quedo en…`, sueltas indebidas, foco, resumen cada 60 s y al terminar la misión). Wine no arranca en
+    estas sesiones: la lógica de la DLL se prueba compilando la fuente para Linux con `dev/native/prueba/` y `C6INPUT_FAKE`
+    (`t_c6input.py`) y el módulo con una `C6Input` de mentira (`t_mandos.py`); DirectInput de verdad, solo en el PC del usuario
+    (confirmado con el 8BitDo: diferencia media 0,001). `Actualizar.ps1` no falla si DCS tiene la DLL abierta (avisa).
   - `hook_engine.lua` — arranca el motor: carga `engine.lua` en un entorno propio cuyas `Lo*` se buscan en la tabla `Export` del hook
     (o en `_G`: solo en pruebas), con las colas `__Camera6DOF_bus`; `onSimulationStart` → `H.engineStart`, `onSimulationStop` →
     `Camera6DOF_Stop`, cada `onSimulationFrame` después de `tick()` → `Camera6DOF_Frame`.
@@ -190,9 +194,9 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
 - `dev/DISENO_ENTRADA_DIRECTA.md` — **en curso**: leer los mandos directamente en vez de por la lista de cambios de DCS (los ejes
   colgados no tienen arreglo con reglas: a fondo no se sueltan nunca, a medias tardan `axis_release`). Fase 0 hecha (v0.37.2:
   `H.inputApiDump` anota una vez en el log del hook lo que ofrecen `Input`, `DCS` y el entorno, líneas `diagnostico entrada:`;
-  `t_diag_entrada.py`): DCS no tiene ninguna función que dé el estado de un eje. Fase 1 hecha (v0.38.0: `c6input.dll` solo
-  compara, ver `hook_mandos.lua`). **Siguiente: fase 2** (la cámara con la lectura directa, `input_source = 'auto'`, botones por
-  flancos, foco), cuando lleguen los logs `entrada directa:` del usuario y del afectado. El usuario ha aprobado migrar a la DLL.
+  `t_diag_entrada.py`): DCS no tiene ninguna función que dé el estado de un eje. Fases 1 y 2 hechas (v0.38.0: comparar; v0.39.0:
+  la cámara con la lectura directa, eje a eje, tras comprobarlo; ver `hook_mandos.lua`). **Queda:** botones por la DLL (hoy
+  por DCS), y la fase 3 (quitar `axis_release` y compañía del modo directo) cuando lleve un tiempo sin fallos.
 - `dev/en/` — traducción del configurador (`apply.js`, `es_en.json`). `dev/configurador/gen/` — su versión inglesa generada.
 - `CHANGELOG.md` — una entrada por versión (es también el texto de la Release).
 

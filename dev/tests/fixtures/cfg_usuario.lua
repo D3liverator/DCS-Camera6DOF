@@ -11,7 +11,7 @@ return {
     deadzone = 0.01,   -- zona muerta (0..0.95)
     expo = 0.1,   -- curva: 0 = lineal, 1 = cubica
     axis_release = 1,   -- s sin valores nuevos de un eje desviado: se suelta (DCS a veces no manda la vuelta al centro; 0 = nunca)
-    input_source = 'compare',   -- lectura de los mandos: 'compare' = por DCS y ademas directa (c6input.dll) para comparar en el log; 'dcs' = solo DCS
+    input_source = 'auto',   -- lectura de los mandos: 'auto' = directa (c6input.dll) en cuanto se comprueba cada eje; 'compare' = por DCS y la directa solo se compara en el log; 'dcs' = solo DCS
 
     axes = {
         forward = { src = 'JOY_Y', invert = true },

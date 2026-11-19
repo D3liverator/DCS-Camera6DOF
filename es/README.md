@@ -1,4 +1,4 @@
-# Camera6DOF v0.38.0
+# Camera6DOF v0.39.0
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -47,7 +47,7 @@ Saved Games/DCS/Config/Camera6DOF.lua   starting configuration of the mod (no ax
 Saved Games/DCS/Scripts/Hooks/Camera6DOF-hook.lua   the mod (DCS loads it)
 Saved Games/DCS/Scripts/Camera6DOF/      its modules, the instance watcher (Camera6DOF-SwitchHelper.cmd),
                                          the remote control test (Camera6DOF-RemoteTest.cmd)
-                                         and c6input.dll (direct reading of the controllers, being tested)
+                                         and c6input.dll (direct reading of the controllers)
 TouchPortal/Camera6DOF.tpp        Touch Portal plugin
 TouchPortal/Camera6DOF-Airshow.tpz2  ready-made Touch Portal page (13×8, one half per instance)
 StreamDeck/com.deliverator.camera6dof.streamDeckPlugin   Stream Deck plugin (double-click to install it)
@@ -94,7 +94,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.38.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.39.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -219,7 +219,7 @@ clipped to the limit, both in the mod and in the configurator.
 | `smoothing` | number from 0 to 5 | 0.15 | 0.15 | Smoothing of the movement in seconds (0 = none) |
 | `deadzone` | number from 0 to 0.95 | 0.01 | 0.01 | Dead zone of the axes |
 | `axis_release` | number from 0 to 10 | 1 | 1 | Axes that DCS leaves hanging: an axis that was coming down towards the centre and stops receiving values is released after these seconds (back to 0 until it moves); if it was coming quickly, after 0.25 s. An axis held still is not released. 0 = never |
-| `input_source` | `'compare'` / `'dcs'` | `'compare'` | `'compare'` | How the controllers are read: `compare` = the camera uses what DCS delivers and the controllers are also read directly (c6input.dll) to compare both readings in the log; `dcs` = DCS only, without loading the DLL |
+| `input_source` | `'auto'` / `'compare'` / `'dcs'` | `'auto'` | `'auto'` | How the controllers are read: `auto` = each axis is read directly from the controller (c6input.dll) as soon as it is checked to give the same as DCS, and it cannot get stuck; `compare` = the camera uses what DCS delivers and the direct reading is only compared in the log; `dcs` = DCS only, without loading the DLL |
 | `expo` | number from -1 to 1 | 0.1 | 0.2 | Curve of the axes: 0 linear; positive = finer near the centre (1 = cubic); negative = more sensitive |
 | `speed.move` | number from 0 to 100000 | 160 | 20 | Translation speed at full deflection (m/s) |
 | `speed.turn` | number from 0 to 3600 | 55 | 40 | Turn speed at full deflection (°/s) |
@@ -1000,16 +1000,19 @@ what Windows answered), and `%TEMP%\Camera6DOF_TouchPortal.log`.
   Each time, `Camera6DOF_Hook.log` writes `eje soltado: …`. If the camera stops while you hold a stick still, set `axis_release`
   to 0 (never release) and send the log. A zoom on a springless axis (throttle lever): make it an absolute axis (see "Zoom").
 
-  **Direct reading of the controllers (being tested).** The real fix is to stop depending on what DCS delivers and read the
-  position of each controller directly. For that the mod ships its own DLL, `Scripts\Camera6DOF\c6input.dll` (it reads the
-  controllers with DirectInput, the same thing DCS uses; it does not touch DCS, installs nothing and connects to nothing). **For
-  now it only compares**: the camera still moves with what DCS delivers, and the mod writes to `Camera6DOF_Hook.log`, in lines
-  `entrada directa: …`, which controllers the DLL sees, how close the two readings of each axis are, every time DCS keeps a
-  value that is not the controller's (`DCS se quedo en … (eje colgado…)`) or the mod releases an axis you are still holding
-  (`suelta indebida`), and a summary per axis every minute and when the mission ends. Those logs decide the move to reading the
-  controllers with the DLL alone. To not load it: `input_source = "dcs"` (configurator → Advanced → The mod). If an antivirus
-  blocks it or it cannot be loaded, the log says so once and the mod works as before. To update it DCS must be closed
-  (`Install` warns if it cannot).
+  **Direct reading of the controllers.** The real fix is not to depend on what DCS delivers: the mod ships its own DLL,
+  `Scripts\Camera6DOF\c6input.dll`, which reads the real position of each controller with DirectInput (the same thing DCS
+  uses; it does not touch DCS, installs nothing and connects to nothing). With `input_source = "auto"` (configurator →
+  Advanced → The mod → "Controller reading") **each axis is read directly from the controller as soon as, on
+  moving it, the DLL is checked to give the same as DCS**; until then (the first movement of each axis after starting DCS) it
+  goes through DCS. An axis read this way cannot get stuck and is not released while you hold it: `axis_release` and the
+  `eje parado` notes no longer apply to it. With another window in front it is 0. Buttons still go through DCS. If an axis
+  does not match DCS, or the DLL does not find a controller, that one stays on DCS as before; if the DLL cannot be loaded
+  (an antivirus, for instance), the log says so once and everything goes through DCS. In `Camera6DOF_Hook.log`, lines
+  `entrada directa: …`: the controllers the DLL sees, each axis `comprobado` (checked), every time DCS keeps a value that
+  is not the controller's (`DCS se quedo en … (eje colgado…)`) and a summary per axis every minute and when the mission
+  ends. `input_source = "compare"` only compares and notes (the camera uses DCS) and `"dcs"` does not load the DLL. To
+  update the DLL DCS must be closed (`Install` warns if it cannot).
 
 The logs are in `Saved Games\DCS\Logs\`: **`Camera6DOF_Hook.log`**, **`Camera6DOF_Engine.log`** and
 **`Camera6DOF_Commands.log`** (written in Spanish). They show which devices were detected, which buttons exist and what the mod

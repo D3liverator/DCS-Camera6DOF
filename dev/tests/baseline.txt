@@ -58,7 +58,7 @@ t_inst_cfg.py pass=9 fail=0 err=0
 t_instancia.py pass=6 fail=0 err=0
 t_logalt.py pass=5 fail=0 err=0
 t_luacheck.py pass=2 fail=0 err=0
-t_mandos.py pass=9 fail=0 err=0
+t_mandos.py pass=17 fail=0 err=0
 t_motion.py pass=13 fail=0 err=0
 t_nivel_vertical.py pass=13 fail=0 err=0
 t_nocfg.py pass=2 fail=0 err=0

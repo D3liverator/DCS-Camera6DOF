@@ -11,7 +11,7 @@ const DEFAULTS = {
   deadzone: 0.01,
   expo: 0.1,
   axis_release: 1,
-  input_source: 'compare',
+  input_source: 'auto',
   axes: {},
   zoom: { mode: 'fov', fov_min: 3, fov_max: 140, fov_rate: 1 },
   boost: {
@@ -56,7 +56,7 @@ const RULES = [
   ['smoothing', 'num', 0.15, 0, 5],
   ['deadzone', 'num', 0.01, 0, 0.95],
   ['axis_release', 'num', 1, 0, 10],
-  ['input_source', 'enum', 'compare', ['compare', 'dcs']],
+  ['input_source', 'enum', 'auto', ['auto', 'compare', 'dcs']],
   ['expo', 'num', 0.2, -1, 1],
   ['speed.move', 'num', 20, 0, 100000],
   ['speed.turn', 'num', 40, 0, 3600],
@@ -473,7 +473,7 @@ function toLua(cfg){
   L.push('    deadzone = ' + val(cfg.deadzone) + ',   -- dead zone (0..0.95)');
   L.push('    expo = ' + val(cfg.expo) + ',   -- curve: 0 = linear, 1 = cubic');
   if(cfg.axis_release !== undefined) L.push('    axis_release = ' + val(cfg.axis_release) + ',   -- s sin valores nuevos de un eje desviado: se suelta (DCS a veces no manda la vuelta al centro; 0 = nunca)');
-  if(cfg.input_source !== undefined) L.push('    input_source = ' + val(cfg.input_source) + ",   -- lectura de los mandos: 'compare' = por DCS y ademas directa (c6input.dll) para comparar en el log; 'dcs' = solo DCS");
+  if(cfg.input_source !== undefined) L.push('    input_source = ' + val(cfg.input_source) + ",   -- lectura de los mandos: 'auto' = directa (c6input.dll) en cuanto se comprueba cada eje; 'compare' = por DCS y la directa solo se compara en el log; 'dcs' = solo DCS");
   L.push('');
   L.push('    axes = {');
   const order = ['forward','right','up','tilt','roll','pan','zoom'];
@@ -2435,7 +2435,7 @@ const FLD = {
   'smoothing': () => numField('smoothing', 'Smoothing', 0, 1.5, 0.01, 'Seconds it takes to respond. 0 = no smoothing. The slider goes up to 1.5; the box, to 5.', { unit:'s', hard:[0, 5] }),
   'deadzone': () => numField('deadzone', 'Dead zone', 0, 0.5, 0.01, 'Central part of the axis that is ignored. The slider goes up to 0.5; the box accepts up to 0.95.', { hard:[0, 0.95] }),
   'axis_release': () => numField('axis_release', 'Release hanging axes', 0, 5, 0.1, 'Sometimes DCS does not send the mod the return to centre of a stick and the axis stays on. An axis that was coming down towards the centre and stops receiving values is released after these seconds (if it was coming quickly, after 0.25 s). A stick held still is not released. 0 = never.', { hard:[0, 10] }),
-  'input_source': () => selField('input_source', 'Controller reading', [['compare', 'Compare (DCS + direct reading)'], ['dcs', 'DCS only']], 'The mod reads the controllers through DCS, which sometimes loses the return to centre of an axis. "Compare" also reads each controller directly with c6input.dll and notes in the log when both readings differ; the camera still uses the DCS one. "DCS only" does not load the DLL.'),
+  'input_source': () => selField('input_source', 'Controller reading', [['auto', 'Direct (recommended)'], ['compare', 'Compare (DCS + direct reading)'], ['dcs', 'DCS only']], 'DCS sometimes loses the return to centre of an axis and the camera keeps moving by itself. "Direct" reads the real position of each controller with c6input.dll: an axis is read this way as soon as, on moving it, it is checked to give the same as DCS. "Compare" keeps the DCS reading and only notes in the log when they differ. "DCS only" does not load the DLL.'),
   'expo': () => numField('expo', 'Curve (expo)', -1, 1, 0.01, '0 = linear. Positive: finer near the centre (1 = cubic). Negative: more sensitive near the centre (−1 = maximum).', { hard:[-1, 1] }),
   'zoom.mode': () => selField('zoom.mode', 'Mode', [['fov', 'Field of view'], ['off', 'Off']],
       'The axis changes the camera’s real FOV: smooth and proportional. «Off» removes the zoom even if an axis is assigned.', { id:'zoomMode', re:true }),
@@ -3330,7 +3330,7 @@ function nxMandos(){
     nxSub('Axes and buttons without their own controller use these. A different controller (for example pedals) is noted on its axis when you assign it.')];
 }
 /* ---------- primeros pasos ---------- */
-const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.38.0.';
+const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.39.0.';
 const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
 /* lo que el configurador ha reconocido en la carpeta conectada */
 function nxFound(){

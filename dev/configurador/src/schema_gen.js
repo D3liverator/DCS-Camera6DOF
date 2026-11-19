@@ -10,7 +10,7 @@ const DEFAULTS = {
   deadzone: 0.01,
   expo: 0.1,
   axis_release: 1,
-  input_source: 'compare',
+  input_source: 'auto',
   axes: {},
   zoom: { mode: 'fov', fov_min: 3, fov_max: 140, fov_rate: 1 },
   boost: {
@@ -55,7 +55,7 @@ const RULES = [
   ['smoothing', 'num', 0.15, 0, 5],
   ['deadzone', 'num', 0.01, 0, 0.95],
   ['axis_release', 'num', 1, 0, 10],
-  ['input_source', 'enum', 'compare', ['compare', 'dcs']],
+  ['input_source', 'enum', 'auto', ['auto', 'compare', 'dcs']],
   ['expo', 'num', 0.2, -1, 1],
   ['speed.move', 'num', 20, 0, 100000],
   ['speed.turn', 'num', 40, 0, 3600],
