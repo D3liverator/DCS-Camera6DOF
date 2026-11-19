@@ -186,6 +186,15 @@ function CH.setMode(mode, now)
     -- chase.onboard_speed y la orbita libre a speed.move): pasa de una a otra en chase.speed_blend s (CH.speedScale)
     local old = CH.mode
     CH.spd = ((old == 'onboard' and mode == 'ofree') or (old == 'ofree' and mode == 'onboard')) and { t0 = now } or nil
+    -- v0.40.1 (el usuario: al pasar de onboard a la orbita libre la camara daba un tiron): en onboard la camara va rigida con el
+    -- avion (gira con el) y en la orbita libre solo se lleva su desplazamiento; de golpe, la camara dejaba de girar alrededor del
+    -- avion. Ahora se suelta poco a poco (CH.spd.rig: freeOrbit le aplica una parte cada vez menor del giro del avion) y los ejes
+    -- suavizados siguen como iban
+    if CH.spd and mode == 'ofree' then
+        CH.spd.rig = true
+        CH.spd.q = CH.rigQ
+        if C.free and C.free.seedAxes then pcall(C.free.seedAxes, CH.cur, CH.lastDt) end
+    end
     CH.mode = mode
     CH.prevOP, CH.tvLast = nil, nil          -- velocidad del punto: de cero (en la orbita libre no se mide; v0.14.0)
     for k in pairs(CH.cur) do CH.cur[k] = 0 end   -- v0.16.2: los ejes suavizados de antes no pasan al modo nuevo
@@ -294,9 +303,10 @@ function CH.step(now, ax)
     local cfg = C.cfg.chase
     local dt = CH.lastT and math.max(0, math.min(0.1, now - CH.lastT)) or 0
     CH.lastT = now
+    CH.lastDt = dt
     local Pm, OP = followPoint(o, now, dt)
     -- (con corte, CH.ofSnap: un fotograma en la pose de la orbita y desde ahi libre)
-    if CH.mode == 'ofree' and not CH.blend and not CH.ofSnap then return freeOrbit(Pm, OP, dt, now) end
+    if CH.mode == 'ofree' and not CH.blend and not CH.ofSnap then return freeOrbit(Pm, OP, dt, now, o) end
     CH.ofSnap = nil
     readAxes(ax, dt, cfg)
     local p, F, U, upRef = chasePose(o, OP, dt, cfg)

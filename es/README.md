@@ -1,4 +1,4 @@
-# Camera6DOF v0.40.0
+# Camera6DOF v0.40.1
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -94,7 +94,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.40.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.40.1 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -590,7 +590,10 @@ relative to the aircraft (it does not turn with it or look at it; turn tracking 
 - **Speed when coming from onboard (or going to it):** the free orbit moves at the free camera speed (`speed.move`,
   `speed.turn`) and onboard at its own, much slower one (`chase.onboard_speed`, `chase.onboard_turn`), meant for moving
   centimetres away from the aircraft. When switching between them on the same aircraft the speed does not jump: it goes
-  from one to the other in `chase.speed_blend` seconds (3; configurator → Aircraft view → more settings; 0 = at once).
+  from one to the other in `chase.speed_blend` seconds (3; configurator → Aircraft view → more settings; 0 = at once). Over
+  that same time, going from onboard to the free orbit, **the camera lets go of the aircraft little by little**: in onboard
+  it turns with the aircraft and in the free orbit it does not, so instead of stopping at once it follows the aircraft's
+  turns less and less until it is free.
 
 ## Cockpit mode
 

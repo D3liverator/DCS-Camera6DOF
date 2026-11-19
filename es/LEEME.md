@@ -1,4 +1,4 @@
-# Camera6DOF v0.40.0
+# Camera6DOF v0.40.1
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -93,7 +93,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.40.0 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.40.1 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -581,7 +581,9 @@ respecto al avión (no gira con él ni lo mira; ponle el seguimiento si quieres 
 - **Velocidad al venir de onboard (o al ir a él):** la órbita libre se mueve a la velocidad de la cámara libre (`speed.move`,
   `speed.turn`) y onboard a la suya, mucho más lenta (`chase.onboard_speed`, `chase.onboard_turn`), pensada para moverse a
   centímetros del avión. Al pasar de una a otra en el mismo avión la velocidad no salta: va de una a otra en
-  `chase.speed_blend` segundos (3; configurador → Vista de avión → más ajustes; 0 = de golpe).
+  `chase.speed_blend` segundos (3; configurador → Vista de avión → más ajustes; 0 = de golpe). En ese mismo tiempo, al pasar
+  de onboard a la órbita libre, **la cámara se suelta del avión poco a poco**: en onboard gira con él y en la órbita libre no,
+  así que en vez de dejar de girar de golpe va acompañando cada vez menos sus giros hasta quedarse libre.
 
 ## Modo cabina
 

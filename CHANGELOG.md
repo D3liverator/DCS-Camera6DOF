@@ -3,6 +3,18 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.40.1
+
+**De onboard a órbita libre sin tirón.** Lo que notabas como un salto de la cámara al cambiar era esto: en onboard la cámara va rígida con el avión (gira con él) y en la órbita libre solo se lleva su desplazamiento. En el fotograma del cambio la cámara dejaba de girar alrededor del avión de golpe: a 15 m de un avión que vira, 4,5 m/s que se paraban en seco; con un tonel, mucho más.
+
+- **La cámara se suelta del avión poco a poco.** Durante `chase.speed_blend` segundos (3) sigue acompañando los giros del avión, cada vez menos, hasta quedarse libre; sin saltos de posición ni de velocidad, ni al empezar ni al acabar. La distancia al avión no cambia. Con el nivelado puesto, la orientación solo acompaña el rumbo (como hacía onboard). Con `chase.speed_blend = 0`, de golpe como antes.
+- **Con un eje empujado la cámara ya no se para un instante al cambiar:** los ejes suavizados de onboard pasan a la órbita libre tal como iban (antes empezaban de cero).
+- La transición de la velocidad de los ejes de la v0.40.0 sigue igual; las tres cosas duran lo mismo.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). La DLL, el configurador (salvo el número de versión) y los plugins no cambian.
+
+**Qué probar:** onboard en un avión que esté virando o haciendo un tonel, y *Take: free orbit* sobre ese mismo avión, sin tocar los ejes y con uno empujado: la imagen no debe dar ningún tirón; la cámara deja de girar con el avión suavemente en unos 3 s. Probado aquí con un avión simulado que vira; con alabeos y cabeceos rápidos de verdad, solo en tu DCS.
+
 ## v0.40.0
 
 **Los botones también se leen del mando, lo comprobado se recuerda entre sesiones, transición de velocidad entre onboard y órbita libre, el configurador dice cómo fue la última sesión, y menos ruido en los logs.**

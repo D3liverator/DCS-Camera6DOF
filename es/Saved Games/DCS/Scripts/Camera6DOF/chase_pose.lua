@@ -160,6 +160,7 @@ local function onboardPose(o, OP)
     if not fr then return nil end
     fr.p = OP
     CH.curFr = fr
+    CH.rigQ = fr.x and fr.y and quat(fr.x, fr.y) or nil      -- v0.40.1: actitud del avion en este fotograma (para soltarse en la orbita libre)
     local bp, bF, bU = C.BM.localToWorld(fr, CH.bm.p, CH.bm.F, CH.bm.U)
     bF = unit(bF); bU = bF and unit(sub(bU, scale(bF, dot(bF, bU))))
     if bF and bU then return bp, bF, bU end
@@ -307,7 +308,41 @@ end
 -- Orbita libre (v0.14.0): la camara se lleva lo que se ha movido el punto de referencia desde el fotograma anterior; los ejes los
 -- aplica despues freecam.lua (el director lo llama si esto devuelve 'carry'). Al pasar de avion a grupo (o al reves) ese fotograma se
 -- lleva lo que se movio el avion. Un salto (mas de 500 m en un fotograma, otro avion) no se arrastra.
-local function freeOrbit(Pm, OP, dt, now)
+-- v0.40.1: viniendo de onboard (CH.spd.rig) la camara se suelta del avion poco a poco: durante chase.speed_blend s se le aplica una
+-- parte w (de 1 a 0, sin saltos) de lo que gira el avion en cada fotograma, alrededor del avion. Devuelve la posicion, F, U y la
+-- funcion que gira un vector igual, o nil si no toca.
+local function rigCarry(o, Pm, p, F, U, now)
+    local sp = CH.spd
+    if not (sp and sp.rig and o and C.BM and C.BM.objFrame and C.motion) then return nil end
+    local of = C.BM.objFrame(o)
+    local q = of and of.x and of.y and quat(of.x, of.y)
+    local q0 = sp.q
+    sp.q = q
+    if not (q and q0) then return nil end
+    local dur = tonumber(C.cfg.chase.speed_blend) or 0
+    local u = dur > 0 and (now - sp.t0) / dur or 1
+    if u >= 1 then sp.rig = nil; return nil end
+    if u < 0 then u = 0 end
+    local w = 1 - u * u * u * (u * (u * 6 - 15) + 10)
+    local MO = C.motion
+    local r = MO.qlog(MO.qmul(q, MO.qconj(q0)))
+    local th = math.sqrt(dot(r, r))
+    if not (th > 1e-7 and th < 0.6) then return nil end          -- nada que girar, o un salto (otro avion, un tiron): no se arrastra
+    local a = scale(r, 1 / th)
+    local ang = th * w
+    local np = add3(Pm, rot(sub(p, Pm), a, ang))
+    -- la orientacion: con el nivelado puesto, onboard solo seguia el rumbo del avion (el alabeo y el cabeceo los quitaba el nivelado)
+    local a2, ang2 = a, ang
+    if C.free and C.free.level and (C.free.level() or 0) > 0 then a2, ang2 = UP, r.y * w end
+    local function rotf(v) return rot(v, a2, ang2) end
+    local nF = unit(rotf(F))
+    local nU = nF and rotf(U)
+    nU = nU and unit(sub(nU, scale(nF, dot(nF, nU))))
+    if not (nF and nU) then return nil end
+    return np, nF, nU, rotf
+end
+
+local function freeOrbit(Pm, OP, dt, now, o)
     pointVel(OP, dt)                          -- la velocidad del punto sigue al dia (para el viaje al salir de la orbita libre)
     local cam = readCam()
     if not cam then return false end
@@ -320,8 +355,11 @@ local function freeOrbit(Pm, OP, dt, now)
         -- un salto no se arrastra: mas de 1500 m/s (tras un tiron largo de DCS el avion se ha movido mucho, pero en ese tiempo)
         local lim = 1500 * math.max(now - (fp.t or now), 0.05)
         if dot(d, d) < lim * lim and dot(d, d) > 0 then
-            setCam(add3(cam.p, d), cam.F, cam.U)
-            if C.free and C.free.carry then C.free.carry(d) end
+            local p, F, U, rotf = add3(cam.p, d), cam.F, cam.U, nil
+            local okR, np, nF, nU, rf = pcall(rigCarry, o, Pm, p, F, U, now)
+            if okR and np then p, F, U, rotf = np, nF, nU, rf end
+            setCam(p, F, U)
+            if C.free and C.free.carry then C.free.carry(sub(p, cam.p), rotf) end
         end
     end
     CH.fprev = { ref = ref, id = CH.id, t = now, p = { x = OP.x, y = OP.y, z = OP.z }, pm = { x = Pm.x, y = Pm.y, z = Pm.z } }

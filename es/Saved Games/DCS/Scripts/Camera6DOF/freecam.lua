@@ -135,10 +135,19 @@ local function step()
     if lastStep and now - lastStep > 0.25 then
         SH.w, SH.p, SH.ref, SH.clean = 0, nil, nil, nil
         for _, k in ipairs(KEYS) do cur[k] = 0 end
+        -- v0.40.1: viniendo de onboard a la orbita libre, los ejes suavizados siguen como iban (FC.seedAxes)
+        local sd = SH.seedAx
+        SH.seedAx = nil
         levelW, C.lastApplied = 0, nil
         TK.mt, TK.mu, TK.lres, TK.w, TK.cam, TK.camV = nil, nil, nil, nil, nil, nil
-        lastStep = now
-        return 'ok'
+        if sd and now - sd.t < 0.5 and sd.dt > 0 then
+            -- ... y este fotograma ya se mueve (con la duracion del ultimo de onboard): sin un fotograma parado
+            for _, k in ipairs(KEYS) do cur[k] = sd[k] end
+            lastStep = now - sd.dt
+        else
+            lastStep = now
+            return 'ok'
+        end
     end
     local dt = lastStep and (now - lastStep) or 0
     lastStep = now
@@ -596,11 +605,27 @@ function FC.level() return levelCode end      -- nivelado pedido (0 nada, 1 cabe
 function FC.stats() return nSteps, nOver end
 -- orbita libre (chase.lua, v0.14.0): la camara se ha llevado d (lo que se movio el avion); lo que freecam recuerda de su posicion
 -- (camara en mano, comprobacion de que DCS no la mueve) se lleva lo mismo
-function FC.carry(d)
+-- rotf (v0.40.1): ademas la camara ha girado (soltandose poco a poco del avion al venir de onboard): rotf(v) gira un vector igual
+function FC.carry(d, rotf)
     local function mv(p) if p then p.x, p.y, p.z = p.x + d.x, p.y + d.y, p.z + d.z end end
     if SH.ref then mv(SH.ref.p) end
     if SH.clean then mv(SH.clean.p) end
     mv(C.lastApplied)
+    if rotf then
+        if SH.ref and SH.ref.F then SH.ref.F = rotf(SH.ref.F) end
+        if SH.clean then
+            if SH.clean.F then SH.clean.F = rotf(SH.clean.F) end
+            if SH.clean.U then SH.clean.U = rotf(SH.clean.U) end
+        end
+    end
+end
+-- v0.40.1: los ejes suavizados de onboard pasan a la orbita libre (chase.lua, al cambiar de modo): con el eje empujado la camara
+-- no se para un instante para volver a arrancar
+function FC.seedAxes(c, dt)
+    if type(c) ~= 'table' then return end
+    local s = { t = C.now(), dt = math.max(0, math.min(MAXDT, tonumber(dt) or 0)) }
+    for _, k in ipairs(KEYS) do s[k] = tonumber(c[k]) or 0 end
+    SH.seedAx = s
 end
 return FC
 end
