@@ -118,20 +118,6 @@ end
 for _, a in ipairs({ 'save', 'next', 'prev', 'delete' }) do
     ACT['bm_' .. a] = function() local k = bmKind(); if k then bm(a, k) end end
 end
--- ir a marcador N: siempre el de F11. En F11 (tambien con la vista de avion, que se apaga) viaja desde donde este la camara; desde
--- otra vista entra en F11 y salta directamente
-ACT.bm_goto = function(arg)
-    local n = math.floor(tonumber(arg) or 0)
-    if n < 1 then return end
-    if inFree() then
-        if chaseOn() then CH().stop('ir a marcador') end
-        log('ir a marcador ' .. n)
-        bm('goto', 'free', n)
-    else
-        enterFree({ go = n }, 'ir a marcador ' .. n)
-    end
-end
-
 ---------------------------------------------------------------------------
 -- v0.12.0: elegir y tomar (modelo de produccion de Touch Portal). Los botones anterior / siguiente solo ELIGEN (avion, camara
 -- onboard de su tipo, marcador de F11); Orbita / Onboard / Libre llevan la camara a lo elegido. Lo elegido y el avion o grupo que
@@ -293,6 +279,21 @@ local function double(name)
     SEL.lastTake = { name = name, t = now }
     if L and L.name == name and now - L.t < 1 then SEL.lastTake = nil; return true end
     return false
+end
+-- ir a marcador N: siempre el de F11. En F11 (tambien con la vista de avion, que se apaga) viaja desde donde este la camara; desde
+-- otra vista entra en F11 y salta directamente. v0.41.2 (el usuario): el mismo marcador dos veces seguidas (menos de 1 s) = corte,
+-- como los botones de tomar
+ACT.bm_goto = function(arg)
+    local n = math.floor(tonumber(arg) or 0)
+    if n < 1 then return end
+    local cut = double('bm_goto' .. n)
+    if inFree() then
+        if chaseOn() then CH().stop('ir a marcador') end
+        log('ir a marcador ' .. n .. (cut and ' [corte]' or ''))
+        bm('goto', 'free', n, cut and 0 or nil)
+    else
+        enterFree({ go = n }, 'ir a marcador ' .. n)
+    end
 end
 local function take(mode)
     if not CH() then return end

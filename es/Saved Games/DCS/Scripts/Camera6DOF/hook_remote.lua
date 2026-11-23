@@ -138,6 +138,8 @@ local function viewBurst(name, now)
     if (name == 'view_free' or name == 'bm_goto' or name == 'take_free') and H.curLayer == 'CameraFree' then return false end
     -- v0.13.0: el mismo boton de tomar dos veces seguidas es el corte (dos pulsaciones en menos de 1 s, control.lua): no se bloquea
     if name:sub(1, 5) == 'take_' and H.RM.viewN == name then H.RM.viewT = now; return false end
+    -- v0.41.2: lo mismo con ir a marcador N (fuera de F11 la segunda llega mientras se entra en F11: salta igual, sin viaje)
+    if name == 'bm_goto' and H.RM.viewN == name then H.RM.viewT = now; return false end
     H.RM.viewN = name
     if now - (H.RM.viewT or -1e9) < VIEW_GAP then
         H.RM.burst = (H.RM.burst or 0) + 1

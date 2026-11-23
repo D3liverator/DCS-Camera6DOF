@@ -1,4 +1,4 @@
-# Camera6DOF v0.41.1
+# Camera6DOF v0.41.2
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -94,7 +94,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.41.1 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.41.2 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -480,7 +480,8 @@ aircraft).
 
 - **Buttons** (`bookmarks.save / next / prev / delete`): save, next, previous (they wrap around) and delete the current one.
 - **Go to number** (Touch Portal): jumps to bookmark N of F11 without going through the others. From the aircraft view it turns
-  it off and travels; from other DCS views it enters F11 and jumps.
+  it off and travels; from other DCS views it enters F11 and jumps. **Two presses in a row** (less than 1 s) of the same bookmark =
+  **cut**: the camera jumps to the bookmark without a transition, also halfway through a travel.
 - **Travel:** it lasts `bookmarks.duration` seconds (0 = jump), **starts with the speed the camera had** and arrives stopped.
   Moving an axis cancels it; asking for another bookmark mid-travel starts a new one from where it is. With levelling, the travel
   keeps the horizon straight; with tracking, the camera goes to the saved position looking at the target.

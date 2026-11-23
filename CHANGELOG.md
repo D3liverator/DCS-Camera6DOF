@@ -3,6 +3,14 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.41.2
+
+**Ir a marcador N: dos pulsaciones = corte.** El botón *Bookmark → Go to number* de Touch Portal (y su tecla de Stream Deck) funciona ahora como los botones de tomar: **pulsado dos veces seguidas (menos de 1 s) con el mismo número, la cámara salta al marcador sin transición**, también a mitad de un viaje. Una pulsación sigue siendo la transición suave de siempre; dos números distintos seguidos, o el mismo con más de 1 s entre pulsaciones, también.
+
+**Qué instalar:** el mod (`Actualizar.cmd`). Los plugins de Touch Portal y Stream Deck no cambian (no hay que reimportarlos); el configurador solo cambia de número de versión.
+
+**Qué probar:** un botón *Go to number* en F11: una pulsación = viaje suave; dos rápidas = corte al marcador. Con el viaje ya empezado, una segunda pulsación del mismo botón debe cortar en el acto.
+
 ## v0.41.1
 
 **De la órbita libre a onboard: otra vez viaje a la cámara del avión, y ahora sin tirón.**
