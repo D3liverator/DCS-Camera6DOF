@@ -12,7 +12,7 @@ import gen
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 SRC = os.path.join(ROOT, 'es', 'TouchPortal', 'Camera6DOF-Airshow.tpz2')
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'es', 'TouchPortal', 'Camera6DOF-Recorridos.tpz2')
-COLS, ROWS = 8, 5
+COLS, ROWS = 8, 4
 GRP = 'Active instance'                       # todo a la instancia activa
 random.seed(38)                               # ids estables: el archivo no cambia si no cambia el generador
 
@@ -83,32 +83,27 @@ def put(r, c, text, color, acts=(), evs=(), w=1, h=1, size=-1):
     grid[r][c] = b
 RT = lambda f, n=1: action('route', func=f, num=n)
 
-# fila 0: el recorrido elegido
-put(0, 0, '◀\nRECORRIDO', C['nav'], [RT('Previous route')])
-info = 'RECORRIDO ' + S('rt_pos') + '\n' + S('rt_name') + '\n' + S('rt_keys') + ' keyframes · ' + S('rt_len')
-put(0, 1, 'RECORRIDO\n(sin datos: entra en una misión)', C['info'], [], live(info), w=4, size=22)
-put(0, 5, 'RECORRIDO\n▶', C['nav'], [RT('Next route')])
-put(0, 6, 'NUEVO\nRECORRIDO', C['add'], [RT('New route')])
-put(0, 7, 'CÁMARA\nLIBRE F11', C['go'], [action('select', func='View: free camera (F11)')])
-# fila 1: editar keyframes (el actual = el ultimo al que se fue, se anadio o se inserto)
-put(1, 0, '◀\nKEYFRAME', C['nav'], [RT('Previous keyframe')])
-put(1, 1, 'KEYFRAME ACTUAL\n—', C['info'], [], live('KEYFRAME ACTUAL\n' + S('rt_cur')), w=2, size=24)
-put(1, 3, 'KEYFRAME\n▶', C['nav'], [RT('Next keyframe')])
-put(1, 4, 'AÑADIR\nal final', C['add'], [RT('Add keyframe')])
-put(1, 5, 'INSERTAR\ndetrás del actual', C['add'], [RT('Insert keyframe after')])
-put(1, 6, 'SUSTITUIR\nel actual', C['edit'], [RT('Replace keyframe')])
-put(1, 7, 'BORRAR\nel actual', C['del'], [RT('Delete current keyframe')])
-# fila 2: previsualizar
-put(2, 0, '▶ REPRODUCIR\n(dos veces: corte)', C['play'], [RT('Play')],
-    onoff('rt_play', C['on'], C['play']) + live('▶ REPRODUCIR\n' + S('rt_kf')), w=2)
-put(2, 2, '■\nPARAR', C['stop'], [RT('Stop')])
-put(2, 3, 'BUCLE', C['off'], [RT('Loop (on / off)')], onoff('rt_loop', C['on'], C['off']))
-put(2, 4, 'BORRAR\nel último', C['del'], [RT('Delete last keyframe')])
-put(2, 5, '▶ REPRODUCIR, ▶ RECORRIDO N y KEYFRAME N:\ndos pulsaciones rápidas = corte', C['info'], [], [], w=3, size=20)
-# fila 3: reproducir el recorrido N (dos veces seguidas = corte)
-for n in range(1, 9): put(3, n - 1, '▶ RECORRIDO\n%d' % n, C['go'], [RT('Play route number', n)])
-# fila 4: ir al keyframe N del recorrido elegido (para revisar uno a uno)
-for n in range(1, 9): put(4, n - 1, 'KEYFRAME\n%d' % n, C['kf'], [RT('Go to keyframe number', n)])
+# Como la pagina Airshow: las flechas ELIGEN (y dicen que elegirian), el boton del centro TOMA lo elegido (dos veces = corte)
+# fila 0: recorridos. El centro reproduce el elegido (verde mientras va; dice por que keyframe pasa)
+put(0, 0, '◀\nRECORRIDO', C['nav'], [RT('Previous route')], live('◀\n' + S('rt_prev_name')), w=2)
+info = '▶ ' + S('rt_name') + '\n' + S('rt_pos') + ' · ' + S('rt_keys') + ' keyframes · ' + S('rt_len') + '\n' + S('rt_kf')
+put(0, 2, 'RECORRIDO\n(sin datos: entra en una misión)', C['play'], [RT('Play')], onoff('rt_play', C['on'], C['play']) + live(info), w=4, size=22)
+put(0, 6, 'RECORRIDO\n▶', C['nav'], [RT('Next route')], live(S('rt_next_name') + '\n▶'), w=2)
+# fila 1: keyframes. El centro lleva la camara al elegido
+put(1, 0, '◀\nKEYFRAME', C['nav'], [RT('Choose: previous keyframe')], live('◀ KEYFRAME\n' + S('rt_kf_prev')), w=2)
+put(1, 2, 'KEYFRAME\n—', C['kf'], [RT('Take: chosen keyframe')], live('KEYFRAME\n' + S('rt_cur')), w=4, size=24)
+put(1, 6, 'KEYFRAME\n▶', C['nav'], [RT('Choose: next keyframe')], live('KEYFRAME ▶\n' + S('rt_kf_next')), w=2)
+# fila 2: editar el recorrido elegido (sobre el keyframe elegido)
+put(2, 0, 'AÑADIR\nal final', C['add'], [RT('Add keyframe')], w=2)
+put(2, 2, 'INSERTAR\ndetrás del elegido', C['add'], [RT('Insert keyframe after')], w=2)
+put(2, 4, 'SUSTITUIR\nel elegido', C['edit'], [RT('Replace keyframe')], w=2)
+put(2, 6, 'BORRAR\nel elegido', C['del'], [RT('Delete current keyframe')], w=2)
+# fila 3: lo demas
+put(3, 0, 'NUEVO\nRECORRIDO', C['add'], [RT('New route')])
+put(3, 1, 'BORRAR\nel último', C['del'], [RT('Delete last keyframe')])
+put(3, 2, '■\nPARAR', C['stop'], [RT('Stop')], w=2)
+put(3, 4, 'BUCLE', C['off'], [RT('Loop (on / off)')], onoff('rt_loop', C['on'], C['off']), w=2)
+put(3, 6, 'CÁMARA\nLIBRE F11', C['go'], [action('select', func='View: free camera (F11)')], w=2)
 
 page = copy.deepcopy(page0)
 page.update({'BUTTONS': grid, 'KEY_COLUMNS': COLS, 'KEY_ROWS': ROWS, 'KEY_TITLE': 'Camera6DOF Recorridos', 'KEY_ID': '1795480000038'})

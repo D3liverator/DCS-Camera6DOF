@@ -15,7 +15,7 @@
 --              | v0.14.0: take_orbit_free (orbita libre del avion elegido) | view_orbit_free (orbita libre del avion que se mira)
 --              | v0.18.0 (recorridos, route.lua): rt_add | rt_del | rt_new | rt_next | rt_prev | rt_loop | rt_play | rt_stop
 --              | v0.19.0: rt_goto (arg = numero de recorrido) | rt_kf_next | rt_kf_prev | rt_kf_goto (arg = numero) | rt_kf_set |
---              rt_kf_ins | rt_kf_del
+--              rt_kf_ins | rt_kf_del | v0.43.0: rt_kf_sel_next | rt_kf_sel_prev (elegir keyframe) | rt_kf_take (ir al elegido)
 --              | v0.21.0: cockpit_out (arg = 'id,px,py,pz,Fx,Fy,Fz,Ux,Uy,Uz': del modo cabina a onboard con la camara en esa pose)
 --     fov = FOV actual (lo lee el hook); mapa = mapa de la mision; codigoF11 = comando de DCS para entrar en F11 (lo resuelve el hook)
 return function(C)
@@ -420,6 +420,10 @@ ACT.rt_kf_goto = function(arg) local n = math.floor(tonumber(arg) or 0); if n >=
 ACT.rt_kf_set = function() if inFree() and not chaseOn() then rtCmd('kf_set') else notify('Recorridos: los keyframes se editan en la camara libre (F11), sin la vista de avion') end end
 ACT.rt_kf_ins = function() if inFree() and not chaseOn() then rtCmd('kf_ins') else notify('Recorridos: los keyframes se editan en la camara libre (F11), sin la vista de avion') end end
 ACT.rt_kf_del = function() rtCmd('kf_del') end
+-- v0.43.0: elegir keyframe (sin mover la camara) y tomar el elegido (dos veces = sin viaje)
+ACT.rt_kf_sel_next = function() rtCmd('kf_sel_next') end
+ACT.rt_kf_sel_prev = function() rtCmd('kf_sel_prev') end
+ACT.rt_kf_take = function() rtKey('kf_take') end
 ACT.rt_play = function()
     local cut = double('rt_play')
     if not inFree() then enterFree({ route = true }, 'recorrido'); return end

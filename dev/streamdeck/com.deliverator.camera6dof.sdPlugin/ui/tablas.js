@@ -1,6 +1,6 @@
 // Camera6DOF: tablas del plugin de Stream Deck. GENERADO por dev/streamdeck/gen.py: no editar a mano.
 window.C6D_TABLAS = {
- "version": 1,
+ "version": 2,
  "uuid": "com.deliverator.camera6dof",
  "actions": {
   "camera": {
@@ -396,6 +396,18 @@ window.C6D_TABLAS = {
       [
        "Go to keyframe number",
        "rt_kf_goto"
+      ],
+      [
+       "Choose: next keyframe",
+       "rt_kf_sel_next"
+      ],
+      [
+       "Choose: previous keyframe",
+       "rt_kf_sel_prev"
+      ],
+      [
+       "Take: chosen keyframe",
+       "rt_kf_take"
       ]
      ],
      "default": "rt_play"
@@ -967,12 +979,12 @@ window.C6D_TABLAS = {
   ],
   "rt_next": [
    "ROUTE >",
-   "rt_name",
+   "rt_next_name",
    ""
   ],
   "rt_prev": [
    "< ROUTE",
-   "rt_name",
+   "rt_prev_name",
    ""
   ],
   "rt_play": [
@@ -1023,6 +1035,21 @@ window.C6D_TABLAS = {
   "rt_kf_goto": [
    "KEY {n}",
    "",
+   ""
+  ],
+  "rt_kf_sel_next": [
+   "KEY >",
+   "rt_kf_next",
+   ""
+  ],
+  "rt_kf_sel_prev": [
+   "< KEY",
+   "rt_kf_prev",
+   ""
+  ],
+  "rt_kf_take": [
+   "TAKE KEY",
+   "rt_cur",
    ""
   ],
   "dof_toggle": [
@@ -1493,6 +1520,26 @@ window.C6D_TABLAS = {
    "Current keyframe for editing (3/5)"
   ],
   [
+   "rt_prev_name",
+   "Routes",
+   "Previous route (what the arrow would choose)"
+  ],
+  [
+   "rt_next_name",
+   "Routes",
+   "Next route (what the arrow would choose)"
+  ],
+  [
+   "rt_kf_prev",
+   "Routes",
+   "Previous keyframe to choose (2/5)"
+  ],
+  [
+   "rt_kf_next",
+   "Routes",
+   "Next keyframe to choose (4/5)"
+  ],
+  [
    "rt_play",
    "Routes",
    "Route playing"
@@ -1708,6 +1755,10 @@ window.C6D_TABLAS = {
   "rt_len",
   "rt_kf",
   "rt_cur",
+  "rt_prev_name",
+  "rt_next_name",
+  "rt_kf_prev",
+  "rt_kf_next",
   "rt_play",
   "rt_loop",
   "dof",

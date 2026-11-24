@@ -65,6 +65,7 @@ local T = {
     { '^Recorridos: no se puede escribir el archivo %(mira el log%)$', 'Routes: the file cannot be written (see the log)' },
     { '^Recorridos: no se puede leer el archivo %(mira el log%)$', 'Routes: the file cannot be read (see the log)' },
     { '^Recorridos: el recorrido elegido no tiene keyframes$', 'Routes: the chosen route has no keyframes' },
+    { '^(.*): keyframe (%d+)/(%d+) elegido$', '%1: keyframe %2/%3 chosen' },
     { '^Recorrido parado$', 'Route stopped' },
     { '^No existe el recorrido (%d+) %(hay (%d+)%)$', 'Route %1 does not exist (there are %2)' },
     { '^No hay recorridos: crea uno con Anadir keyframe o Nuevo recorrido$', 'There are no routes: create one with Add keyframe or New route' },

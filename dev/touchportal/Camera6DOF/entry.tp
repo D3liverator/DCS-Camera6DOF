@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 38,
+  "version": 39,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -367,7 +367,10 @@
                 "Insert keyframe after",
                 "Delete current keyframe",
                 "Play route number",
-                "Go to keyframe number"
+                "Go to keyframe number",
+                "Choose: next keyframe",
+                "Choose: previous keyframe",
+                "Take: chosen keyframe"
               ]
             },
             {
@@ -1614,6 +1617,34 @@
           "id": "camera6dof.cur.rt_cur",
           "type": "text",
           "desc": "Current keyframe for editing (3/5)",
+          "default": "",
+          "parentGroup": "Camera6DOF · Routes"
+        },
+        {
+          "id": "camera6dof.cur.rt_prev_name",
+          "type": "text",
+          "desc": "Previous route (what the arrow would choose)",
+          "default": "",
+          "parentGroup": "Camera6DOF · Routes"
+        },
+        {
+          "id": "camera6dof.cur.rt_next_name",
+          "type": "text",
+          "desc": "Next route (what the arrow would choose)",
+          "default": "",
+          "parentGroup": "Camera6DOF · Routes"
+        },
+        {
+          "id": "camera6dof.cur.rt_kf_prev",
+          "type": "text",
+          "desc": "Previous keyframe to choose (2/5)",
+          "default": "",
+          "parentGroup": "Camera6DOF · Routes"
+        },
+        {
+          "id": "camera6dof.cur.rt_kf_next",
+          "type": "text",
+          "desc": "Next keyframe to choose (4/5)",
           "default": "",
           "parentGroup": "Camera6DOF · Routes"
         },

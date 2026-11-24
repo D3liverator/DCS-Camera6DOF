@@ -530,6 +530,13 @@ function Get-Group([int]$i) {
     $g['rt_keys'] = $(if ($hasR) { [string]$s.kv['rt_keys'] } else { '' })
     $g['rt_len'] = $(if ($hasR) { [string]$s.kv['rt_len'] + ' s' } else { '' })
     $g['rt_cur'] = $(if ($hasR -and [string]$s.kv['rt_cur'] -ne '' -and [string]$s.kv['rt_cur'] -ne '0') { [string]$s.kv['rt_cur'] + '/' + [string]$s.kv['rt_keys'] } else { '' })
+    # v39: lo que elegirian las flechas: recorrido anterior / siguiente (del mod) y keyframe anterior / siguiente
+    $g['rt_prev_name'] = $(if ($hasR) { [string]$s.kv['rt_prev'] } else { '' })
+    $g['rt_next_name'] = $(if ($hasR) { [string]$s.kv['rt_next'] } else { '' })
+    $rk = 0; $rc = 0
+    if ($hasR) { [void][int]::TryParse([string]$s.kv['rt_keys'], [ref]$rk); [void][int]::TryParse([string]$s.kv['rt_cur'], [ref]$rc) }
+    $g['rt_kf_next'] = $(if ($rk -gt 0) { [string]$(if ($rc -gt 0) { $rc % $rk + 1 } else { 1 }) + '/' + $rk } else { '' })
+    $g['rt_kf_prev'] = $(if ($rk -gt 0) { [string]$(if ($rc -gt 0) { ($rc + $rk - 2) % $rk + 1 } else { $rk }) + '/' + $rk } else { '' })
     $g['rt_kf'] = $(if ($hasR -and $g['rt_play'] -eq 'On') { $(if ([string]$s.kv['rt_kf'] -eq '0') { 'travel' } else { [string]$s.kv['rt_kf'] + '/' + [string]$s.kv['rt_keys'] }) } else { '' })
     # v0.22.0: modo cabina (Apagado / Dentro / Fuera) y su color (verde dentro, ambar fuera)
     $cp = $(if ($live) { [string]$s.kv['cockpit'] } else { '0' })
@@ -580,7 +587,7 @@ $DKEYS = @('dof_sel', 'dof_sel_dist', 'dof_tgt', 'dof_phase', 'dof_f', 'dof_f_se
            'dof_sel_prev', 'dof_sel_next', 'dof_f_prev', 'dof_f_next', 'dof_profile_prev', 'dof_profile_next', 'dof_focal')
 $TKEYS = @('tgt_name', 'tgt_type', 'tgt_n', 'tgt_dist', 'tgt_alt', 'tgt_agl', 'tgt_spd')
 # v38: datos de los recorridos (el elegido, su posicion, keyframes y duracion, por donde va y el keyframe actual de edicion)
-$RKEYS = @('rt_name', 'rt_pos', 'rt_keys', 'rt_len', 'rt_kf', 'rt_cur')
+$RKEYS = @('rt_name', 'rt_pos', 'rt_keys', 'rt_len', 'rt_kf', 'rt_cur', 'rt_prev_name', 'rt_next_name', 'rt_kf_prev', 'rt_kf_next')
 $tick = @{}
 function Tick-Info([string]$g, [string]$kind, $data, $keys, [bool]$only) {
     $sig = ($keys | ForEach-Object { [string]$data[$_] }) -join "`t"

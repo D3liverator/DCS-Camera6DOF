@@ -116,6 +116,15 @@ R.goto2=dd(W.cam.p,{x=o.x,y=o.y+800,z=o.z}); W.frame(20)
 R.stGoto=BUS.sent(47700)[#BUS.sent(47700)] or ''
 local before={x=W.cam.p.x,y=W.cam.p.y,z=W.cam.p.z}
 sendN('rt_goto',9); W.frame(30); R.goto9=dd(W.cam.p,before)
+-- v0.43.0: elegir keyframe sin mover la camara y tomar el elegido; nombres de los recorridos anterior y siguiente
+send('rt_stop'); W.frame(5); send('rt_prev'); W.frame(10)                    -- recorrido 1 (P1, PN)
+local here={x=o.x-500,y=o.y+400,z=o.z-500}; setcam(here,{x=1,y=0,z=0},{x=0,y=1,z=0}); W.frame(5)
+send('rt_kf_sel_next'); W.frame(15); R.selA=BUS.sent(47700)[#BUS.sent(47700)] or ''
+send('rt_kf_sel_next'); W.frame(15); R.selB=BUS.sent(47700)[#BUS.sent(47700)] or ''
+R.selStill=dd(W.cam.p,here)
+send('rt_kf_take'); W.frame(80); R.take=dd(W.cam.p,kfile()[1])
+send('rt_kf_sel_prev'); W.frame(5); send('rt_kf_take'); W.frame(1); send('rt_kf_take'); W.frame(4); R.takeCut=dd(W.cam.p,kfile()[2])
+R.stNames=BUS.sent(47700)[#BUS.sent(47700)] or ''
 R.hl=slurp(DIR..'Logs/Camera6DOF_Hook.log'); R.el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 """)
 R = lua.globals().R
@@ -159,5 +168,8 @@ chk('R23. Borrar keyframe actual', R.kfDel)
 chk('R24. Reproducir recorrido N: elige el 2 y lo reproduce (corte)', R.goto2 < 0.5 and 'rt=Recorrido%202 ' in R.stGoto and 'rt_i=2 ' in R.stGoto, (R.goto2, R.stGoto[-120:]))
 chk('R25. recorrido N que no existe: no hace nada', R.goto9 < 0.01, R.goto9)
 el, hl = R.el, R.hl
+chk('R26. v0.43.0: elegir keyframe siguiente cambia el elegido (2, luego da la vuelta al 1) sin mover la camara', 'rt_cur=2' in R.selA and 'rt_cur=1' in R.selB and R.selStill < 0.01, (R.selA[-60:], R.selB[-60:], R.selStill))
+chk('R27. tomar el keyframe elegido lleva la camara a el; dos veces seguidas, sin viaje', R.take < 0.5 and R.takeCut < 0.5, (R.take, R.takeCut))
+chk('R28. el estado lleva los recorridos anterior y siguiente (lo que elegirian las flechas)', 'rt_prev=Recorrido%202' in R.stNames and 'rt_next=Recorrido%202' in R.stNames, R.stNames[-120:])
 chk('R17. sin errores', 'ERROR' not in el and 'ERROR' not in hl, (re.findall(r'ERROR[^\n]*', el + hl) or [''])[0])
 shutil.rmtree(DIR, ignore_errors=True)

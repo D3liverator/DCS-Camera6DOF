@@ -1,4 +1,4 @@
-# Camera6DOF v0.42.0
+# Camera6DOF v0.43.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -50,7 +50,7 @@ Saved Games/DCS/Scripts/Camera6DOF/      sus módulos, el vigilante de instancia
                                          y c6input.dll (lectura directa de los mandos)
 TouchPortal/Camera6DOF.tpp        plugin de Touch Portal
 TouchPortal/Camera6DOF-Airshow.tpz2  página de Touch Portal lista para usar (13×8, una mitad por instancia)
-TouchPortal/Camera6DOF-Recorridos.tpz2  página de Touch Portal para crear, editar y previsualizar recorridos (8×5)
+TouchPortal/Camera6DOF-Recorridos.tpz2  página de Touch Portal para crear, editar y previsualizar recorridos (8×4)
 StreamDeck/com.deliverator.camera6dof.streamDeckPlugin   plugin de Stream Deck (doble clic para instalarlo)
 ```
 
@@ -94,7 +94,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.42.0 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.43.0 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -770,7 +770,7 @@ destino sigue a la ventana de DCS activa y si el plugin arranca el vigilante de 
 | Camera | Base speed | Translation + / −, Turn + / −, Reset | se repite |
 | Aircraft view | Choose, take, go now | *Choose* (elige sin mover la cámara): avión, cámara a bordo y marcador siguiente / anterior. *Take* (lleva la cámara a lo elegido): orbit, onboard, free camera, free orbit, cockpit. *Cockpit: leave / return*. *Go now*: avión siguiente / anterior, líder del grupo. *View*: F2, onboard, F11, free orbit | — |
 | Bookmarks | Bookmark | Save, Next, Previous, Delete, Go to number (con el número) | — |
-| Routes | Route | Add / delete last keyframe, New route, Next / previous route, Play, Stop, Loop, Next / previous keyframe, Replace, Insert after, Delete current keyframe, Play route number, Go to keyframe number | — |
+| Routes | Route | Add / delete last keyframe, New route, Next / previous route, Play, Stop, Loop, Next / previous keyframe, Replace, Insert after, Delete current keyframe, Play route number, Go to keyframe number, Choose: next / previous keyframe, Take: chosen keyframe | — |
 | Depth of field | Focus, aperture, lens | On / off; Focus: previous / next aircraft, take, follow the target, automatic, take / automatic (toggle); Aperture: open / close one stop, take; Lens: previous / next profile, take; Autofocus mode; On-screen notice | — |
 | Depth of field | Set a value | ajuste de `LensDOF.cfg` (o perfil), valor, *Instant* / *With transition* | — |
 | Instances | Switch DCS window and target | Instance 1, Instance 2, The other instance (trae al frente esa ventana y la hace destino; necesita el vigilante, ver «Varias instancias de DCS»); Target only: instance 1 / 2 / toggle | — |
@@ -831,22 +831,22 @@ has elegido otro avión: entonces pasa el foco a ese. *APERTURA* y
 
 ### Página «Camera6DOF Recorridos»
 
-`TouchPortal\Camera6DOF-Recorridos.tpz2` (8 × 5, necesita el plugin v38 o posterior) es para **crear, editar y previsualizar los
-recorridos de cámara** desde la tableta. Todo va a la **instancia activa**: vale con una o con dos instancias de DCS. Los
-keyframes se guardan con la cámara libre (F11) tal como esté (posición, orientación y zoom), con `bookmarks.route_time` segundos
-para llegar; los nombres y los tiempos de cada keyframe se cambian en el configurador (Marcadores y DCS → Recorridos).
+`TouchPortal\Camera6DOF-Recorridos.tpz2` (8 × 4, necesita el plugin v39 o posterior) es para **crear, editar y previsualizar los
+recorridos de cámara** desde la tableta. Funciona como la página Airshow: **las flechas eligen** (y dicen qué elegirían) y **el
+botón del centro toma** lo elegido; pulsado dos veces seguidas, **sin viaje** (corte). Todo va a la **instancia activa**: vale con
+una o con dos instancias de DCS. Los keyframes se guardan con la cámara libre (F11) tal como esté (posición, orientación y zoom),
+con `bookmarks.route_time` segundos para llegar; los nombres y los tiempos de cada keyframe se cambian en el configurador
+(Marcadores y DCS → Recorridos).
 
 | Fila | Botones |
 |---|---|
-| 1 | ◀ recorrido · **RECORRIDO** (nombre, posición, keyframes y duración del elegido) · recorrido ▶ · nuevo recorrido · cámara libre F11 |
-| 2 | ◀ keyframe · **KEYFRAME ACTUAL** · keyframe ▶ · añadir al final · insertar detrás del actual · sustituir el actual · borrar el actual |
-| 3 | **REPRODUCIR** (verde mientras se reproduce; muestra por qué keyframe va) · parar · bucle (verde si está puesto) · borrar el último |
-| 4 | reproducir el recorrido 1 … 8 |
-| 5 | ir al keyframe 1 … 8 del recorrido elegido |
+| 1 | ◀ recorrido · **RECORRIDO** (el elegido: nombre, posición, keyframes y duración; pulsado lo **reproduce**, verde mientras va y dice por qué keyframe pasa) · recorrido ▶ |
+| 2 | ◀ keyframe · **KEYFRAME** (el elegido; pulsado **lleva la cámara** a él) · keyframe ▶ |
+| 3 | añadir al final · insertar detrás del elegido · sustituir el elegido (por la cámara) · borrar el elegido |
+| 4 | nuevo recorrido · borrar el último · parar · bucle (verde si está puesto) · cámara libre F11 |
 
-Las flechas de keyframe y los botones de la fila 5 **llevan la cámara** a ese keyframe (con la transición de los marcadores): así
-se revisa uno a uno y se corrige con *SUSTITUIR*. Pulsados dos veces seguidas, *REPRODUCIR* y los de las filas 4 y 5 van **sin
-viaje** (corte). Mover un eje durante la reproducción la suelta.
+Para revisar un recorrido: elige un keyframe con las flechas (la cámara no se mueve), tómalo con el centro, corrígelo con los ejes y
+*SUSTITUIR*. Mover un eje durante la reproducción la suelta.
 
 ### Control remoto desde otros programas
 

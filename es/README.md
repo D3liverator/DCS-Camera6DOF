@@ -1,4 +1,4 @@
-# Camera6DOF v0.42.0
+# Camera6DOF v0.43.0
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -50,7 +50,7 @@ Saved Games/DCS/Scripts/Camera6DOF/      its modules, the instance watcher (Came
                                          and c6input.dll (direct reading of the controllers)
 TouchPortal/Camera6DOF.tpp        Touch Portal plugin
 TouchPortal/Camera6DOF-Airshow.tpz2  ready-made Touch Portal page (13×8, one half per instance)
-TouchPortal/Camera6DOF-Recorridos.tpz2  Touch Portal page to create, edit and preview routes (8×5)
+TouchPortal/Camera6DOF-Recorridos.tpz2  Touch Portal page to create, edit and preview routes (8×4)
 StreamDeck/com.deliverator.camera6dof.streamDeckPlugin   Stream Deck plugin (double-click to install it)
 ```
 
@@ -95,7 +95,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.42.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.43.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -782,7 +782,7 @@ whether the target follows the active DCS window and whether the plugin starts t
 | Camera | Base speed | Translation + / −, Turn + / −, Reset | repeats |
 | Aircraft view | Choose, take, go now | *Choose* (picks without moving the camera): next / previous aircraft, onboard camera and bookmark. *Take* (takes the camera to what is chosen): orbit, onboard, free camera, free orbit, cockpit. *Cockpit: leave / return*. *Go now*: next / previous aircraft, group leader. *View*: F2, onboard, F11, free orbit | — |
 | Bookmarks | Bookmark | Save, Next, Previous, Delete, Go to number (with the number) | — |
-| Routes | Route | Add / delete last keyframe, New route, Next / previous route, Play, Stop, Loop, Next / previous keyframe, Replace, Insert after, Delete current keyframe, Play route number, Go to keyframe number | — |
+| Routes | Route | Add / delete last keyframe, New route, Next / previous route, Play, Stop, Loop, Next / previous keyframe, Replace, Insert after, Delete current keyframe, Play route number, Go to keyframe number, Choose: next / previous keyframe, Take: chosen keyframe | — |
 | Depth of field | Focus, aperture, lens | On / off; Focus: previous / next aircraft, take, follow the target, automatic, take / automatic (toggle); Aperture: open / close one stop, take; Lens: previous / next profile, take; Autofocus mode; On-screen notice | — |
 | Depth of field | Set a value | setting of `LensDOF.cfg` (or profile), value, *Instant* / *With transition* | — |
 | Instances | Switch DCS window and target | Instance 1, Instance 2, The other instance (brings that window to the front and makes it the target; needs the watcher, see «Several DCS instances»); Target only: instance 1 / 2 / toggle | — |
@@ -843,22 +843,22 @@ that one. *APERTURE* and *LENS* move to the chosen f-number and profile with the
 
 ### «Camera6DOF Recorridos» page
 
-`TouchPortal\Camera6DOF-Recorridos.tpz2` (8 × 5, needs plugin v38 or later) is for **creating, editing and previewing camera
-routes** from the tablet. Everything goes to the **active instance**: it works with one or two DCS instances. Keyframes are saved
-from the free camera (F11) as it is (position, orientation and zoom), with `bookmarks.route_time` seconds to get there; the names and
-the time of each keyframe are changed in the configurator (Bookmarks and DCS → Routes). Its button labels are in Spanish.
+`TouchPortal\Camera6DOF-Recorridos.tpz2` (8 × 4, needs plugin v39 or later) is for **creating, editing and previewing camera
+routes** from the tablet. It works like the Airshow page: **the arrows choose** (and show what they would choose) and **the centre
+button takes** what is chosen; pressed twice in a row, **without travel** (cut). Everything goes to the **active instance**: it works
+with one or two DCS instances. Keyframes are saved from the free camera (F11) as it is (position, orientation and zoom), with
+`bookmarks.route_time` seconds to get there; the names and the time of each keyframe are changed in the configurator (Bookmarks and
+DCS → Routes). Its button labels are in Spanish.
 
 | Row | Buttons |
 |---|---|
-| 1 | ◀ route · **ROUTE** (name, position, keyframes and duration of the chosen one) · route ▶ · new route · free camera F11 |
-| 2 | ◀ keyframe · **CURRENT KEYFRAME** · keyframe ▶ · add at the end · insert after the current one · replace the current one · delete the current one |
-| 3 | **PLAY** (green while playing; shows which keyframe it is at) · stop · loop (green when on) · delete the last one |
-| 4 | play route 1 … 8 |
-| 5 | go to keyframe 1 … 8 of the chosen route |
+| 1 | ◀ route · **ROUTE** (the chosen one: name, position, keyframes and duration; pressing it **plays** it, green while playing and showing which keyframe it is at) · route ▶ |
+| 2 | ◀ keyframe · **KEYFRAME** (the chosen one; pressing it **takes the camera** there) · keyframe ▶ |
+| 3 | add at the end · insert after the chosen one · replace the chosen one (with the camera) · delete the chosen one |
+| 4 | new route · delete the last one · stop · loop (green when on) · free camera F11 |
 
-The keyframe arrows and the row 5 buttons **take the camera** to that keyframe (with the bookmark transition): that is how you
-check them one by one and fix them with *REPLACE*. Pressed twice in a row, *PLAY* and the row 4 and 5 buttons go **without
-travel** (cut). Moving an axis during playback releases it.
+To review a route: choose a keyframe with the arrows (the camera does not move), take it with the centre, fix it with the axes and
+*REPLACE*. Moving an axis during playback releases it.
 
 ### Remote control from other programs
 

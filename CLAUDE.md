@@ -181,10 +181,10 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     del pie `NX_CREDIT`); al cambiar de carpeta se suelta `fileHandle` y se carga la configuración de la nueva (con cambios sin
     guardar, solo se avisa). `nxFound()` lo enseña en Primeros pasos, y debajo `nxLogInfo()` la **última sesión de DCS** según `Logs\Camera6DOF_Hook.log` (`cfgInfo.log` = `logParse()` de `ui_c.js`: versión cargada, DLL, mandos, ejes y botones en lectura directa, colgados, avisos; lee líneas literales del log: **si cambia el texto de una línea `entrada directa:` o la de carga del hook, cambiar `logParse` y K14-K18**). Prueba `t_cfg_carpeta.py` con `dev/tests/fakefs.js`
     (File System Access API de mentira: `__fs.dir`, `__fs.pick`). **Varias instancias** (v0.41.0): `Saved Games` con varias carpetas `DCS*` las conecta todas (`cfgMirrors`: la principal es `DCS`; `mirrorScan` lee el puerto de cada una y si es igual; `saveFile` → `mirrorSave` escribe en cada una el mismo `toLua` con su `udp_port`; `nxInstances()` lo enseña; K8-K8f). «Soltar ejes colgados» (`axis_release`) solo se enseña en Avanzado → El mod con `input_source` distinto de `auto` (`nxRelease`); el mod lo sigue aplicando a los ejes que van por DCS.
-- `TouchPortal/Camera6DOF.tpp` — **generado** (`dev/touchportal/build.sh`). `Camera6DOF-Recorridos.tpz2` — **generada** por `dev/touchportal/pagina_recorridos.py` (8 × 5, todo a la instancia activa; clona un botón de la página Airshow y pone acciones y eventos del plugin; eventos `rtinfo`, `rt_play`, `rt_loop` del plugin v38; `t_pagina_tp.py` R1-R7: si cambia el plugin, volver a generarla). `Camera6DOF-Airshow.tpz2` = la página del usuario (13 × 8,
+- `TouchPortal/Camera6DOF.tpp` — **generado** (`dev/touchportal/build.sh`). `Camera6DOF-Recorridos.tpz2` — **generada** por `dev/touchportal/pagina_recorridos.py` (8 × 4, como la Airshow: flechas que eligen y centro que toma; todo a la instancia activa; clona un botón de la página Airshow y pone acciones y eventos del plugin; eventos `rtinfo`, `rt_play`, `rt_loop` del plugin v38; estados `rt_prev_name` / `rt_next_name` (del mod, `rt_prev` / `rt_next` del estado) y `rt_kf_prev` / `rt_kf_next` (los calcula el plugin) y órdenes `rt_kf_sel_next|prev` (elegir keyframe sin mover la cámara) y `rt_kf_take` (ir al elegido) del v39; `t_pagina_tp.py` R1-R7: si cambia el plugin, volver a generarla). `Camera6DOF-Airshow.tpz2` = la página del usuario (13 × 8,
   una mitad por instancia), pasada al plugin actual con `dev/touchportal/pagina_v29.py` desde su exportación.
 
-- `StreamDeck/com.deliverator.camera6dof.streamDeckPlugin` — **generado** (`dev/streamdeck/build.sh`): plugin de Stream Deck (v1, en
+- `StreamDeck/com.deliverator.camera6dof.streamDeckPlugin` — **generado** (`dev/streamdeck/build.sh`): plugin de Stream Deck (v2, en
   inglés), en Node.js 20 (el que trae Stream Deck 6.4+; `manifest.json` `Nodejs`, SDK 2, solo Windows). Fuentes en
   `dev/streamdeck/`: `gen.py` (importa las tablas de `dev/touchportal/gen.py`: una orden nueva allí necesita su entrada en `AUTO`
   —rótulo, dato y luz de la tecla— o `gen.py` falla; genera `manifest.json`, `bin/tablas.js`, `ui/tablas.js` e iconos),
@@ -293,7 +293,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   de grabaciones antiguas (`oldCall`): si cambia el formato, añadir allí la conversión.
 - **Codificaciones:** `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2; `switch_instance.ps1` ASCII;
   `*.cmd` CRLF (`.gitattributes`); `LEEME.md` UTF-8.
-- **Plugin de Touch Portal** (v38, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
+- **Plugin de Touch Portal** (v39, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
   `tablas.ps1` (texto de cada opción → orden del mod, en inglés y con los textos antiguos en español para las páginas viejas; textos
   de los estados; `$STATEDEFS`). `plugin.ps1` (a mano) carga `tablas.ps1`. Al cambiarlo: subir `VERSION` en `gen.py` y decir al
   usuario que lo reimporte. Estructura: subcategorías (`subCategoryId`, API 7) para acciones y eventos; `parentGroup` para los

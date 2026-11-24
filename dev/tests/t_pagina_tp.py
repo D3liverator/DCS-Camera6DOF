@@ -46,7 +46,7 @@ dr = json.loads(zipfile.ZipFile(ES + 'TouchPortal/Camera6DOF-Recorridos.tpz2').r
 pg = json.loads(dr['pages'][0]); bad, n = [], {'a': 0, 'e': 0}
 walk(pg)
 B = [b for r in pg['BUTTONS'] for b in r if b]
-chk('R1. pagina de recorridos: %d acciones y %d eventos del plugin del paquete, con opciones que existen' % (n['a'], n['e']), n['a'] >= 28 and n['e'] >= 8 and not bad, bad[:5])
+chk('R1. pagina de recorridos: %d acciones y %d eventos del plugin del paquete, con opciones que existen' % (n['a'], n['e']), n['a'] >= 15 and n['e'] >= 8 and not bad, bad[:5])
 sr = json.dumps(dr, ensure_ascii=False)
 usedr = set(re.findall(r'camera6dof\.(?:cur|i1|i2)\.[a-z_0-9]+', sr))
 chk('R2. lee solo estados que existen, todos de la instancia activa', usedr and not (usedr - ids) and all('.cur.' in u for u in usedr), sorted(usedr))
@@ -55,7 +55,9 @@ evv = set(e.get('kVal', '').split(':')[0] for b in B for e in b['E'] if e.get('K
 chk('R3. todas las ordenes y eventos van a la instancia activa (vale con una o con dos instancias)', insts == {'Active instance'} and evv == {'Active instance'}, (insts, evv))
 funcs = set(v['VAL'] for b in B for a in b['A'] for v in a.get('kVals', []) if v['ID'] == 'camera6dof.act.route.func')
 allrt = set(dict((x['id'], x) for x in ACT['camera6dof.act.route']['data'])['camera6dof.act.route.func']['valueChoices'])
-chk('R4. estan todas las ordenes de recorridos', funcs == allrt, sorted(allrt - funcs))
+want = {'Previous route', 'Next route', 'Play', 'Choose: previous keyframe', 'Choose: next keyframe', 'Take: chosen keyframe', 'Add keyframe', 'Insert keyframe after',
+        'Replace keyframe', 'Delete current keyframe', 'New route', 'Delete last keyframe', 'Stop', 'Loop (on / off)'}
+chk('R4. como la pagina Airshow: flechas que eligen y centro que toma (recorrido y keyframe); sin los botones de recorrido N / keyframe N', funcs == want, (sorted(want - funcs), sorted(funcs - want)))
 emp = [x for r in pg['BUTTONS'] for x in r if not x]
 chk('R5b. las casillas vacias son {} como en las paginas de Touch Portal (con null deja de dibujar la pagina)', len(pg['BUTTONS']) == 15 and all(len(r) == 15 for r in pg['BUTTONS']) and all(x == {} for x in emp), set(map(repr, emp)))
 cells = sum(b['COLS'] * b['ROWS'] for b in B)
@@ -63,7 +65,7 @@ chk('R5. la rejilla (%dx%d) esta entera, sin botones que se pisen' % (pg['KEY_CO
 ev = lambda k: [e.get('kVal') for b in B for e in b['E'] if e.get('kID') == 'camera6dof.ev.' + k]
 chk('R6. reproduciendo y bucle cambian de color; el recorrido, el keyframe actual y por donde va se refrescan (eventos A y B)',
     ev('rt_play') == ['Active instance: On', 'Active instance: Off'] and ev('rt_loop') == ['Active instance: On', 'Active instance: Off']
-    and len(ev('rtinfo')) == 6 and all(x in sr for x in ('camera6dof.cur.rt_name', 'camera6dof.cur.rt_cur', 'camera6dof.cur.rt_kf')), (ev('rt_play'), ev('rt_loop'), len(ev('rtinfo'))))
+    and len(ev('rtinfo')) == 12 and all(x in sr for x in ('camera6dof.cur.rt_name', 'camera6dof.cur.rt_cur', 'camera6dof.cur.rt_kf', 'camera6dof.cur.rt_prev_name', 'camera6dof.cur.rt_next_name', 'camera6dof.cur.rt_kf_prev', 'camera6dof.cur.rt_kf_next')), (ev('rt_play'), ev('rt_loop'), len(ev('rtinfo'))))
 import subprocess, tempfile
 tmp = tempfile.mktemp(suffix='.tpz2')
 subprocess.run([__import__('sys').executable, REPO + 'dev/touchportal/pagina_recorridos.py', tmp], check=True, capture_output=True)

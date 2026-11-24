@@ -164,9 +164,9 @@ ev = [m['value'] for m in msgs[n0:] if m.get('type') == 'stateUpdate' and m['id'
 chk('P7. evento de refresco de los textos de la profundidad de campo (A / B)', any(v.startswith('Instance 1: ') for v in ev) and any(v.startswith('Active instance: ') for v in ev), ev[:4])
 ev = [m['value'] for m in msgs[n0:] if m.get('type') == 'stateUpdate' and m['id'] == 'camera6dof.ev_rtinfo']
 evp = [m['value'] for m in msgs[n0:] if m.get('type') == 'stateUpdate' and m['id'] in ('camera6dof.ev_rt_play', 'camera6dof.ev_rt_loop')]
-chk('P7a. v38: recorridos: evento de refresco de sus textos (A / B) y eventos de reproduciendo y bucle (On / Off), por instancia y de la activa',
+chk('P7a. v38-39: recorridos (keyframe que elegirian las flechas: 2/4 y 4/4): evento de refresco de sus textos (A / B) y eventos de reproduciendo y bucle (On / Off), por instancia y de la activa',
     any(v.startswith('Instance 1: ') for v in ev) and any(v.startswith('Active instance: ') for v in ev) and 'Active instance: On' in evp and S.get('camera6dof.cur.rt_loop') == 'Off'
-    and S.get('camera6dof.cur.rt_cur') == '3/4' and S.get('camera6dof.cur.rt_pos') == '[1/2]', (ev[:3], evp[:4]))
+    and S.get('camera6dof.cur.rt_cur') == '3/4' and S.get('camera6dof.cur.rt_pos') == '[1/2]' and S.get('camera6dof.cur.rt_kf_next') == '4/4' and S.get('camera6dof.cur.rt_kf_prev') == '2/4', (ev[:3], evp[:4]))
 # v30: boton del mando para Touch Portal: el aviso C6E1 del mod pasa al estado del evento (Pressed / Released); el mismo aviso de la
 # otra instancia en menos de 0,5 s (las dos leen el mismo mando) no se repite
 n1 = len(msgs)

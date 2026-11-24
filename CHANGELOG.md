@@ -3,6 +3,21 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.43.0
+
+**Página de recorridos como la de elegir y tomar** (Touch Portal, plugin v39).
+
+- **Las flechas eligen y el centro toma**, como en la página Airshow con los aviones y los marcadores:
+  - **Recorridos:** ◀ / ▶ eligen el recorrido y muestran el **nombre** del que elegirían; el botón central (nombre, posición, keyframes y duración del elegido) lo **reproduce** al pulsarlo (dos veces = corte), y se pone verde mientras va.
+  - **Keyframes:** ◀ / ▶ eligen el keyframe **sin mover la cámara** y muestran cuál elegirían (2/5); el central dice cuál está elegido y, al pulsarlo, **lleva la cámara** a él (dos veces = sin viaje).
+- Fuera los botones *▶ RECORRIDO 1 … 8* y *KEYFRAME 1 … 8*: la página queda en 8 × 4. Añadir, insertar, sustituir y borrar trabajan sobre el keyframe elegido.
+- **Mod:** órdenes nuevas *Choose: next / previous keyframe* (`rt_kf_sel_next`, `rt_kf_sel_prev`) y *Take: chosen keyframe* (`rt_kf_take`); el estado lleva los nombres de los recorridos anterior y siguiente. Las órdenes de antes (*Next / previous keyframe*, que van al keyframe directamente) siguen igual.
+- **Plugin de Touch Portal v39:** esas órdenes y los estados *Previous / Next route* y *Previous / Next keyframe to choose*. **Plugin de Stream Deck 1.2:** las mismas órdenes; las teclas de recorrido anterior / siguiente muestran el nombre del que elegirían.
+
+**Qué instalar:** el mod (`Actualizar.cmd`); reimportar el plugin de Touch Portal (`TouchPortal\Camera6DOF.tpp`) y la página `TouchPortal\Camera6DOF-Recorridos.tpz2` (borra antes la anterior). Si usas Stream Deck, reinstala su plugin.
+
+**Qué probar:** en la página de recorridos, las flechas de recorrido deben mostrar los nombres de al lado y el centro reproducir; las de keyframe deben cambiar el número sin mover la cámara, y el centro llevarla al elegido.
+
 ## v0.42.0
 
 **Recorridos sin efecto «elástico»** y **página de Touch Portal para los recorridos** (con el plugin v38).

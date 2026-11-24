@@ -463,6 +463,21 @@ function RT.command(op, map, fov, n, cut)
         return
     end
     -- v0.19.0: editar keyframes desde el juego (el actual = el ultimo al que se fue, se anadio o se inserto)
+    -- v0.43.0 (pagina de recorridos como la de elegir y tomar): elegir el keyframe anterior / siguiente sin mover la camara, y
+    -- tomar el elegido (ir a el)
+    if op == 'kf_sel_next' or op == 'kf_sel_prev' then
+        if not r or #r.keys == 0 then notify('Recorridos: el recorrido elegido no tiene keyframes'); return end
+        local c = cursor(map, i, r)
+        local j
+        if op == 'kf_sel_next' then j = c and (c % #r.keys + 1) or 1 else j = c and ((c - 2) % #r.keys + 1) or #r.keys end
+        setCursor(map, i, j)
+        notify(string.format('%s: keyframe %d/%d elegido', r.name, j, #r.keys))
+        return
+    end
+    if op == 'kf_take' then
+        if not r or #r.keys == 0 then notify('Recorridos: el recorrido elegido no tiene keyframes'); return end
+        op, n = 'kf_goto', cursor(map, i, r) or 1
+    end
     if op == 'kf_next' or op == 'kf_prev' or op == 'kf_goto' then
         if not r or #r.keys == 0 then notify('Recorridos: el recorrido elegido no tiene keyframes'); return end
         local c = cursor(map, i, r)
@@ -554,8 +569,11 @@ function RT.publish(now, map)
     local r = list[i]
     local total = 0
     if r then total = RT.curve(r).total end
+    -- v0.43.0: nombres de los recorridos anterior y siguiente (lo que elegirian las flechas)
+    local pn, nn = '', ''
+    if #list > 1 then pn = list[(i - 2) % #list + 1].name; nn = list[i % #list + 1].name end
     C.hookSend('rt', table.concat({ c(r and r.name or ''), i, #list, r and #r.keys or 0, p and 1 or 0, (r and r.loop) and 1 or 0,
-        p and p.kf or 0, string.format('%.1f', total), r and cursor(map, i, r) or 0 }, '\t'))
+        p and p.kf or 0, string.format('%.1f', total), r and cursor(map, i, r) or 0, c(pn), c(nn) }, '\t'))
 end
 function RT.reset() if RT.play then RT.play = nil end; RT.force = true; RT.cache = {}; RT.cur = {} end
 

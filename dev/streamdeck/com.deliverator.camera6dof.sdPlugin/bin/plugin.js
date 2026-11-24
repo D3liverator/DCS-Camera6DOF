@@ -193,6 +193,12 @@ function getGroup(i) {
     g.rt_keys = hasR ? S(kv.rt_keys) : '';
     g.rt_len = hasR ? S(kv.rt_len) + ' s' : '';
     g.rt_cur = hasR && S(kv.rt_cur) !== '' && S(kv.rt_cur) !== '0' ? S(kv.rt_cur) + '/' + S(kv.rt_keys) : '';
+    // v1.2: lo que elegirian las flechas (como Get-Group del plugin de Touch Portal v39)
+    g.rt_prev_name = hasR ? S(kv.rt_prev) : '';
+    g.rt_next_name = hasR ? S(kv.rt_next) : '';
+    const rk = hasR ? (parseInt(S(kv.rt_keys), 10) || 0) : 0, rc = hasR ? (parseInt(S(kv.rt_cur), 10) || 0) : 0;
+    g.rt_kf_next = rk > 0 ? (rc > 0 ? rc % rk + 1 : 1) + '/' + rk : '';
+    g.rt_kf_prev = rk > 0 ? (rc > 0 ? (rc + rk - 2) % rk + 1 : rk) + '/' + rk : '';
     g.rt_kf = hasR && g.rt_play === 'On' ? (S(kv.rt_kf) === '0' ? 'travel' : S(kv.rt_kf) + '/' + S(kv.rt_keys)) : '';
     const cp = live ? S(kv.cockpit) : '0';
     g.cockpit = T.T_COCKPIT[cp === '1' || cp === '2' ? cp : '0'];

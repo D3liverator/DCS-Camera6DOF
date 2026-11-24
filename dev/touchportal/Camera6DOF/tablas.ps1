@@ -1,6 +1,6 @@
 ﻿# Camera6DOF: tablas del plugin de Touch Portal. GENERADO por dev/touchportal/gen.py: no editar a mano.
 # Texto de cada opcion (en ingles y, para las paginas antiguas, en espanol; sin acentos y en minusculas) -> orden del mod.
-$PLUGIN_VERSION = 38
+$PLUGIN_VERSION = 39
 $CAM = @{
     'tracking' = 'track'
     'seguimiento' = 'track'
@@ -128,6 +128,9 @@ $RT = @{
     'borrar keyframe actual' = 'rt_kf_del'
     'play route number' = 'rt_goto'
     'go to keyframe number' = 'rt_kf_goto'
+    'choose: next keyframe' = 'rt_kf_sel_next'
+    'choose: previous keyframe' = 'rt_kf_sel_prev'
+    'take: chosen keyframe' = 'rt_kf_take'
 }
 $DOF = @{
     'on / off' = 'dof_toggle'
@@ -346,6 +349,10 @@ $STATEDEFS = @(
     ,@('rt_len', 'Routes: Duration of the chosen route (without the initial travel)', '')
     ,@('rt_kf', 'Routes: Keyframe the route is at (2/5; "travel" on the way to the first)', '')
     ,@('rt_cur', 'Routes: Current keyframe for editing (3/5)', '')
+    ,@('rt_prev_name', 'Routes: Previous route (what the arrow would choose)', '')
+    ,@('rt_next_name', 'Routes: Next route (what the arrow would choose)', '')
+    ,@('rt_kf_prev', 'Routes: Previous keyframe to choose (2/5)', '')
+    ,@('rt_kf_next', 'Routes: Next keyframe to choose (4/5)', '')
     ,@('rt_play', 'Routes: Route playing', 'Off')
     ,@('rt_loop', 'Routes: Loop of the chosen route', 'Off')
     ,@('dof', 'Depth of field: Depth of field', 'Not installed')
