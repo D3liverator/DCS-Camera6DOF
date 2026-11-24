@@ -3,6 +3,22 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.44.0
+
+**Recorridos con velocidad por tramo y curva redondeada.** Antes cada keyframe se alcanzaba en sus segundos y la cámara pasaba exactamente por él, y el movimiento se veía «elástico». Ahora:
+
+- **Forma siempre redondeada** (B-spline): empieza en el primer keyframe y acaba en el último; por los de en medio **no pasa exactamente**, se acerca a ellos sin picos ni lazos (en una esquina de 90°, corta un sexto de la diagonal). Cuanto más juntos los keyframes, más se ciñe a ellos.
+- **Velocidad por tramo en m/s:** cada keyframe guarda la del tramo que llega a él, y la cámara la mantiene constante en todo el tramo.
+- **Transición suave entre tramos:** la velocidad pasa de la de un tramo a la del siguiente poco a poco, en los segundos de **transición** del recorrido (por defecto `bookmarks.route_blend` = 3 s; cada recorrido puede llevar la suya). Sin bucle, también arranca y frena en ese tiempo.
+- **Paradas:** si la trayectoria da la vuelta (ida y vuelta, bucle de dos keyframes) la cámara frena hasta parar ahí y vuelve a arrancar; dos keyframes en el mismo sitio = la cámara para, gira sin moverse durante los segundos del segundo y sigue. El giro y el zoom llegan a los de cada keyframe cuando la cámara pasa por su sitio.
+- **Touch Portal (plugin v40):** órdenes *Speed: faster / slower (leg to the chosen keyframe)*, por escalones (… 20, 25, 30, 40, 50, 60 … m/s), y estado con la velocidad del tramo al keyframe elegido. La página de recorridos pasa a **8 × 5**: fila nueva con *más despacio · VELOCIDAD · más deprisa*. **Stream Deck 1.3:** las mismas órdenes.
+- **Configurador:** cada keyframe tiene su **velocidad** (m/s) y sus segundos («viaje inicial» en el primero; «si solo gira» en los demás); cada recorrido, su **transición**. Ajustes nuevos: velocidad de un keyframe nuevo (`bookmarks.route_speed`, 30 m/s) y transición (`bookmarks.route_blend`).
+- **Recorridos guardados antes:** sin velocidad, cada tramo toma la que daban sus segundos (distancia / tiempo). Al cambiar una velocidad se guarda ya en m/s.
+
+**Qué instalar:** el mod (`Actualizar.cmd`) y el configurador nuevo; reimportar el plugin de Touch Portal (`TouchPortal\Camera6DOF.tpp`) y la página `TouchPortal\Camera6DOF-Recorridos.tpz2` (borra antes la anterior). Si usas Stream Deck, reinstala su plugin.
+
+**Qué probar:** haz un recorrido de 4 o 5 keyframes, ponle velocidades distintas a dos tramos (por ejemplo 30 y 80 m/s) con los botones de la página y reprodúcelo: cada tramo debe ir a su velocidad, el cambio debe notarse suave y sin bucle debe arrancar y frenar sin tirón. Prueba también el bucle y cambiar la transición en el configurador.
+
 ## v0.43.0
 
 **Página de recorridos como la de elegir y tomar** (Touch Portal, plugin v39).

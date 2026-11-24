@@ -1,4 +1,4 @@
-# Camera6DOF v0.43.0
+# Camera6DOF v0.44.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -24,7 +24,7 @@ Hecho por **Deliverator**. Probado con DCS World Stable en Windows.
 - **Vista de avión** dentro de F11: persecución (órbita alrededor del avión o de su formación), cámaras **onboard** fijas en el avión y
   **órbita libre** (la cámara va con el avión y se mueve con los seis ejes).
 - **Modo cabina:** la cabeza en la cabina (F1) con los seis ejes; al llegar al borde, la cámara sale a la vista onboard y vuelve.
-- **Recorridos de cámara:** listas de keyframes por las que la cámara pasa sola, con curva suave.
+- **Recorridos de cámara:** listas de keyframes por las que la cámara pasa sola, con curva redondeada y la velocidad de cada tramo.
 - **Elegir y tomar:** para realizar en directo, se elige el avión, la cámara onboard o el marcador y se toma con un botón.
 - **Touch Portal:** plugin con todas las funciones y su estado, y una página lista para usar. Dos instancias de DCS a la vez.
 - **Stream Deck:** plugin con las mismas funciones; cada tecla enseña su dato y se enciende con su estado.
@@ -50,7 +50,7 @@ Saved Games/DCS/Scripts/Camera6DOF/      sus módulos, el vigilante de instancia
                                          y c6input.dll (lectura directa de los mandos)
 TouchPortal/Camera6DOF.tpp        plugin de Touch Portal
 TouchPortal/Camera6DOF-Airshow.tpz2  página de Touch Portal lista para usar (13×8, una mitad por instancia)
-TouchPortal/Camera6DOF-Recorridos.tpz2  página de Touch Portal para crear, editar y previsualizar recorridos (8×4)
+TouchPortal/Camera6DOF-Recorridos.tpz2  página de Touch Portal para crear, editar y previsualizar recorridos (8×5)
 StreamDeck/com.deliverator.camera6dof.streamDeckPlugin   plugin de Stream Deck (doble clic para instalarlo)
 ```
 
@@ -94,7 +94,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.43.0 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.44.0 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -154,8 +154,8 @@ abren con *Editar*.
   en metros (X al norte, altitud, Z al este), rumbo, cabeceo y zoom. *Formato de DCS (km)* es la posición tal como la escribe DCS:
   se puede copiar y pegar. El número de cada marcador es el de **«Ir a marcador N»**.
 - **Cámaras a bordo** (las de la vista de avión), un archivo por tipo de avión, respecto al avión (delante, arriba, derecha).
-- **Recorridos:** nombre, bucle y orden de cada recorrido y, de cada keyframe, los segundos del tramo, la posición, rumbo, cabeceo,
-  alabeo y zoom (ver «Recorridos de cámara»).
+- **Recorridos:** nombre, bucle, transición y orden de cada recorrido y, de cada keyframe, la velocidad del tramo (m/s), sus
+  segundos (viaje inicial o tramo que solo gira), la posición, rumbo, cabeceo, alabeo y zoom (ver «Recorridos de cámara»).
 - **Archivos:** todos los archivos, importar, exportar y volver a leer la carpeta.
 - Subir, bajar, añadir, duplicar y quitar (con *Deshacer*). Los cambios quedan «sin guardar» hasta **Guardar** (arriba), que guarda
   todos los archivos con cambios; la primera vez se deja una copia `.c6d_backup`. El mod relee los archivos en cada salto, así que
@@ -319,7 +319,9 @@ de los límites se recorta al límite, igual en el mod y en el configurador.
 | `bookmarks.prev` | botón | — | sin botón | Botón de marcador anterior |
 | `bookmarks.delete` | botón | — | sin botón | Botón de borrar el marcador actual |
 | `bookmarks.duration` | número de 0 a 30 | 10 | 1 | Segundos de la transición entre marcadores (0 = instantánea) |
-| `bookmarks.route_time` | número de 0.2 a 600 | 5 | 5 | Recorridos: segundos del tramo de cada keyframe nuevo (lo que se tarda en llegar a él; se cambia en el configurador) |
+| `bookmarks.route_time` | número de 0.2 a 600 | 5 | 5 | Recorridos: segundos de cada keyframe nuevo (el del primero es el viaje inicial; en los demás, lo que dura un tramo que solo gira; se cambia en el configurador) |
+| `bookmarks.route_speed` | número de 0.5 a 2000 | 30 | 30 | Recorridos: velocidad (m/s) del tramo de cada keyframe nuevo (se cambia en el configurador o con Touch Portal) |
+| `bookmarks.route_blend` | número de 0 a 60 | 3 | 3 | Recorridos: segundos de la transición de velocidad entre tramos, del arranque y de la frenada (cada recorrido puede llevar la suya) |
 | `views.buttons` | `'select'` / `'direct'` | — | `'direct'` | Qué hacen los botones de vista y de marcadores: `select` = elegir y tomar, como Touch Portal (avión siguiente / anterior y marcador siguiente / anterior solo eligen; F2 = Órbita, Ctrl der.+F2 = Onboard y F11 = Libre llevan la cámara a lo elegido); `direct` = cada botón mueve la cámara directamente |
 | `views.f2` | botón | — | sin botón | Botón de la vista de avión en persecución (el de la F2) |
 | `views.object` | botón | — | sin botón | Botón de la vista de avión onboard (el de Ctrl der.+F2) |
@@ -637,28 +639,34 @@ por fuera; al volver a meterla, **regresa a la cabina**. Todo sin saltos y con l
 
 ## Recorridos de cámara
 
-Un **recorrido** es una lista de **keyframes** (posiciones de cámara) por la que la cámara pasa sola, con una curva suave, como una
-grúa o un dron. Son **fijos en el mapa** y van **aparte de los marcadores**.
+Un **recorrido** es una lista de **keyframes** (posiciones de cámara) por la que la cámara pasa sola, con una curva redondeada,
+como una grúa o un dron. Son **fijos en el mapa** y van **aparte de los marcadores**.
 
 - **Dónde se guardan:** un archivo por mapa, `Config\View\Bookmarks\Camera6DOF_Recorridos_<Mapa>.lua` (lo comparten las instancias
   que comparten los marcadores). Puede haber varios recorridos por mapa.
-- **Cada keyframe** guarda la posición, la orientación (con alabeo), el zoom y **los segundos para llegar a él desde el anterior**.
-  Los del primero son el viaje desde donde esté la cámara y, en bucle, el tramo del último al primero. Al añadirlo vale
-  `bookmarks.route_time`; luego se cambia en el configurador.
+- **Cada keyframe** guarda la posición, la orientación (con alabeo), el zoom y **la velocidad del tramo que llega a él** (m/s). El
+  primero no tiene tramo (salvo en bucle: el del último al primero); sus segundos son los del **viaje** desde donde esté la cámara.
+  Al añadir un keyframe valen `bookmarks.route_speed` (m/s) y `bookmarks.route_time` (s); luego se cambian en el configurador o, la
+  velocidad, con Touch Portal.
 - **Montarlo** (Touch Portal → *Routes*, en F11): coloca la cámara y *Add keyframe*; repite. *Delete last keyframe*, *New route*
   y *Next / Previous route* para elegir cuál.
 - **Retocarlo desde el juego:** el recorrido elegido tiene un **keyframe actual**. *Next / Previous keyframe* y *Go to keyframe
-  number* llevan la cámara a él (dos pulsaciones = sin viaje); colócala con los ejes y *Replace keyframe* (conserva sus
-  segundos), *Insert keyframe after* o *Delete current keyframe*.
-- **Reproducir:** *Play* lleva la cámara al primer keyframe y sigue; sin bucle se para suave en el último. **Dos pulsaciones
-  seguidas** = **corte** (empieza en el primero sin viaje). *Play route number* lo elige y lo reproduce de una vez.
+  number* llevan la cámara a él (dos pulsaciones = sin viaje); colócala con los ejes y *Replace keyframe* (conserva su
+  velocidad), *Insert keyframe after* o *Delete current keyframe*. *Speed: faster / slower* cambia la velocidad del tramo que
+  llega al keyframe elegido, por escalones (…, 20, 25, 30, 40, 50, 60, 70, 80, 100, 120, 150… m/s).
+- **Reproducir:** *Play* lleva la cámara al primer keyframe y sigue; sin bucle arranca y se para suave en el último. **Dos
+  pulsaciones seguidas** = **corte** (empieza en el primero sin viaje). *Play route number* lo elige y lo reproduce de una vez.
   Desde otra vista de DCS entra en F11 y empieza ya en el primer keyframe.
 - **Bucle:** *Loop (on / off)*; del último vuelve al primero sin tirón.
-- **La curva:** pasa exactamente por cada keyframe y llega a él en sus segundos, pero **nunca se pasa ni vuelve atrás**, aunque los
-  keyframes estén muy mal repartidos (dos juntos y uno lejos). La forma (por dónde va) y el ritmo (a qué velocidad) se calculan
-  aparte: la velocidad cambia sin saltos de un tramo a otro; el giro y el zoom llegan a cada keyframe a la vez que la posición y
-  tampoco se pasan. Si la trayectoria da la vuelta en un keyframe (ir y volver), la cámara llega a él parada. Dos keyframes en
-  el mismo sitio = la cámara gira (o hace zoom) sin moverse.
+- **La forma:** una curva **siempre redondeada** (B-spline) que empieza en el primer keyframe y acaba en el último; por los de en
+  medio **no pasa exactamente**: se acerca a ellos sin picos ni lazos (en una esquina de 90°, corta un sexto de la diagonal).
+  Cuanto más juntos los keyframes, más se ciñe a ellos.
+- **El ritmo:** cada tramo va a **su velocidad constante** (de donde la cámara pasa más cerca de un keyframe a donde pasa más
+  cerca del siguiente). Entre dos tramos la velocidad cambia **poco a poco**, en los segundos de la **transición** del recorrido
+  (`bookmarks.route_blend` o la suya, en el configurador); sin bucle, también tarda eso en arrancar y en frenar. Si la trayectoria
+  da la vuelta en un keyframe (ir y volver, un bucle de dos keyframes), la cámara frena hasta parar ahí y vuelve a arrancar. Dos
+  keyframes en el mismo sitio = la cámara para, gira (y hace zoom) sin moverse durante los segundos del segundo, y sigue.
+- **Giro y zoom:** llegan a la orientación y al zoom de cada keyframe cuando la cámara pasa por su sitio, sin pasarse.
 - **Salir cuando quieras:** **mover cualquier eje** suelta el recorrido con la velocidad que llevaba; *Stop* lo para en seco. También
   lo acaban un marcador, un salto de grupo, la vista de avión o salir de F11.
 - **Seguimiento:** con el seguimiento, la posición va por el recorrido y la cámara mira al avión seguido. Nivelado, cámara en mano y
@@ -770,7 +778,7 @@ destino sigue a la ventana de DCS activa y si el plugin arranca el vigilante de 
 | Camera | Base speed | Translation + / −, Turn + / −, Reset | se repite |
 | Aircraft view | Choose, take, go now | *Choose* (elige sin mover la cámara): avión, cámara a bordo y marcador siguiente / anterior. *Take* (lleva la cámara a lo elegido): orbit, onboard, free camera, free orbit, cockpit. *Cockpit: leave / return*. *Go now*: avión siguiente / anterior, líder del grupo. *View*: F2, onboard, F11, free orbit | — |
 | Bookmarks | Bookmark | Save, Next, Previous, Delete, Go to number (con el número) | — |
-| Routes | Route | Add / delete last keyframe, New route, Next / previous route, Play, Stop, Loop, Next / previous keyframe, Replace, Insert after, Delete current keyframe, Play route number, Go to keyframe number, Choose: next / previous keyframe, Take: chosen keyframe | — |
+| Routes | Route | Add / delete last keyframe, New route, Next / previous route, Play, Stop, Loop, Next / previous keyframe, Replace, Insert after, Delete current keyframe, Play route number, Go to keyframe number, Choose: next / previous keyframe, Take: chosen keyframe, Speed: faster / slower | — |
 | Depth of field | Focus, aperture, lens | On / off; Focus: previous / next aircraft, take, follow the target, automatic, take / automatic (toggle); Aperture: open / close one stop, take; Lens: previous / next profile, take; Autofocus mode; On-screen notice | — |
 | Depth of field | Set a value | ajuste de `LensDOF.cfg` (o perfil), valor, *Instant* / *With transition* | — |
 | Instances | Switch DCS window and target | Instance 1, Instance 2, The other instance (trae al frente esa ventana y la hace destino; necesita el vigilante, ver «Varias instancias de DCS»); Target only: instance 1 / 2 / toggle | — |
@@ -831,19 +839,20 @@ has elegido otro avión: entonces pasa el foco a ese. *APERTURA* y
 
 ### Página «Camera6DOF Recorridos»
 
-`TouchPortal\Camera6DOF-Recorridos.tpz2` (8 × 4, necesita el plugin v39 o posterior) es para **crear, editar y previsualizar los
+`TouchPortal\Camera6DOF-Recorridos.tpz2` (8 × 5, necesita el plugin v40 o posterior) es para **crear, editar y previsualizar los
 recorridos de cámara** desde la tableta. Funciona como la página Airshow: **las flechas eligen** (y dicen qué elegirían) y **el
 botón del centro toma** lo elegido; pulsado dos veces seguidas, **sin viaje** (corte). Todo va a la **instancia activa**: vale con
 una o con dos instancias de DCS. Los keyframes se guardan con la cámara libre (F11) tal como esté (posición, orientación y zoom),
-con `bookmarks.route_time` segundos para llegar; los nombres y los tiempos de cada keyframe se cambian en el configurador
-(Marcadores y DCS → Recorridos).
+a `bookmarks.route_speed` m/s; los nombres, las velocidades y la transición se cambian en el configurador (Marcadores y DCS →
+Recorridos), y la velocidad de cada tramo también aquí.
 
 | Fila | Botones |
 |---|---|
 | 1 | ◀ recorrido · **RECORRIDO** (el elegido: nombre, posición, keyframes y duración; pulsado lo **reproduce**, verde mientras va y dice por qué keyframe pasa) · recorrido ▶ |
 | 2 | ◀ keyframe · **KEYFRAME** (el elegido; pulsado **lleva la cámara** a él) · keyframe ▶ |
-| 3 | añadir al final · insertar detrás del elegido · sustituir el elegido (por la cámara) · borrar el elegido |
-| 4 | nuevo recorrido · borrar el último · parar · bucle (verde si está puesto) · cámara libre F11 |
+| 3 | más despacio · **VELOCIDAD** del tramo que llega al keyframe elegido (m/s) · más deprisa |
+| 4 | añadir al final · insertar detrás del elegido · sustituir el elegido (por la cámara) · borrar el elegido |
+| 5 | nuevo recorrido · borrar el último · parar · bucle (verde si está puesto) · cámara libre F11 |
 
 Para revisar un recorrido: elige un keyframe con las flechas (la cámara no se mueve), tómalo con el centro, corrígelo con los ejes y
 *SUSTITUIR*. Mover un eje durante la reproducción la suelta.
@@ -871,7 +880,7 @@ orden:  C6R1 <ms> <funcion> <op>
                   sel_ac_next sel_ac_prev sel_view_next sel_view_prev sel_bm_next sel_bm_prev (elegir)
                   take_orbit take_onboard take_free take_orbit_free take_track view_orbit_free take_cockpit cockpit_swap (tomar)
                   rt_add rt_del rt_new rt_next rt_prev rt_loop rt_play rt_stop rt_kf_next rt_kf_prev rt_kf_set rt_kf_ins
-                  rt_kf_del (recorridos)
+                  rt_kf_del rt_kf_sel_next rt_kf_sel_prev rt_kf_take rt_kf_spd_up rt_kf_spd_down (recorridos)
                   dof_toggle dof_mode dof_osd dof_ac_next dof_ac_prev dof_focus_take dof_follow dof_auto dof_focus_toggle
                   dof_point_take
                   dof_f_open dof_f_close dof_f_take dof_profile_next dof_profile_prev dof_profile_take

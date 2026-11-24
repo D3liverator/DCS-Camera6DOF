@@ -45,6 +45,7 @@ return function(H)
 --        sel_<ac|vw|bm>_pi=<anterior> sel_<..>_prev=<nombre> sel_<..>_ni=<siguiente> sel_<..>_next=<nombre>   (v0.12.1; 0 = ninguno)
 --        rt=<recorrido elegido> rt_i= rt_n= rt_keys=<keyframes> rt_play=0/1 rt_loop=0/1 rt_kf=<keyframe por el que va, 0 = viaje inicial> rt_len=<s>   (v0.18.0)
 --        rt_cur=<keyframe actual para editar, 0 = ninguno>   (v0.19.0)  rt_prev= rt_next=<recorridos anterior / siguiente> (v0.43.0)
+--        rt_spd=<m/s del tramo al keyframe elegido; vacio si no tiene> (v0.44.0)
 --        cockpit=0/1/2 (modo cabina: 0 apagado, 1 en la cabina, 2 fuera en la vista onboard)   (v0.22.0)
 --        dof=-1/0/1 (profundidad de campo: -1 sin DCS-Depth-of-Field) dof_prof=<perfil de lente> dof_prof_sel=<perfil elegido>
 --        dof_f=<numero f> dof_f_sel=<elegido> dof_focus=<m> dof_src=<centro|modelo|externo|fijo> dof_mode=0/1/2 dof_osd=0/1
@@ -130,7 +131,7 @@ local SELCMD = { sel_ac_next = true, sel_ac_prev = true, sel_view_next = true, s
 -- v0.18.0: recorridos (no cuentan como cambio de vista: sin la pausa de 0,35 s entre ordenes)
 local RTCMD = { rt_add = true, rt_del = true, rt_new = true, rt_next = true, rt_prev = true, rt_loop = true, rt_play = true, rt_stop = true,
     rt_kf_next = true, rt_kf_prev = true, rt_kf_set = true, rt_kf_ins = true, rt_kf_del = true,
-    rt_kf_sel_next = true, rt_kf_sel_prev = true, rt_kf_take = true }   -- v0.43.0: elegir keyframe y tomarlo   -- v0.19.0: editar keyframes
+    rt_kf_sel_next = true, rt_kf_sel_prev = true, rt_kf_take = true, rt_kf_spd_up = true, rt_kf_spd_down = true }   -- v0.43.0: elegir keyframe y tomarlo   -- v0.19.0: editar keyframes
 local VIEW_GAP = 0.35
 local function viewBurst(name, now)
     if not VIEWCMD[name] then return false end
@@ -416,11 +417,12 @@ local function rtRead(now, enc)
     local line = linkLine('rt', now)
     local nm, i, n, k, pl, lp, kf, len, cur = (line or ''):match('^([^\t]*)\t(%d+)\t(%d+)\t(%d+)\t(%d)\t(%d)\t(%d+)\t([%d%.]+)\t?(%d*)')
     local pn, nn = (line or ''):match('^[^\t]*\t%d+\t%d+\t%d+\t%d\t%d\t%d+\t[%d%.]+\t%d*\t([^\t]*)\t([^\t]*)')   -- v0.43.0
+    local spd = (line or ''):match('^[^\t]*\t%d+\t%d+\t%d+\t%d\t%d\t%d+\t[%d%.]+\t%d*\t[^\t]*\t[^\t]*\t([%d%.]*)')   -- v0.44.0
     if nm then
-        RTI.s = string.format(' rt=%s rt_i=%s rt_n=%s rt_keys=%s rt_play=%s rt_loop=%s rt_kf=%s rt_len=%s rt_cur=%s rt_prev=%s rt_next=%s', enc(nm), i, n, k, pl, lp, kf, len,
-            (cur ~= '' and cur) or 0, enc(pn or ''), enc(nn or ''))
+        RTI.s = string.format(' rt=%s rt_i=%s rt_n=%s rt_keys=%s rt_play=%s rt_loop=%s rt_kf=%s rt_len=%s rt_cur=%s rt_prev=%s rt_next=%s rt_spd=%s', enc(nm), i, n, k, pl, lp, kf, len,
+            (cur ~= '' and cur) or 0, enc(pn or ''), enc(nn or ''), spd or '')
     else
-        RTI.s = ' rt= rt_i=0 rt_n=0 rt_keys=0 rt_play=0 rt_loop=0 rt_kf=0 rt_len=0 rt_cur=0 rt_prev= rt_next='
+        RTI.s = ' rt= rt_i=0 rt_n=0 rt_keys=0 rt_play=0 rt_loop=0 rt_kf=0 rt_len=0 rt_cur=0 rt_prev= rt_next= rt_spd='
     end
     return RTI.s
 end

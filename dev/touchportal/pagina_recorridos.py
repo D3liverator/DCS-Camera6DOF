@@ -3,7 +3,7 @@
 # Va siempre a la instancia activa (estados camera6dof.cur.*): vale con una o con dos instancias de DCS.
 # Los botones salen de la pagina del paquete (Camera6DOF-Airshow.tpz2): se toma uno como plantilla (forma, letra, margenes) y se
 # le ponen las acciones y los eventos del plugin actual (gen.build_entry), como hace pagina_v29.py.
-# Necesita el plugin v38 o posterior (eventos rtinfo, rt_play y rt_loop).
+# Necesita el plugin v40 o posterior (eventos rtinfo, rt_play y rt_loop; ordenes de velocidad y estado rt_spd).
 # Uso: python3 dev/touchportal/pagina_recorridos.py [salida.tpz2]
 import copy, json, os, random, sys, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -12,7 +12,7 @@ import gen
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 SRC = os.path.join(ROOT, 'es', 'TouchPortal', 'Camera6DOF-Airshow.tpz2')
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'es', 'TouchPortal', 'Camera6DOF-Recorridos.tpz2')
-COLS, ROWS = 8, 4
+COLS, ROWS = 8, 5
 GRP = 'Active instance'                       # todo a la instancia activa
 random.seed(38)                               # ids estables: el archivo no cambia si no cambia el generador
 
@@ -93,17 +93,21 @@ put(0, 6, 'RECORRIDO\n▶', C['nav'], [RT('Next route')], live(S('rt_next_name')
 put(1, 0, '◀\nKEYFRAME', C['nav'], [RT('Choose: previous keyframe')], live('◀ KEYFRAME\n' + S('rt_kf_prev')), w=2)
 put(1, 2, 'KEYFRAME\n—', C['kf'], [RT('Take: chosen keyframe')], live('KEYFRAME\n' + S('rt_cur')), w=4, size=24)
 put(1, 6, 'KEYFRAME\n▶', C['nav'], [RT('Choose: next keyframe')], live('KEYFRAME ▶\n' + S('rt_kf_next')), w=2)
-# fila 2: editar el recorrido elegido (sobre el keyframe elegido)
-put(2, 0, 'AÑADIR\nal final', C['add'], [RT('Add keyframe')], w=2)
-put(2, 2, 'INSERTAR\ndetrás del elegido', C['add'], [RT('Insert keyframe after')], w=2)
-put(2, 4, 'SUSTITUIR\nel elegido', C['edit'], [RT('Replace keyframe')], w=2)
-put(2, 6, 'BORRAR\nel elegido', C['del'], [RT('Delete current keyframe')], w=2)
-# fila 3: lo demas
-put(3, 0, 'NUEVO\nRECORRIDO', C['add'], [RT('New route')])
-put(3, 1, 'BORRAR\nel último', C['del'], [RT('Delete last keyframe')])
-put(3, 2, '■\nPARAR', C['stop'], [RT('Stop')], w=2)
-put(3, 4, 'BUCLE', C['off'], [RT('Loop (on / off)')], onoff('rt_loop', C['on'], C['off']), w=2)
-put(3, 6, 'CÁMARA\nLIBRE F11', C['go'], [action('select', func='View: free camera (F11)')], w=2)
+# fila 2: velocidad del tramo que llega al keyframe elegido (v40)
+put(2, 0, '−\nMÁS DESPACIO', C['edit'], [RT('Speed: slower (leg to the chosen keyframe)')], w=2)
+put(2, 2, 'VELOCIDAD\n—', C['info'], [], live('VELOCIDAD del tramo\nal keyframe ' + S('rt_cur') + '\n' + S('rt_spd')), w=4, size=20)
+put(2, 6, '+\nMÁS DEPRISA', C['edit'], [RT('Speed: faster (leg to the chosen keyframe)')], w=2)
+# fila 3: editar el recorrido elegido (sobre el keyframe elegido)
+put(3, 0, 'AÑADIR\nal final', C['add'], [RT('Add keyframe')], w=2)
+put(3, 2, 'INSERTAR\ndetrás del elegido', C['add'], [RT('Insert keyframe after')], w=2)
+put(3, 4, 'SUSTITUIR\nel elegido', C['edit'], [RT('Replace keyframe')], w=2)
+put(3, 6, 'BORRAR\nel elegido', C['del'], [RT('Delete current keyframe')], w=2)
+# fila 4: lo demas
+put(4, 0, 'NUEVO\nRECORRIDO', C['add'], [RT('New route')])
+put(4, 1, 'BORRAR\nel último', C['del'], [RT('Delete last keyframe')])
+put(4, 2, '■\nPARAR', C['stop'], [RT('Stop')], w=2)
+put(4, 4, 'BUCLE', C['off'], [RT('Loop (on / off)')], onoff('rt_loop', C['on'], C['off']), w=2)
+put(4, 6, 'CÁMARA\nLIBRE F11', C['go'], [action('select', func='View: free camera (F11)')], w=2)
 
 page = copy.deepcopy(page0)
 page.update({'BUTTONS': grid, 'KEY_COLUMNS': COLS, 'KEY_ROWS': ROWS, 'KEY_TITLE': 'Camera6DOF Recorridos', 'KEY_ID': '1795480000038'})

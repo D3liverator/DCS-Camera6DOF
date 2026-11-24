@@ -510,7 +510,7 @@ const DEFAULTS = {
   group_fit: { toggle: true, auto: false },
   shake: { toggle: true, amplitude: 0.1, position: 0, frequency: 0.15, ramp: 2, onboard_gain: 0.6, onboard_frequency: 2.5, onboard_damping: 0.3 },
   chase: { toggle: true, distance: 60, elevation: 8, azimuth: 180, frame: 'heading', lag: 0.6, orbit_rate: 60, zoom_rate: 1, min_distance: 10, max_distance: 3000, onboard_speed: 5, onboard_turn: 45, speed_blend: 3 },
-  bookmarks: { duration: 10, route_time: 5 },
+  bookmarks: { duration: 10, route_time: 5, route_speed: 30, route_blend: 3 },
   views: { cockpit_exit: true },
   view_transition: { duration: 10, duration_long: 15, max_distance: 20000 },
   instance: {},
@@ -648,6 +648,8 @@ const RULES = [
   ['bookmarks.delete', 'button'],
   ['bookmarks.duration', 'num', 1, 0, 30],
   ['bookmarks.route_time', 'num', 5, 0.2, 600],
+  ['bookmarks.route_speed', 'num', 30, 0.5, 2000],
+  ['bookmarks.route_blend', 'num', 3, 0, 60],
   ['bookmarks.native_gap', 'removed'],
   ['bookmarks.native_next', 'removed'],
   ['views.buttons', 'enum', 'direct', ['select', 'direct']],
@@ -707,7 +709,7 @@ const ORDER = {
   "group_fit": ['button', 'toggle', 'auto'],
   "shake": ['button', 'toggle', 'amplitude', 'position', 'frequency', 'ramp', 'onboard_gain', 'onboard_frequency', 'onboard_damping'],
   "chase": ['button', 'toggle', 'distance', 'elevation', 'azimuth', 'frame', 'lag', 'orbit_rate', 'zoom_rate', 'min_distance', 'max_distance', 'onboard_speed', 'onboard_turn', 'speed_blend'],
-  "bookmarks": ['save', 'next', 'prev', 'delete', 'duration', 'route_time'],
+  "bookmarks": ['save', 'next', 'prev', 'delete', 'duration', 'route_time', 'route_speed', 'route_blend'],
   "views": ['buttons', 'f2', 'object', 'free', 'orbit_free', 'cockpit', 'cockpit_exit', 'next_aircraft', 'prev_aircraft', 'codes'],
   "view_transition": ['duration', 'duration_long', 'max_distance'],
   "instance": ['switch', 'to1', 'to2', 'autostart'],
@@ -989,7 +991,7 @@ function toLua(cfg){
   L.push('    shake = ' + inl(cfg.shake, ORDER.shake) + ',');
   L.push('    -- vista de avion: la camara libre (F11) sigue a un avion sin usar F2 (giro / cabeceo = orbitar, adelante = acercarse)');
   L.push('    chase = ' + inl(cfg.chase, ORDER.chase) + ',');
-  L.push('    -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo); route_time = recorridos: segundos del tramo de cada keyframe nuevo');
+  L.push('    -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo); route_time / route_speed / route_blend = recorridos: segundos (viaje inicial) y m/s de cada keyframe nuevo y segundos de la transicion');
   L.push('    bookmarks = ' + inl(cfg.bookmarks, ORDER.bookmarks) + ',');
   L.push('    -- botones de vista: f2 = vista de avion en persecucion, object = onboard, free = F11 (apaga la vista de avion), avion siguiente / anterior;');
   L.push('    -- codes = { free = n } fuerza el codigo de comando de DCS para entrar en F11');
@@ -2644,10 +2646,11 @@ function bmPaint(){ if(ui.tab === 'bm') renderMain(); }       // tras cada cambi
 /* =====================================================================
    Pestaña «Marcadores y recorridos»: editor de los recorridos de cámara (v0.18.0)
      Saved Games\DCS\Config\View\Bookmarks\Camera6DOF_Recorridos_<Mapa>.lua  (uno por mapa; los escribe el mod con Touch Portal)
-     Camera6DOF_Recorridos = { [i] = { ["name"] = "...", ["loop"] = false } }
-     Camera6DOF_Keyframes  = { [k] = { ["route"] = i, ["pos"] = "x y z", ["dir"] = "x y z", ["up"] = "x y z", ["fov"] = 60, ["t"] = 5 } }
-   pos en metros (coordenadas del mundo de DCS), dir / up unitarios; t = segundos para llegar a ese keyframe desde el anterior (el del
-   primero: el viaje desde donde esté la cámara y, en bucle, el tramo del último al primero).
+     Camera6DOF_Recorridos = { [i] = { ["name"] = "...", ["loop"] = false, ["blend"] = 3 } }
+     Camera6DOF_Keyframes  = { [k] = { ["route"] = i, ["pos"] = "x y z", ["dir"] = "x y z", ["up"] = "x y z", ["fov"] = 60, ["v"] = 30, ["t"] = 5 } }
+   pos en metros (coordenadas del mundo de DCS), dir / up unitarios; v = m/s del tramo que llega a ese keyframe (en bucle, el del
+   primero es el del cierre); t = segundos: el del primero es el viaje desde donde esté la cámara; en los demás, lo que dura un tramo
+   que solo gira (menos de 1 m). blend = segundos de la transición entre tramos (sin él, bookmarks.route_blend). Ver route.lua.
    ===================================================================== */
 let rtFiles = [];
 const RT_HDR = 'Escrito por Camera6DOF (Deliverator).';
@@ -2673,13 +2676,18 @@ function rtParse(text){
   const i = text.indexOf('Camera6DOF_Keyframes');
   const A = i >= 0 ? text.slice(0, i) : text, B = i >= 0 ? text.slice(i) : '';
   const routes = [], byIdx = {};
-  for(const b of rtBlocks(A)){ const r = { name:String(b.o.name ?? ('Recorrido ' + (routes.length + 1))), loop:b.o.loop === true, keys:[] }; routes.push(r); byIdx[b.idx] = r; }
+  for(const b of rtBlocks(A)){
+    const bl = typeof b.o.blend === 'number' && Number.isFinite(b.o.blend) && b.o.blend >= 0 ? Math.min(60, b.o.blend) : undefined;
+    const r = { name:String(b.o.name ?? ('Recorrido ' + (routes.length + 1))), loop:b.o.loop === true, blend:bl, keys:[] }; routes.push(r); byIdx[b.idx] = r;
+  }
   let bad = 0;
   for(const b of rtBlocks(B)){
-    const r = byIdx[b.o.route], pos = rtVec(b.o.pos), dir = rtVec(b.o.dir), up = rtVec(b.o.up), t = Number(b.o.t);
-    if(!r || !pos || !dir || !up || !Number.isFinite(t)){ bad++; continue; }
+    const r = byIdx[b.o.route], pos = rtVec(b.o.pos), dir = rtVec(b.o.dir), up = rtVec(b.o.up);
+    const t = Number.isFinite(Number(b.o.t)) && b.o.t !== undefined ? Number(b.o.t) : 5;
+    if(!r || !pos || !dir || !up){ bad++; continue; }
     const fov = typeof b.o.fov === 'number' && Number.isFinite(b.o.fov) ? b.o.fov : undefined;
-    r.keys.push({ pos, dir, up, fov, t });
+    const v = typeof b.o.v === 'number' && Number.isFinite(b.o.v) && b.o.v > 0 ? b.o.v : undefined;
+    r.keys.push({ pos, dir, up, fov, v, t });
   }
   return { routes, bad };
 }
@@ -2688,13 +2696,16 @@ const rtShort = v => String(+(+v).toFixed(3));
 function rtSerialize(file){
   const q = s => '"' + String(s).replace(/[\r\n]/g, ' ').replace(/[\\"]/g, '\\$&') + '"';
   const R = file.routes;
-  let s = '-- Recorridos de camara (' + file.map + '). ' + RT_HDR + '\r\n-- pos en metros (mundo de DCS), dir / up unitarios, fov en grados, t = segundos para llegar desde el keyframe anterior.\r\nCamera6DOF_Recorridos = {\r\n';
-  R.forEach((r, i) => { s += '    [' + (i + 1) + '] = {\r\n        ["name"] = ' + q(r.name) + ',\r\n        ["loop"] = ' + (r.loop ? 'true' : 'false') + ',\r\n    }' + (i < R.length - 1 ? ',' : '') + '\r\n'; });
+  let s = '-- Recorridos de camara (' + file.map + '). ' + RT_HDR + '\r\n-- pos en metros (mundo de DCS), dir / up unitarios, fov en grados, v = m/s del tramo que llega al keyframe, t = segundos\r\n' +
+    '-- (el del primero: viaje inicial; en los demas, lo que dura un tramo que solo gira), blend = segundos de la transicion.\r\nCamera6DOF_Recorridos = {\r\n';
+  R.forEach((r, i) => { s += '    [' + (i + 1) + '] = {\r\n        ["name"] = ' + q(r.name) + ',\r\n        ["loop"] = ' + (r.loop ? 'true' : 'false') + ',\r\n' +
+    (r.blend !== undefined ? '        ["blend"] = ' + rtShort(r.blend) + ',\r\n' : '') + '    }' + (i < R.length - 1 ? ',' : '') + '\r\n'; });
   s += '}\r\nCamera6DOF_Keyframes = {\r\n';
   const all = []; R.forEach((r, i) => r.keys.forEach(k => all.push([i + 1, k])));
   all.forEach(([ri, k], n) => {
     s += '    [' + (n + 1) + '] = {\r\n        ["route"] = ' + ri + ',\r\n        ["pos"] = ' + q(k.pos.map(rtF6).join(' ')) + ',\r\n        ["dir"] = ' + q(k.dir.map(rtF6).join(' ')) +
       ',\r\n        ["up"] = ' + q(k.up.map(rtF6).join(' ')) + ',\r\n' + (k.fov !== undefined ? '        ["fov"] = ' + rtShort(k.fov) + ',\r\n' : '') +
+      (k.v !== undefined ? '        ["v"] = ' + rtShort(k.v) + ',\r\n' : '') +
       '        ["t"] = ' + rtShort(k.t) + ',\r\n    }' + (n < all.length - 1 ? ',' : '') + '\r\n';
   });
   return s + '}\r\n';
@@ -2716,10 +2727,26 @@ function rtSetAngles(k, hd, pt, rl){
   const F = bmDir(hd, pt), Ul = rtLevelUp(F), R0 = rtCross(F, Ul), r = rl / rtD;
   k.dir = F; k.up = [0, 1, 2].map(i => Ul[i] * Math.cos(r) + R0[i] * Math.sin(r));
 }
+const rtDefSpeed = () => Number(state && state.bookmarks && state.bookmarks.route_speed) || 30;
+const rtDefBlend = () => { const b = Number(state && state.bookmarks && state.bookmarks.route_blend); return Number.isFinite(b) ? b : 3; };
+const rtDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+// velocidad del tramo que llega al keyframe i (la guardada o, en recorridos anteriores a la v0.44.0, la que da su tiempo)
+function rtSpeed(r, i){
+  const k = r.keys[i];
+  if(k.v !== undefined) return k.v;
+  const p = r.keys[(i - 1 + r.keys.length) % r.keys.length], d = rtDist(p.pos, k.pos);
+  return d >= 1 ? d / Math.max(0.2, k.t) : rtDefSpeed();
+}
+// duración aproximada (en línea recta entre keyframes; la curva redondeada es algo más corta)
 function rtLen(r){
-  if(r.keys.length < 2) return 0;
-  let s = 0; for(let i = 1; i < r.keys.length; i++) s += r.keys[i].t;
-  return r.loop ? s + r.keys[0].t : s;
+  const n = r.keys.length;
+  if(n < 2) return 0;
+  let s = 0, stops = !r.loop;
+  for(let i = r.loop ? 0 : 1; i < n; i++){
+    const d = rtDist(r.keys[(i - 1 + n) % n].pos, r.keys[i].pos);
+    if(d < 1){ s += Math.max(0.2, r.keys[i].t); stops = true; } else s += d / rtSpeed(r, i);
+  }
+  return s + (stops ? (r.blend !== undefined ? r.blend : rtDefBlend()) : 0);
 }
 
 /* ---------- carpeta ---------- */
@@ -2790,7 +2817,7 @@ function rtCreate(map){
 function rtTouch(f){ f.dirty = true; bmMarks(); derived(); }
 function rtChange(f){ f.dirty = true; bmPaint(); derived(); }
 function rtMove(list, i, d, f){ const j = i + d; if(j < 0 || j >= list.length) return; const t = list[i]; list[i] = list[j]; list[j] = t; rtChange(f); }
-function rtCopyKey(k){ return { pos:k.pos.slice(), dir:k.dir.slice(), up:k.up.slice(), fov:k.fov, t:k.t }; }
+function rtCopyKey(k){ return { pos:k.pos.slice(), dir:k.dir.slice(), up:k.up.slice(), fov:k.fov, v:k.v, t:k.t }; }
 function rtDel(list, i, f, what){
   const e = list[i], was = f.dirty;
   list.splice(i, 1); rtChange(f);
@@ -2799,10 +2826,11 @@ function rtDel(list, i, f, what){
 function rtAddKey(f, r){
   const last = r.keys[r.keys.length - 1];
   const t = Number(state && state.bookmarks && state.bookmarks.route_time) || 5;
+  const v = rtDefSpeed();
   if(last){
     const F = rtNorm(last.dir) || [1, 0, 0];
-    r.keys.push({ pos:last.pos.map((v, i) => v + F[i] * 100), dir:last.dir.slice(), up:last.up.slice(), fov:last.fov, t });
-  } else r.keys.push({ pos:[0, 1000, 0], dir:[1, 0, 0], up:[0, 1, 0], fov:60, t });
+    r.keys.push({ pos:last.pos.map((x, i) => x + F[i] * 100), dir:last.dir.slice(), up:last.up.slice(), fov:last.fov, v, t });
+  } else r.keys.push({ pos:[0, 1000, 0], dir:[1, 0, 0], up:[0, 1, 0], fov:60, v, t });
   rtChange(f);
 }
 
@@ -3081,7 +3109,9 @@ const FLD = {
   'view_transition.max_distance': () => numField('view_transition.max_distance', 'Distancia máxima del viaje', 100, 50000, 100, 'Más lejos que esto, la cámara salta al avión sin viaje.', { unit:'m', hard:[10, 100000] }),
   'instance.autostart': () => boolField('instance.autostart', 'Que DCS lance el vigilante (no recomendado)', 'Si lo activas, DCS lanza el vigilante al abrirse, sin necesidad de Camera6DOF-SwitchHelper.cmd. Puede bloquear DCS unos segundos al arrancar y no funciona en todas las instalaciones.', { stack:true, on:'DCS lo lanza', off:'Lo arrancas tú' }),
   'bookmarks.duration': () => numField('bookmarks.duration', 'Duración de la transición', 0, 5, 0.1, 'Segundos que tarda la cámara en llegar al marcador (también el zoom). 0 = salto instantáneo. Mover un eje durante el viaje lo cancela.', { unit:'s', hard:[0, 30] }),
-  'bookmarks.route_time': () => numField('bookmarks.route_time', 'Recorridos: tramo de un keyframe nuevo', 1, 30, 0.5, 'Segundos que se tarda en llegar a cada keyframe que añades a un recorrido desde Touch Portal (desde el anterior; el del primero es el viaje desde donde esté la cámara). Luego se puede cambiar keyframe a keyframe en la pestaña Recorridos.', { unit:'s', hard:[0.2, 600] }),
+  'bookmarks.route_time': () => numField('bookmarks.route_time', 'Recorridos: segundos de un keyframe nuevo', 1, 30, 0.5, 'Segundos de cada keyframe que añades desde Touch Portal: en el primero, el viaje desde donde esté la cámara hasta el recorrido; en los demás, lo que dura el tramo si la cámara solo gira (dos keyframes en el mismo sitio). Luego se puede cambiar keyframe a keyframe en Recorridos guardados.', { unit:'s', hard:[0.2, 600] }),
+  'bookmarks.route_speed': () => numField('bookmarks.route_speed', 'Recorridos: velocidad de un keyframe nuevo', 5, 300, 5, 'Velocidad del tramo que llega a cada keyframe que añades desde Touch Portal. Luego se cambia tramo a tramo en Recorridos guardados o con los botones de velocidad de Touch Portal.', { unit:'m/s', hard:[0.5, 2000] }),
+  'bookmarks.route_blend': () => numField('bookmarks.route_blend', 'Recorridos: transición entre tramos', 0, 10, 0.5, 'Segundos en los que la velocidad pasa de la de un tramo a la del siguiente y, sin bucle, lo que tarda en arrancar y en frenar. Cada recorrido puede llevar la suya (Recorridos guardados).', { unit:'s', hard:[0, 60] }),
   'device_patterns': () => chipList('device_patterns', 'Dispositivos por defecto', 'Fragmentos del nombre del dispositivo, sin distinguir mayúsculas. Los ejes sin «Dispositivo» propio usan estos.',
       DEVICE_HINTS.map(v => [v, v]), 'Lista vacía: el mod usa cualquier dispositivo (salvo teclado y ratón).'),
   'cockpit_release': () => boolField('cockpit_release', 'Fuera de F11, dejar los ejes y botones a DCS', 'El mod solo mueve la cámara en la cámara libre (F11). Fuera de ella (cabina, F2 y demás vistas de DCS, mapa) sigue «robando» los ejes de sus mandos y sus botones, salvo con esto activado: medio segundo después de salir de F11 los suelta y DCS los recibe como si el mod no estuviera; al volver a F11 los vuelve a tomar. Mientras tanto, los botones del mod no hacen nada (Touch Portal sí funciona).', { on:'Sí', off:'No' }),
@@ -3370,11 +3400,12 @@ function nxBmKind(kind){
 /* ---------- recorridos ---------- */
 function nxRtKeySum(r, k, i){
   const a = rtAngles(k);
-  return (i === 0 ? (r.loop ? 'viaje y cierre ' : 'viaje inicial ') : 'tramo ') + rtShort(k.t) + ' s · altitud ' + nxR(k.pos[1], 0) + ' m · rumbo ' + nxR(a.hd, 0) + '°' + (k.fov === undefined ? '' : ' · zoom ' + nxR(k.fov, 1) + '°');
+  const sp = rtShort(Math.round(rtSpeed(r, i) * 10) / 10) + ' m/s';
+  return (i === 0 ? 'viaje inicial ' + rtShort(k.t) + ' s' + (r.loop ? ' · cierre ' + sp : '') : sp) + ' · altitud ' + nxR(k.pos[1], 0) + ' m · rumbo ' + nxR(a.hd, 0) + '°' + (k.fov === undefined ? '' : ' · zoom ' + nxR(k.fov, 1) + '°');
 }
 function nxRtRouteSum(r){
   const n = r.keys.length;
-  return n + (n === 1 ? ' keyframe' : ' keyframes') + (n >= 2 ? ' · ' + rtShort(rtLen(r)) + ' s' + (r.loop ? ' por vuelta' : '') : n === 1 ? ' · va a él como a un marcador' : ' · añádelos en el juego (Touch Portal) o aquí');
+  return n + (n === 1 ? ' keyframe' : ' keyframes') + (n >= 2 ? ' · unos ' + rtShort(Math.round(rtLen(r))) + ' s' + (r.loop ? ' por vuelta' : '') : n === 1 ? ' · va a él como a un marcador' : ' · añádelos en el juego (Touch Portal) o aquí');
 }
 function nxRtKey(f, r, k, i){
   const open = NXO.has(k), n = i + 1;
@@ -3391,7 +3422,8 @@ function nxRtKey(f, r, k, i){
   const ang = rtAngles(k);
   return [row, h('div', { class:'nxedit' },
     h('div', { class:'nxgrid g8' },
-      bmNum(i === 0 ? (r.loop ? 'Viaje y cierre' : 'Viaje inicial') : 'Tramo', nxR(k.t, 3), 'any', v => { if(k.t === v) return; k.t = v; rtTouch(f); }, { unit:'s', min:0.2, max:3600 }),
+      (i > 0 || r.loop) ? bmNum(i === 0 ? 'Velocidad del cierre' : 'Velocidad', nxR(rtSpeed(r, i), 1), 'any', v => { if(k.v === v) return; k.v = v; rtTouch(f); }, { unit:'m/s', min:0.1, max:5000 }) : null,
+      bmNum(i === 0 ? 'Viaje inicial' : 'Si solo gira', nxR(k.t, 3), 'any', v => { if(k.t === v) return; k.t = v; rtTouch(f); }, { unit:'s', min:0.2, max:3600 }),
       bmNum('X (norte)', nxR(k.pos[0], 2), 'any', P(0), { unit:'m' }),
       bmNum('Altitud', nxR(k.pos[1], 2), 'any', P(1), { unit:'m' }),
       bmNum('Z (este)', nxR(k.pos[2], 2), 'any', P(2), { unit:'m' }),
@@ -3399,7 +3431,9 @@ function nxRtKey(f, r, k, i){
       bmNum('Cabeceo', nxR(ang.pt, 2), 'any', A('pt'), { unit:'°', min:-89.9, max:89.9 }),
       bmNum('Alabeo', nxR(ang.rl, 2), 'any', A('rl'), { unit:'°', min:-180, max:180 }),
       bmNum('Zoom (FOV)', k.fov === undefined ? '' : nxR(k.fov, 2), 'any', v => { if(k.fov === v) return; k.fov = v; rtTouch(f); }, { unit:'°', min:1, max:170 })),
-    h('p', { class:'nxsub' }, i === 0 ? (r.loop ? '«Viaje y cierre»: segundos desde donde esté la cámara hasta este keyframe y, en bucle, desde el último.' : '«Viaje inicial»: segundos desde donde esté la cámara hasta este keyframe.') : '«Tramo»: segundos para llegar desde el keyframe ' + i + '.'),
+    h('p', { class:'nxsub' }, (i === 0 ? '«Viaje inicial»: segundos desde donde esté la cámara hasta este keyframe.' + (r.loop ? ' «Velocidad del cierre»: la del tramo que vuelve del último keyframe a este.' : '')
+      : '«Velocidad»: la del tramo que llega aquí desde el keyframe ' + i + ' (entre dos tramos cambia poco a poco, en los segundos de «Transición» del recorrido). «Si solo gira»: lo que dura el tramo si los dos keyframes están en el mismo sitio.')
+      + ' La cámara no pasa exactamente por los keyframes de en medio: la curva los redondea.'),
     h('div', { class:'nxeact' }, nxB('Duplicar', 'Duplicar el keyframe ' + n, () => { const c = rtCopyKey(k); r.keys.splice(i + 1, 0, c); rtChange(f); }), nxB('Quitar', 'Quitar el keyframe ' + n, () => rtDel(r.keys, i, f, 'Keyframe ' + n), 'danger')))];
 }
 function nxRtRoute(f, r, ri){
@@ -3416,10 +3450,13 @@ function nxRtRoute(f, r, ri){
       nxB('↑', 'Subir el recorrido ' + n, () => rtMove(f.routes, ri, -1, f), '', ri === 0), nxB('↓', 'Bajar el recorrido ' + n, () => rtMove(f.routes, ri, 1, f), '', ri === f.routes.length - 1),
       nxToggle(r, 'el recorrido ' + n)));
   if(!open) return [row];
+  const bl = r.blend !== undefined ? r.blend : rtDefBlend();
   return [row, h('div', { class:'nxedit route' },
+    h('div', { class:'nxgrid g8' }, bmNum('Transición', nxR(bl, 2), 'any', v => { if(r.blend === v) return; r.blend = v; rtChange(f); }, { unit:'s', min:0, max:60 })),
+    nxSub('«Transición»: segundos en los que la velocidad pasa de la de un tramo a la del siguiente; sin bucle, también lo que tarda en arrancar y en frenar.'),
     r.keys.length ? h('div', { class:'nxrows nxkeys' }, ...r.keys.flatMap((k, i) => nxRtKey(f, r, k, i))) : nxSub('Sin keyframes.'),
     h('div', { class:'nxeact' }, nxB('＋ Añadir keyframe', 'Añadir un keyframe al recorrido ' + n, () => { rtAddKey(f, r); NXO.add(r.keys[r.keys.length - 1]); renderMain(); }, 'primary'),
-      nxB('Duplicar recorrido', 'Duplicar el recorrido ' + n, () => { f.routes.splice(ri + 1, 0, { name:r.name + ' (copia)', loop:r.loop, keys:r.keys.map(rtCopyKey) }); rtChange(f); }),
+      nxB('Duplicar recorrido', 'Duplicar el recorrido ' + n, () => { f.routes.splice(ri + 1, 0, { name:r.name + ' (copia)', loop:r.loop, blend:r.blend, keys:r.keys.map(rtCopyKey) }); rtChange(f); }),
       nxB('Quitar recorrido', 'Quitar el recorrido ' + n, () => rtDel(f.routes, ri, f, 'Recorrido «' + r.name + '»'), 'danger')))];
 }
 function nxRtView(){
@@ -3489,7 +3526,7 @@ function nxMarcadores(){
       nxMore([[h('p', { class:'nxsub' }, 'Posición respecto al avión, en metros (delante, arriba, derecha), y orientación respecto a él.')]], 'Qué significa cada campo', true)] },
     { k:'rutas', n:'Recorridos', tag:rtFiles.length ? String(rtFiles.reduce((a, f) => a + f.routes.length, 0)) : '', live:nxBmLive(() => rtFiles.some(f => f.dirty)), body: () => [h('h3', { class:'nxt' }, 'Recorridos'),
       nxSub('La cámara pasa sola por una lista de keyframes con una curva suave, un archivo por mapa. Se crean en el juego desde Touch Portal; aquí se retocan.'),
-      nxSec('Ajustes'), nxF(['bookmarks.route_time', 'Tiempo entre keyframes de un recorrido nuevo']), nxSec('Recorridos guardados'), ...nxRtView(),
+      nxSec('Ajustes'), nxF(['bookmarks.route_speed', 'Velocidad de un keyframe nuevo']), nxF(['bookmarks.route_blend', 'Transición entre tramos']), nxF(['bookmarks.route_time', 'Viaje inicial y giro de un keyframe nuevo']), nxSec('Recorridos guardados'), ...nxRtView(),
       nxMore([[h('p', { class:'nxsub' }, 'Cada keyframe guarda la posición, la orientación (con alabeo) y el zoom, y los segundos que se tarda en llegar a él desde el anterior. El tiempo del primero es el viaje desde donde esté la cámara y, en bucle, también el tramo del último al primero.')]], 'Qué significa cada campo', true)] },
     { k:'archivos', n:'Archivos', tag:bmGroups ? String(bmGroups.length + rtFiles.length) : '', body: () => [h('h3', { class:'nxt' }, 'Archivos de marcadores'), nxSub('Todos los archivos de marcadores y recorridos: importar, exportar y volver a leer.'), ...nxBmFiles()] },
   ];
@@ -3915,7 +3952,7 @@ function nxMandos(){
     nxSub('Los ejes y botones sin mando propio usan estos. Un mando distinto (por ejemplo unos pedales) queda apuntado en su eje al asignarlo.')];
 }
 /* ---------- primeros pasos ---------- */
-const NX_CREDIT = 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.43.0.';
+const NX_CREDIT = 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.44.0.';
 const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
 /* lo que el configurador ha reconocido en la carpeta conectada */
 function nxFound(){
@@ -4175,7 +4212,7 @@ const DEFAULTS = {
   group_fit: { toggle: true, auto: false },
   shake: { toggle: true, amplitude: 0.1, position: 0, frequency: 0.15, ramp: 2, onboard_gain: 0.6, onboard_frequency: 2.5, onboard_damping: 0.3 },
   chase: { toggle: true, distance: 60, elevation: 8, azimuth: 180, frame: 'heading', lag: 0.6, orbit_rate: 60, zoom_rate: 1, min_distance: 10, max_distance: 3000, onboard_speed: 5, onboard_turn: 45, speed_blend: 3 },
-  bookmarks: { duration: 10, route_time: 5 },
+  bookmarks: { duration: 10, route_time: 5, route_speed: 30, route_blend: 3 },
   views: { cockpit_exit: true },
   view_transition: { duration: 10, duration_long: 15, max_distance: 20000 },
   instance: {},
@@ -4313,6 +4350,8 @@ const RULES = [
   ['bookmarks.delete', 'button'],
   ['bookmarks.duration', 'num', 1, 0, 30],
   ['bookmarks.route_time', 'num', 5, 0.2, 600],
+  ['bookmarks.route_speed', 'num', 30, 0.5, 2000],
+  ['bookmarks.route_blend', 'num', 3, 0, 60],
   ['bookmarks.native_gap', 'removed'],
   ['bookmarks.native_next', 'removed'],
   ['views.buttons', 'enum', 'direct', ['select', 'direct']],
@@ -4372,7 +4411,7 @@ const ORDER = {
   "group_fit": ['button', 'toggle', 'auto'],
   "shake": ['button', 'toggle', 'amplitude', 'position', 'frequency', 'ramp', 'onboard_gain', 'onboard_frequency', 'onboard_damping'],
   "chase": ['button', 'toggle', 'distance', 'elevation', 'azimuth', 'frame', 'lag', 'orbit_rate', 'zoom_rate', 'min_distance', 'max_distance', 'onboard_speed', 'onboard_turn', 'speed_blend'],
-  "bookmarks": ['save', 'next', 'prev', 'delete', 'duration', 'route_time'],
+  "bookmarks": ['save', 'next', 'prev', 'delete', 'duration', 'route_time', 'route_speed', 'route_blend'],
   "views": ['buttons', 'f2', 'object', 'free', 'orbit_free', 'cockpit', 'cockpit_exit', 'next_aircraft', 'prev_aircraft', 'codes'],
   "view_transition": ['duration', 'duration_long', 'max_distance'],
   "instance": ['switch', 'to1', 'to2', 'autostart'],
@@ -4654,7 +4693,7 @@ function toLua(cfg){
   L.push('    shake = ' + inl(cfg.shake, ORDER.shake) + ',');
   L.push('    -- aircraft view: the free camera (F11) follows an aircraft without using F2 (yaw / pitch = orbit, forward = get closer)');
   L.push('    chase = ' + inl(cfg.chase, ORDER.chase) + ',');
-  L.push('    -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo); route_time = recorridos: segundos del tramo de cada keyframe nuevo');
+  L.push('    -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo); route_time / route_speed / route_blend = recorridos: segundos (viaje inicial) y m/s de cada keyframe nuevo y segundos de la transicion');
   L.push('    bookmarks = ' + inl(cfg.bookmarks, ORDER.bookmarks) + ',');
   L.push('    -- view buttons: f2 = aircraft view in chase, object = onboard, free = F11 (turns the aircraft view off), next / previous aircraft;');
   L.push('    -- codes = { free = n } forces the DCS command code used to enter F11');
@@ -6309,10 +6348,11 @@ function bmPaint(){ if(ui.tab === 'bm') renderMain(); }       // tras cada cambi
 /* =====================================================================
    Pestaña «Marcadores y recorridos»: editor de los recorridos de cámara (v0.18.0)
      Saved Games\DCS\Config\View\Bookmarks\Camera6DOF_Recorridos_<Mapa>.lua  (uno por mapa; los escribe el mod con Touch Portal)
-     Camera6DOF_Recorridos = { [i] = { ["name"] = "...", ["loop"] = false } }
-     Camera6DOF_Keyframes  = { [k] = { ["route"] = i, ["pos"] = "x y z", ["dir"] = "x y z", ["up"] = "x y z", ["fov"] = 60, ["t"] = 5 } }
-   pos en metros (coordenadas del mundo de DCS), dir / up unitarios; t = segundos para llegar a ese keyframe desde el anterior (el del
-   primero: el viaje desde donde esté la cámara y, en bucle, el tramo del último al primero).
+     Camera6DOF_Recorridos = { [i] = { ["name"] = "...", ["loop"] = false, ["blend"] = 3 } }
+     Camera6DOF_Keyframes  = { [k] = { ["route"] = i, ["pos"] = "x y z", ["dir"] = "x y z", ["up"] = "x y z", ["fov"] = 60, ["v"] = 30, ["t"] = 5 } }
+   pos en metros (coordenadas del mundo de DCS), dir / up unitarios; v = m/s del tramo que llega a ese keyframe (en bucle, el del
+   primero es el del cierre); t = segundos: el del primero es el viaje desde donde esté la cámara; en los demás, lo que dura un tramo
+   que solo gira (menos de 1 m). blend = segundos de la transición entre tramos (sin él, bookmarks.route_blend). Ver route.lua.
    ===================================================================== */
 let rtFiles = [];
 const RT_HDR = 'Escrito por Camera6DOF (Deliverator).';
@@ -6338,13 +6378,18 @@ function rtParse(text){
   const i = text.indexOf('Camera6DOF_Keyframes');
   const A = i >= 0 ? text.slice(0, i) : text, B = i >= 0 ? text.slice(i) : '';
   const routes = [], byIdx = {};
-  for(const b of rtBlocks(A)){ const r = { name:String(b.o.name ?? ('Route ' + (routes.length + 1))), loop:b.o.loop === true, keys:[] }; routes.push(r); byIdx[b.idx] = r; }
+  for(const b of rtBlocks(A)){
+    const bl = typeof b.o.blend === 'number' && Number.isFinite(b.o.blend) && b.o.blend >= 0 ? Math.min(60, b.o.blend) : undefined;
+    const r = { name:String(b.o.name ?? ('Route ' + (routes.length + 1))), loop:b.o.loop === true, blend:bl, keys:[] }; routes.push(r); byIdx[b.idx] = r;
+  }
   let bad = 0;
   for(const b of rtBlocks(B)){
-    const r = byIdx[b.o.route], pos = rtVec(b.o.pos), dir = rtVec(b.o.dir), up = rtVec(b.o.up), t = Number(b.o.t);
-    if(!r || !pos || !dir || !up || !Number.isFinite(t)){ bad++; continue; }
+    const r = byIdx[b.o.route], pos = rtVec(b.o.pos), dir = rtVec(b.o.dir), up = rtVec(b.o.up);
+    const t = Number.isFinite(Number(b.o.t)) && b.o.t !== undefined ? Number(b.o.t) : 5;
+    if(!r || !pos || !dir || !up){ bad++; continue; }
     const fov = typeof b.o.fov === 'number' && Number.isFinite(b.o.fov) ? b.o.fov : undefined;
-    r.keys.push({ pos, dir, up, fov, t });
+    const v = typeof b.o.v === 'number' && Number.isFinite(b.o.v) && b.o.v > 0 ? b.o.v : undefined;
+    r.keys.push({ pos, dir, up, fov, v, t });
   }
   return { routes, bad };
 }
@@ -6353,13 +6398,16 @@ const rtShort = v => String(+(+v).toFixed(3));
 function rtSerialize(file){
   const q = s => '"' + String(s).replace(/[\r\n]/g, ' ').replace(/[\\"]/g, '\\$&') + '"';
   const R = file.routes;
-  let s = '-- Recorridos de camara (' + file.map + '). ' + RT_HDR + '\r\n-- pos en metros (mundo de DCS), dir / up unitarios, fov en grados, t = segundos para llegar desde el keyframe anterior.\r\nCamera6DOF_Recorridos = {\r\n';
-  R.forEach((r, i) => { s += '    [' + (i + 1) + '] = {\r\n        ["name"] = ' + q(r.name) + ',\r\n        ["loop"] = ' + (r.loop ? 'true' : 'false') + ',\r\n    }' + (i < R.length - 1 ? ',' : '') + '\r\n'; });
+  let s = '-- Recorridos de camara (' + file.map + '). ' + RT_HDR + '\r\n-- pos en metros (mundo de DCS), dir / up unitarios, fov en grados, v = m/s del tramo que llega al keyframe, t = segundos\r\n' +
+    '-- (el del primero: viaje inicial; en los demas, lo que dura un tramo que solo gira), blend = segundos de la transicion.\r\nCamera6DOF_Recorridos = {\r\n';
+  R.forEach((r, i) => { s += '    [' + (i + 1) + '] = {\r\n        ["name"] = ' + q(r.name) + ',\r\n        ["loop"] = ' + (r.loop ? 'true' : 'false') + ',\r\n' +
+    (r.blend !== undefined ? '        ["blend"] = ' + rtShort(r.blend) + ',\r\n' : '') + '    }' + (i < R.length - 1 ? ',' : '') + '\r\n'; });
   s += '}\r\nCamera6DOF_Keyframes = {\r\n';
   const all = []; R.forEach((r, i) => r.keys.forEach(k => all.push([i + 1, k])));
   all.forEach(([ri, k], n) => {
     s += '    [' + (n + 1) + '] = {\r\n        ["route"] = ' + ri + ',\r\n        ["pos"] = ' + q(k.pos.map(rtF6).join(' ')) + ',\r\n        ["dir"] = ' + q(k.dir.map(rtF6).join(' ')) +
       ',\r\n        ["up"] = ' + q(k.up.map(rtF6).join(' ')) + ',\r\n' + (k.fov !== undefined ? '        ["fov"] = ' + rtShort(k.fov) + ',\r\n' : '') +
+      (k.v !== undefined ? '        ["v"] = ' + rtShort(k.v) + ',\r\n' : '') +
       '        ["t"] = ' + rtShort(k.t) + ',\r\n    }' + (n < all.length - 1 ? ',' : '') + '\r\n';
   });
   return s + '}\r\n';
@@ -6381,10 +6429,26 @@ function rtSetAngles(k, hd, pt, rl){
   const F = bmDir(hd, pt), Ul = rtLevelUp(F), R0 = rtCross(F, Ul), r = rl / rtD;
   k.dir = F; k.up = [0, 1, 2].map(i => Ul[i] * Math.cos(r) + R0[i] * Math.sin(r));
 }
+const rtDefSpeed = () => Number(state && state.bookmarks && state.bookmarks.route_speed) || 30;
+const rtDefBlend = () => { const b = Number(state && state.bookmarks && state.bookmarks.route_blend); return Number.isFinite(b) ? b : 3; };
+const rtDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+// velocidad del tramo que llega al keyframe i (la guardada o, en recorridos anteriores a la v0.44.0, la que da su tiempo)
+function rtSpeed(r, i){
+  const k = r.keys[i];
+  if(k.v !== undefined) return k.v;
+  const p = r.keys[(i - 1 + r.keys.length) % r.keys.length], d = rtDist(p.pos, k.pos);
+  return d >= 1 ? d / Math.max(0.2, k.t) : rtDefSpeed();
+}
+// duración aproximada (en línea recta entre keyframes; la curva redondeada es algo más corta)
 function rtLen(r){
-  if(r.keys.length < 2) return 0;
-  let s = 0; for(let i = 1; i < r.keys.length; i++) s += r.keys[i].t;
-  return r.loop ? s + r.keys[0].t : s;
+  const n = r.keys.length;
+  if(n < 2) return 0;
+  let s = 0, stops = !r.loop;
+  for(let i = r.loop ? 0 : 1; i < n; i++){
+    const d = rtDist(r.keys[(i - 1 + n) % n].pos, r.keys[i].pos);
+    if(d < 1){ s += Math.max(0.2, r.keys[i].t); stops = true; } else s += d / rtSpeed(r, i);
+  }
+  return s + (stops ? (r.blend !== undefined ? r.blend : rtDefBlend()) : 0);
 }
 
 /* ---------- carpeta ---------- */
@@ -6455,7 +6519,7 @@ function rtCreate(map){
 function rtTouch(f){ f.dirty = true; bmMarks(); derived(); }
 function rtChange(f){ f.dirty = true; bmPaint(); derived(); }
 function rtMove(list, i, d, f){ const j = i + d; if(j < 0 || j >= list.length) return; const t = list[i]; list[i] = list[j]; list[j] = t; rtChange(f); }
-function rtCopyKey(k){ return { pos:k.pos.slice(), dir:k.dir.slice(), up:k.up.slice(), fov:k.fov, t:k.t }; }
+function rtCopyKey(k){ return { pos:k.pos.slice(), dir:k.dir.slice(), up:k.up.slice(), fov:k.fov, v:k.v, t:k.t }; }
 function rtDel(list, i, f, what){
   const e = list[i], was = f.dirty;
   list.splice(i, 1); rtChange(f);
@@ -6464,10 +6528,11 @@ function rtDel(list, i, f, what){
 function rtAddKey(f, r){
   const last = r.keys[r.keys.length - 1];
   const t = Number(state && state.bookmarks && state.bookmarks.route_time) || 5;
+  const v = rtDefSpeed();
   if(last){
     const F = rtNorm(last.dir) || [1, 0, 0];
-    r.keys.push({ pos:last.pos.map((v, i) => v + F[i] * 100), dir:last.dir.slice(), up:last.up.slice(), fov:last.fov, t });
-  } else r.keys.push({ pos:[0, 1000, 0], dir:[1, 0, 0], up:[0, 1, 0], fov:60, t });
+    r.keys.push({ pos:last.pos.map((x, i) => x + F[i] * 100), dir:last.dir.slice(), up:last.up.slice(), fov:last.fov, v, t });
+  } else r.keys.push({ pos:[0, 1000, 0], dir:[1, 0, 0], up:[0, 1, 0], fov:60, v, t });
   rtChange(f);
 }
 
@@ -6746,7 +6811,9 @@ const FLD = {
   'view_transition.max_distance': () => numField('view_transition.max_distance', 'Maximum travel distance', 100, 50000, 100, 'Further than this, the camera jumps to the aircraft without travelling.', { unit:'m', hard:[10, 100000] }),
   'instance.autostart': () => boolField('instance.autostart', 'Let DCS launch the watcher (not recommended)', 'If enabled, DCS launches the watcher when it opens, without needing Camera6DOF-SwitchHelper.cmd. It may freeze DCS for a few seconds at startup and does not work on every installation.', { stack:true, on:'DCS launches it', off:'You start it' }),
   'bookmarks.duration': () => numField('bookmarks.duration', 'Transition duration', 0, 5, 0.1, 'Seconds the camera takes to reach the bookmark (zoom too). 0 = instant jump. Moving an axis during the trip cancels it.', { unit:'s', hard:[0, 30] }),
-  'bookmarks.route_time': () => numField('bookmarks.route_time', 'Routes: segment of a new keyframe', 1, 30, 0.5, 'Seconds it takes to reach each keyframe you add to a camera path from Touch Portal (from the previous one; for the first, the trip from wherever the camera is). You can change it keyframe by keyframe later in the Paths section.', { unit:'s', hard:[0.2, 600] }),
+  'bookmarks.route_time': () => numField('bookmarks.route_time', 'Routes: seconds of a new keyframe', 1, 30, 0.5, 'Seconds of each keyframe you add from Touch Portal: for the first one, the travel from wherever the camera is to the route; for the others, how long the leg lasts if the camera only rotates (two keyframes in the same place). You can change it keyframe by keyframe later in Saved routes.', { unit:'s', hard:[0.2, 600] }),
+  'bookmarks.route_speed': () => numField('bookmarks.route_speed', 'Routes: speed of a new keyframe', 5, 300, 5, 'Speed of the leg that reaches each keyframe you add from Touch Portal. You can change it leg by leg later in Saved routes or with the Touch Portal speed buttons.', { unit:'m/s', hard:[0.5, 2000] }),
+  'bookmarks.route_blend': () => numField('bookmarks.route_blend', 'Routes: transition between legs', 0, 10, 0.5, 'Seconds over which the speed changes from one leg’s to the next one’s and, without loop, how long it takes to start and to stop. Each route can have its own (Saved routes).', { unit:'s', hard:[0, 60] }),
   'device_patterns': () => chipList('device_patterns', 'Default devices', 'Parts of the device name, case-insensitive. Axes without their own «Device» use these.',
       DEVICE_HINTS.map(v => [v, v]), 'Empty list: the mod uses any device (except keyboard and mouse).'),
   'cockpit_release': () => boolField('cockpit_release', 'Outside F11, leave the axes and buttons to DCS', 'The mod only moves the camera in the free camera (F11). Outside it (cockpit, F2 and other DCS views, map) it keeps «stealing» the axes and buttons of its controllers, unless this is on: half a second after leaving F11 it releases them and DCS receives them as if the mod were not there; on returning to F11 it takes them again. Meanwhile, the mod’s buttons do nothing (Touch Portal does work).', { on:'Yes', off:'No' }),
@@ -7035,11 +7102,12 @@ function nxBmKind(kind){
 /* ---------- recorridos ---------- */
 function nxRtKeySum(r, k, i){
   const a = rtAngles(k);
-  return (i === 0 ? (r.loop ? 'travel and closing ' : 'initial travel ') : 'segment ') + rtShort(k.t) + ' s · altitude ' + nxR(k.pos[1], 0) + ' m · heading ' + nxR(a.hd, 0) + '°' + (k.fov === undefined ? '' : ' · zoom ' + nxR(k.fov, 1) + '°');
+  const sp = rtShort(Math.round(rtSpeed(r, i) * 10) / 10) + ' m/s';
+  return (i === 0 ? 'initial travel ' + rtShort(k.t) + ' s' + (r.loop ? ' · closing ' + sp : '') : sp) + ' · altitud ' + nxR(k.pos[1], 0) + ' m · heading ' + nxR(a.hd, 0) + '°' + (k.fov === undefined ? '' : ' · zoom ' + nxR(k.fov, 1) + '°');
 }
 function nxRtRouteSum(r){
   const n = r.keys.length;
-  return n + (n === 1 ? ' keyframe' : ' keyframes') + (n >= 2 ? ' · ' + rtShort(rtLen(r)) + ' s' + (r.loop ? ' per lap' : '') : n === 1 ? ' · goes to it like a bookmark' : ' · add them in the game (Touch Portal) or here');
+  return n + (n === 1 ? ' keyframe' : ' keyframes') + (n >= 2 ? ' · about ' + rtShort(Math.round(rtLen(r))) + ' s' + (r.loop ? ' per lap' : '') : n === 1 ? ' · goes to it like a bookmark' : ' · add them in the game (Touch Portal) or here');
 }
 function nxRtKey(f, r, k, i){
   const open = NXO.has(k), n = i + 1;
@@ -7056,7 +7124,8 @@ function nxRtKey(f, r, k, i){
   const ang = rtAngles(k);
   return [row, h('div', { class:'nxedit' },
     h('div', { class:'nxgrid g8' },
-      bmNum(i === 0 ? (r.loop ? 'Travel and closing' : 'Initial travel') : 'Segment', nxR(k.t, 3), 'any', v => { if(k.t === v) return; k.t = v; rtTouch(f); }, { unit:'s', min:0.2, max:3600 }),
+      (i > 0 || r.loop) ? bmNum(i === 0 ? 'Closing speed' : 'Speed', nxR(rtSpeed(r, i), 1), 'any', v => { if(k.v === v) return; k.v = v; rtTouch(f); }, { unit:'m/s', min:0.1, max:5000 }) : null,
+      bmNum(i === 0 ? 'Initial travel' : 'If it only rotates', nxR(k.t, 3), 'any', v => { if(k.t === v) return; k.t = v; rtTouch(f); }, { unit:'s', min:0.2, max:3600 }),
       bmNum('X (north)', nxR(k.pos[0], 2), 'any', P(0), { unit:'m' }),
       bmNum('Altitude', nxR(k.pos[1], 2), 'any', P(1), { unit:'m' }),
       bmNum('Z (east)', nxR(k.pos[2], 2), 'any', P(2), { unit:'m' }),
@@ -7064,7 +7133,9 @@ function nxRtKey(f, r, k, i){
       bmNum('Pitch', nxR(ang.pt, 2), 'any', A('pt'), { unit:'°', min:-89.9, max:89.9 }),
       bmNum('Roll', nxR(ang.rl, 2), 'any', A('rl'), { unit:'°', min:-180, max:180 }),
       bmNum('Zoom (FOV)', k.fov === undefined ? '' : nxR(k.fov, 2), 'any', v => { if(k.fov === v) return; k.fov = v; rtTouch(f); }, { unit:'°', min:1, max:170 })),
-    h('p', { class:'nxsub' }, i === 0 ? (r.loop ? '«Travel and closing»: seconds from wherever the camera is to this keyframe and, when looping, from the last one.' : '«Initial travel»: seconds from wherever the camera is to this keyframe.') : '«Segment»: seconds to arrive from keyframe ' + i + '.'),
+    h('p', { class:'nxsub' }, (i === 0 ? '«Initial travel»: seconds from wherever the camera is to this keyframe.' + (r.loop ? ' «Closing speed»: the speed of the leg that comes back from the last keyframe to this one.' : '')
+      : '«Speed»: the speed of the leg that arrives here from keyframe ' + i + ' (between two legs it changes gradually, over the route’s «Transition» seconds). «If it only rotates»: how long the leg lasts if both keyframes are in the same place.')
+      + ' The camera does not pass exactly through the middle keyframes: the curve rounds them off.'),
     h('div', { class:'nxeact' }, nxB('Duplicate', 'Duplicate keyframe ' + n, () => { const c = rtCopyKey(k); r.keys.splice(i + 1, 0, c); rtChange(f); }), nxB('Remove', 'Remove keyframe ' + n, () => rtDel(r.keys, i, f, 'Keyframe ' + n), 'danger')))];
 }
 function nxRtRoute(f, r, ri){
@@ -7081,10 +7152,13 @@ function nxRtRoute(f, r, ri){
       nxB('↑', 'Move up route ' + n, () => rtMove(f.routes, ri, -1, f), '', ri === 0), nxB('↓', 'Move down route ' + n, () => rtMove(f.routes, ri, 1, f), '', ri === f.routes.length - 1),
       nxToggle(r, 'route ' + n)));
   if(!open) return [row];
+  const bl = r.blend !== undefined ? r.blend : rtDefBlend();
   return [row, h('div', { class:'nxedit route' },
+    h('div', { class:'nxgrid g8' }, bmNum('Transition', nxR(bl, 2), 'any', v => { if(r.blend === v) return; r.blend = v; rtChange(f); }, { unit:'s', min:0, max:60 })),
+    nxSub('«Transition»: seconds over which the speed changes from one leg’s to the next one’s; without loop, also how long it takes to start and to stop.'),
     r.keys.length ? h('div', { class:'nxrows nxkeys' }, ...r.keys.flatMap((k, i) => nxRtKey(f, r, k, i))) : nxSub('No keyframes.'),
     h('div', { class:'nxeact' }, nxB('＋ Add keyframe', 'Add a keyframe to route ' + n, () => { rtAddKey(f, r); NXO.add(r.keys[r.keys.length - 1]); renderMain(); }, 'primary'),
-      nxB('Duplicate route', 'Duplicate route ' + n, () => { f.routes.splice(ri + 1, 0, { name:r.name + ' (copy)', loop:r.loop, keys:r.keys.map(rtCopyKey) }); rtChange(f); }),
+      nxB('Duplicate route', 'Duplicate route ' + n, () => { f.routes.splice(ri + 1, 0, { name:r.name + ' (copy)', loop:r.loop, blend:r.blend, keys:r.keys.map(rtCopyKey) }); rtChange(f); }),
       nxB('Remove route', 'Remove route ' + n, () => rtDel(f.routes, ri, f, 'Route «' + r.name + '»'), 'danger')))];
 }
 function nxRtView(){
@@ -7154,7 +7228,7 @@ function nxMarcadores(){
       nxMore([[h('p', { class:'nxsub' }, 'Position relative to the aircraft, in metres (forward, up, right), and orientation relative to it.')]], 'What each field means', true)] },
     { k:'rutas', n:'Routes', tag:rtFiles.length ? String(rtFiles.reduce((a, f) => a + f.routes.length, 0)) : '', live:nxBmLive(() => rtFiles.some(f => f.dirty)), body: () => [h('h3', { class:'nxt' }, 'Routes'),
       nxSub('The camera goes by itself through a list of keyframes along a smooth curve, one file per map. They are created in the game from Touch Portal; here they are fine-tuned.'),
-      nxSec('Settings'), nxF(['bookmarks.route_time', 'Time between keyframes of a new route']), nxSec('Saved routes'), ...nxRtView(),
+      nxSec('Settings'), nxF(['bookmarks.route_speed', 'Speed of a new keyframe']), nxF(['bookmarks.route_blend', 'Transition between legs']), nxF(['bookmarks.route_time', 'Initial travel and rotation of a new keyframe']), nxSec('Saved routes'), ...nxRtView(),
       nxMore([[h('p', { class:'nxsub' }, 'Each keyframe stores the position, the orientation (with roll) and the zoom, and the seconds it takes to reach it from the previous one. The time of the first one is the travel from wherever the camera is and, when looping, also the segment from the last to the first.')]], 'What each field means', true)] },
     { k:'archivos', n:'Files', tag:bmGroups ? String(bmGroups.length + rtFiles.length) : '', body: () => [h('h3', { class:'nxt' }, 'Bookmark files'), nxSub('All bookmark and route files: import, export and read again.'), ...nxBmFiles()] },
   ];
@@ -7580,7 +7654,7 @@ function nxMandos(){
     nxSub('Axes and buttons without their own controller use these. A different controller (for example pedals) is noted on its axis when you assign it.')];
 }
 /* ---------- primeros pasos ---------- */
-const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.43.0.';
+const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.44.0.';
 const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
 /* lo que el configurador ha reconocido en la carpeta conectada */
 function nxFound(){

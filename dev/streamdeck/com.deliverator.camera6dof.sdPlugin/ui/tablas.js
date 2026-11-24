@@ -1,6 +1,6 @@
 // Camera6DOF: tablas del plugin de Stream Deck. GENERADO por dev/streamdeck/gen.py: no editar a mano.
 window.C6D_TABLAS = {
- "version": 2,
+ "version": 3,
  "uuid": "com.deliverator.camera6dof",
  "actions": {
   "camera": {
@@ -408,6 +408,14 @@ window.C6D_TABLAS = {
       [
        "Take: chosen keyframe",
        "rt_kf_take"
+      ],
+      [
+       "Speed: faster (leg to the chosen keyframe)",
+       "rt_kf_spd_up"
+      ],
+      [
+       "Speed: slower (leg to the chosen keyframe)",
+       "rt_kf_spd_down"
       ]
      ],
      "default": "rt_play"
@@ -1052,6 +1060,16 @@ window.C6D_TABLAS = {
    "rt_cur",
    ""
   ],
+  "rt_kf_spd_up": [
+   "FASTER",
+   "rt_spd",
+   ""
+  ],
+  "rt_kf_spd_down": [
+   "SLOWER",
+   "rt_spd",
+   ""
+  ],
   "dof_toggle": [
    "DOF",
    "dof_profile",
@@ -1540,6 +1558,11 @@ window.C6D_TABLAS = {
    "Next keyframe to choose (4/5)"
   ],
   [
+   "rt_spd",
+   "Routes",
+   "Speed of the leg to the chosen keyframe (m/s)"
+  ],
+  [
    "rt_play",
    "Routes",
    "Route playing"
@@ -1759,6 +1782,7 @@ window.C6D_TABLAS = {
   "rt_next_name",
   "rt_kf_prev",
   "rt_kf_next",
+  "rt_spd",
   "rt_play",
   "rt_loop",
   "dof",

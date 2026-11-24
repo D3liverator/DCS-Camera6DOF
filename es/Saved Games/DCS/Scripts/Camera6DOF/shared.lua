@@ -5,7 +5,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.43.0'
+M.VERSION = '0.44.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -145,6 +145,8 @@ local RULES = {
     { 'bookmarks.delete', 'button' },
     { 'bookmarks.duration', 'num', 1, 0, 30 },
     { 'bookmarks.route_time', 'num', 5, 0.2, 600 },
+    { 'bookmarks.route_speed', 'num', 30, 0.5, 2000 },
+    { 'bookmarks.route_blend', 'num', 3, 0, 60 },
     { 'bookmarks.native_gap', 'removed' },
     { 'bookmarks.native_next', 'removed' },
     { 'views.buttons', 'enum', 'direct', { 'select', 'direct' } },

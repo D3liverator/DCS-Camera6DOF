@@ -1,6 +1,6 @@
 ﻿# Camera6DOF: tablas del plugin de Touch Portal. GENERADO por dev/touchportal/gen.py: no editar a mano.
 # Texto de cada opcion (en ingles y, para las paginas antiguas, en espanol; sin acentos y en minusculas) -> orden del mod.
-$PLUGIN_VERSION = 39
+$PLUGIN_VERSION = 40
 $CAM = @{
     'tracking' = 'track'
     'seguimiento' = 'track'
@@ -131,6 +131,8 @@ $RT = @{
     'choose: next keyframe' = 'rt_kf_sel_next'
     'choose: previous keyframe' = 'rt_kf_sel_prev'
     'take: chosen keyframe' = 'rt_kf_take'
+    'speed: faster (leg to the chosen keyframe)' = 'rt_kf_spd_up'
+    'speed: slower (leg to the chosen keyframe)' = 'rt_kf_spd_down'
 }
 $DOF = @{
     'on / off' = 'dof_toggle'
@@ -353,6 +355,7 @@ $STATEDEFS = @(
     ,@('rt_next_name', 'Routes: Next route (what the arrow would choose)', '')
     ,@('rt_kf_prev', 'Routes: Previous keyframe to choose (2/5)', '')
     ,@('rt_kf_next', 'Routes: Next keyframe to choose (4/5)', '')
+    ,@('rt_spd', 'Routes: Speed of the leg to the chosen keyframe (m/s)', '')
     ,@('rt_play', 'Routes: Route playing', 'Off')
     ,@('rt_loop', 'Routes: Loop of the chosen route', 'Off')
     ,@('dof', 'Depth of field: Depth of field', 'Not installed')

@@ -17,7 +17,7 @@ chk('I2. en espanol el texto sale tal cual', tr('Marcador 3 guardado: Torre', 'e
 CASOS = [('Marcador 3 guardado: Torre', 'Bookmark 3 saved: Torre'), ('Marcador 2/5: Cabecera 09', 'Bookmark 2/5: Cabecera 09'),
     ('Marcador borrado: Torre (quedan 4)', 'Bookmark deleted: Torre (4 left)'), ('Grupo 2/3: Patrulla (4)', 'Group 2/3: Patrulla (4)'),
     ('Velocidad de traslacion: 12.5 m/s (x0.80)', 'Translation speed: 12.5 m/s (x0.80)'), ('Seguimiento fijo: ACTIVADO', 'Locked tracking: ON'),
-    ('Recorrido 1/2: Pasada (3 keyframes, bucle)', 'Route 1/2: Pasada (3 keyframes, loop)'), ('Pasada: keyframe 3 anadido (5 s)', 'Pasada: keyframe 3 added (5 s)'),
+    ('Recorrido 1/2: Pasada (3 keyframes, bucle)', 'Route 1/2: Pasada (3 keyframes, loop)'), ('Pasada: keyframe 3 anadido (30 m/s)', 'Pasada: keyframe 3 added (30 m/s)'), ('Pasada: tramo al keyframe 2: 40 m/s', 'Pasada: leg to keyframe 2: 40 m/s'),
     ('Pasada: bucle encendido', 'Pasada: loop on'), ('Orbita libre de grupo: Patrulla', 'Group free orbit: Patrulla'), ('Vista de avion: Solo', 'Aircraft view: Solo'),
     ('Foco elegido: Automatico (120 m)', 'Focus chosen: Automatic (120 m)'), ('Foco: Solo-1 (siguiendo)', 'Focus: Solo-1 (following)'), ('Diafragma: f/2.8', 'Aperture: f/2.8'),
     ('Camera6DOF v0.30.0 listo (entrada OK). Pulsa F11 para la camara libre.', 'Camera6DOF v0.30.0 ready (input OK). Press F11 for the free camera.'),

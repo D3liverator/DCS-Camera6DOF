@@ -16,7 +16,7 @@ lua.execute(open(T + '/harness_net.lua').read()); lua.execute(open(T + '/harness
 lua.execute(r"""
 cfgfile("return { smoothing=0, deadzone=0, expo=0, device_patterns={'SpaceMouse'}, "..
   "axes={ forward={src='JOY_Y', invert=false}, pan={src='JOY_RX', invert=false}, tilt={src='JOY_RZ', invert=false}, roll={src='JOY_RY', invert=false}, up={src='JOY_Z', invert=false}, right={src='JOY_X', invert=false} }, "..
-  "speed={move=20, turn=40}, bookmarks={duration=1, route_time=2}, views={ codes={free=158} } }")
+  "speed={move=20, turn=40}, bookmarks={duration=1, route_time=2, route_speed=400, route_blend=0.5}, views={ codes={free=158} } }")
 W=newWorld(); W.FPS=50; W.obj.vel={x=0,y=0,z=0}; W.obj.dh=0
 W.freecam()
 R={}
@@ -58,7 +58,8 @@ R.maxDv=maxDv
 send('rt_loop'); W.frame(5)
 send('rt_play'); W.frame(1)
 local nearP1=0; local was=false
-for f=1,700 do W.frame(1); local d=dd(W.cam.p,P[1]); if d<1 and not was then nearP1=nearP1+1 end; was=d<1 end
+W.frame(100); local L1={x=W.cam.p.x,y=W.cam.p.y,z=W.cam.p.z}          -- v0.44.0: la curva pasa cerca del keyframe 1 (no por el)
+for f=1,700 do W.frame(1); local d=dd(W.cam.p,L1); if d<6 and not was then nearP1=nearP1+1 end; was=d<6 end
 R.loopPasses=nearP1
 R.loopActive=W.env.__Camera6DOF_C.BM.active()
 R.stLoop=BUS.sent(47700)[#BUS.sent(47700)] or ''
@@ -90,7 +91,9 @@ send('rt_stop'); W.frame(5); send('track','on'); W.frame(30)
 send('rt_play'); W.frame(1); send('rt_play'); W.frame(100)
 local d={x=W.obj.pos.x-W.cam.p.x,y=W.obj.pos.y-W.cam.p.y,z=W.obj.pos.z-W.cam.p.z}; local n=math.sqrt(dot(d,d))
 R.trkDot=dot(W.cam.x,{x=d.x/n,y=d.y/n,z=d.z/n}); R.trkOn=W.env.__Camera6DOF_C.BM.active()
-local best=1e9; for i=1,3 do local q=dd(W.cam.p,P[i]); if q<best then best=q end end
+-- v0.44.0: la camara va por la curva del recorrido (la que calcula route.lua)
+local RTm=W.env.__Camera6DOF_C.route; local cvT=RTm.curve(RTm.routesOf('Caucasus')[1])
+local best=1e9; for i=0,2000 do local q=dd(W.cam.p,(cvT.eval(cvT.total*i/2000))); if q<best then best=q end end
 R.trkPath=best
 send('track','off'); W.frame(5)
 -- v0.19.0: editar keyframes desde el juego (el recorrido 1 tiene ahora P1 y P2) y reproducir el recorrido N
@@ -125,13 +128,18 @@ R.selStill=dd(W.cam.p,here)
 send('rt_kf_take'); W.frame(80); R.take=dd(W.cam.p,kfile()[1])
 send('rt_kf_sel_prev'); W.frame(5); send('rt_kf_take'); W.frame(1); send('rt_kf_take'); W.frame(4); R.takeCut=dd(W.cam.p,kfile()[2])
 R.stNames=BUS.sent(47700)[#BUS.sent(47700)] or ''
+-- v0.44.0: velocidad del tramo al keyframe elegido (el 2), por escalones: 400 -> 500, y dos veces mas despacio -> 300
+local function kv() local t=slurp(DIR..'Config/View/Bookmarks/Camera6DOF_Recorridos_Caucasus.lua'); local r={}
+  for blk in t:gmatch('%[%d+%] = {([^{}]-)}') do if blk:match('"route"%] = 1') then r[#r+1]=tonumber(blk:match('"v"%] = ([%d%.]+)')) end end; return r end
+send('rt_kf_spd_up'); W.frame(15); R.spdA=kv()[2]; R.stSpdA=BUS.sent(47700)[#BUS.sent(47700)] or ''
+send('rt_kf_spd_down'); W.frame(5); send('rt_kf_spd_down'); W.frame(15); R.spdB=kv()[2]; R.spd1=kv()[1]; R.stSpdB=BUS.sent(47700)[#BUS.sent(47700)] or ''
 R.hl=slurp(DIR..'Logs/Camera6DOF_Hook.log'); R.el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 """)
 R = lua.globals().R
 f = R.file
 chk('R1. Anadir keyframe x3: archivo propio del mapa con un recorrido y 3 keyframes (los marcadores no se tocan)',
     f.count('["route"] = 1') == 3 and '"Recorrido 1"' in f and R.bmfile == '', f.count('["route"] = 1'))
-chk('R2. cada keyframe guarda zoom y tiempo del tramo (route_time = 2 s)', f.count('["t"] = 2,') == 3 and '["fov"] = 40,' in f, re.findall(r'"fov"\] = [\d.]+', f))
+chk('R2. cada keyframe guarda zoom, velocidad (route_speed = 400 m/s) y segundos (route_time = 2 s)', f.count('["t"] = 2,') == 3 and f.count('["v"] = 400,') == 3 and '["fov"] = 40,' in f, re.findall(r'"fov"\] = [\d.]+', f))
 ta = [R.tAt[i] for i in (1, 2, 3)]
 path = [(R.path[i].x, R.path[i].y, R.path[i].z) for i in range(1, len(R.path) + 1)]
 def segd(P):
@@ -142,9 +150,10 @@ def segd(P):
         best = min(best, sum((a[k] + d[k] * t - P[k]) ** 2 for k in range(3)) ** 0.5)
     return best
 md = [round(segd((lua.globals().P[i].x, lua.globals().P[i].y, lua.globals().P[i].z)), 3) for i in (1, 2, 3)]
-chk('R3. la curva pasa por los tres keyframes (a menos de 0,5 m)', max(md) < 0.5, md)
-# 50 fps: viaje 2 s (100 fotogramas) y tramos de 2 s: keyframe 1 a ~100, 2 a ~200, 3 a ~300
-chk('R4. tiempos por tramo: llega al 1 a los 2 s (viaje), al 2 a los 4 s y al 3 a los 6 s', abs(ta[0] - 100) <= 3 and abs(ta[1] - 200) <= 3 and abs(ta[2] - 300) <= 3, ta)
+# B-spline: pasa a 1/6 de lo que se desvia el de en medio de la media de sus vecinos (|P1 + P3 - 2 P2| / 6 = 170 m)
+chk('R3. la curva empieza en el primer keyframe, acaba en el ultimo y redondea el de en medio', md[0] < 0.5 and md[2] < 0.5 and 160 < md[1] < 175, md)
+# 50 fps: viaje 2 s (100 fotogramas); luego unos 1540 m a 400 m/s con 0,5 s de arranque y frenada (~4,3 s = ~215 fotogramas)
+chk('R4. tiempos: llega al primero a los 2 s (viaje) y al ultimo a la velocidad del tramo', abs(ta[0] - 100) <= 3 and ta[0] < ta[1] < ta[2] and 170 < ta[2] - ta[0] < 230, ta)
 chk('R5. sin bucle se para en el ultimo keyframe (y se queda)', R.endD < 0.5, R.endD)
 up = R.upAt2
 chk('R6. alabeo del keyframe 2 (30 grados) y su zoom (40)', abs(up.z - 0.5) < 0.03 and abs(R.fovAt2 - 40) < 1.5, (round(up.z, 3), R.fovAt2))
@@ -159,7 +168,7 @@ chk('R13. Nuevo recorrido + anadir: el keyframe va al recorrido nuevo (elegido)'
 chk('R14. Recorrido siguiente da la vuelta (2 -> 1)', 'rt=Recorrido%201 ' in R.st3 and 'rt_i=1 ' in R.st3 and 'rt_n=2 ' in R.st3, R.st3[-120:])
 chk('R15. Borrar ultimo keyframe (del recorrido elegido)', R.file3.count('["route"] = 1') == 2 and R.file3.count('["route"] = 2') == 1, R.file3.count('["route"] = 1'))
 chk('R16. desde otra vista: entra en F11 y empieza en el primer keyframe sin viaje', R.pressedFree and R.cutD < 1, (R.pressedFree, R.cutD))
-chk('R18. con el seguimiento la camara mira al avion mientras recorre (con corte: pasa por el keyframe 2 a los 2 s)', R.trkOn and R.trkDot > 0.995 and R.trkPath < 5, (round(R.trkDot, 4), R.trkOn, round(R.trkPath, 2)))
+chk('R18. con el seguimiento la camara mira al avion mientras recorre (y va por la curva del recorrido)', R.trkOn and R.trkDot > 0.995 and R.trkPath < 3, (round(R.trkDot, 4), R.trkOn, round(R.trkPath, 2)))
 chk('R19. ir al keyframe N (dos veces = sin viaje)', R.kfGo < 0.5, R.kfGo)
 chk('R20. Sustituir keyframe: el actual (2) pasa a la camara, el 1 no cambia', R.kfSet)
 chk('R21. Keyframe anterior: viaja al 1 (en la duracion de los marcadores)', R.kfPrev < 0.5, R.kfPrev)
@@ -171,5 +180,7 @@ el, hl = R.el, R.hl
 chk('R26. v0.43.0: elegir keyframe siguiente cambia el elegido (2, luego da la vuelta al 1) sin mover la camara', 'rt_cur=2' in R.selA and 'rt_cur=1' in R.selB and R.selStill < 0.01, (R.selA[-60:], R.selB[-60:], R.selStill))
 chk('R27. tomar el keyframe elegido lleva la camara a el; dos veces seguidas, sin viaje', R.take < 0.5 and R.takeCut < 0.5, (R.take, R.takeCut))
 chk('R28. el estado lleva los recorridos anterior y siguiente (lo que elegirian las flechas)', 'rt_prev=Recorrido%202' in R.stNames and 'rt_next=Recorrido%202' in R.stNames, R.stNames[-120:])
+chk('R29. v0.44.0: mas deprisa / mas despacio cambia la velocidad del tramo al keyframe elegido (400 -> 500 -> 300) y el estado la dice', R.spdA == 500 and R.spdB == 300 and R.spd1 == 400
+    and 'rt_spd=500' in R.stSpdA and 'rt_spd=300' in R.stSpdB, (R.spdA, R.spdB, R.spd1, R.stSpdB[-40:]))
 chk('R17. sin errores', 'ERROR' not in el and 'ERROR' not in hl, (re.findall(r'ERROR[^\n]*', el + hl) or [''])[0])
 shutil.rmtree(DIR, ignore_errors=True)

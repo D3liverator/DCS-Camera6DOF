@@ -270,7 +270,7 @@ function toLua(cfg){
   L.push('    shake = ' + inl(cfg.shake, ORDER.shake) + ',');
   L.push('    -- vista de avion: la camara libre (F11) sigue a un avion sin usar F2 (giro / cabeceo = orbitar, adelante = acercarse)');
   L.push('    chase = ' + inl(cfg.chase, ORDER.chase) + ',');
-  L.push('    -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo); route_time = recorridos: segundos del tramo de cada keyframe nuevo');
+  L.push('    -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo); route_time / route_speed / route_blend = recorridos: segundos (viaje inicial) y m/s de cada keyframe nuevo y segundos de la transicion');
   L.push('    bookmarks = ' + inl(cfg.bookmarks, ORDER.bookmarks) + ',');
   L.push('    -- botones de vista: f2 = vista de avion en persecucion, object = onboard, free = F11 (apaga la vista de avion), avion siguiente / anterior;');
   L.push('    -- codes = { free = n } fuerza el codigo de comando de DCS para entrar en F11');

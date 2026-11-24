@@ -7,7 +7,7 @@
 # Uso: python3 dev/touchportal/gen.py   (lo llama build.sh)
 import json, os, sys, unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/Camera6DOF/'
-VERSION = 39
+VERSION = 40
 P = 'camera6dof'
 
 def fold(s):
@@ -45,7 +45,8 @@ RT = [('Add keyframe', 'rt_add', 'Añadir keyframe'), ('Delete last keyframe', '
       ('Loop (on / off)', 'rt_loop', 'Bucle (encender / apagar)'), ('Next keyframe', 'rt_kf_next', 'Keyframe siguiente'), ('Previous keyframe', 'rt_kf_prev', 'Keyframe anterior'),
       ('Replace keyframe', 'rt_kf_set', 'Sustituir keyframe'), ('Insert keyframe after', 'rt_kf_ins', 'Insertar keyframe después'),
       ('Delete current keyframe', 'rt_kf_del', 'Borrar keyframe actual'), ('Play route number', 'rt_goto', None), ('Go to keyframe number', 'rt_kf_goto', None),
-      ('Choose: next keyframe', 'rt_kf_sel_next', None), ('Choose: previous keyframe', 'rt_kf_sel_prev', None), ('Take: chosen keyframe', 'rt_kf_take', None)]   # v39
+      ('Choose: next keyframe', 'rt_kf_sel_next', None), ('Choose: previous keyframe', 'rt_kf_sel_prev', None), ('Take: chosen keyframe', 'rt_kf_take', None),   # v39
+      ('Speed: faster (leg to the chosen keyframe)', 'rt_kf_spd_up', None), ('Speed: slower (leg to the chosen keyframe)', 'rt_kf_spd_down', None)]   # v40
 DOF = [('On / off', 'dof_toggle', 'Encender / apagar'), ('Focus: previous aircraft', 'dof_ac_prev', 'Foco: avión anterior'), ('Focus: next aircraft', 'dof_ac_next', 'Foco: avión siguiente'),
        ('Focus: take', 'dof_focus_take', 'Foco: tomar'), ('Focus: follow the target (on / off)', 'dof_follow', 'Foco: seguir al objetivo (encender / apagar)'),
        ('Focus: automatic', 'dof_auto', 'Foco: automático'), ('Focus: take / automatic (toggle)', 'dof_focus_toggle', 'Foco: tomar / automático (alternar)'),
@@ -116,7 +117,7 @@ STATES = [
     t('rt_name', 'rt', 'Chosen route'), t('rt_pos', 'rt', 'Chosen route: position [1/3]'), t('rt_keys', 'rt', 'Keyframes of the chosen route'),
     t('rt_len', 'rt', 'Duration of the chosen route (without the initial travel)'), t('rt_kf', 'rt', 'Keyframe the route is at (2/5; "travel" on the way to the first)'),
     t('rt_cur', 'rt', 'Current keyframe for editing (3/5)'), t('rt_prev_name', 'rt', 'Previous route (what the arrow would choose)'),
-    t('rt_next_name', 'rt', 'Next route (what the arrow would choose)'), t('rt_kf_prev', 'rt', 'Previous keyframe to choose (2/5)'), t('rt_kf_next', 'rt', 'Next keyframe to choose (4/5)'), c('rt_play', 'rt', 'Route playing', ONOFF), c('rt_loop', 'rt', 'Loop of the chosen route', ONOFF),
+    t('rt_next_name', 'rt', 'Next route (what the arrow would choose)'), t('rt_kf_prev', 'rt', 'Previous keyframe to choose (2/5)'), t('rt_kf_next', 'rt', 'Next keyframe to choose (4/5)'), t('rt_spd', 'rt', 'Speed of the leg to the chosen keyframe (m/s)'), c('rt_play', 'rt', 'Route playing', ONOFF), c('rt_loop', 'rt', 'Loop of the chosen route', ONOFF),
     c('dof', 'dof', 'Depth of field', [v for _, v in DOFST], 'Not installed'), t('dof_profile', 'dof', 'Lens profile'), t('dof_f', 'dof', 'F-number (f/2.8)'),
     t('dof_focus', 'dof', 'Focused distance'), t('dof_src', 'dof', 'Where the focus comes from'),
     c('dof_follow', 'dof', 'Follow the target', ONOFF), c('dof_focus_on', 'dof', 'Focus taken (On) or automatic (Off)', ONOFF),

@@ -24,7 +24,7 @@ def modRead(text):
     return lua.execute('''local f, e = loadstring(TXT); if not f then return 'ERR ' .. e end; local env = {}; setfenv(f, env); f()
       local R, K = env.Camera6DOF_Recorridos, env.Camera6DOF_Keyframes; local out = {}
       for i = 1, #R do out[#out + 1] = R[i].name .. '|' .. tostring(R[i].loop) end
-      for i = 1, #K do out[#out + 1] = K[i].route .. ':' .. K[i].t .. ':' .. tostring(K[i].fov) end
+      for i = 1, #K do out[#out + 1] = K[i].route .. ':' .. K[i].t .. ':' .. tostring(K[i].fov) .. ':' .. tostring(K[i].v) end
       return table.concat(out, ';')''')
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -42,13 +42,14 @@ with sync_playwright() as p:
     chk('3. alabeo del primer keyframe: 30 grados', abs(a['rl'] - 30) < 0.01 and abs(a['pt']) < 0.01, a)
     routes.first.locator('.nxtog').click(); pg.wait_for_timeout(100)
     s = routes.first.inner_text() + ' / ' + pg.locator('#nxRows .nxrow.key').first.inner_text()
-    chk('4. resumen: 2 keyframes, recorrido 8 s, viaje 5 s', '2 keyframes' in s and '8 s' in s and 'viaje inicial 5 s' in s, s)
+    # v0.44.0: sin velocidad guardada, la del tiempo (500 m en 8 s); el resumen suma la transicion (3 s)
+    chk('4. resumen: 2 keyframes, recorrido unos 11 s, viaje 5 s', '2 keyframes · unos 11 s' in s and 'viaje inicial 5 s' in s, s)
     pg.locator('#nxRows .nxrow.key').nth(1).locator('.nxtog').click(); pg.wait_for_timeout(100)
     k2 = pg.locator('#nxRows .nxedit .nxedit')
     t = k2.locator('input.bmnum').first
-    t.fill('12'); t.dispatch_event('change'); pg.wait_for_timeout(100)
-    chk('5. cambiar el tramo del keyframe 2 actualiza el resumen', '12 s' in routes.first.inner_text(), routes.first.inner_text())
-    rl = k2.locator('input.bmnum').nth(6)
+    t.fill('100'); t.dispatch_event('change'); pg.wait_for_timeout(100)
+    chk('5. cambiar la velocidad del keyframe 2 (100 m/s) actualiza el resumen', 'unos 8 s' in routes.first.inner_text(), routes.first.inner_text())
+    rl = k2.locator('input.bmnum').nth(7)
     rl.fill('-20'); rl.dispatch_event('change'); pg.wait_for_timeout(100)
     a2 = pg.evaluate("()=>__c6.rt.angles(__c6.rt.files[0].routes[0].keys[1])")
     chk('6. alabeo a mano (-20) sin tocar rumbo ni cabeceo', abs(a2['rl'] + 20) < 0.01 and abs(a2['hd']) < 0.01 and abs(a2['pt']) < 0.01, a2)
@@ -57,7 +58,7 @@ with sync_playwright() as p:
     pg.click('#bmSaveAll'); pg.wait_for_timeout(300)
     out = pg.evaluate("()=>window.__tree.View.Bookmarks['Camera6DOF_Recorridos_Caucasus.lua']")
     m = modRead(out)
-    chk('7. guardado: orden de recorridos cambiado, bucle quitado, tramo 12 s; el mod lo lee igual', m == 'Vuelta|false;Pasada "pista"|false;1:3:nil;2:5:60;2:12:45', m)
+    chk('7. guardado: orden de recorridos cambiado, bucle quitado, velocidad 100 m/s; el mod lo lee igual', m == 'Vuelta|false;Pasada "pista"|false;1:3:nil:nil;2:5:60:nil;2:8:45:100', m)
     chk('8. formato con CRLF y cabecera de Camera6DOF', '\r\n' in out and 'Escrito por Camera6DOF' in out and out.count('["route"]') == 3)
     routes.first.locator('.nxtog').click(); pg.wait_for_timeout(100)
     pg.locator('#nxRows .nxedit.route > .nxeact button', has_text='Añadir keyframe').first.click(); pg.wait_for_timeout(100)

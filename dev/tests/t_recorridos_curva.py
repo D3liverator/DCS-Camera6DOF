@@ -1,5 +1,6 @@
-# v0.42.0 (el usuario: los recorridos se pasaban de los keyframes y volvian, "elasticos"): curva de route.lua (RT.curve) sola.
-# Forma = Catmull-Rom centripeta con tangentes recortadas; ritmo = distancia monotona en el tiempo; giro y zoom monotonos.
+# v0.44.0 (el usuario: forma siempre redondeada, velocidad por tramo en m/s y transicion suave entre tramos): curva de route.lua
+# (RT.curve) sola. Forma = B-spline cubica uniforme; ritmo = velocidad del tramo, con transicion de `blend` s entre tramos, arranque
+# y frenada sin bucle, paradas donde la forma da la vuelta y tramos que solo giran (sus segundos).
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from c6dpaths import *
 import math
 from lupa.lua51 import LuaRuntime
@@ -15,17 +16,17 @@ lua.execute("package.preload['lfs'] = function() return { writedir = function() 
 mk = lua.eval('''function(dir)
   local V = dofile(dir .. 'vec.lua')
   local MO = loadfile(dir .. 'motion.lua')(V)
-  local C = { vec = V, motion = MO, cfg = { bookmarks = { duration = 1, route_time = 5 } }, log = function() end, now = function() return 0 end }
+  local C = { vec = V, motion = MO, cfg = { bookmarks = { duration = 1, route_time = 5, route_speed = 30, route_blend = 3 } }, log = function() end, now = function() return 0 end }
   return loadfile(dir .. 'route.lua')()(C), V
 end''')
 RT, V = mk(D)
-mkcurve = lua.eval('''function(RT, V, keys, loop)
-  local r = { name = 'p', loop = loop, keys = {} }
+mkcurve = lua.eval('''function(RT, V, keys, loop, blend)
+  local r = { name = 'p', loop = loop, blend = blend, keys = {} }
   for i = 1, #keys do
     local k = keys[i]
     local yaw = math.rad(k[5] or 0)
     local F = { x = math.cos(yaw), y = 0, z = math.sin(yaw) }
-    r.keys[i] = { p = { x = k[1], y = k[2], z = k[3] }, F = F, U = { x = 0, y = 1, z = 0 }, fov = k[6], t = k[4] }
+    r.keys[i] = { p = { x = k[1], y = k[2], z = k[3] }, F = F, U = { x = 0, y = 1, z = 0 }, fov = k[6], t = k[4], v = k[7] }
   end
   return RT.curve(r)
 end''')
@@ -33,55 +34,94 @@ def keys(L): return lua.table_from([lua.table_from(k) for k in L])
 def ev(cv, t):
     p, q, fv, j = cv.eval(t)
     return (p.x, p.y, p.z), (q.w, q.x, q.y, q.z), fv, j
-def curve(L, loop=False): return mkcurve(RT, V, keys(L), loop)
+def curve(L, loop=False, blend=None): return mkcurve(RT, V, keys(L), loop, blend)
 def yaw_of(q):                      # direccion F del cuaternion (rumbo en el plano x-z)
     F = lua.eval('function(V, w, x, y, z) local F = V.axes({ w = w, x = x, y = y, z = z }); return F.x, F.z end')(V, *q)
     return math.degrees(math.atan2(F[1], F[0]))
 dist = lambda a, b: math.sqrt(sum((a[i] - b[i]) ** 2 for i in range(3)))
-STEP = 0.01
-# keyframes mal repartidos: dos juntos y uno lejos (la curva de antes se pasaba del de en medio y volvia)
-K1 = [[0, 1000, 0, 5, 0, 60], [10, 1000, 0, 5, 10, 20], [1000, 1000, 0, 5, 12, 22], [1010, 1000, 40, 5, 90, 90]]
-cv = curve(K1)
-T = [0, 5, 10, 15]
-chk('C1. pasa por cada keyframe en su tiempo (posicion, rumbo y zoom)', all(dist(ev(cv, T[i])[0], K1[i][:3]) < 1e-6 and abs(yaw_of(ev(cv, T[i])[1]) - K1[i][4]) < 1e-3
-    and abs(ev(cv, T[i])[2] - K1[i][5]) < 1e-9 for i in range(4)), [round(dist(ev(cv, T[i])[0], K1[i][:3]), 6) for i in range(4)])
-xs = [ev(cv, i * STEP)[0][0] for i in range(int(15 / STEP) + 1)]
-chk('C2. keyframes mal repartidos: la x avanza siempre (nunca se pasa ni vuelve) y no sale de 0..1010', all(xs[i + 1] >= xs[i] - 1e-9 for i in range(len(xs) - 1)) and min(xs) >= -1e-9 and max(xs) <= 1010 + 1e-9,
-    (min(xs), max(xs), min(xs[i + 1] - xs[i] for i in range(len(xs) - 1))))
+STEP = 0.02
 def speed(cv, t, e=1e-3): return dist(ev(cv, t + e)[0], ev(cv, t - e)[0]) / (2 * e)
-sp = [speed(cv, i * STEP) for i in range(1, int(15 / STEP))]
-jump = max(abs(speed(cv, t - 2e-3) - speed(cv, t + 2e-3)) for t in (5, 10))
-chk('C3. la velocidad no salta al pasar por un keyframe', jump < 0.02 * max(sp), (round(jump, 3), round(max(sp), 1)))
-chk('C4. sin bucle arranca y acaba parado', speed(cv, 0.002, 1e-3) < 0.05 * max(sp) and speed(cv, 15 - 0.002, 1e-3) < 0.05 * max(sp), (speed(cv, 0.002), speed(cv, 14.998)))
-yaws = [yaw_of(ev(cv, i * STEP)[1]) for i in range(int(15 / STEP) + 1)]
-fovs = [ev(cv, i * STEP)[2] for i in range(int(15 / STEP) + 1)]
-seg_ok = lambda vals, a, b, va, vb: all(min(va, vb) - 1e-6 <= v <= max(va, vb) + 1e-6 for v in vals[int(a / STEP):int(b / STEP) + 1])
-chk('C5. rumbo (0, 10, 12, 90 grados): en cada tramo entre los dos keyframes, sin pasarse', all(seg_ok(yaws, T[i], T[i + 1], K1[i][4], K1[i + 1][4]) for i in range(3)),
-    [(round(min(yaws[int(T[i] / STEP):int(T[i + 1] / STEP)]), 2), round(max(yaws[int(T[i] / STEP):int(T[i + 1] / STEP)]), 2)) for i in range(3)])
-chk('C6. zoom (60, 20, 22, 90): en cada tramo entre los dos keyframes, sin pasarse', all(seg_ok(fovs, T[i], T[i + 1], K1[i][5], K1[i + 1][5]) for i in range(3)),
-    [(round(min(fovs[int(T[i] / STEP):int(T[i + 1] / STEP)]), 2), round(max(fovs[int(T[i] / STEP):int(T[i + 1] / STEP)]), 2)) for i in range(3)])
-# ida y vuelta: A, B, A (la forma da la vuelta en B): llega a B parada y no la pasa
-cv2 = curve([[0, 500, 0, 4], [300, 500, 0, 4], [0, 500, 0.01, 4]])
-far = max(ev(cv2, i * STEP)[0][0] for i in range(int(8 / STEP) + 1))
-chk('C7. ida y vuelta (A, B, A): no pasa de B y en B va parada', far <= 300 + 1e-6 and speed(cv2, 4, 1e-3) < 1, (round(far, 4), round(speed(cv2, 4, 1e-3), 3)))
-# zigzag en el plano: en cada tramo avanza siempre hacia el keyframe siguiente (proyeccion sobre la cuerda creciente)
-KZ = [[0, 0, 0, 3], [100, 0, 0, 3], [100, 0, 10, 3], [400, 0, 10, 3], [400, 0, 200, 3], [420, 0, 200, 3]]
-cvz = curve(KZ); okz = True
-for i in range(len(KZ) - 1):
-    a, b = KZ[i][:3], KZ[i + 1][:3]; c = [b[m] - a[m] for m in range(3)]
-    pr = [sum((ev(cvz, i * 3 + s * 0.01)[0][m] - a[m]) * c[m] for m in range(3)) for s in range(301)]
-    okz = okz and all(pr[s + 1] >= pr[s] - 1e-6 for s in range(300))
-chk('C8. zigzag con tramos de 10 m y de 300 m: en ningun tramo retrocede', okz)
-# bucle: continuo en posicion y velocidad al dar la vuelta
-KL = [[0, 100, 0, 4], [200, 100, 0, 4], [200, 100, 200, 4], [0, 100, 200, 4]]
-cvl = curve(KL, True); tot = cvl.total
+def samples(cv, f, a=0, b=None):
+    b = cv.total if b is None else b
+    n = int((b - a) / STEP)
+    return [f(a + i * STEP) for i in range(n + 1)]
+N = None
+# recta larga: 0 -> 1000 m a 50 m/s, transicion de 3 s
+cv = curve([[0, 500, 0, 5, 0, 60], [1000, 500, 0, 5, 0, 60, 50]], blend=3)
+chk('C1. sin bucle: empieza en el primero y acaba en el ultimo (posicion, rumbo y zoom)', dist(ev(cv, 0)[0], (0, 500, 0)) < 1e-6 and dist(ev(cv, cv.total)[0], (1000, 500, 0)) < 1e-6
+    and abs(ev(cv, cv.total)[2] - 60) < 1e-9)
+chk('C2. un tramo de 1000 m a 50 m/s con 3 s de arranque y frenada dura 1000/50 + 3 s', abs(cv.total - 23) < 0.05, round(cv.total, 3))
+chk('C3. a mitad del tramo va a la velocidad del tramo; arranca y acaba parado', abs(speed(cv, cv.total / 2) - 50) < 0.2 and speed(cv, 0.002) < 0.5 and speed(cv, cv.total - 0.002) < 0.5,
+    (round(speed(cv, cv.total / 2), 3), round(speed(cv, 0.002), 3)))
+# dos tramos rectos (20 m/s y 80 m/s): transicion suave alrededor del keyframe
+K2 = [[0, 500, 0, 5], [600, 500, 0, 5, 0, None, 20], [3000, 500, 0, 5, 0, None, 80]]
+cv2 = curve(K2, blend=4)
+sp = samples(cv2, lambda t: speed(cv2, t))
+acc = [(sp[i + 1] - sp[i]) / STEP for i in range(len(sp) - 1)]
+mid1 = [v for v in sp[int(5 / STEP):int(12 / STEP)]]
+mid2 = [v for v in sp[int((cv2.total - 12) / STEP):int((cv2.total - 5) / STEP)]]
+chk('C4. cada tramo va a su velocidad (20 y 80 m/s)', all(abs(v - 20) < 0.3 for v in mid1) and all(abs(v - 80) < 0.5 for v in mid2), (round(min(mid1), 2), round(max(mid2), 2)))
+# transicion: tiempo entre el 5 % y el 95 % del cambio de 20 a 80
+t5 = next(i * STEP for i, v in enumerate(sp) if i * STEP > 10 and v > 23)
+t95 = next(i * STEP for i, v in enumerate(sp) if i * STEP > 10 and v > 77)
+ja, ma = max(abs(acc[i + 1] - acc[i]) for i in range(len(acc) - 1)), max(abs(a) for a in acc)
+chk('C5. el cambio de velocidad entre tramos dura unos blend s (4 s) y la aceleracion cambia sin saltos', 2 < t95 - t5 < 4.5 and ja < 0.15 * ma, (round(t95 - t5, 2), round(ja, 3), round(ma, 2)))
+xs = samples(cv2, lambda t: ev(cv2, t)[0][0])
+chk('C6. en recta nunca retrocede', all(xs[i + 1] >= xs[i] - 1e-6 for i in range(len(xs) - 1)))
+# esquinas: cuadrado abierto. Redondeado: sin cambios bruscos de direccion ni saltos de velocidad
+KQ = [[0, 0, 0, 5], [500, 0, 0, 5, 0, None, 40], [500, 0, 500, 5, 0, None, 40], [0, 0, 500, 5, 0, None, 40]]
+cvq = curve(KQ)
+P = samples(cvq, lambda t: ev(cvq, t)[0])
+a2 = max(dist((P[i + 1][0] - 2 * P[i][0] + P[i - 1][0], P[i + 1][1] - 2 * P[i][1] + P[i - 1][1], P[i + 1][2] - 2 * P[i][2] + P[i - 1][2]), (0, 0, 0)) / STEP ** 2 for i in range(1, len(P) - 1))
+spq = samples(cvq, lambda t: speed(cvq, t), 4, cvq.total - 4)
+chk('C7. esquinas redondeadas: aceleracion limitada y velocidad constante (40 m/s) en todo el recorrido', a2 < 40 and all(abs(v - 40) < 0.6 for v in spq), (round(a2, 2), round(min(spq), 2), round(max(spq), 2)))
+# la forma se acerca a los keyframes de en medio (B-spline: no pasa exactamente)
+near = min(min(dist(p, KQ[1][:3]) for p in P), 999)
+chk('C8. la curva pasa cerca de los keyframes de en medio (en una esquina de 90 grados, a 1/6 de la diagonal)', near < 500 * math.sqrt(2) / 6 + 1, round(near, 2))
+# bucle: continuo al dar la vuelta, sin paradas
+KL = [[0, 100, 0, 4, 0, None, 30], [400, 100, 0, 4, 0, None, 60], [400, 100, 400, 4, 0, None, 30], [0, 100, 400, 4, 0, None, 60]]
+cvl = curve(KL, True, 2)
+tot = cvl.total
 pa, pb = ev(cvl, tot - 1e-4)[0], ev(cvl, 1e-4)[0]
-va, vb = speed(cvl, tot - 3e-3, 1e-3), speed(cvl, 3e-3, 1e-3)
-chk('C9. bucle: al dar la vuelta la posicion y la velocidad siguen igual (sin parar)', dist(pa, pb) < 0.1 and abs(va - vb) < 0.02 * va and va > 10, (round(dist(pa, pb), 4), round(va, 2), round(vb, 2)))
-# dos keyframes en el mismo sitio (girar sin moverse): la posicion no se mueve en ese tramo
-cvh = curve([[0, 0, 0, 3, 0], [50, 0, 0, 3, 0], [50, 0, 0, 3, 90], [100, 0, 0, 3, 90]])
-still = max(dist(ev(cvh, 3 + s * 0.01)[0], (50, 0, 0)) for s in range(301))
-chk('C10. dos keyframes en el mismo sitio: la camara gira sin moverse en ese tramo', still < 1e-6, still)
+va, vb = speed(cvl, tot - 3e-3), speed(cvl, 3e-3)
+spl = samples(cvl, lambda t: speed(cvl, t))
+chk('C9. bucle: al dar la vuelta la posicion y la velocidad siguen igual, sin parar', dist(pa, pb) < 0.1 and abs(va - vb) < 0.02 * va and min(spl) > 25, (round(dist(pa, pb), 4), round(va, 2), round(vb, 2), round(min(spl), 2)))
+# tramo que solo gira (dos keyframes en el mismo sitio): para, gira en sus segundos (6) y sigue
+cvh = curve([[0, 0, 0, 3, 0], [300, 0, 0, 3, 0, None, 30], [300, 0, 0, 6, 90, None, 30], [600, 0, 0, 3, 90, None, 30]], blend=2)
+ts = samples(cvh, lambda t: t)
+still = [t for t in ts if dist(ev(cvh, t)[0], (300, 0, 0)) < 0.2]
+yw = [yaw_of(ev(cvh, t)[1]) for t in still]
+chk('C10. tramo que solo gira: quieto unos 6 s mientras gira de 0 a 90', 5.5 < (still[-1] - still[0]) < 8 and min(yw) < 1 and max(yw) > 89 and abs(cvh.total - (300 / 30 * 2 + 2 * 2 + 6)) < 0.1,
+    (round(still[-1] - still[0], 2), round(cvh.total, 2)))
+# ida y vuelta: A, B, A (la forma da la vuelta en B): para alli y vuelve
+cv3 = curve([[0, 500, 0, 4], [300, 500, 0, 4, 0, None, 30], [0, 500, 0.01, 4, 0, None, 30]], blend=2)
+xs3 = samples(cv3, lambda t: ev(cv3, t)[0][0])
+far = max(xs3); i3 = xs3.index(far)
+chk('C11. ida y vuelta (A, B, A): va parada en la vuelta y no tiembla', speed(cv3, i3 * STEP) < 1 and all(xs3[i + 1] >= xs3[i] - 1e-6 for i in range(i3)) and all(xs3[i + 1] <= xs3[i] + 1e-6 for i in range(i3, len(xs3) - 1)),
+    (round(far, 2), round(speed(cv3, i3 * STEP), 3)))
+# bucle de dos keyframes: ida y vuelta para siempre
+cv4 = curve([[0, 500, 0, 4, 0, None, 30], [300, 500, 0, 4, 0, None, 30]], True, 2)
+sp4 = samples(cv4, lambda t: speed(cv4, t))
+xs4 = samples(cv4, lambda t: ev(cv4, t)[0][0])
+chk('C12. bucle de dos keyframes: va de uno a otro y vuelve (llega a los dos), parando en cada extremo', cv4.total > 20 and min(sp4) < 1.5 and max(sp4) < 31 and all(v == v for v in sp4)
+    and min(xs4) < 0.5 and max(xs4) > 299.5, (round(cv4.total, 2), round(min(sp4), 2), round(max(sp4), 2), round(min(xs4), 2), round(max(xs4), 2)))
+# bucle con una parada que no esta en el keyframe 1 (ida y vuelta en el 3): empieza en el keyframe 1 y es continuo
+cv5 = curve([[0, 0, 0, 4, 0, None, 30], [300, 0, 0, 4, 0, None, 30], [300, 0, 300, 4, 0, None, 30], [300, 0, 0.01, 4, 0, None, 30], [0, 0, 300, 4, 0, None, 30]], True, 2)
+p0 = ev(cv5, 0)[0]
+k1 = cv5.posOfS(0)
+sp5 = samples(cv5, lambda t: speed(cv5, t))
+jumps = max(dist(ev(cv5, i * STEP)[0], ev(cv5, (i + 1) * STEP)[0]) for i in range(int(cv5.total / STEP)))
+chk('C13. bucle con parada a mitad: empieza en el keyframe 1, es continuo y para en la vuelta', dist(p0, (k1.x, k1.y, k1.z)) < 0.5 and jumps < 31 * STEP * 1.2 and min(sp5) < 1.5 and dist(ev(cv5, cv5.total - 1e-4)[0], ev(cv5, 1e-4)[0]) < 0.1,
+    (round(dist(p0, (k1.x, k1.y, k1.z)), 3), round(jumps, 3), round(min(sp5), 2)))
+# recorrido de antes de la v0.44.0 (sin v): la velocidad sale de su tiempo
+cv6 = curve([[0, 500, 0, 5], [1000, 500, 0, 10]], blend=0)
+chk('C14. sin velocidad guardada: la del tiempo del tramo (1000 m en 10 s = 100 m/s)', abs(speed(cv6, 5) - 100) < 0.5 and abs(cv6.V[2] - 100) < 0.5, round(speed(cv6, 5), 2))
+# zoom y giro siguen el mismo parametro: suaves y entre los valores de los keyframes
+KF = [[0, 0, 0, 5, 0, 60], [500, 0, 0, 5, 30, 20, 50], [1000, 0, 0, 5, 60, 80, 50]]
+cvf = curve(KF)
+fv = samples(cvf, lambda t: ev(cvf, t)[2]); yv = samples(cvf, lambda t: yaw_of(ev(cvf, t)[1]))
+chk('C15. zoom y rumbo: sin saltos, entre el menor y el mayor, y exactos en los extremos', all(19.9 <= v <= 80.1 for v in fv) and max(abs(fv[i + 1] - fv[i]) for i in range(len(fv) - 1)) < 1
+    and abs(fv[0] - 60) < 1e-6 and abs(fv[-1] - 80) < 0.01 and max(abs(yv[i + 1] - yv[i]) for i in range(len(yv) - 1)) < 1 and abs(yv[-1] - 60) < 0.05, (round(min(fv), 2), round(max(fv), 2), round(yv[-1], 3)))
 one = curve([[1, 2, 3, 5]])
-chk('C11. un solo keyframe: se queda en el', dist(ev(one, 2)[0], (1, 2, 3)) < 1e-9 and one.total == 0)
+chk('C16. un solo keyframe: se queda en el', dist(ev(one, 2)[0], (1, 2, 3)) < 1e-9 and one.total == 0)
 print('RESULT %d fails' % fails); sys.exit(1 if fails else 0)

@@ -1,10 +1,11 @@
 /* =====================================================================
    Pestaña «Marcadores y recorridos»: editor de los recorridos de cámara (v0.18.0)
      Saved Games\DCS\Config\View\Bookmarks\Camera6DOF_Recorridos_<Mapa>.lua  (uno por mapa; los escribe el mod con Touch Portal)
-     Camera6DOF_Recorridos = { [i] = { ["name"] = "...", ["loop"] = false } }
-     Camera6DOF_Keyframes  = { [k] = { ["route"] = i, ["pos"] = "x y z", ["dir"] = "x y z", ["up"] = "x y z", ["fov"] = 60, ["t"] = 5 } }
-   pos en metros (coordenadas del mundo de DCS), dir / up unitarios; t = segundos para llegar a ese keyframe desde el anterior (el del
-   primero: el viaje desde donde esté la cámara y, en bucle, el tramo del último al primero).
+     Camera6DOF_Recorridos = { [i] = { ["name"] = "...", ["loop"] = false, ["blend"] = 3 } }
+     Camera6DOF_Keyframes  = { [k] = { ["route"] = i, ["pos"] = "x y z", ["dir"] = "x y z", ["up"] = "x y z", ["fov"] = 60, ["v"] = 30, ["t"] = 5 } }
+   pos en metros (coordenadas del mundo de DCS), dir / up unitarios; v = m/s del tramo que llega a ese keyframe (en bucle, el del
+   primero es el del cierre); t = segundos: el del primero es el viaje desde donde esté la cámara; en los demás, lo que dura un tramo
+   que solo gira (menos de 1 m). blend = segundos de la transición entre tramos (sin él, bookmarks.route_blend). Ver route.lua.
    ===================================================================== */
 let rtFiles = [];
 const RT_HDR = 'Escrito por Camera6DOF (Deliverator).';
@@ -30,13 +31,18 @@ function rtParse(text){
   const i = text.indexOf('Camera6DOF_Keyframes');
   const A = i >= 0 ? text.slice(0, i) : text, B = i >= 0 ? text.slice(i) : '';
   const routes = [], byIdx = {};
-  for(const b of rtBlocks(A)){ const r = { name:String(b.o.name ?? ('Recorrido ' + (routes.length + 1))), loop:b.o.loop === true, keys:[] }; routes.push(r); byIdx[b.idx] = r; }
+  for(const b of rtBlocks(A)){
+    const bl = typeof b.o.blend === 'number' && Number.isFinite(b.o.blend) && b.o.blend >= 0 ? Math.min(60, b.o.blend) : undefined;
+    const r = { name:String(b.o.name ?? ('Recorrido ' + (routes.length + 1))), loop:b.o.loop === true, blend:bl, keys:[] }; routes.push(r); byIdx[b.idx] = r;
+  }
   let bad = 0;
   for(const b of rtBlocks(B)){
-    const r = byIdx[b.o.route], pos = rtVec(b.o.pos), dir = rtVec(b.o.dir), up = rtVec(b.o.up), t = Number(b.o.t);
-    if(!r || !pos || !dir || !up || !Number.isFinite(t)){ bad++; continue; }
+    const r = byIdx[b.o.route], pos = rtVec(b.o.pos), dir = rtVec(b.o.dir), up = rtVec(b.o.up);
+    const t = Number.isFinite(Number(b.o.t)) && b.o.t !== undefined ? Number(b.o.t) : 5;
+    if(!r || !pos || !dir || !up){ bad++; continue; }
     const fov = typeof b.o.fov === 'number' && Number.isFinite(b.o.fov) ? b.o.fov : undefined;
-    r.keys.push({ pos, dir, up, fov, t });
+    const v = typeof b.o.v === 'number' && Number.isFinite(b.o.v) && b.o.v > 0 ? b.o.v : undefined;
+    r.keys.push({ pos, dir, up, fov, v, t });
   }
   return { routes, bad };
 }
@@ -45,13 +51,16 @@ const rtShort = v => String(+(+v).toFixed(3));
 function rtSerialize(file){
   const q = s => '"' + String(s).replace(/[\r\n]/g, ' ').replace(/[\\"]/g, '\\$&') + '"';
   const R = file.routes;
-  let s = '-- Recorridos de camara (' + file.map + '). ' + RT_HDR + '\r\n-- pos en metros (mundo de DCS), dir / up unitarios, fov en grados, t = segundos para llegar desde el keyframe anterior.\r\nCamera6DOF_Recorridos = {\r\n';
-  R.forEach((r, i) => { s += '    [' + (i + 1) + '] = {\r\n        ["name"] = ' + q(r.name) + ',\r\n        ["loop"] = ' + (r.loop ? 'true' : 'false') + ',\r\n    }' + (i < R.length - 1 ? ',' : '') + '\r\n'; });
+  let s = '-- Recorridos de camara (' + file.map + '). ' + RT_HDR + '\r\n-- pos en metros (mundo de DCS), dir / up unitarios, fov en grados, v = m/s del tramo que llega al keyframe, t = segundos\r\n' +
+    '-- (el del primero: viaje inicial; en los demas, lo que dura un tramo que solo gira), blend = segundos de la transicion.\r\nCamera6DOF_Recorridos = {\r\n';
+  R.forEach((r, i) => { s += '    [' + (i + 1) + '] = {\r\n        ["name"] = ' + q(r.name) + ',\r\n        ["loop"] = ' + (r.loop ? 'true' : 'false') + ',\r\n' +
+    (r.blend !== undefined ? '        ["blend"] = ' + rtShort(r.blend) + ',\r\n' : '') + '    }' + (i < R.length - 1 ? ',' : '') + '\r\n'; });
   s += '}\r\nCamera6DOF_Keyframes = {\r\n';
   const all = []; R.forEach((r, i) => r.keys.forEach(k => all.push([i + 1, k])));
   all.forEach(([ri, k], n) => {
     s += '    [' + (n + 1) + '] = {\r\n        ["route"] = ' + ri + ',\r\n        ["pos"] = ' + q(k.pos.map(rtF6).join(' ')) + ',\r\n        ["dir"] = ' + q(k.dir.map(rtF6).join(' ')) +
       ',\r\n        ["up"] = ' + q(k.up.map(rtF6).join(' ')) + ',\r\n' + (k.fov !== undefined ? '        ["fov"] = ' + rtShort(k.fov) + ',\r\n' : '') +
+      (k.v !== undefined ? '        ["v"] = ' + rtShort(k.v) + ',\r\n' : '') +
       '        ["t"] = ' + rtShort(k.t) + ',\r\n    }' + (n < all.length - 1 ? ',' : '') + '\r\n';
   });
   return s + '}\r\n';
@@ -73,10 +82,26 @@ function rtSetAngles(k, hd, pt, rl){
   const F = bmDir(hd, pt), Ul = rtLevelUp(F), R0 = rtCross(F, Ul), r = rl / rtD;
   k.dir = F; k.up = [0, 1, 2].map(i => Ul[i] * Math.cos(r) + R0[i] * Math.sin(r));
 }
+const rtDefSpeed = () => Number(state && state.bookmarks && state.bookmarks.route_speed) || 30;
+const rtDefBlend = () => { const b = Number(state && state.bookmarks && state.bookmarks.route_blend); return Number.isFinite(b) ? b : 3; };
+const rtDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+// velocidad del tramo que llega al keyframe i (la guardada o, en recorridos anteriores a la v0.44.0, la que da su tiempo)
+function rtSpeed(r, i){
+  const k = r.keys[i];
+  if(k.v !== undefined) return k.v;
+  const p = r.keys[(i - 1 + r.keys.length) % r.keys.length], d = rtDist(p.pos, k.pos);
+  return d >= 1 ? d / Math.max(0.2, k.t) : rtDefSpeed();
+}
+// duración aproximada (en línea recta entre keyframes; la curva redondeada es algo más corta)
 function rtLen(r){
-  if(r.keys.length < 2) return 0;
-  let s = 0; for(let i = 1; i < r.keys.length; i++) s += r.keys[i].t;
-  return r.loop ? s + r.keys[0].t : s;
+  const n = r.keys.length;
+  if(n < 2) return 0;
+  let s = 0, stops = !r.loop;
+  for(let i = r.loop ? 0 : 1; i < n; i++){
+    const d = rtDist(r.keys[(i - 1 + n) % n].pos, r.keys[i].pos);
+    if(d < 1){ s += Math.max(0.2, r.keys[i].t); stops = true; } else s += d / rtSpeed(r, i);
+  }
+  return s + (stops ? (r.blend !== undefined ? r.blend : rtDefBlend()) : 0);
 }
 
 /* ---------- carpeta ---------- */
@@ -147,7 +172,7 @@ function rtCreate(map){
 function rtTouch(f){ f.dirty = true; bmMarks(); derived(); }
 function rtChange(f){ f.dirty = true; bmPaint(); derived(); }
 function rtMove(list, i, d, f){ const j = i + d; if(j < 0 || j >= list.length) return; const t = list[i]; list[i] = list[j]; list[j] = t; rtChange(f); }
-function rtCopyKey(k){ return { pos:k.pos.slice(), dir:k.dir.slice(), up:k.up.slice(), fov:k.fov, t:k.t }; }
+function rtCopyKey(k){ return { pos:k.pos.slice(), dir:k.dir.slice(), up:k.up.slice(), fov:k.fov, v:k.v, t:k.t }; }
 function rtDel(list, i, f, what){
   const e = list[i], was = f.dirty;
   list.splice(i, 1); rtChange(f);
@@ -156,10 +181,11 @@ function rtDel(list, i, f, what){
 function rtAddKey(f, r){
   const last = r.keys[r.keys.length - 1];
   const t = Number(state && state.bookmarks && state.bookmarks.route_time) || 5;
+  const v = rtDefSpeed();
   if(last){
     const F = rtNorm(last.dir) || [1, 0, 0];
-    r.keys.push({ pos:last.pos.map((v, i) => v + F[i] * 100), dir:last.dir.slice(), up:last.up.slice(), fov:last.fov, t });
-  } else r.keys.push({ pos:[0, 1000, 0], dir:[1, 0, 0], up:[0, 1, 0], fov:60, t });
+    r.keys.push({ pos:last.pos.map((x, i) => x + F[i] * 100), dir:last.dir.slice(), up:last.up.slice(), fov:last.fov, v, t });
+  } else r.keys.push({ pos:[0, 1000, 0], dir:[1, 0, 0], up:[0, 1, 0], fov:60, v, t });
   rtChange(f);
 }
 

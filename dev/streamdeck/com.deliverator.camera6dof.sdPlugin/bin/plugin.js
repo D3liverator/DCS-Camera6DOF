@@ -199,6 +199,7 @@ function getGroup(i) {
     const rk = hasR ? (parseInt(S(kv.rt_keys), 10) || 0) : 0, rc = hasR ? (parseInt(S(kv.rt_cur), 10) || 0) : 0;
     g.rt_kf_next = rk > 0 ? (rc > 0 ? rc % rk + 1 : 1) + '/' + rk : '';
     g.rt_kf_prev = rk > 0 ? (rc > 0 ? (rc + rk - 2) % rk + 1 : rk) + '/' + rk : '';
+    g.rt_spd = hasR && S(kv.rt_spd) !== '' ? S(kv.rt_spd) + ' m/s' : '';   // v1.3
     g.rt_kf = hasR && g.rt_play === 'On' ? (S(kv.rt_kf) === '0' ? 'travel' : S(kv.rt_kf) + '/' + S(kv.rt_keys)) : '';
     const cp = live ? S(kv.cockpit) : '0';
     g.cockpit = T.T_COCKPIT[cp === '1' || cp === '2' ? cp : '0'];

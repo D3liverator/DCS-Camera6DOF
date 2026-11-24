@@ -48,8 +48,8 @@ return {
     shake = { toggle = true, amplitude = 0.1, position = 0, frequency = 0.15, ramp = 2, onboard_gain = 0.6, onboard_frequency = 2.5, onboard_damping = 0.3 },
     -- vista de avion: la camara libre (F11) sigue a un avion sin usar F2 (giro / cabeceo = orbitar, adelante = acercarse)
     chase = { toggle = true, distance = 60, elevation = 8, azimuth = 180, frame = 'heading', lag = 0.6, orbit_rate = 60, zoom_rate = 1, min_distance = 10, max_distance = 3000, onboard_speed = 5, onboard_turn = 45, speed_blend = 3 },
-    -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo); route_time = recorridos: segundos del tramo de cada keyframe nuevo
-    bookmarks = { duration = 10, route_time = 5 },
+    -- marcadores de camara (F11 y vista de avion onboard): botones y duracion del viaje (0 = instantaneo); route_time / route_speed / route_blend = recorridos: segundos (viaje inicial) y m/s de cada keyframe nuevo y segundos de la transicion
+    bookmarks = { duration = 10, route_time = 5, route_speed = 30, route_blend = 3 },
     -- botones de vista: f2 = vista de avion en persecucion, object = onboard, free = F11 (apaga la vista de avion), avion siguiente / anterior;
     -- codes = { free = n } fuerza el codigo de comando de DCS para entrar en F11
     views = { next_aircraft = { src = 'JOY_BTN2' }, prev_aircraft = { src = 'JOY_BTN1' }, cockpit_exit = true },

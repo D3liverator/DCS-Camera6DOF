@@ -120,11 +120,12 @@ function nxBmKind(kind){
 /* ---------- recorridos ---------- */
 function nxRtKeySum(r, k, i){
   const a = rtAngles(k);
-  return (i === 0 ? (r.loop ? 'viaje y cierre ' : 'viaje inicial ') : 'tramo ') + rtShort(k.t) + ' s · altitud ' + nxR(k.pos[1], 0) + ' m · rumbo ' + nxR(a.hd, 0) + '°' + (k.fov === undefined ? '' : ' · zoom ' + nxR(k.fov, 1) + '°');
+  const sp = rtShort(Math.round(rtSpeed(r, i) * 10) / 10) + ' m/s';
+  return (i === 0 ? 'viaje inicial ' + rtShort(k.t) + ' s' + (r.loop ? ' · cierre ' + sp : '') : sp) + ' · altitud ' + nxR(k.pos[1], 0) + ' m · rumbo ' + nxR(a.hd, 0) + '°' + (k.fov === undefined ? '' : ' · zoom ' + nxR(k.fov, 1) + '°');
 }
 function nxRtRouteSum(r){
   const n = r.keys.length;
-  return n + (n === 1 ? ' keyframe' : ' keyframes') + (n >= 2 ? ' · ' + rtShort(rtLen(r)) + ' s' + (r.loop ? ' por vuelta' : '') : n === 1 ? ' · va a él como a un marcador' : ' · añádelos en el juego (Touch Portal) o aquí');
+  return n + (n === 1 ? ' keyframe' : ' keyframes') + (n >= 2 ? ' · unos ' + rtShort(Math.round(rtLen(r))) + ' s' + (r.loop ? ' por vuelta' : '') : n === 1 ? ' · va a él como a un marcador' : ' · añádelos en el juego (Touch Portal) o aquí');
 }
 function nxRtKey(f, r, k, i){
   const open = NXO.has(k), n = i + 1;
@@ -141,7 +142,8 @@ function nxRtKey(f, r, k, i){
   const ang = rtAngles(k);
   return [row, h('div', { class:'nxedit' },
     h('div', { class:'nxgrid g8' },
-      bmNum(i === 0 ? (r.loop ? 'Viaje y cierre' : 'Viaje inicial') : 'Tramo', nxR(k.t, 3), 'any', v => { if(k.t === v) return; k.t = v; rtTouch(f); }, { unit:'s', min:0.2, max:3600 }),
+      (i > 0 || r.loop) ? bmNum(i === 0 ? 'Velocidad del cierre' : 'Velocidad', nxR(rtSpeed(r, i), 1), 'any', v => { if(k.v === v) return; k.v = v; rtTouch(f); }, { unit:'m/s', min:0.1, max:5000 }) : null,
+      bmNum(i === 0 ? 'Viaje inicial' : 'Si solo gira', nxR(k.t, 3), 'any', v => { if(k.t === v) return; k.t = v; rtTouch(f); }, { unit:'s', min:0.2, max:3600 }),
       bmNum('X (norte)', nxR(k.pos[0], 2), 'any', P(0), { unit:'m' }),
       bmNum('Altitud', nxR(k.pos[1], 2), 'any', P(1), { unit:'m' }),
       bmNum('Z (este)', nxR(k.pos[2], 2), 'any', P(2), { unit:'m' }),
@@ -149,7 +151,9 @@ function nxRtKey(f, r, k, i){
       bmNum('Cabeceo', nxR(ang.pt, 2), 'any', A('pt'), { unit:'°', min:-89.9, max:89.9 }),
       bmNum('Alabeo', nxR(ang.rl, 2), 'any', A('rl'), { unit:'°', min:-180, max:180 }),
       bmNum('Zoom (FOV)', k.fov === undefined ? '' : nxR(k.fov, 2), 'any', v => { if(k.fov === v) return; k.fov = v; rtTouch(f); }, { unit:'°', min:1, max:170 })),
-    h('p', { class:'nxsub' }, i === 0 ? (r.loop ? '«Viaje y cierre»: segundos desde donde esté la cámara hasta este keyframe y, en bucle, desde el último.' : '«Viaje inicial»: segundos desde donde esté la cámara hasta este keyframe.') : '«Tramo»: segundos para llegar desde el keyframe ' + i + '.'),
+    h('p', { class:'nxsub' }, (i === 0 ? '«Viaje inicial»: segundos desde donde esté la cámara hasta este keyframe.' + (r.loop ? ' «Velocidad del cierre»: la del tramo que vuelve del último keyframe a este.' : '')
+      : '«Velocidad»: la del tramo que llega aquí desde el keyframe ' + i + ' (entre dos tramos cambia poco a poco, en los segundos de «Transición» del recorrido). «Si solo gira»: lo que dura el tramo si los dos keyframes están en el mismo sitio.')
+      + ' La cámara no pasa exactamente por los keyframes de en medio: la curva los redondea.'),
     h('div', { class:'nxeact' }, nxB('Duplicar', 'Duplicar el keyframe ' + n, () => { const c = rtCopyKey(k); r.keys.splice(i + 1, 0, c); rtChange(f); }), nxB('Quitar', 'Quitar el keyframe ' + n, () => rtDel(r.keys, i, f, 'Keyframe ' + n), 'danger')))];
 }
 function nxRtRoute(f, r, ri){
@@ -166,10 +170,13 @@ function nxRtRoute(f, r, ri){
       nxB('↑', 'Subir el recorrido ' + n, () => rtMove(f.routes, ri, -1, f), '', ri === 0), nxB('↓', 'Bajar el recorrido ' + n, () => rtMove(f.routes, ri, 1, f), '', ri === f.routes.length - 1),
       nxToggle(r, 'el recorrido ' + n)));
   if(!open) return [row];
+  const bl = r.blend !== undefined ? r.blend : rtDefBlend();
   return [row, h('div', { class:'nxedit route' },
+    h('div', { class:'nxgrid g8' }, bmNum('Transición', nxR(bl, 2), 'any', v => { if(r.blend === v) return; r.blend = v; rtChange(f); }, { unit:'s', min:0, max:60 })),
+    nxSub('«Transición»: segundos en los que la velocidad pasa de la de un tramo a la del siguiente; sin bucle, también lo que tarda en arrancar y en frenar.'),
     r.keys.length ? h('div', { class:'nxrows nxkeys' }, ...r.keys.flatMap((k, i) => nxRtKey(f, r, k, i))) : nxSub('Sin keyframes.'),
     h('div', { class:'nxeact' }, nxB('＋ Añadir keyframe', 'Añadir un keyframe al recorrido ' + n, () => { rtAddKey(f, r); NXO.add(r.keys[r.keys.length - 1]); renderMain(); }, 'primary'),
-      nxB('Duplicar recorrido', 'Duplicar el recorrido ' + n, () => { f.routes.splice(ri + 1, 0, { name:r.name + ' (copia)', loop:r.loop, keys:r.keys.map(rtCopyKey) }); rtChange(f); }),
+      nxB('Duplicar recorrido', 'Duplicar el recorrido ' + n, () => { f.routes.splice(ri + 1, 0, { name:r.name + ' (copia)', loop:r.loop, blend:r.blend, keys:r.keys.map(rtCopyKey) }); rtChange(f); }),
       nxB('Quitar recorrido', 'Quitar el recorrido ' + n, () => rtDel(f.routes, ri, f, 'Recorrido «' + r.name + '»'), 'danger')))];
 }
 function nxRtView(){
@@ -239,7 +246,7 @@ function nxMarcadores(){
       nxMore([[h('p', { class:'nxsub' }, 'Posición respecto al avión, en metros (delante, arriba, derecha), y orientación respecto a él.')]], 'Qué significa cada campo', true)] },
     { k:'rutas', n:'Recorridos', tag:rtFiles.length ? String(rtFiles.reduce((a, f) => a + f.routes.length, 0)) : '', live:nxBmLive(() => rtFiles.some(f => f.dirty)), body: () => [h('h3', { class:'nxt' }, 'Recorridos'),
       nxSub('La cámara pasa sola por una lista de keyframes con una curva suave, un archivo por mapa. Se crean en el juego desde Touch Portal; aquí se retocan.'),
-      nxSec('Ajustes'), nxF(['bookmarks.route_time', 'Tiempo entre keyframes de un recorrido nuevo']), nxSec('Recorridos guardados'), ...nxRtView(),
+      nxSec('Ajustes'), nxF(['bookmarks.route_speed', 'Velocidad de un keyframe nuevo']), nxF(['bookmarks.route_blend', 'Transición entre tramos']), nxF(['bookmarks.route_time', 'Viaje inicial y giro de un keyframe nuevo']), nxSec('Recorridos guardados'), ...nxRtView(),
       nxMore([[h('p', { class:'nxsub' }, 'Cada keyframe guarda la posición, la orientación (con alabeo) y el zoom, y los segundos que se tarda en llegar a él desde el anterior. El tiempo del primero es el viaje desde donde esté la cámara y, en bucle, también el tramo del último al primero.')]], 'Qué significa cada campo', true)] },
     { k:'archivos', n:'Archivos', tag:bmGroups ? String(bmGroups.length + rtFiles.length) : '', body: () => [h('h3', { class:'nxt' }, 'Archivos de marcadores'), nxSub('Todos los archivos de marcadores y recorridos: importar, exportar y volver a leer.'), ...nxBmFiles()] },
   ];

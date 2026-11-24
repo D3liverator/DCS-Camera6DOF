@@ -10,7 +10,7 @@ import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'touchportal'))
 import gen as TP
-VERSION = 2                                   # version del plugin de Stream Deck (manifest: 1.<VERSION>.0.0)
+VERSION = 3                                   # version del plugin de Stream Deck (manifest: 1.<VERSION>.0.0)
 UUID = 'com.deliverator.camera6dof'
 OUT = os.path.join(HERE, UUID + '.sdPlugin') + '/'
 
@@ -69,6 +69,7 @@ AUTO = {
     'rt_kf_next': ('KEY >', 'rt_cur', ''), 'rt_kf_prev': ('< KEY', 'rt_cur', ''), 'rt_kf_set': ('REPLACE KEY', 'rt_cur', ''), 'rt_kf_ins': ('INSERT KEY', 'rt_cur', ''),
     'rt_kf_del': ('DELETE KEY', 'rt_cur', ''), 'rt_goto': ('ROUTE {n}', '', 'rt_play'), 'rt_kf_goto': ('KEY {n}', '', ''),
     'rt_kf_sel_next': ('KEY >', 'rt_kf_next', ''), 'rt_kf_sel_prev': ('< KEY', 'rt_kf_prev', ''), 'rt_kf_take': ('TAKE KEY', 'rt_cur', ''),
+    'rt_kf_spd_up': ('FASTER', 'rt_spd', ''), 'rt_kf_spd_down': ('SLOWER', 'rt_spd', ''),
     'dof_toggle': ('DOF', 'dof_profile', 'dof'), 'dof_ac_prev': ('< FOCUS', 'dof_sel_prev', ''), 'dof_ac_next': ('FOCUS >', 'dof_sel_next', ''),
     'dof_focus_take': ('TAKE FOCUS', 'dof_sel', 'dof_focus_on'), 'dof_follow': ('FOLLOW', '', 'dof_follow'), 'dof_auto': ('AUTO FOCUS', 'dof_focus', ''),
     'dof_focus_toggle': ('FOCUS', 'dof_sel', 'dof_focus_on'), 'dof_point_take': ('FOCUS POINT', 'dof_focus', ''),

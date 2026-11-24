@@ -125,11 +125,23 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     `pointDist` da la distancia del plano cada fotograma (sin el mínimo de 2 m); se sigue siempre; lo sueltan `dof_auto`, la tecla
     de soltar y `dof_focus_take`. Prueba `t_dof_punto.py`.
   - `route.lua` — **recorridos de cámara** (`C.route`): `Config\View\Bookmarks\Camera6DOF_Recorridos_<Mapa>.lua`
-    (`Camera6DOF_Recorridos` = { name, loop }, `Camera6DOF_Keyframes` = { route, pos, dir, up, fov, t }; t = segundos desde el anterior;
-    el del primero = viaje inicial y, en bucle, tramo de cierre). Botones `rt_add | rt_del | rt_new | rt_next | rt_prev | rt_loop |
-    rt_play | rt_stop | rt_goto N | rt_kf_next | rt_kf_prev | rt_kf_goto N | rt_kf_set | rt_kf_ins | rt_kf_del` (dos `rt_play` en < 1 s
-    = corte). **Curva** (v0.42.0, `RT.curve`): forma y ritmo aparte — forma = Catmull-Rom centrípeta por tramos de Hermite con las tangentes recortadas (≤ longitud del tramo, nunca hacia atrás; si se recorta a 0 es una esquina, `corner`, y ahí el ritmo se para); ritmo = distancia recorrida en el tiempo con interpolación monótona Fritsch-Butland (`fcSlope`) por (tiempo, distancia) de los keyframes, y `arcU` (tabla de `ARC_N` muestras por tramo) la pasa a parámetro; giro (componentes del cuaternión) y FOV, monótonos en el tiempo; `t_recorridos_curva.py` (la curva anterior se pasaba 67 m); la reproducción es un viaje de
-    bookmarks.lua (`BM.routeStart`); zoom por el mensaje `rf`; estado `rt` / `rt_cur`. Se relee si cambia el archivo.
+    (`Camera6DOF_Recorridos` = { name, loop, blend }, `Camera6DOF_Keyframes` = { route, pos, dir, up, fov, v, t }; v = m/s del tramo
+    que llega al keyframe (en bucle, el del 1 = cierre; sin v, recorridos antiguos, sale de t); t del primero = viaje inicial, en los
+    demás = lo que dura un tramo que solo gira; blend = s de la transición, si no `bookmarks.route_blend`). Botones `rt_add | rt_del |
+    rt_new | rt_next | rt_prev | rt_loop | rt_play | rt_stop | rt_goto N | rt_kf_next | rt_kf_prev | rt_kf_goto N | rt_kf_set |
+    rt_kf_ins | rt_kf_del | rt_kf_sel_next | rt_kf_sel_prev | rt_kf_take | rt_kf_spd_up | rt_kf_spd_down` (velocidad por escalones,
+    `SPEEDS`; dos `rt_play` en < 1 s = corte). **Curva** (v0.44.0, `RT.curve`, petición del usuario: siempre redondeada, m/s por
+    tramo): forma = B-spline cúbica uniforme (sin bucle, extremos triplicados; un bucle de dos keyframes = ida y vuelta por la forma
+    sin bucle, `pp`: la cerrada se quedaba en el tercio central); no pasa por los keyframes de en medio (a 1/6 de su desviación).
+    Cada keyframe «pasa» en el punto de la curva más cercano (`nearest`, `Sk`); el tramo va a su v y entre dos tramos la velocidad
+    cambia con smootherstep en una ventana de `blend·(Va+Vb)/2` m (≤ 45 % de cada tramo); tiempo = ∫ ds / v (Simpson, tabla por
+    carrera); **paradas** (extremos sin bucle, ida y vuelta, tramo < 1 m = solo gira durante su t) parten la curva en carreras con
+    arranque y frenada en tiempo virtual (`smootherI`, dura `blend`); en bucle con paradas se empieza a mitad de la carrera del
+    keyframe 1. La tabla de arco (`ARC_N`) usa Simpson y Hermite con |B'| (con interpolación lineal la velocidad temblaba un 1,5 %).
+    Giro y FOV: Fritsch-Butland en el tiempo por los pasos por los keyframes (`cv.T`). `curveOf` guarda la curva para el estado
+    (`rt` lleva la velocidad del tramo al elegido → `rt_spd`). `t_recorridos_curva.py`; la reproducción es un viaje de
+    bookmarks.lua (`BM.routeStart`); zoom por el mensaje `rf`; estado `rt` / `rt_cur`. Se relee si cambia el archivo. En el
+    configurador (`ui_rt.js`) la duración es aproximada (en línea recta, `rtLen`).
   - `recorder.lua` — grabador (`debug.record` o `Camera6DOF_Rec`): envuelve las `Lo*` y escribe `Logs\Camera6DOF_Rec_*.c6r` (formato
     en su cabecera). Si el motor pasa a leer otra API de DCS, envolverla en `wrapAll()` y simularla en `dev/grabador/reproducir.lua`
     (`t_grabador.py` R7). La hora del motor es `C.now()` (suavizada con `C.frameClock`): **no usar `os.clock()`** en el motor. Tiempo de
@@ -181,7 +193,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     del pie `NX_CREDIT`); al cambiar de carpeta se suelta `fileHandle` y se carga la configuración de la nueva (con cambios sin
     guardar, solo se avisa). `nxFound()` lo enseña en Primeros pasos, y debajo `nxLogInfo()` la **última sesión de DCS** según `Logs\Camera6DOF_Hook.log` (`cfgInfo.log` = `logParse()` de `ui_c.js`: versión cargada, DLL, mandos, ejes y botones en lectura directa, colgados, avisos; lee líneas literales del log: **si cambia el texto de una línea `entrada directa:` o la de carga del hook, cambiar `logParse` y K14-K18**). Prueba `t_cfg_carpeta.py` con `dev/tests/fakefs.js`
     (File System Access API de mentira: `__fs.dir`, `__fs.pick`). **Varias instancias** (v0.41.0): `Saved Games` con varias carpetas `DCS*` las conecta todas (`cfgMirrors`: la principal es `DCS`; `mirrorScan` lee el puerto de cada una y si es igual; `saveFile` → `mirrorSave` escribe en cada una el mismo `toLua` con su `udp_port`; `nxInstances()` lo enseña; K8-K8f). «Soltar ejes colgados» (`axis_release`) solo se enseña en Avanzado → El mod con `input_source` distinto de `auto` (`nxRelease`); el mod lo sigue aplicando a los ejes que van por DCS.
-- `TouchPortal/Camera6DOF.tpp` — **generado** (`dev/touchportal/build.sh`). `Camera6DOF-Recorridos.tpz2` — **generada** por `dev/touchportal/pagina_recorridos.py` (8 × 4, como la Airshow: flechas que eligen y centro que toma; todo a la instancia activa; clona un botón de la página Airshow y pone acciones y eventos del plugin; eventos `rtinfo`, `rt_play`, `rt_loop` del plugin v38; estados `rt_prev_name` / `rt_next_name` (del mod, `rt_prev` / `rt_next` del estado) y `rt_kf_prev` / `rt_kf_next` (los calcula el plugin) y órdenes `rt_kf_sel_next|prev` (elegir keyframe sin mover la cámara) y `rt_kf_take` (ir al elegido) del v39; `t_pagina_tp.py` R1-R7: si cambia el plugin, volver a generarla). `Camera6DOF-Airshow.tpz2` = la página del usuario (13 × 8,
+- `TouchPortal/Camera6DOF.tpp` — **generado** (`dev/touchportal/build.sh`). `Camera6DOF-Recorridos.tpz2` — **generada** por `dev/touchportal/pagina_recorridos.py` (8 × 4, como la Airshow: flechas que eligen y centro que toma; todo a la instancia activa; clona un botón de la página Airshow y pone acciones y eventos del plugin; eventos `rtinfo`, `rt_play`, `rt_loop` del plugin v38; estados `rt_prev_name` / `rt_next_name` (del mod, `rt_prev` / `rt_next` del estado) y `rt_kf_prev` / `rt_kf_next` (los calcula el plugin) y órdenes `rt_kf_sel_next|prev` (elegir keyframe sin mover la cámara) y `rt_kf_take` (ir al elegido) del v39; fila de velocidad (`rt_kf_spd_up|down`, estado `rt_spd`) del v40, 8 × 5; `t_pagina_tp.py` R1-R7: si cambia el plugin, volver a generarla). `Camera6DOF-Airshow.tpz2` = la página del usuario (13 × 8,
   una mitad por instancia), pasada al plugin actual con `dev/touchportal/pagina_v29.py` desde su exportación.
 
 - `StreamDeck/com.deliverator.camera6dof.streamDeckPlugin` — **generado** (`dev/streamdeck/build.sh`): plugin de Stream Deck (v2, en
@@ -293,7 +305,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   de grabaciones antiguas (`oldCall`): si cambia el formato, añadir allí la conversión.
 - **Codificaciones:** `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2; `switch_instance.ps1` ASCII;
   `*.cmd` CRLF (`.gitattributes`); `LEEME.md` UTF-8.
-- **Plugin de Touch Portal** (v39, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
+- **Plugin de Touch Portal** (v40, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
   `tablas.ps1` (texto de cada opción → orden del mod, en inglés y con los textos antiguos en español para las páginas viejas; textos
   de los estados; `$STATEDEFS`). `plugin.ps1` (a mano) carga `tablas.ps1`. Al cambiarlo: subir `VERSION` en `gen.py` y decir al
   usuario que lo reimporte. Estructura: subcategorías (`subCategoryId`, API 7) para acciones y eventos; `parentGroup` para los

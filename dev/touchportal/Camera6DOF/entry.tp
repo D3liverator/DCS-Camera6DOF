@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 39,
+  "version": 40,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -370,7 +370,9 @@
                 "Go to keyframe number",
                 "Choose: next keyframe",
                 "Choose: previous keyframe",
-                "Take: chosen keyframe"
+                "Take: chosen keyframe",
+                "Speed: faster (leg to the chosen keyframe)",
+                "Speed: slower (leg to the chosen keyframe)"
               ]
             },
             {
@@ -1645,6 +1647,13 @@
           "id": "camera6dof.cur.rt_kf_next",
           "type": "text",
           "desc": "Next keyframe to choose (4/5)",
+          "default": "",
+          "parentGroup": "Camera6DOF · Routes"
+        },
+        {
+          "id": "camera6dof.cur.rt_spd",
+          "type": "text",
+          "desc": "Speed of the leg to the chosen keyframe (m/s)",
           "default": "",
           "parentGroup": "Camera6DOF · Routes"
         },
