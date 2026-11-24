@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 37,
+  "version": 38,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -880,6 +880,40 @@
           "subCategoryId": "camera6dof.sub.dof"
         },
         {
+          "id": "camera6dof.ev.rt_play",
+          "name": "Route playing changes",
+          "format": "When route playing becomes $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instance 1: On",
+            "Instance 1: Off",
+            "Instance 2: On",
+            "Instance 2: Off",
+            "Active instance: On",
+            "Active instance: Off"
+          ],
+          "valueStateId": "camera6dof.ev_rt_play",
+          "subCategoryId": "camera6dof.sub.rt"
+        },
+        {
+          "id": "camera6dof.ev.rt_loop",
+          "name": "Route loop changes",
+          "format": "When route loop becomes $val",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instance 1: On",
+            "Instance 1: Off",
+            "Instance 2: On",
+            "Instance 2: Off",
+            "Active instance: On",
+            "Active instance: Off"
+          ],
+          "valueStateId": "camera6dof.ev_rt_loop",
+          "subCategoryId": "camera6dof.sub.rt"
+        },
+        {
           "id": "camera6dof.ev.vinfo",
           "name": "Refresh text: aircraft in view, chosen items or what is on camera",
           "format": "When it changes: aircraft in view, chosen items or what is on camera ($val)",
@@ -929,6 +963,23 @@
           ],
           "valueStateId": "camera6dof.ev_dofinfo",
           "subCategoryId": "camera6dof.sub.dof"
+        },
+        {
+          "id": "camera6dof.ev.rtinfo",
+          "name": "Refresh text: route data (chosen route, keyframes, editing)",
+          "format": "When it changes: route data (chosen route, keyframes, editing) ($val)",
+          "type": "communicate",
+          "valueType": "choice",
+          "valueChoices": [
+            "Instance 1: A",
+            "Instance 1: B",
+            "Instance 2: A",
+            "Instance 2: B",
+            "Active instance: A",
+            "Active instance: B"
+          ],
+          "valueStateId": "camera6dof.ev_rtinfo",
+          "subCategoryId": "camera6dof.sub.rt"
         },
         {
           "id": "camera6dof.ev.tpbtn",
@@ -2042,6 +2093,36 @@
           "parentGroup": "Camera6DOF · Internal"
         },
         {
+          "id": "camera6dof.ev_rt_play",
+          "type": "choice",
+          "desc": "Internal (used by the events): Route playing changes",
+          "default": "",
+          "valueChoices": [
+            "Instance 1: On",
+            "Instance 1: Off",
+            "Instance 2: On",
+            "Instance 2: Off",
+            "Active instance: On",
+            "Active instance: Off"
+          ],
+          "parentGroup": "Camera6DOF · Internal"
+        },
+        {
+          "id": "camera6dof.ev_rt_loop",
+          "type": "choice",
+          "desc": "Internal (used by the events): Route loop changes",
+          "default": "",
+          "valueChoices": [
+            "Instance 1: On",
+            "Instance 1: Off",
+            "Instance 2: On",
+            "Instance 2: Off",
+            "Active instance: On",
+            "Active instance: Off"
+          ],
+          "parentGroup": "Camera6DOF · Internal"
+        },
+        {
           "id": "camera6dof.ev_vinfo",
           "type": "choice",
           "desc": "Internal (used by the events): Refresh text: aircraft in view, chosen items or what is on camera",
@@ -2075,6 +2156,21 @@
           "id": "camera6dof.ev_dofinfo",
           "type": "choice",
           "desc": "Internal (used by the events): Refresh text: depth of field data (focus, aperture, lens)",
+          "default": "",
+          "valueChoices": [
+            "Instance 1: A",
+            "Instance 1: B",
+            "Instance 2: A",
+            "Instance 2: B",
+            "Active instance: A",
+            "Active instance: B"
+          ],
+          "parentGroup": "Camera6DOF · Internal"
+        },
+        {
+          "id": "camera6dof.ev_rtinfo",
+          "type": "choice",
+          "desc": "Internal (used by the events): Refresh text: route data (chosen route, keyframes, editing)",
           "default": "",
           "valueChoices": [
             "Instance 1: A",

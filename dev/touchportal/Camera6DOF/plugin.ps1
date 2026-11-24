@@ -153,7 +153,7 @@ function Set-State([string]$id, [string]$value) {
 }
 # datos On/Off, de estado y de vista: cada cambio se publica tambien en el estado interno ev_<dato> como
 # «<instancia>: <valor>», que es el que escuchan los eventos (un evento por dato, con la instancia en el desplegable)
-$CHOICEKEYS = @('status', 'view', 'track', 'sticky', 'take_track', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'view_free', 'view_object', 'view_external', 'view_orbit_free', 'dof_focus_on')
+$CHOICEKEYS = @('status', 'view', 'track', 'sticky', 'take_track', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'view_free', 'view_object', 'view_external', 'view_orbit_free', 'dof_focus_on', 'rt_play', 'rt_loop')
 function Set-Field([string]$g, [string]$k, [string]$value) {
     if ((Set-State ($g + '.' + $k) $value) -and $CHOICEKEYS -contains $k) {
         Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.ev_' + $k); value = ($GROUPNAME[$g] + ': ' + $value) }
@@ -435,10 +435,10 @@ function On-Message($m) {
                 # los estados On/Off, de estado y de vista: se mandan vacios y otra vez con su valor, para que los eventos
                 # «cuando ... pasa a ...» de los botones de la pagina nueva vuelvan a saltar
                 foreach ($k in $CHOICEKEYS) { Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.ev_' + $k); value = '' } }
-                foreach ($k in 'vinfo', 'tgtinfo', 'dofinfo') { Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.ev_' + $k); value = '' } }
+                foreach ($k in 'vinfo', 'tgtinfo', 'dofinfo', 'rtinfo') { Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.ev_' + $k); value = '' } }
                 $tick.Clear()                         # los textos de la pagina nueva se refrescan en el siguiente ciclo
                 foreach ($id in @($cache.Keys)) {
-                    if ($id -match '\.(status|view|track|sticky|take_track|level|boost_move|boost_turn|autozoom|group_fit|shake|orbit|view_free|view_object|view_external|view_orbit_free)$' -or $id -eq 'target') {
+                    if ($id -match '\.(status|view|track|sticky|take_track|level|boost_move|boost_turn|autozoom|group_fit|shake|orbit|view_free|view_object|view_external|view_orbit_free|rt_play|rt_loop)$' -or $id -eq 'target') {
                         Tp-Send @{ type = 'stateUpdate'; id = ($PluginId + '.' + $id); value = '' }
                         $cache.Remove($id)
                     }
@@ -579,6 +579,8 @@ $VKEYS = @('veh_group', 'veh_unit', 'veh_type', 'veh_n', 'next_name', 'next_n', 
 $DKEYS = @('dof_sel', 'dof_sel_dist', 'dof_tgt', 'dof_phase', 'dof_f', 'dof_f_sel', 'dof_profile', 'dof_profile_sel', 'dof_focus',
            'dof_sel_prev', 'dof_sel_next', 'dof_f_prev', 'dof_f_next', 'dof_profile_prev', 'dof_profile_next', 'dof_focal')
 $TKEYS = @('tgt_name', 'tgt_type', 'tgt_n', 'tgt_dist', 'tgt_alt', 'tgt_agl', 'tgt_spd')
+# v38: datos de los recorridos (el elegido, su posicion, keyframes y duracion, por donde va y el keyframe actual de edicion)
+$RKEYS = @('rt_name', 'rt_pos', 'rt_keys', 'rt_len', 'rt_kf', 'rt_cur')
 $tick = @{}
 function Tick-Info([string]$g, [string]$kind, $data, $keys, [bool]$only) {
     $sig = ($keys | ForEach-Object { [string]$data[$_] }) -join "`t"
@@ -626,11 +628,13 @@ function Update-States {
             Tick-Info ('i' + ($i + 1)) 'vinfo' $groups[$i] $VKEYS $false
             Tick-Info ('i' + ($i + 1)) 'tgtinfo' $groups[$i] $TKEYS $true
             Tick-Info ('i' + ($i + 1)) 'dofinfo' $groups[$i] $DKEYS $false
+            Tick-Info ('i' + ($i + 1)) 'rtinfo' $groups[$i] $RKEYS $false
         }
     }
     Tick-Info 'cur' 'vinfo' $groups[$Target] $VKEYS $false
     Tick-Info 'cur' 'tgtinfo' $groups[$Target] $TKEYS $true
     Tick-Info 'cur' 'dofinfo' $groups[$Target] $DKEYS $false
+    Tick-Info 'cur' 'rtinfo' $groups[$Target] $RKEYS $false
 }
 
 # ---------------------------------------------------------------------------- arranque y bucle principal

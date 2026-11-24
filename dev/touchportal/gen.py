@@ -7,7 +7,7 @@
 # Uso: python3 dev/touchportal/gen.py   (lo llama build.sh)
 import json, os, sys, unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/Camera6DOF/'
-VERSION = 37
+VERSION = 38
 P = 'camera6dof'
 
 def fold(s):
@@ -131,9 +131,10 @@ EV_ON = [('track', 'cam', 'Tracking'), ('sticky', 'cam', 'Locked tracking'), ('t
          ('group_fit', 'cam', 'Group framing'), ('shake', 'cam', 'Handheld camera'), ('boost_move', 'cam', 'Alternative translation speed'),
          ('boost_turn', 'cam', 'Alternative turn speed'), ('orbit', 'av', 'Group orbit'), ('view_free', 'st', 'Free camera (F11) active'),
          ('view_object', 'st', 'Onboard view (RCtrl+F2) active'), ('view_external', 'st', 'External view (F2...) active'), ('view_orbit_free', 'st', 'Free orbit active'),
-         ('dof_focus_on', 'dof', 'Focus taken')]
+         ('dof_focus_on', 'dof', 'Focus taken'), ('rt_play', 'rt', 'Route playing'), ('rt_loop', 'rt', 'Route loop')]
 EV_INFO = [('vinfo', 'av', 'Refresh text: aircraft in view, chosen items or what is on camera'), ('tgtinfo', 'cam', 'Refresh text: tracking target data'),
-           ('dofinfo', 'dof', 'Refresh text: depth of field data (focus, aperture, lens)')]
+           ('dofinfo', 'dof', 'Refresh text: depth of field data (focus, aperture, lens)'),
+           ('rtinfo', 'rt', 'Refresh text: route data (chosen route, keyframes, editing)')]   # v38
 
 def per_group(vals): return [g + ': ' + v for _, g in GROUPNAME for v in vals]
 

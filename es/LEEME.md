@@ -50,6 +50,7 @@ Saved Games/DCS/Scripts/Camera6DOF/      sus módulos, el vigilante de instancia
                                          y c6input.dll (lectura directa de los mandos)
 TouchPortal/Camera6DOF.tpp        plugin de Touch Portal
 TouchPortal/Camera6DOF-Airshow.tpz2  página de Touch Portal lista para usar (13×8, una mitad por instancia)
+TouchPortal/Camera6DOF-Recorridos.tpz2  página de Touch Portal para crear, editar y previsualizar recorridos (8×5)
 StreamDeck/com.deliverator.camera6dof.streamDeckPlugin   plugin de Stream Deck (doble clic para instalarlo)
 ```
 
@@ -822,6 +823,25 @@ cuando esa es la vista de la instancia. En la profundidad de campo (con DCS-Dept
 *ENFOCAR AVIÓN* lleva el foco al avión elegido (se pone verde); pulsado otra vez vuelve al enfoque automático, salvo si entretanto
 has elegido otro avión: entonces pasa el foco a ese. *APERTURA* y
 *LENTE* pasan al número f y al perfil elegidos con la transición.
+
+### Página «Camera6DOF Recorridos»
+
+`TouchPortal\Camera6DOF-Recorridos.tpz2` (8 × 5, necesita el plugin v38 o posterior) es para **crear, editar y previsualizar los
+recorridos de cámara** desde la tableta. Todo va a la **instancia activa**: vale con una o con dos instancias de DCS. Los
+keyframes se guardan con la cámara libre (F11) tal como esté (posición, orientación y zoom), con `bookmarks.route_time` segundos
+para llegar; los nombres y los tiempos de cada keyframe se cambian en el configurador (Marcadores y DCS → Recorridos).
+
+| Fila | Botones |
+|---|---|
+| 1 | ◀ recorrido · **RECORRIDO** (nombre, posición, keyframes y duración del elegido) · recorrido ▶ · nuevo recorrido · cámara libre F11 |
+| 2 | ◀ keyframe · **KEYFRAME ACTUAL** · keyframe ▶ · añadir al final · insertar detrás del actual · sustituir el actual · borrar el actual |
+| 3 | **REPRODUCIR** (verde mientras se reproduce; muestra por qué keyframe va) · parar · bucle (verde si está puesto) · borrar el último |
+| 4 | reproducir el recorrido 1 … 8 |
+| 5 | ir al keyframe 1 … 8 del recorrido elegido |
+
+Las flechas de keyframe y los botones de la fila 5 **llevan la cámara** a ese keyframe (con la transición de los marcadores): así
+se revisa uno a uno y se corrige con *SUSTITUIR*. *REPRODUCIR* y los de la fila 4, pulsados dos veces seguidas, empiezan el recorrido
+**sin el viaje inicial** (corte). Mover un eje durante la reproducción la suelta.
 
 ### Control remoto desde otros programas
 

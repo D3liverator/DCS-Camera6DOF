@@ -3,6 +3,17 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## Próxima versión
+
+**Página de Touch Portal para los recorridos de cámara** (`TouchPortal\Camera6DOF-Recorridos.tpz2`, 8 × 5) y **plugin de Touch Portal v38**.
+
+- **Página nueva** para crear, editar y previsualizar recorridos desde la tableta, siempre en la instancia activa (vale con una o dos instancias): elegir recorrido y crear uno nuevo; ir al keyframe anterior / siguiente / 1 … 8 (la cámara viaja a él); añadir, insertar detrás, sustituir y borrar keyframes; reproducir (dos pulsaciones = corte), parar, bucle, y reproducir el recorrido 1 … 8. El botón del recorrido muestra su nombre, posición, keyframes y duración; el del keyframe actual, cuál es; *REPRODUCIR* se pone verde mientras va y dice por qué keyframe pasa; *BUCLE*, verde si está puesto.
+- **Plugin v38:** eventos nuevos *Route playing changes*, *Route loop changes* y *Refresh text: route data* (grupo *Routes*), que usa la página. Las páginas anteriores siguen igual.
+
+**Qué instalar:** reimporta el plugin (`TouchPortal\Camera6DOF.tpp`) y después importa la página (*Importar página*). El mod no cambia.
+
+**Qué probar:** en F11, *NUEVO RECORRIDO*, mueve la cámara y *AÑADIR* tres o cuatro veces; *◀ / ▶ KEYFRAME* deben llevar la cámara a cada uno y el botón central decir cuál es; *REPRODUCIR* debe ponerse verde y contar los keyframes; *BUCLE* debe cambiar de color.
+
 ## v0.41.3
 
 **Configurador: `Saved Games\DCS` ya no se confunde con la instalación de DCS.** Al conectar `Saved Games\DCS`, si dentro había una carpeta `bin` o `CoreMods` (las crean algunos mods y programas), el configurador decía «"DCS" es la carpeta de instalación de DCS» y no la aceptaba. Ahora mira primero lo que solo tiene Saved Games (su `Config` con `options.lua` o los archivos del mod, o la carpeta `Logs`) y la reconoce. La carpeta de instalación de verdad se sigue rechazando.

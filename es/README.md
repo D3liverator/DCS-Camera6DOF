@@ -50,6 +50,7 @@ Saved Games/DCS/Scripts/Camera6DOF/      its modules, the instance watcher (Came
                                          and c6input.dll (direct reading of the controllers)
 TouchPortal/Camera6DOF.tpp        Touch Portal plugin
 TouchPortal/Camera6DOF-Airshow.tpz2  ready-made Touch Portal page (13×8, one half per instance)
+TouchPortal/Camera6DOF-Recorridos.tpz2  Touch Portal page to create, edit and preview routes (8×5)
 StreamDeck/com.deliverator.camera6dof.streamDeckPlugin   Stream Deck plugin (double-click to install it)
 ```
 
@@ -834,6 +835,25 @@ buttons **take**: the view ones turn green when that is the view of the instance
 DCS-Depth-of-Field), the centre shows what is chosen: *FOCUS AIRCRAFT* moves the focus to the chosen aircraft (it turns green);
 pressed again it returns to the automatic focus, unless you have chosen another aircraft meanwhile: then it moves the focus to
 that one. *APERTURE* and *LENS* move to the chosen f-number and profile with the transition.
+
+### «Camera6DOF Recorridos» page
+
+`TouchPortal\Camera6DOF-Recorridos.tpz2` (8 × 5, needs plugin v38 or later) is for **creating, editing and previewing camera
+routes** from the tablet. Everything goes to the **active instance**: it works with one or two DCS instances. Keyframes are saved
+from the free camera (F11) as it is (position, orientation and zoom), with `bookmarks.route_time` seconds to get there; the names and
+the time of each keyframe are changed in the configurator (Bookmarks and DCS → Routes). Its button labels are in Spanish.
+
+| Row | Buttons |
+|---|---|
+| 1 | ◀ route · **ROUTE** (name, position, keyframes and duration of the chosen one) · route ▶ · new route · free camera F11 |
+| 2 | ◀ keyframe · **CURRENT KEYFRAME** · keyframe ▶ · add at the end · insert after the current one · replace the current one · delete the current one |
+| 3 | **PLAY** (green while playing; shows which keyframe it is at) · stop · loop (green when on) · delete the last one |
+| 4 | play route 1 … 8 |
+| 5 | go to keyframe 1 … 8 of the chosen route |
+
+The keyframe arrows and the row 5 buttons **take the camera** to that keyframe (with the bookmark transition): that is how you
+check them one by one and fix them with *REPLACE*. *PLAY* and the row 4 buttons, pressed twice in a row, start the route **without
+the initial travel** (cut). Moving an axis during playback releases it.
 
 ### Remote control from other programs
 
