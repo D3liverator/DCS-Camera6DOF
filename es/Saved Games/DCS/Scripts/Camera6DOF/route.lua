@@ -146,87 +146,161 @@ end
 RT.load, RT.routesOf = load, routesOf
 
 ---------------------------------------------------------------------------
--- Curva: Hermite por tramos con tangentes de Catmull-Rom segun los tiempos (Bessel). Posicion, cuaternion (4 componentes,
--- normalizado) y zoom.
+-- Curva (v0.42.0, a peticion del usuario: con keyframes mal repartidos la de antes se pasaba y volvia, "elastica"). La FORMA y el
+-- RITMO van por separado:
+--   * forma: Catmull-Rom centripeta (alfa 0,5: sin lazos ni picos) por tramos de Hermite, con las tangentes recortadas a la
+--     longitud del tramo y sin componente hacia atras: pasa exactamente por cada keyframe y no se sale del tramo;
+--   * ritmo: la distancia recorrida en funcion del tiempo es una interpolacion monotona (Fritsch-Butland) por los puntos (tiempo
+--     del keyframe, distancia hasta el): llega a cada keyframe en su tiempo, nunca retrocede ni se pasa, y la velocidad cambia
+--     sin saltos de un tramo a otro (sin bucle, arranca y acaba parada);
+--   * giro (cuaternion, componente a componente, normalizado) y zoom: interpolacion monotona en el tiempo por los mismos tiempos:
+--     llegan a cada keyframe a la vez que la posicion y no se pasan.
 ---------------------------------------------------------------------------
 local function qdot(a, b) return a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z end
-local function qneg(a) return { w = -a.w, x = -a.x, y = -a.y, z = -a.z } end
-local function lin(a, b, ka, kb, isq)          -- ka * a + kb * b (vectores 3 o 4)
-    local r = { x = ka * a.x + kb * b.x, y = ka * a.y + kb * b.y, z = ka * a.z + kb * b.z }
-    if isq then r.w = ka * a.w + kb * b.w end
-    return r
+local function vlen(v) return math.sqrt(dot(v, v)) end
+local function vadd(a, b) return { x = a.x + b.x, y = a.y + b.y, z = a.z + b.z } end
+-- pendiente monotona en un nodo (Fritsch-Butland: media armonica ponderada; 0 si cambia de sentido o falta un vecino)
+local function fcSlope(yp, hp, y, yn, hn)
+    if not (yp and yn) then return 0 end
+    local dp, dn = (y - yp) / hp, (yn - y) / hn
+    if dp * dn <= 0 then return 0 end
+    return 3 * (hp + hn) / ((2 * hn + hp) / dp + (hn + 2 * hp) / dn)
 end
-local function zero(isq) local r = { x = 0, y = 0, z = 0 }; if isq then r.w = 0 end; return r end
--- tangente en el nodo i: velocidades de entrada (desde prev en din s) y salida (hasta nxt en dout s) promediadas por tiempo
-local function tangent(prev, cur, nxt, din, dout, isq)
-    if not prev or not nxt then return zero(isq) end
-    local vin = lin(cur, prev, 1 / din, -1 / din, isq)
-    local vout = lin(nxt, cur, 1 / dout, -1 / dout, isq)
-    return lin(vin, vout, dout / (din + dout), din / (din + dout), isq)
+local function herm1(a, ma, b, mb, h, s)              -- Hermite cubica escalar en s de 0 a 1 (pendientes por segundo, tramo de h s)
+    local s2, s3 = s * s, s * s * s
+    return (2 * s3 - 3 * s2 + 1) * a + (s3 - 2 * s2 + s) * h * ma + (-2 * s3 + 3 * s2) * b + (s3 - s2) * h * mb
 end
-local function hermite(a, ma, b, mb, h, s, isq)
+local function hermV(a, ma, b, mb, s)                 -- Hermite cubica de vectores (tangentes ya en unidades del tramo)
     local s2, s3 = s * s, s * s * s
     local h00, h10, h01, h11 = 2 * s3 - 3 * s2 + 1, s3 - 2 * s2 + s, -2 * s3 + 3 * s2, s3 - s2
-    local r = lin(a, b, h00, h01, isq)
-    local m = lin(ma, mb, h10 * h, h11 * h, isq)
-    return lin(r, m, 1, 1, isq)
+    return { x = h00 * a.x + h10 * ma.x + h01 * b.x + h11 * mb.x,
+             y = h00 * a.y + h10 * ma.y + h01 * b.y + h11 * mb.y,
+             z = h00 * a.z + h10 * ma.z + h01 * b.z + h11 * mb.z }
 end
-local function scal(v) return { x = v, y = 0, z = 0 } end
+local ARC_N = 32                                      -- muestras por tramo para medir su longitud
 -- curva de un recorrido (copia de sus keyframes): { n, total, loop, eval(tau) -> p, q, fov, i (tramo) }
 function RT.curve(r)
     local K, n = r.keys, #r.keys
     local cv = { n = n, loop = r.loop and n >= 2, name = r.name }
-    local P, Q, Fv, T, D = {}, {}, {}, {}, {}
+    local loop = cv.loop
+    local P, Q, Fv, D, T = {}, {}, {}, {}, {}
     local allFov = true
     for i, k in ipairs(K) do
         P[i] = { x = k.p.x, y = k.p.y, z = k.p.z }
         local qq = VEC.quat(k.F, k.U)
         local nn = math.sqrt(qdot(qq, qq)); qq = { w = qq.w / nn, x = qq.x / nn, y = qq.y / nn, z = qq.z / nn }
-        if i > 1 and qdot(qq, Q[i - 1]) < 0 then qq = qneg(qq) end
+        if i > 1 and qdot(qq, Q[i - 1]) < 0 then qq = { w = -qq.w, x = -qq.x, y = -qq.y, z = -qq.z } end
         Q[i] = qq
         Fv[i] = k.fov
         if not k.fov then allFov = false end
+        D[i] = math.max(0.05, tonumber(k.t) or 1)          -- segundos del tramo que LLEGA al keyframe i (el del 1: cierre del bucle)
     end
-    -- duracion del tramo que LLEGA al nodo i (el del 1: cierre del bucle)
-    for i = 1, n do D[i] = K[i].t end
     T[1] = 0
     for i = 2, n do T[i] = T[i - 1] + D[i] end
-    cv.total = (n >= 2) and (T[n] + (cv.loop and D[1] or 0)) or 0
-    local function nb(i, d)                      -- vecino (con bucle da la vuelta)
-        local j = i + d
-        if j >= 1 and j <= n then return j end
-        if cv.loop then return (j - 1) % n + 1 end
-        return nil
+    cv.total = (n >= 2) and (T[n] + (loop and D[1] or 0)) or 0
+    if n < 2 then
+        function cv.eval() return P[1], Q[1], Fv[1], 1 end
+        return cv
     end
-    local MP, MQ, MF = {}, {}, {}
+    local nseg = loop and n or n - 1
+    local function nx(i) if i < n then return i + 1 end; return 1 end           -- keyframe siguiente (el n -> 1 solo en bucle)
+    local function hseg(j) return D[nx(j)] end                                  -- duracion del tramo j -> siguiente
+    -- forma: tangente centripeta (direccion) en cada nodo; en los extremos sin bucle, un punto fantasma en linea recta
+    local function pt(i)
+        if i >= 1 and i <= n then return P[i] end
+        if loop then return P[(i - 1) % n + 1] end
+        if i < 1 then return vadd(P[1], sub(P[1], P[2])) end
+        return vadd(P[n], sub(P[n], P[n - 1]))
+    end
+    local function knot(a, b) return math.max(1e-4, math.sqrt(vlen(sub(b, a)))) end
+    local TG = {}                                     -- derivada respecto al parametro centripeto en cada nodo
     for i = 1, n do
-        local pi_, ni_ = nb(i, -1), nb(i, 1)
-        local din, dout = D[i], ni_ and D[ni_] or 1
-        MP[i] = tangent(pi_ and P[pi_], P[i], ni_ and P[ni_], din, dout, false)
-        local qp = pi_ and Q[pi_]; if qp and qdot(qp, Q[i]) < 0 then qp = qneg(qp) end
-        local qn = ni_ and Q[ni_]; if qn and qdot(qn, Q[i]) < 0 then qn = qneg(qn) end
-        MQ[i] = tangent(qp, Q[i], qn, din, dout, true)
-        if allFov then MF[i] = tangent(pi_ and scal(Fv[pi_]), scal(Fv[i]), ni_ and scal(Fv[ni_]), din, dout, false).x end
+        local a, b, c = pt(i - 1), P[i], pt(i + 1)
+        local d0, d1 = knot(a, b), knot(b, c)
+        TG[i] = vadd(sub(scale(sub(b, a), 1 / d0), scale(sub(c, a), 1 / (d0 + d1))), scale(sub(c, b), 1 / d1))
+    end
+    -- tangentes de cada tramo en sus unidades (s de 0 a 1), recortadas: como mucho la longitud del tramo y nunca hacia atras
+    local SEG, corner = {}, {}
+    -- esquina: en ese keyframe la forma no puede seguir con la misma direccion (vuelve hacia atras); ahi el ritmo se para
+    local function clampT(m, chord, L, i)
+        if L < 1e-6 then return { x = 0, y = 0, z = 0 } end
+        if dot(m, chord) <= 0 then corner[i] = true; return { x = 0, y = 0, z = 0 } end
+        local ml = vlen(m)
+        if ml > L then m = scale(m, L / ml) end
+        return m
+    end
+    for j = 1, nseg do
+        local k = nx(j)
+        local chord = sub(P[k], P[j])
+        local L = vlen(chord)
+        local dk = knot(P[j], P[k])
+        local sg = { a = P[j], b = P[k], ma = clampT(scale(TG[j], dk), chord, L, j), mb = clampT(scale(TG[k], dk), chord, L, k) }
+        -- longitud por muestras (tabla para pasar de distancia a parametro)
+        local cum, prev = { [0] = 0 }, sg.a
+        for m = 1, ARC_N do
+            local q = hermV(sg.a, sg.ma, sg.b, sg.mb, m / ARC_N)
+            cum[m] = cum[m - 1] + vlen(sub(q, prev)); prev = q
+        end
+        sg.cum, sg.len = cum, cum[ARC_N]
+        SEG[j] = sg
+    end
+    local S = { [1] = 0 }                             -- distancia hasta cada keyframe
+    for i = 2, n do S[i] = S[i - 1] + SEG[i - 1].len end
+    local Stot = loop and (S[n] + SEG[n].len) or S[n]
+    -- ritmo y valores en el tiempo: pendiente monotona de cada nodo para una lista de valores Y (con el cierre del bucle)
+    local function slopes(Y, wrapPrev, wrapNext)
+        local M = {}
+        for i = 1, n do
+            local yp, hp, yn, hn
+            if i > 1 then yp, hp = Y[i - 1], D[i] elseif loop then yp, hp = wrapPrev, D[1] end
+            if i < n then yn, hn = Y[i + 1], D[i + 1] elseif loop then yn, hn = wrapNext, D[1] end
+            M[i] = fcSlope(yp, hp, Y[i], yn, hn)
+        end
+        return M
+    end
+    local MS = slopes(S, S[n] - Stot, Stot)
+    for i = 1, n do if corner[i] then MS[i] = 0 end end          -- en una esquina la camara llega parada (si no, cambiaria de golpe de sentido)
+    local QC, MQ = { 'w', 'x', 'y', 'z' }, {}
+    local qs = (loop and qdot(Q[n], Q[1]) < 0) and -1 or 1      -- signo del primero visto desde el ultimo (cierre del bucle)
+    for _, c in ipairs(QC) do
+        local Y = {}
+        for i = 1, n do Y[i] = Q[i][c] end
+        MQ[c] = slopes(Y, qs * Q[n][c], qs * Q[1][c])
+    end
+    local MF = nil
+    if allFov then MF = slopes(Fv, Fv[n], Fv[1]) end
+    local function arcU(sg, d)                         -- parametro del tramo a la distancia d desde su inicio
+        if sg.len < 1e-6 then return 0 end
+        if d <= 0 then return 0 end
+        if d >= sg.len then return 1 end
+        local cum, lo, hi = sg.cum, 0, ARC_N
+        while hi - lo > 1 do local mid = math.floor((lo + hi) / 2); if cum[mid] <= d then lo = mid else hi = mid end end
+        local span = cum[hi] - cum[lo]
+        return (lo + (span > 0 and (d - cum[lo]) / span or 0)) / ARC_N
     end
     function cv.eval(tau)
-        if n == 1 then return P[1], Q[1], Fv[1], 1 end
-        if cv.loop then tau = tau % cv.total
+        if loop then tau = tau % cv.total
         elseif tau <= 0 then return P[1], Q[1], Fv[1], 1
         elseif tau >= cv.total then return P[n], Q[n], Fv[n], n end
-        local j = n
+        local j = nseg
         for i = 1, n - 1 do if tau < T[i + 1] then j = i; break end end
-        local k = (j < n) and j + 1 or 1
-        local h = D[k]
-        local s = (tau - T[j]) / h
-        if s < 0 then s = 0 elseif s > 1 then s = 1 end
-        local p = hermite(P[j], MP[j], P[k], MP[k], h, s, false)
-        local qb, mqb = Q[k], MQ[k]
-        if qdot(qb, Q[j]) < 0 then qb, mqb = qneg(qb), qneg(mqb) end
-        local qq = hermite(Q[j], MQ[j], qb, mqb, h, s, true)
+        local k = nx(j)
+        local h = hseg(j)
+        local x = (tau - T[j]) / h
+        if x < 0 then x = 0 elseif x > 1 then x = 1 end
+        -- posicion: distancia recorrida (monotona) -> parametro del tramo -> punto de la curva
+        local sEnd = (k == 1) and Stot or S[k]
+        local sv = herm1(S[j], MS[j], sEnd, MS[k], h, x)
+        local sg = SEG[j]
+        local p = hermV(sg.a, sg.ma, sg.b, sg.mb, arcU(sg, sv - S[j]))
+        -- giro: cada componente monotona en el tiempo; normalizado
+        local sb = (k == 1) and qs or 1
+        local qq = {}
+        for _, c in ipairs(QC) do qq[c] = herm1(Q[j][c], MQ[c][j], sb * Q[k][c], sb * MQ[c][k], h, x) end
         local nn = math.sqrt(qdot(qq, qq))
         if nn < 1e-9 then qq = Q[j] else qq = { w = qq.w / nn, x = qq.x / nn, y = qq.y / nn, z = qq.z / nn } end
         local fv = nil
-        if allFov then fv = hermite(scal(Fv[j]), scal(MF[j]), scal(Fv[k]), scal(MF[k]), h, s, false).x end
+        if MF then fv = herm1(Fv[j], MF[j], Fv[k], MF[k], h, x) end
         return p, qq, fv, j
     end
     return cv

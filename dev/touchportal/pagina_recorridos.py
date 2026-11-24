@@ -104,7 +104,7 @@ put(2, 0, '▶ REPRODUCIR\n(dos veces: corte)', C['play'], [RT('Play')],
 put(2, 2, '■\nPARAR', C['stop'], [RT('Stop')])
 put(2, 3, 'BUCLE', C['off'], [RT('Loop (on / off)')], onoff('rt_loop', C['on'], C['off']))
 put(2, 4, 'BORRAR\nel último', C['del'], [RT('Delete last keyframe')])
-put(2, 5, '▶ REPRODUCIR y ▶ RECORRIDO N:\ndos pulsaciones rápidas = corte', C['info'], [], [], w=3, size=20)
+put(2, 5, '▶ REPRODUCIR, ▶ RECORRIDO N y KEYFRAME N:\ndos pulsaciones rápidas = corte', C['info'], [], [], w=3, size=20)
 # fila 3: reproducir el recorrido N (dos veces seguidas = corte)
 for n in range(1, 9): put(3, n - 1, '▶ RECORRIDO\n%d' % n, C['go'], [RT('Play route number', n)])
 # fila 4: ir al keyframe N del recorrido elegido (para revisar uno a uno)

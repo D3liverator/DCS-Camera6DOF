@@ -128,7 +128,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     (`Camera6DOF_Recorridos` = { name, loop }, `Camera6DOF_Keyframes` = { route, pos, dir, up, fov, t }; t = segundos desde el anterior;
     el del primero = viaje inicial y, en bucle, tramo de cierre). Botones `rt_add | rt_del | rt_new | rt_next | rt_prev | rt_loop |
     rt_play | rt_stop | rt_goto N | rt_kf_next | rt_kf_prev | rt_kf_goto N | rt_kf_set | rt_kf_ins | rt_kf_del` (dos `rt_play` en < 1 s
-    = corte). Curva Hermite por tramos con tangentes Catmull-Rom (posición, cuaternión, FOV); la reproducción es un viaje de
+    = corte). **Curva** (v0.42.0, `RT.curve`): forma y ritmo aparte — forma = Catmull-Rom centrípeta por tramos de Hermite con las tangentes recortadas (≤ longitud del tramo, nunca hacia atrás; si se recorta a 0 es una esquina, `corner`, y ahí el ritmo se para); ritmo = distancia recorrida en el tiempo con interpolación monótona Fritsch-Butland (`fcSlope`) por (tiempo, distancia) de los keyframes, y `arcU` (tabla de `ARC_N` muestras por tramo) la pasa a parámetro; giro (componentes del cuaternión) y FOV, monótonos en el tiempo; `t_recorridos_curva.py` (la curva anterior se pasaba 67 m); la reproducción es un viaje de
     bookmarks.lua (`BM.routeStart`); zoom por el mensaje `rf`; estado `rt` / `rt_cur`. Se relee si cambia el archivo.
   - `recorder.lua` — grabador (`debug.record` o `Camera6DOF_Rec`): envuelve las `Lo*` y escribe `Logs\Camera6DOF_Rec_*.c6r` (formato
     en su cabecera). Si el motor pasa a leer otra API de DCS, envolverla en `wrapAll()` y simularla en `dev/grabador/reproducir.lua`

@@ -1,4 +1,4 @@
-# Camera6DOF v0.41.3
+# Camera6DOF v0.42.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -94,7 +94,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.41.3 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.42.0 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -654,6 +654,11 @@ grúa o un dron. Son **fijos en el mapa** y van **aparte de los marcadores**.
   seguidas** = **corte** (empieza en el primero sin viaje). *Play route number* lo elige y lo reproduce de una vez.
   Desde otra vista de DCS entra en F11 y empieza ya en el primer keyframe.
 - **Bucle:** *Loop (on / off)*; del último vuelve al primero sin tirón.
+- **La curva:** pasa exactamente por cada keyframe y llega a él en sus segundos, pero **nunca se pasa ni vuelve atrás**, aunque los
+  keyframes estén muy mal repartidos (dos juntos y uno lejos). La forma (por dónde va) y el ritmo (a qué velocidad) se calculan
+  aparte: la velocidad cambia sin saltos de un tramo a otro; el giro y el zoom llegan a cada keyframe a la vez que la posición y
+  tampoco se pasan. Si la trayectoria da la vuelta en un keyframe (ir y volver), la cámara llega a él parada. Dos keyframes en
+  el mismo sitio = la cámara gira (o hace zoom) sin moverse.
 - **Salir cuando quieras:** **mover cualquier eje** suelta el recorrido con la velocidad que llevaba; *Stop* lo para en seco. También
   lo acaban un marcador, un salto de grupo, la vista de avión o salir de F11.
 - **Seguimiento:** con el seguimiento, la posición va por el recorrido y la cámara mira al avión seguido. Nivelado, cámara en mano y
@@ -840,8 +845,8 @@ para llegar; los nombres y los tiempos de cada keyframe se cambian en el configu
 | 5 | ir al keyframe 1 … 8 del recorrido elegido |
 
 Las flechas de keyframe y los botones de la fila 5 **llevan la cámara** a ese keyframe (con la transición de los marcadores): así
-se revisa uno a uno y se corrige con *SUSTITUIR*. *REPRODUCIR* y los de la fila 4, pulsados dos veces seguidas, empiezan el recorrido
-**sin el viaje inicial** (corte). Mover un eje durante la reproducción la suelta.
+se revisa uno a uno y se corrige con *SUSTITUIR*. Pulsados dos veces seguidas, *REPRODUCIR* y los de las filas 4 y 5 van **sin
+viaje** (corte). Mover un eje durante la reproducción la suelta.
 
 ### Control remoto desde otros programas
 

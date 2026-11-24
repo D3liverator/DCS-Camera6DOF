@@ -1,4 +1,4 @@
-# Camera6DOF v0.41.3
+# Camera6DOF v0.42.0
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -95,7 +95,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.41.3 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.42.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -667,6 +667,11 @@ a drone. They are **fixed on the map** and **separate from the bookmarks**.
   presses in a row** = **cut** (starts at the first without travel). *Play route number* chooses it and plays it in one go. From
   another DCS view it enters F11 and starts at the first keyframe.
 - **Loop:** *Loop (on / off)*; from the last it returns to the first without a jerk.
+- **The curve:** it goes exactly through each keyframe and reaches it in its seconds, but it **never overshoots or goes back**,
+  even with very badly spread keyframes (two close together and one far away). The shape (where it goes) and the pace (how fast)
+  are computed separately: the speed changes without jumps from one leg to the next; the rotation and the zoom reach each keyframe
+  together with the position and do not overshoot either. If the path turns back at a keyframe (there and back), the camera
+  reaches it stopped. Two keyframes in the same place = the camera turns (or zooms) without moving.
 - **Leave whenever you want:** **moving any axis** releases the route with the speed it had; *Stop* stops it dead. A bookmark, a
   group jump, the aircraft view or leaving F11 also end it.
 - **Tracking:** with tracking, the position follows the route and the camera looks at the tracked aircraft. Levelling, handheld
@@ -852,8 +857,8 @@ the time of each keyframe are changed in the configurator (Bookmarks and DCS →
 | 5 | go to keyframe 1 … 8 of the chosen route |
 
 The keyframe arrows and the row 5 buttons **take the camera** to that keyframe (with the bookmark transition): that is how you
-check them one by one and fix them with *REPLACE*. *PLAY* and the row 4 buttons, pressed twice in a row, start the route **without
-the initial travel** (cut). Moving an axis during playback releases it.
+check them one by one and fix them with *REPLACE*. Pressed twice in a row, *PLAY* and the row 4 and 5 buttons go **without
+travel** (cut). Moving an axis during playback releases it.
 
 ### Remote control from other programs
 

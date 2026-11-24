@@ -83,6 +83,7 @@ t_plugin.py pass=18 fail=0 err=0
 t_rec_keep.py pass=4 fail=0 err=0
 t_rec_real.py pass=3 fail=0 err=0
 t_recorridos.py pass=25 fail=0 err=0
+t_recorridos_curva.py pass=11 fail=0 err=0
 t_rt_cfg.py pass=12 fail=0 err=0
 t_schema.py pass=7 fail=0 err=0
 t_select.py pass=14 fail=0 err=0

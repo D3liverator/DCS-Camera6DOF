@@ -3,16 +3,30 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
-## Próxima versión
+## v0.42.0
 
-**Página de Touch Portal para los recorridos de cámara** (`TouchPortal\Camera6DOF-Recorridos.tpz2`, 8 × 5) y **plugin de Touch Portal v38**.
+**Recorridos sin efecto «elástico»** y **página de Touch Portal para los recorridos** (con el plugin v38).
+
+### Recorridos: curva nueva
+
+Con keyframes mal repartidos (dos juntos y uno lejos) la curva de antes **se pasaba del keyframe y volvía**: en una prueba con keyframes a 0, 10 y 1000 m, se iba 67 m más allá del primero y del último y retrocedía. Además, como cada tramo dura lo mismo sea largo o corto, la cámara aceleraba y frenaba en cada keyframe. Ahora la **forma** y el **ritmo** se calculan aparte:
+
+- **Forma:** Catmull-Rom centrípeta con las tangentes recortadas. Pasa exactamente por cada keyframe, sin lazos, sin picos y **sin salirse nunca del tramo**.
+- **Ritmo:** la distancia recorrida avanza con una interpolación monótona: **llega a cada keyframe en sus segundos**, **nunca retrocede ni se pasa** y la velocidad cambia **sin saltos** de un tramo a otro. Sin bucle, arranca y acaba parada.
+- **Giro y zoom:** llegan a cada keyframe a la vez que la posición y **tampoco se pasan**.
+- Si la trayectoria da la vuelta en un keyframe (ir y volver), la cámara llega a él parada; dos keyframes en el mismo sitio = gira o hace zoom sin moverse.
+- No cambia nada en cómo se crean: los mismos keyframes, con los mismos segundos.
+
+### Página de Touch Portal para los recorridos y plugin v38
+
+Página nueva `TouchPortal\Camera6DOF-Recorridos.tpz2` (8 × 5).
 
 - **Página nueva** para crear, editar y previsualizar recorridos desde la tableta, siempre en la instancia activa (vale con una o dos instancias): elegir recorrido y crear uno nuevo; ir al keyframe anterior / siguiente / 1 … 8 (la cámara viaja a él); añadir, insertar detrás, sustituir y borrar keyframes; reproducir (dos pulsaciones = corte), parar, bucle, y reproducir el recorrido 1 … 8. El botón del recorrido muestra su nombre, posición, keyframes y duración; el del keyframe actual, cuál es; *REPRODUCIR* se pone verde mientras va y dice por qué keyframe pasa; *BUCLE*, verde si está puesto.
 - **Plugin v38:** eventos nuevos *Route playing changes*, *Route loop changes* y *Refresh text: route data* (grupo *Routes*), que usa la página. Las páginas anteriores siguen igual.
 
-**Qué instalar:** reimporta el plugin (`TouchPortal\Camera6DOF.tpp`) y después importa la página (*Importar página*). El mod no cambia.
+**Qué instalar:** el mod (`Actualizar.cmd`); el plugin de Touch Portal (`TouchPortal\Camera6DOF.tpp`, reimportarlo) y la página `TouchPortal\Camera6DOF-Recorridos.tpz2` (*Importar página*; si ya la importaste, bórrala antes: la primera que te mandé no se dibujaba entera). El configurador solo cambia de número de versión.
 
-**Qué probar:** en F11, *NUEVO RECORRIDO*, mueve la cámara y *AÑADIR* tres o cuatro veces; *◀ / ▶ KEYFRAME* deben llevar la cámara a cada uno y el botón central decir cuál es; *REPRODUCIR* debe ponerse verde y contar los keyframes; *BUCLE* debe cambiar de color.
+**Qué probar:** en F11, con la página de recorridos: *NUEVO RECORRIDO*, mueve la cámara y *AÑADIR* tres o cuatro veces, a distancias muy distintas (dos keyframes cerca y uno lejos); *REPRODUCIR*: la cámara no debe pasarse de ningún keyframe ni volver atrás, ni acelerar y frenar a tirones en cada uno. *◀ / ▶ KEYFRAME* deben llevar la cámara a cada uno y el botón central decir cuál es; *REPRODUCIR* debe ponerse verde y contar los keyframes; *BUCLE* debe cambiar de color. La curva está probada aquí con keyframes simulados (sin pasarse, sin retroceder, velocidad sin saltos, bucle continuo); la página no la he podido abrir en Touch Portal.
 
 ## v0.41.3
 
