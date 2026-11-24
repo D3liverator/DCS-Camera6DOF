@@ -131,6 +131,15 @@ with sync_playwright() as pw:
     pick('__fs.dir("Config", T1.Config)') if p.evaluate('typeof T1') != 'undefined' else None
     put('T1', tree(CFG)); pick('__fs.dir("Config", T1.Config)'); pick('__fs.dir("Documentos", RND)')
     chk('K10. una carpeta rechazada no desconecta la que ya estaba', btn() == 'Config conectada' and axes() == 7 and 'no parece' in msg(), (btn(), msg()))
+    # ---- v0.41.3 (el usuario): Saved Games\DCS con una carpeta «bin» o «CoreMods» (de algun mod) se tomaba por la instalacion
+    for extra in ({'bin': {}}, {'CoreMods': {}}, {'bin-mt': {}, 'CoreMods': {}}):
+        fresh(); t = tree(CFG); t.update(extra); put('SGB', {'DCS': t}); pick('__fs.dir("DCS", SGB.DCS)', '#nxConnect')
+        chk('K9b. Saved Games\\DCS con %s: se reconoce (no es la instalacion)' % '+'.join(extra), axes() == 7 and btn() == 'DCS\\Config conectada' and msg() == '', (btn(), msg()))
+    fresh(); t = tree(None, devs=False); t['Config'] = {}; t['bin'] = {}; put('SGC', {'DCS': t}); pick('__fs.dir("DCS", SGC.DCS)', '#nxConnect')
+    chk('K9c. una Saved Games\\DCS recien creada (Config vacia, Logs) con «bin»: tambien se acepta', btn() == 'DCS\\Config conectada' and msg() == '', (btn(), msg()))
+    fresh()
+    put('INST', {'bin': {}, 'Config': {'View': {'View.lua': '--'}}, 'Mods': {'aircraft': {'FA-18C': {'Views.lua': '--'}, 'Sin vistas': {}}},
+                 'CoreMods': {'aircraft': {'F14': {'Views.lua': '--'}, 'ChinaAssetPack': {}}}})
     # ---- aviones de la instalacion: Mods\aircraft y CoreMods\aircraft
     p.evaluate('window.__c6.setDirs(__fs.dir("DCS World", INST), null)'); p.evaluate('hdScan()'); p.wait_for_timeout(300)
     ac = p.evaluate('hdMods.map(x => x.folder)')

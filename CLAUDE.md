@@ -176,7 +176,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     (`t_bm_cfg.py`, `t_rt_cfg.py`, `t_hd_cfg.py`, `configurador/*.py`…; mandos y carpetas simulados). El configurador anterior ya no existe.
   - El mod escribe los mandos con `H.writeDevices` (`hook_input.lua`, en `buildLayer`; `t_dispositivos.py`).
   - **Carpeta conectada** (`ui_c.js`): `pfAttach` → `cfgResolve` acepta `Saved Games\DCS\Config`, `Saved Games\DCS` (`cfgRoot`; usa
-    su `Config`) o `Saved Games` con una sola carpeta `DCS*`, y rechaza lo demás (error `C6DFolder`) sin crear nada; `cfgScan` →
+    su `Config`) o `Saved Games` con una sola carpeta `DCS*`, y rechaza lo demás (error `C6DFolder`) sin crear nada; una carpeta con `Config` que tenga `options.lua` o archivos del mod, o con `Logs`, es Saved Games aunque tenga `bin` / `CoreMods` (algunos mods los crean ahí; v0.41.3, K9b-K9c); `cfgScan` →
     `cfgInfo` (archivos del mod y, con `cfgRoot`, versión instalada de `Scripts\Camera6DOF\shared.lua` frente a `NX_VER`, que sale
     del pie `NX_CREDIT`); al cambiar de carpeta se suelta `fileHandle` y se carga la configuración de la nueva (con cambios sin
     guardar, solo se avisa). `nxFound()` lo enseña en Primeros pasos, y debajo `nxLogInfo()` la **última sesión de DCS** según `Logs\Camera6DOF_Hook.log` (`cfgInfo.log` = `logParse()` de `ui_c.js`: versión cargada, DLL, mandos, ejes y botones en lectura directa, colgados, avisos; lee líneas literales del log: **si cambia el texto de una línea `entrada directa:` o la de carga del hook, cambiar `logParse` y K14-K18**). Prueba `t_cfg_carpeta.py` con `dev/tests/fakefs.js`

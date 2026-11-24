@@ -1209,6 +1209,11 @@ async function cfgLooks(dir){ for(const n of ['Camera6DOF.lua', 'Camera6DOF_Disp
 async function cfgResolve(dir){
   if(dir.name === PF_DIR_NAME) return { cfg:null, root:null };
   if(await cfgLooks(dir)) return { cfg:dir, root:null };
+  // v0.41.3: primero, lo que solo tiene Saved Games\DCS (su Config con options.lua o archivos del mod, o la carpeta Logs). Algunos mods
+  // y programas crean en Saved Games\DCS una carpeta «bin» o «CoreMods», y por eso se tomaba por la instalacion
+  let cfgSub = null;
+  try{ if(await fsHas(dir, 'Config', true)) cfgSub = await dir.getDirectoryHandle('Config'); }catch(e){ cfgSub = null; }
+  if(cfgSub && (await cfgLooks(cfgSub) || await fsHas(dir, 'Logs', true))) return { cfg:cfgSub, root:dir };
   for(const n of ['bin', 'bin-mt', 'CoreMods']) if(await fsHas(dir, n, true))
     return { err:'«' + dir.name + '» is the DCS installation folder. The configuration of the mod goes in Saved Games: choose Saved Games\\DCS (or its Config folder).' };
   if(await fsHas(dir, 'Config', true)) return { cfg:await dir.getDirectoryHandle('Config'), root:dir };
@@ -3429,7 +3434,7 @@ function nxMandos(){
     nxSub('Axes and buttons without their own controller use these. A different controller (for example pedals) is noted on its axis when you assign it.')];
 }
 /* ---------- primeros pasos ---------- */
-const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.41.2.';
+const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.41.3.';
 const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
 /* lo que el configurador ha reconocido en la carpeta conectada */
 function nxFound(){

@@ -3,6 +3,14 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.41.3
+
+**Configurador: `Saved Games\DCS` ya no se confunde con la instalación de DCS.** Al conectar `Saved Games\DCS`, si dentro había una carpeta `bin` o `CoreMods` (las crean algunos mods y programas), el configurador decía «"DCS" es la carpeta de instalación de DCS» y no la aceptaba. Ahora mira primero lo que solo tiene Saved Games (su `Config` con `options.lua` o los archivos del mod, o la carpeta `Logs`) y la reconoce. La carpeta de instalación de verdad se sigue rechazando.
+
+**Qué instalar:** solo el configurador nuevo (`Camera6DOF-Configurador.html`, va en el zip). El mod no cambia salvo el número de versión.
+
+**Qué probar:** «Conectar carpeta» → `Saved Games\DCS`: debe decir «DCS\Config conectada» y cargar tu configuración.
+
 ## v0.41.2
 
 **Ir a marcador N: dos pulsaciones = corte.** El botón *Bookmark → Go to number* de Touch Portal (y su tecla de Stream Deck) funciona ahora como los botones de tomar: **pulsado dos veces seguidas (menos de 1 s) con el mismo número, la cámara salta al marcador sin transición**, también a mitad de un viaje. Una pulsación sigue siendo la transición suave de siempre; dos números distintos seguidos, o el mismo con más de 1 s entre pulsaciones, también.

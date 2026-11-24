@@ -135,6 +135,11 @@ async function cfgLooks(dir){ for(const n of ['Camera6DOF.lua', 'Camera6DOF_Disp
 async function cfgResolve(dir){
   if(dir.name === PF_DIR_NAME) return { cfg:null, root:null };
   if(await cfgLooks(dir)) return { cfg:dir, root:null };
+  // v0.41.3: primero, lo que solo tiene Saved Games\DCS (su Config con options.lua o archivos del mod, o la carpeta Logs). Algunos mods
+  // y programas crean en Saved Games\DCS una carpeta «bin» o «CoreMods», y por eso se tomaba por la instalacion
+  let cfgSub = null;
+  try{ if(await fsHas(dir, 'Config', true)) cfgSub = await dir.getDirectoryHandle('Config'); }catch(e){ cfgSub = null; }
+  if(cfgSub && (await cfgLooks(cfgSub) || await fsHas(dir, 'Logs', true))) return { cfg:cfgSub, root:dir };
   for(const n of ['bin', 'bin-mt', 'CoreMods']) if(await fsHas(dir, n, true))
     return { err:'«' + dir.name + '» es la carpeta de instalación de DCS. La configuración del mod va en Saved Games: elige Saved Games\\DCS (o su carpeta Config).' };
   if(await fsHas(dir, 'Config', true)) return { cfg:await dir.getDirectoryHandle('Config'), root:dir };
