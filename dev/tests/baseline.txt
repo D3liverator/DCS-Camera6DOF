@@ -78,7 +78,7 @@ t_onboard_travel.py pass=4 fail=0 err=0
 t_orbit_smooth.py pass=6 fail=0 err=0
 t_orbita_suelta.py pass=12 fail=0 err=0
 t_overlay.py pass=9 fail=0 err=0
-t_pagina_tp.py pass=12 fail=0 err=0
+t_pagina_tp.py pass=13 fail=0 err=0
 t_plugin.py pass=18 fail=0 err=0
 t_rec_keep.py pass=4 fail=0 err=0
 t_rec_real.py pass=3 fail=0 err=0

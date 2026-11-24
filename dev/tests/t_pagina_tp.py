@@ -56,6 +56,8 @@ chk('R3. todas las ordenes y eventos van a la instancia activa (vale con una o c
 funcs = set(v['VAL'] for b in B for a in b['A'] for v in a.get('kVals', []) if v['ID'] == 'camera6dof.act.route.func')
 allrt = set(dict((x['id'], x) for x in ACT['camera6dof.act.route']['data'])['camera6dof.act.route.func']['valueChoices'])
 chk('R4. estan todas las ordenes de recorridos', funcs == allrt, sorted(allrt - funcs))
+emp = [x for r in pg['BUTTONS'] for x in r if not x]
+chk('R5b. las casillas vacias son {} como en las paginas de Touch Portal (con null deja de dibujar la pagina)', len(pg['BUTTONS']) == 15 and all(len(r) == 15 for r in pg['BUTTONS']) and all(x == {} for x in emp), set(map(repr, emp)))
 cells = sum(b['COLS'] * b['ROWS'] for b in B)
 chk('R5. la rejilla (%dx%d) esta entera, sin botones que se pisen' % (pg['KEY_COLUMNS'], pg['KEY_ROWS']), cells == pg['KEY_COLUMNS'] * pg['KEY_ROWS'], cells)
 ev = lambda k: [e.get('kVal') for b in B for e in b['E'] if e.get('kID') == 'camera6dof.ev.' + k]

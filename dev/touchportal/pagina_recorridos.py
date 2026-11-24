@@ -69,29 +69,30 @@ S = lambda k: '${value:camera6dof.cur.%s}' % k
 def uid():
     a = 'abcdefghijklmnopqrstuvwxyz0123456789'
     return 'u' + ''.join(random.choice(a) for _ in range(12))
-grid = [[None] * 15 for _ in range(15)]
+# las casillas vacias son {} (como en las paginas que exporta Touch Portal): con null, Touch Portal deja de dibujar la pagina ahi
+grid = [[{} for _ in range(15)] for _ in range(15)]
 placed = []
-def put(r, c, text, color, acts=(), evs=(), w=1, h=1):
+def put(r, c, text, color, acts=(), evs=(), w=1, h=1, size=-1):
     if c + w > COLS or r + h > ROWS: raise SystemExit('boton fuera de la pagina: %r' % text)
     for rr in range(r, r + h):
         for cc in range(c, c + w):
             if (rr, cc) in placed: raise SystemExit('dos botones en %d,%d' % (rr, cc))
             placed.append((rr, cc))
     b = copy.deepcopy(TPL)
-    b.update({'id': uid(), 'T': text, 'COLS': w, 'ROWS': h, 'BG': color, 'BE': color, 'TC': -1, 'A': list(acts), 'E': list(evs)})
+    b.update({'id': uid(), 'T': text, 'COLS': w, 'ROWS': h, 'BG': color, 'BE': color, 'TC': -1, 'TS': size, 'A': list(acts), 'E': list(evs)})
     grid[r][c] = b
 RT = lambda f, n=1: action('route', func=f, num=n)
 
 # fila 0: el recorrido elegido
 put(0, 0, '◀\nRECORRIDO', C['nav'], [RT('Previous route')])
 info = 'RECORRIDO ' + S('rt_pos') + '\n' + S('rt_name') + '\n' + S('rt_keys') + ' keyframes · ' + S('rt_len')
-put(0, 1, 'RECORRIDO\n(sin datos: entra en una misión)', C['info'], [], live(info), w=4)
+put(0, 1, 'RECORRIDO\n(sin datos: entra en una misión)', C['info'], [], live(info), w=4, size=22)
 put(0, 5, 'RECORRIDO\n▶', C['nav'], [RT('Next route')])
 put(0, 6, 'NUEVO\nRECORRIDO', C['add'], [RT('New route')])
 put(0, 7, 'CÁMARA\nLIBRE F11', C['go'], [action('select', func='View: free camera (F11)')])
 # fila 1: editar keyframes (el actual = el ultimo al que se fue, se anadio o se inserto)
 put(1, 0, '◀\nKEYFRAME', C['nav'], [RT('Previous keyframe')])
-put(1, 1, 'KEYFRAME ACTUAL\n—', C['info'], [], live('KEYFRAME ACTUAL\n' + S('rt_cur')), w=2)
+put(1, 1, 'KEYFRAME ACTUAL\n—', C['info'], [], live('KEYFRAME ACTUAL\n' + S('rt_cur')), w=2, size=24)
 put(1, 3, 'KEYFRAME\n▶', C['nav'], [RT('Next keyframe')])
 put(1, 4, 'AÑADIR\nal final', C['add'], [RT('Add keyframe')])
 put(1, 5, 'INSERTAR\ndetrás del actual', C['add'], [RT('Insert keyframe after')])
@@ -103,7 +104,7 @@ put(2, 0, '▶ REPRODUCIR\n(dos veces: corte)', C['play'], [RT('Play')],
 put(2, 2, '■\nPARAR', C['stop'], [RT('Stop')])
 put(2, 3, 'BUCLE', C['off'], [RT('Loop (on / off)')], onoff('rt_loop', C['on'], C['off']))
 put(2, 4, 'BORRAR\nel último', C['del'], [RT('Delete last keyframe')])
-put(2, 5, '▶ REPRODUCIR y ▶ RECORRIDO N:\ndos pulsaciones rápidas = corte', C['info'], [], [], w=3)
+put(2, 5, '▶ REPRODUCIR y ▶ RECORRIDO N:\ndos pulsaciones rápidas = corte', C['info'], [], [], w=3, size=20)
 # fila 3: reproducir el recorrido N (dos veces seguidas = corte)
 for n in range(1, 9): put(3, n - 1, '▶ RECORRIDO\n%d' % n, C['go'], [RT('Play route number', n)])
 # fila 4: ir al keyframe N del recorrido elegido (para revisar uno a uno)
