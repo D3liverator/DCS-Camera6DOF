@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 40,
+  "version": 41,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {
@@ -385,6 +385,53 @@
             },
             {
               "id": "camera6dof.act.route.inst",
+              "type": "choice",
+              "default": "Active instance",
+              "valueChoices": [
+                "Active instance",
+                "Instance 1",
+                "Instance 2",
+                "Both"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "camera6dof.act.routego",
+          "name": "Route: go to route number (choose it and go to a keyframe)",
+          "type": "communicate",
+          "subCategoryId": "camera6dof.sub.rt",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Route: go to route {$camera6dof.act.routego.num$}, keyframe {$camera6dof.act.routego.kf$} on {$camera6dof.act.routego.inst$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "camera6dof.act.routego.num",
+              "type": "number",
+              "default": 1,
+              "allowDecimals": false,
+              "minValue": 1,
+              "maxValue": 999
+            },
+            {
+              "id": "camera6dof.act.routego.kf",
+              "type": "number",
+              "default": 1,
+              "allowDecimals": false,
+              "minValue": 1,
+              "maxValue": 999
+            },
+            {
+              "id": "camera6dof.act.routego.inst",
               "type": "choice",
               "default": "Active instance",
               "valueChoices": [

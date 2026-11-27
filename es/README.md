@@ -1,4 +1,4 @@
-# Camera6DOF v0.44.0
+# Camera6DOF v0.45.0
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -95,7 +95,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.44.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.45.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -670,6 +670,10 @@ a drone. They are **fixed on the map** and **separate from the bookmarks**.
 - **Playing:** *Play* takes the camera to the first keyframe and carries on; without loop it starts and stops gently at the last
   one. **Two presses in a row** = **cut** (starts at the first without travel). *Play route number* chooses it and plays it in one
   go. From another DCS view it enters F11 and starts at the first keyframe.
+- **Getting it ready:** *Route: go to route number* (its own action in Touch Portal and Stream Deck, with the route number and
+  the keyframe number) **chooses the route for that instance** and takes the camera to that keyframe (two presses = no travel),
+  without playing it; then *Play* plays it. The routes are the same in both instances (they share the file), but each instance
+  has **its own chosen route**: you can get one ready in each and start them with *Play* on each instance.
 - **Loop:** *Loop (on / off)*; from the last it returns to the first without a jerk.
 - **The shape:** an **always rounded** curve (B-spline) that starts at the first keyframe and ends at the last one; it does **not
   go exactly** through the middle ones: it gets close to them without spikes or loops (at a 90° corner it cuts a sixth of the
@@ -899,7 +903,8 @@ order:  C6R1 <ms> <function> <op>
                    dof_f_open dof_f_close dof_f_take dof_profile_next dof_profile_prev dof_profile_take
                    (depth of field, if DCS-Depth-of-Field is installed)
         op       = tap | toggle | on | off | down | up   (down is repeated every 0.5 s while held)
-                   bm_goto, rt_goto and rt_kf_goto take a number instead of op: C6R1 <ms> bm_goto 3
+                   bm_goto, rt_goto and rt_kf_goto take a number instead of op: C6R1 <ms> bm_goto 3;
+                   rt_route_goto, route and keyframe: C6R1 <ms> rt_route_goto 2 1
                    DCS-Depth-of-Field setting: C6R1 <ms> dof_set <0|1> <key> <value>   (1 = with transition)
 state:  C6S1 <command port> inst=<folder> mission=0|1 view=free|object|external|other|none track=0|1 sticky=0|1 level=0|1
         boost_move=0|1 boost_turn=0|1 autozoom=0|1 group_fit=0|1 shake=0|1 speed_move=<m/s> speed_turn=<deg/s> ver=<version>
@@ -941,6 +946,7 @@ if Stream Deck says it is already installed, uninstall it first (*Preferences �
 | Aircraft view | *Choose* (aircraft, onboard camera, bookmark: next / previous), *Take* (orbit, onboard, free camera, free orbit, tracking, cockpit), *Cockpit: leave / return*, *Go now*, *View* | — |
 | Bookmark | Save, Next, Previous, Delete, Go to number | — |
 | Route | keyframes, Play, Stop, Loop, Play route number, Go to keyframe number | — |
+| Route: go to route number | route number and keyframe number: chooses it and takes the camera to that keyframe, without playing it | — |
 | Depth of field | focus, aperture and lens (choose and take), on / off | — |
 | Depth of field: set a value | one DCS-Depth-of-Field setting with its value, instantly or with transition | — |
 | Instances | Instance 1 / 2 / The other instance (they switch the DCS window and the target), Target only | — |

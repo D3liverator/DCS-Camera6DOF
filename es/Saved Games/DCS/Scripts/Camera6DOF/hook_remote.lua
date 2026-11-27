@@ -20,6 +20,7 @@ return function(H)
 --         sel_bm_next, sel_bm_prev (marcador de F11 elegido), take_orbit, take_onboard, take_free, take_orbit_free (llevar la camara a lo elegido), view_orbit_free (v0.14.0), take_cockpit (modo cabina, v0.17.0), cockpit_swap (modo cabina: salir a onboard / volver a la cabina, v0.22.0),
 --         v0.18.0 (recorridos): rt_add (anadir keyframe), rt_del (borrar el ultimo), rt_new (recorrido nuevo), rt_next, rt_prev (elegir recorrido), rt_loop (bucle), rt_play (reproducir; dos veces = corte), rt_stop,
 --         v0.19.0: rt_goto N (reproducir el recorrido N, con el numero en lugar de op), rt_kf_next, rt_kf_prev, rt_kf_goto N (ir a un keyframe),
+--         v0.45.0: rt_route_goto N K (elegir el recorrido N y llevar la camara a su keyframe K, sin reproducir),
 --         rt_kf_set (sustituir el actual por la camara), rt_kf_ins (insertar detras del actual), rt_kf_del (borrar el actual), o ping
 --         (pide el estado ya).
 --         profundidad de campo (DCS-Depth-of-Field, si esta instalado; hook_dof.lua): dof_toggle, dof_osd (tap / toggle, on, off), dof_mode;
@@ -164,6 +165,20 @@ local function remoteCmd(data, now)
             H.RM.lastState = nil
             if viewBurst('bm_goto', now) then return end
             H.bookmarkGoto(nG)
+            return
+        end
+    end
+    do  -- v0.45.0: 'rt_route_goto N K' (elegir el recorrido N y llevar la camara a su keyframe K; despues se reproduce con Play)
+        local msS, nS, kS = data:match('^C6R1%s+(%d+)%s+rt_route_goto%s+(%d+)%s+(%d+)')
+        if msS then
+            local ageS = os.time() - tonumber(msS) / 1000
+            if ageS > 5 or ageS < -5 then
+                if H.RM.bad < 5 then H.RM.bad = H.RM.bad + 1; H.log(string.format('control remoto: orden rt_route_goto %s %s descartada (enviada hace %.1f s)', nS, kS, ageS)) end
+                return
+            end
+            H.RM.lastState = nil
+            H.log(string.format('boton remoto: rt_route_goto %s %s', nS, kS))
+            H.sendBtn('rt_route_goto', nS .. ',' .. kS)
             return
         end
     end

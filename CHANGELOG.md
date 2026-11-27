@@ -3,6 +3,18 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.45.0
+
+**Ir a un recorrido: dejar uno preparado en cada instancia.** Acción nueva *Route: go to route number* (Touch Portal, plugin v41; Stream Deck 1.4, *Go to route*), con dos números: recorrido y keyframe.
+
+- **Elige el recorrido para esa instancia** y lleva la cámara a ese keyframe (dos pulsaciones seguidas = sin viaje), **sin reproducirlo**. Después, *Play* reproduce el elegido.
+- Los recorridos son los mismos en las dos instancias (comparten el archivo de `Bookmarks`), pero cada instancia tiene su recorrido elegido: puedes dejar uno preparado en cada una y lanzarlos con *Play* en cada instancia.
+- Si el keyframe no existe, elige el recorrido igual y avisa; si el recorrido no existe, no cambia nada. Desde otra vista de DCS entra en F11 y va al keyframe sin viaje.
+
+**Qué instalar:** el mod (`Actualizar.cmd`); reimportar el plugin de Touch Portal (`TouchPortal\Camera6DOF.tpp`). Si usas Stream Deck, reinstala su plugin. El configurador solo cambia de número de versión.
+
+**Qué probar:** en Touch Portal, un botón *Route: go to route number* con el recorrido 1 en la instancia 1 y otro con el recorrido 2 en la instancia 2. Pulsa cada uno: cada instancia debe ir al keyframe pedido de su recorrido y quedarse quieta; luego *Play* en cada instancia reproduce el suyo.
+
 ## v0.44.0
 
 **Recorridos con velocidad por tramo y curva redondeada.** Antes cada keyframe se alcanzaba en sus segundos y la cámara pasaba exactamente por él, y el movimiento se veía «elástico». Ahora:

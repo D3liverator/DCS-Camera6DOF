@@ -133,6 +133,14 @@ local function kv() local t=slurp(DIR..'Config/View/Bookmarks/Camera6DOF_Recorri
   for blk in t:gmatch('%[%d+%] = {([^{}]-)}') do if blk:match('"route"%] = 1') then r[#r+1]=tonumber(blk:match('"v"%] = ([%d%.]+)')) end end; return r end
 send('rt_kf_spd_up'); W.frame(15); R.spdA=kv()[2]; R.stSpdA=BUS.sent(47700)[#BUS.sent(47700)] or ''
 send('rt_kf_spd_down'); W.frame(5); send('rt_kf_spd_down'); W.frame(15); R.spdB=kv()[2]; R.spd1=kv()[1]; R.stSpdB=BUS.sent(47700)[#BUS.sent(47700)] or ''
+-- v0.45.0: ir al recorrido N y su keyframe K (lo elige para esta instancia, sin reproducirlo); despues, Play reproduce ese
+local function sendNK(n, k) BUS.send(47713, string.format('C6R1 %d rt_route_goto %d %d', os.time()*1000, n, k)) end
+local function st() return BUS.sent(47700)[#BUS.sent(47700)] or '' end
+sendNK(2,1); W.frame(1); sendNK(2,1); W.frame(15); R.rgCam=dd(W.cam.p,{x=o.x,y=o.y+800,z=o.z}); R.rgSt=st()
+W.frame(30); R.rgStill=dd(W.cam.p,{x=o.x,y=o.y+800,z=o.z})
+send('rt_play'); W.frame(20); R.rgPlay=st()
+send('rt_stop'); W.frame(5); sendNK(1,5); W.frame(15); R.rgBadK=st()
+sendNK(9,1); W.frame(15); R.rgBadR=st()
 R.hl=slurp(DIR..'Logs/Camera6DOF_Hook.log'); R.el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 """)
 R = lua.globals().R
@@ -182,5 +190,10 @@ chk('R27. tomar el keyframe elegido lleva la camara a el; dos veces seguidas, si
 chk('R28. el estado lleva los recorridos anterior y siguiente (lo que elegirian las flechas)', 'rt_prev=Recorrido%202' in R.stNames and 'rt_next=Recorrido%202' in R.stNames, R.stNames[-120:])
 chk('R29. v0.44.0: mas deprisa / mas despacio cambia la velocidad del tramo al keyframe elegido (400 -> 500 -> 300) y el estado la dice', R.spdA == 500 and R.spdB == 300 and R.spd1 == 400
     and 'rt_spd=500' in R.stSpdA and 'rt_spd=300' in R.stSpdB, (R.spdA, R.spdB, R.spd1, R.stSpdB[-40:]))
+chk('R30. v0.45.0: ir al recorrido 2, keyframe 1 (dos veces = corte): lo elige, deja la camara en su keyframe 1 sin reproducirlo y Play lo reproduce',
+    R.rgCam < 0.5 and R.rgStill < 0.5 and 'rt_i=2' in R.rgSt and 'rt_cur=1' in R.rgSt and 'rt_play=0' in R.rgSt and 'rt_i=2' in R.rgPlay and 'rt_play=1' in R.rgPlay,
+    (R.rgCam, R.rgStill, R.rgSt[-200:], R.rgPlay[-200:]))
+chk('R31. ir a un keyframe que no existe elige el recorrido igual; a un recorrido que no existe no cambia nada', 'rt_i=1' in R.rgBadK and 'rt_i=1' in R.rgBadR,
+    (R.rgBadK[-120:], R.rgBadR[-120:]))
 chk('R17. sin errores', 'ERROR' not in el and 'ERROR' not in hl, (re.findall(r'ERROR[^\n]*', el + hl) or [''])[0])
 shutil.rmtree(DIR, ignore_errors=True)

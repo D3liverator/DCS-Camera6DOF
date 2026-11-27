@@ -129,7 +129,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     que llega al keyframe (en bucle, el del 1 = cierre; sin v, recorridos antiguos, sale de t); t del primero = viaje inicial, en los
     demás = lo que dura un tramo que solo gira; blend = s de la transición, si no `bookmarks.route_blend`). Botones `rt_add | rt_del |
     rt_new | rt_next | rt_prev | rt_loop | rt_play | rt_stop | rt_goto N | rt_kf_next | rt_kf_prev | rt_kf_goto N | rt_kf_set |
-    rt_kf_ins | rt_kf_del | rt_kf_sel_next | rt_kf_sel_prev | rt_kf_take | rt_kf_spd_up | rt_kf_spd_down` (velocidad por escalones,
+    rt_kf_ins | rt_kf_del | rt_kf_sel_next | rt_kf_sel_prev | rt_kf_take | rt_kf_spd_up | rt_kf_spd_down | rt_route_goto N,K` (v0.45.0: elige el recorrido N —por instancia: `RT.sel` está en memoria, el archivo se comparte— y va a su keyframe K sin reproducir; remoto `rt_route_goto N K`, acción `routego` de TP v41 / SD 1.4; velocidad por escalones,
     `SPEEDS`; dos `rt_play` en < 1 s = corte). **Curva** (v0.44.0, `RT.curve`, petición del usuario: siempre redondeada, m/s por
     tramo): forma = B-spline cúbica uniforme (sin bucle, extremos triplicados; un bucle de dos keyframes = ida y vuelta por la forma
     sin bucle, `pp`: la cerrada se quedaba en el tercio central); no pasa por los keyframes de en medio (a 1/6 de su desviación).
@@ -305,7 +305,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   de grabaciones antiguas (`oldCall`): si cambia el formato, añadir allí la conversión.
 - **Codificaciones:** `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2; `switch_instance.ps1` ASCII;
   `*.cmd` CRLF (`.gitattributes`); `LEEME.md` UTF-8.
-- **Plugin de Touch Portal** (v40, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
+- **Plugin de Touch Portal** (v41, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
   `tablas.ps1` (texto de cada opción → orden del mod, en inglés y con los textos antiguos en español para las páginas viejas; textos
   de los estados; `$STATEDEFS`). `plugin.ps1` (a mano) carga `tablas.ps1`. Al cambiarlo: subir `VERSION` en `gen.py` y decir al
   usuario que lo reimporte. Estructura: subcategorías (`subCategoryId`, API 7) para acciones y eventos; `parentGroup` para los

@@ -1,6 +1,6 @@
 ﻿# Camera6DOF: tablas del plugin de Touch Portal. GENERADO por dev/touchportal/gen.py: no editar a mano.
 # Texto de cada opcion (en ingles y, para las paginas antiguas, en espanol; sin acentos y en minusculas) -> orden del mod.
-$PLUGIN_VERSION = 40
+$PLUGIN_VERSION = 41
 $CAM = @{
     'tracking' = 'track'
     'seguimiento' = 'track'

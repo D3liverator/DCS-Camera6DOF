@@ -1,6 +1,6 @@
 // Camera6DOF: tablas del plugin de Stream Deck. GENERADO por dev/streamdeck/gen.py: no editar a mano.
 window.C6D_TABLAS = {
- "version": 3,
+ "version": 4,
  "uuid": "com.deliverator.camera6dof",
  "actions": {
   "camera": {
@@ -429,6 +429,47 @@ window.C6D_TABLAS = {
       "rt_goto",
       "rt_kf_goto"
      ]
+    },
+    {
+     "id": "inst",
+     "label": "DCS instance",
+     "options": [
+      [
+       "Active instance",
+       "cur"
+      ],
+      [
+       "Instance 1",
+       "i1"
+      ],
+      [
+       "Instance 2",
+       "i2"
+      ],
+      [
+       "Both",
+       "both"
+      ]
+     ]
+    }
+   ]
+  },
+  "routego": {
+   "name": "Go to route",
+   "fields": [
+    {
+     "id": "num",
+     "label": "Route number",
+     "type": "number",
+     "default": "1",
+     "only": null
+    },
+    {
+     "id": "kf",
+     "label": "Keyframe number",
+     "type": "number",
+     "default": "1",
+     "only": null
     },
     {
      "id": "inst",
@@ -1058,6 +1099,11 @@ window.C6D_TABLAS = {
   "rt_kf_take": [
    "TAKE KEY",
    "rt_cur",
+   ""
+  ],
+  "rt_route_goto": [
+   "ROUTE {n} KEY {k}",
+   "rt_name",
    ""
   ],
   "rt_kf_spd_up": [

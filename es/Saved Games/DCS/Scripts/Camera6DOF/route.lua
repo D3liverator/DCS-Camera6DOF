@@ -14,7 +14,8 @@
 -- velocidad que llevaba) y cualquier otro viaje la quita.
 -- Ordenes (control.lua): add | del | new | next | prev | loop | play | play_cut | stop; v0.19.0: goto (recorrido N) y edicion con
 -- un keyframe actual: kf_next | kf_prev | kf_goto (ir a el) | kf_set (sustituirlo por la camara) | kf_ins (insertar detras) | kf_del;
--- v0.43.0: kf_sel_next | kf_sel_prev | kf_take; v0.44.0: kf_spd_up | kf_spd_down (velocidad del tramo al keyframe elegido)
+-- v0.43.0: kf_sel_next | kf_sel_prev | kf_take; v0.44.0: kf_spd_up | kf_spd_down (velocidad del tramo al keyframe elegido);
+-- v0.45.0: route_goto ('N,K': elegir el recorrido N e ir a su keyframe K, sin reproducir)
 return function(C)
 local VEC, MO = C.vec, C.motion
 local dot, sub, scale = VEC.dot, VEC.sub, VEC.scale
@@ -717,6 +718,25 @@ function RT.command(op, map, fov, n, cut)
         RT.sel[map] = n
         r = list[n]
         if start(r, now, cut) then notify(string.format('Recorrido %d/%d: %s', n, #list, r.name)) end
+        return
+    end
+    if op == 'route_goto' then
+        -- v0.45.0: elegir el recorrido N (para esta instancia) y llevar la camara a su keyframe K, sin reproducirlo
+        local rn, kn = tostring(n or ''):match('^(%d+),(%d+)$')
+        rn, kn = tonumber(rn) or 0, tonumber(kn) or 1
+        if rn < 1 or rn > #list then notify(string.format('No existe el recorrido %d (hay %d)', rn, #list)); log(string.format('no existe el recorrido %d (hay %d)', rn, #list)); return end
+        RT.sel[map] = rn
+        r = list[rn]
+        if #r.keys == 0 then notify(string.format('Recorrido %d/%d: %s (sin keyframes)', rn, #list, r.name)); return end
+        if kn < 1 or kn > #r.keys then
+            notify(string.format('Recorrido %d/%d: %s elegido; no existe el keyframe %d (hay %d)', rn, #list, r.name, kn, #r.keys)); return
+        end
+        setCursor(map, rn, kn)
+        local dur = cut and 0 or (tonumber(C.cfg.bookmarks.duration) or 1)
+        if goKey(r.keys[kn], dur) then
+            log(string.format('"%s" (%d/%d) elegido: al keyframe %d/%d%s', r.name, rn, #list, kn, #r.keys, cut and ' [corte]' or ''))
+            notify(string.format('Recorrido %d/%d: %s, keyframe %d/%d', rn, #list, r.name, kn, #r.keys))
+        end
         return
     end
     if op == 'next' or op == 'prev' then

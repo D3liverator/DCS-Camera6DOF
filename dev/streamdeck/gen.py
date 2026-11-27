@@ -10,7 +10,7 @@ import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'touchportal'))
 import gen as TP
-VERSION = 3                                   # version del plugin de Stream Deck (manifest: 1.<VERSION>.0.0)
+VERSION = 4                                   # version del plugin de Stream Deck (manifest: 1.<VERSION>.0.0)
 UUID = 'com.deliverator.camera6dof'
 OUT = os.path.join(HERE, UUID + '.sdPlugin') + '/'
 
@@ -33,6 +33,9 @@ ACTIONS = [
      [{'id': 'func', 'label': 'Function', 'options': opts(TP.BM)}, num(['bm_goto']), F_INST]),
     ('route', 'Route', 'Camera routes: keyframes, play, stop, loop',
      [{'id': 'func', 'label': 'Function', 'options': opts(TP.RT), 'default': 'rt_play'}, num(['rt_goto', 'rt_kf_goto']), F_INST]),
+    # v1.4: elegir el recorrido N y llevar la camara a su keyframe K (despues, Play)
+    ('routego', 'Go to route', 'Choose route N for the instance and take the camera to its keyframe K (then use Play)',
+     [dict(F_NUM, label='Route number'), {'id': 'kf', 'label': 'Keyframe number', 'type': 'number', 'default': '1', 'only': None}, F_INST]),
     ('dof', 'Depth of field', 'DCS-Depth-of-Field: focus, aperture, lens',
      [{'id': 'func', 'label': 'Function', 'options': opts(TP.DOF)}, F_INST]),
     ('dofset', 'Depth of field: set a value', 'Set one value of DCS-Depth-of-Field',
@@ -69,6 +72,7 @@ AUTO = {
     'rt_kf_next': ('KEY >', 'rt_cur', ''), 'rt_kf_prev': ('< KEY', 'rt_cur', ''), 'rt_kf_set': ('REPLACE KEY', 'rt_cur', ''), 'rt_kf_ins': ('INSERT KEY', 'rt_cur', ''),
     'rt_kf_del': ('DELETE KEY', 'rt_cur', ''), 'rt_goto': ('ROUTE {n}', '', 'rt_play'), 'rt_kf_goto': ('KEY {n}', '', ''),
     'rt_kf_sel_next': ('KEY >', 'rt_kf_next', ''), 'rt_kf_sel_prev': ('< KEY', 'rt_kf_prev', ''), 'rt_kf_take': ('TAKE KEY', 'rt_cur', ''),
+    'rt_route_goto': ('ROUTE {n} KEY {k}', 'rt_name', ''),
     'rt_kf_spd_up': ('FASTER', 'rt_spd', ''), 'rt_kf_spd_down': ('SLOWER', 'rt_spd', ''),
     'dof_toggle': ('DOF', 'dof_profile', 'dof'), 'dof_ac_prev': ('< FOCUS', 'dof_sel_prev', ''), 'dof_ac_next': ('FOCUS >', 'dof_sel_next', ''),
     'dof_focus_take': ('TAKE FOCUS', 'dof_sel', 'dof_focus_on'), 'dof_follow': ('FOLLOW', '', 'dof_follow'), 'dof_auto': ('AUTO FOCUS', 'dof_focus', ''),
@@ -128,6 +132,7 @@ GLYPH = {  # trazos sencillos en una caja de 20 x 20 (blanco sobre transparente)
     'select': '<path d="M10 2l2 6h6l-5 3 1 7-4-4-4 4 1-7-5-3h6z"/>',
     'bookmark': '<path d="M5 2h10v16l-5-4-5 4z"/>',
     'route': '<circle cx="4" cy="15" r="2"/><circle cx="16" cy="5" r="2"/><path d="M6 15c6 0 2-10 8-10"/>',
+    'routego': '<circle cx="4" cy="15" r="2"/><path d="M6 15c6 0 2-10 8-10"/><path d="M13 2l4 3-4 3"/>',
     'dof': '<circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3"/>',
     'dofset': '<circle cx="10" cy="10" r="7"/><path d="M10 6v8M6 10h8"/>',
     'focusto': '<rect x="2" y="3" width="9" height="7" rx="1"/><rect x="9" y="10" width="9" height="7" rx="1"/>',

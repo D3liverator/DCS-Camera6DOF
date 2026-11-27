@@ -52,7 +52,7 @@ chk('S3. las mismas ordenes que el plugin de Touch Portal (%d) y sus %d estados'
 
 # ---------------------------------------------------------------- arranque
 lua = open(SRC + 'Scripts/Camera6DOF/hook_remote.lua', encoding='utf-8').read() + open(SRC + 'Scripts/Camera6DOF/hook_dof.lua', encoding='utf-8').read()
-known = set(['bm_goto', 'rt_goto', 'rt_kf_goto', 'dof_set'])
+known = set(['bm_goto', 'rt_goto', 'rt_kf_goto', 'dof_set', 'rt_route_goto'])
 for blk in re.findall(r'(?:REMOTE_FEAT|VIEWCMD|SELCMD|RTCMD|H\.DOF_CMDS) = \{(.*?)\}', lua, re.S): known |= set(re.findall(r'([a-z_0-9]+) = ', blk))
 known |= set(re.findall(r"name == '([a-z_]+)'", lua))
 def free_udp():
@@ -113,7 +113,7 @@ def orders(sock, sec=2):
 # ---------------------------------------------------------------- cada opcion de cada accion
 bad, sent, total = [], set(), 0
 for kind, a in T['actions'].items():
-    if kind in ('focusto', 'info'): continue
+    if kind in ('focusto', 'info', 'routego'): continue
     main = next(f for f in a['fields'] if f['id'] in ('func', 'key'))
     for text, cmd in main['options']:
         s = {main['id']: cmd, 'inst': 'i1', 'num': '3'}
@@ -130,6 +130,10 @@ for kind, a in T['actions'].items():
         if m.group(2) in ('bm_goto', 'rt_goto', 'rt_kf_goto') and m.group(3) != '3': bad.append('%s: numero %s' % (kind, m.group(3)))
         drain(u1)
 chk('S5. las %d opciones de las acciones mandan una orden que el mod conoce' % total, not bad and total > 80, ' | '.join(bad[:6]) or len(sent))
+# v1.4: ir al recorrido N, keyframe K (sin keyframe: el 1)
+press('k', 'routego', {'num': '4', 'kf': '2', 'inst': 'i1'}); r1 = orders(u1); drain(u1)
+press('k', 'routego', {'num': '5', 'inst': 'i1'}); r2 = orders(u1); drain(u1)
+chk('S5c. Go to route: manda el recorrido y el keyframe (sin keyframe, el 1)', r1 and r1[0].endswith(' rt_route_goto 4 2') and r2 and r2[0].endswith(' rt_route_goto 5 1'), (r1, r2))
 # sin configurar (ajustes vacios): la primera opcion de cada accion
 press('k', 'camera', {}); g0 = orders(u1)
 press('k', 'route', {}); g1 = orders(u1)

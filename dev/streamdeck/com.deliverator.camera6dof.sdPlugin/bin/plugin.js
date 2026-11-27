@@ -361,6 +361,12 @@ function onKey(c, down, multi) {
         all(cmd, op);
         return true;
     }
+    if (kind === 'routego') {                                                   // v1.4: recorrido N, keyframe K (despues, Play)
+        const n = getNum(opt(kind, s, 'num'));
+        if (n == null) { log('rt_route_goto: numero no valido: ' + s.num); return false; }
+        all('rt_route_goto', String(n) + ' ' + String(getNum(opt(kind, s, 'kf')) || 1));
+        return true;
+    }
     if (kind === 'dofset') {
         const key = opt(kind, s, 'key');
         let val = opt(kind, s, 'val').trim();
@@ -468,7 +474,7 @@ function drawKey(v) {
 function viewOf(c, groups) {
     const kind = kindOf(c.action), s = c.s || {};
     if (!T.actions[kind]) return null;
-    const cmd = kind === 'dofset' ? 'dof_set' : kind === 'info' ? 'info' : opt(kind, s, 'func');
+    const cmd = kind === 'dofset' ? 'dof_set' : kind === 'info' ? 'info' : kind === 'routego' ? 'rt_route_goto' : opt(kind, s, 'func');
     const auto = T.auto[cmd] || ['', '', ''];
     const which = kind === 'focusto' ? '' : opt(kind, s, 'inst');
     let gi = which === 'i1' ? 0 : which === 'i2' ? 1 : Target;
@@ -486,7 +492,7 @@ function viewOf(c, groups) {
     if (kind === 'info' && (S(s.light) === '' || s.light === 'auto')) lightK = showK;      // un dato suelto se enciende con su propio valor
     let label = S(s.label).trim();
     if (label === '') {
-        label = auto[0].replace('{n}', S(getNum(opt(kind, s, 'num')) || '?'));
+        label = auto[0].replace('{n}', S(getNum(opt(kind, s, 'num')) || '?')).replace('{k}', S(getNum(opt(kind, s, 'kf')) || 1));
         if (kind === 'dofset') label = S(T.dofkeys[opt(kind, s, 'key')]).replace(/ \(.*$/, '').toUpperCase();
         if (kind === 'info' && showK !== '' && showK !== 'status') { for (let i = 0; i < T.states.length; i++) if (T.states[i][0] === showK) label = T.states[i][2].replace(/ \(.*$/, '').toUpperCase(); }
     }

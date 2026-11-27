@@ -1,4 +1,4 @@
-# Camera6DOF v0.44.0
+# Camera6DOF v0.45.0
 
 **Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
 
@@ -94,7 +94,7 @@ cada eje. Las funciones sin botón (seguimiento, zoom automático, cámara en ma
 ningún mando de la configuración, `Camera6DOF.lua` tiene un error o el motor no arranca. Sale una vez por misión. Todo lo demás
 («listo», estado, cambios de velocidad…) solo sale con el **indicador de depuración** encendido (`debug = { overlay = true }`,
 configurador → Avanzado → El mod); sin él no sale nada durante una producción y los avisos quedan en `Camera6DOF_Hook.log` y en el
-estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.44.0 listo (entrada
+estado *último aviso* de Touch Portal. Con el indicador, a los 3 s de cargar la misión sale *«Camera6DOF v0.45.0 listo (entrada
 OK)»*; **SIN DATOS** = el mod no ve ningún dispositivo (mira `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). En multijugador como
 cliente DCS no deja escribir en pantalla: ahí solo queda el log.
 
@@ -657,6 +657,10 @@ como una grúa o un dron. Son **fijos en el mapa** y van **aparte de los marcado
 - **Reproducir:** *Play* lleva la cámara al primer keyframe y sigue; sin bucle arranca y se para suave en el último. **Dos
   pulsaciones seguidas** = **corte** (empieza en el primero sin viaje). *Play route number* lo elige y lo reproduce de una vez.
   Desde otra vista de DCS entra en F11 y empieza ya en el primer keyframe.
+- **Dejarlo preparado:** *Route: go to route number* (acción propia de Touch Portal y de Stream Deck, con el número de recorrido
+  y el de keyframe) **elige el recorrido para esa instancia** y lleva la cámara a ese keyframe (dos pulsaciones = sin viaje), sin
+  reproducirlo; luego *Play* lo reproduce. Los recorridos son los mismos en las dos instancias (comparten el archivo), pero cada
+  instancia tiene **su recorrido elegido**: puedes dejar uno preparado en cada una y lanzarlos con *Play* en cada instancia.
 - **Bucle:** *Loop (on / off)*; del último vuelve al primero sin tirón.
 - **La forma:** una curva **siempre redondeada** (B-spline) que empieza en el primer keyframe y acaba en el último; por los de en
   medio **no pasa exactamente**: se acerca a ellos sin picos ni lazos (en una esquina de 90°, corta un sexto de la diagonal).
@@ -886,7 +890,8 @@ orden:  C6R1 <ms> <funcion> <op>
                   dof_f_open dof_f_close dof_f_take dof_profile_next dof_profile_prev dof_profile_take
                   (profundidad de campo, si está DCS-Depth-of-Field)
         op      = tap | toggle | on | off | down | up   (down se repite cada 0,5 s mientras se mantiene)
-                  bm_goto, rt_goto y rt_kf_goto llevan un número en lugar de op: C6R1 <ms> bm_goto 3
+                  bm_goto, rt_goto y rt_kf_goto llevan un número en lugar de op: C6R1 <ms> bm_goto 3;
+                  rt_route_goto, recorrido y keyframe: C6R1 <ms> rt_route_goto 2 1
                   ajuste de DCS-Depth-of-Field: C6R1 <ms> dof_set <0|1> <clave> <valor>   (1 = con transición)
 estado: C6S1 <puerto de órdenes> inst=<carpeta> mission=0|1 view=free|object|external|other|none track=0|1 sticky=0|1 level=0|1
         boost_move=0|1 boost_turn=0|1 autozoom=0|1 group_fit=0|1 shake=0|1 speed_move=<m/s> speed_turn=<grados/s> ver=<versión>
@@ -928,6 +933,7 @@ nuevo; si Stream Deck dice que ya está instalado, desinstálalo antes (*Prefere
 | Aircraft view | *Choose* (avión, cámara onboard, marcador: siguiente / anterior), *Take* (orbit, onboard, free camera, free orbit, tracking, cockpit), *Cockpit: leave / return*, *Go now*, *View* | — |
 | Bookmark | Save, Next, Previous, Delete, Go to number | — |
 | Route | keyframes, Play, Stop, Loop, Play route number, Go to keyframe number | — |
+| Route: go to route number | número de recorrido y de keyframe: lo elige y lleva la cámara a ese keyframe, sin reproducirlo | — |
 | Depth of field | foco, diafragma y lente (elegir y tomar), encender / apagar | — |
 | Depth of field: set a value | un ajuste de DCS-Depth-of-Field con su valor, al momento o con transición | — |
 | Instances | Instance 1 / 2 / The other instance (cambian la ventana de DCS y el destino), Target only | — |

@@ -1,6 +1,6 @@
 {
   "Name": "Camera6DOF",
-  "Version": "1.3.0.0",
+  "Version": "1.4.0.0",
   "Author": "Deliverator",
   "Actions": [
     {
@@ -108,6 +108,31 @@
       "UUID": "com.deliverator.camera6dof.route",
       "Icon": "imgs/act_route",
       "Tooltip": "Camera routes: keyframes, play, stop, loop",
+      "PropertyInspectorPath": "ui/pi.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/key_off",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        },
+        {
+          "Image": "imgs/key_on",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        }
+      ]
+    },
+    {
+      "Name": "Go to route",
+      "UUID": "com.deliverator.camera6dof.routego",
+      "Icon": "imgs/act_routego",
+      "Tooltip": "Choose route N for the instance and take the camera to its keyframe K (then use Play)",
       "PropertyInspectorPath": "ui/pi.html",
       "Controllers": [
         "Keypad"

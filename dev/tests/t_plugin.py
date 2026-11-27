@@ -21,7 +21,7 @@ def chk(name, ok, extra=''):
 
 # ordenes que conoce el mod
 lua = open(SRC + 'Scripts/Camera6DOF/hook_remote.lua', encoding='utf-8').read() + open(SRC + 'Scripts/Camera6DOF/hook_dof.lua', encoding='utf-8').read()
-known = set(['bm_goto', 'rt_goto', 'rt_kf_goto', 'dof_set'])
+known = set(['bm_goto', 'rt_goto', 'rt_kf_goto', 'dof_set', 'rt_route_goto'])
 for blk in re.findall(r'(?:REMOTE_FEAT|VIEWCMD|SELCMD|RTCMD|H\.DOF_CMDS) = \{(.*?)\}', lua, re.S): known |= set(re.findall(r'([a-z_0-9]+) = ', blk))
 known |= set(re.findall(r"name == '([a-z_]+)'", lua))
 
@@ -95,6 +95,7 @@ for a in cat['actions']:
         if abs(int(m.group(1)) / 1000 - time.time()) > 5: bad.append('%s: hora de envio %s' % (aid, m.group(1)))
         if aid == 'dofset' and not re.match(r'^[01] [a-z_]+ \S', m.group(3)): bad.append('dofset / %s: %s' % (choice, m.group(3)))
         if m.group(2) in ('bm_goto', 'rt_goto', 'rt_kf_goto') and m.group(3) != '3': bad.append('%s: numero %s' % (aid, m.group(3)))
+        if aid == 'routego' and m.group(3) != '3 1': bad.append('routego: %s (debe ser recorrido 3, keyframe 1)' % m.group(3))   # v41
 chk('P2. las %d opciones de las acciones de entry.tp mandan una orden que el mod conoce' % total, not bad and total > 80, ' | '.join(bad[:6]) or len(sent))
 # mantener (down / up) y las dos instancias
 tp({'type': 'down', 'actionId': 'camera6dof.act.speed', 'data': [{'id': 'camera6dof.act.speed.func', 'value': 'Translation +'}, {'id': 'camera6dof.act.speed.inst', 'value': 'Both'}]})

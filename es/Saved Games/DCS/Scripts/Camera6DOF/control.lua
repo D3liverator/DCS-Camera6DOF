@@ -17,6 +17,7 @@
 --              | v0.19.0: rt_goto (arg = numero de recorrido) | rt_kf_next | rt_kf_prev | rt_kf_goto (arg = numero) | rt_kf_set |
 --              rt_kf_ins | rt_kf_del | v0.43.0: rt_kf_sel_next | rt_kf_sel_prev (elegir keyframe) | rt_kf_take (ir al elegido)
 --              | v0.44.0: rt_kf_spd_up | rt_kf_spd_down (velocidad del tramo al keyframe elegido)
+--              | v0.45.0: rt_route_goto (arg = 'N,K': elegir el recorrido N y llevar la camara a su keyframe K)
 --              | v0.21.0: cockpit_out (arg = 'id,px,py,pz,Fx,Fy,Fz,Ux,Uy,Uz': del modo cabina a onboard con la camara en esa pose)
 --     fov = FOV actual (lo lee el hook); mapa = mapa de la mision; codigoF11 = comando de DCS para entrar en F11 (lo resuelve el hook)
 return function(C)
@@ -410,6 +411,17 @@ ACT.rt_goto = function(arg)
     log('recorrido ' .. n .. ': reproducir' .. (cut and ' [corte]' or ''))
     rtCmd('goto', n, cut)
 end
+-- v0.45.0: elegir el recorrido N y llevar la camara a su keyframe K (arg 'N,K'; dos veces seguidas = sin viaje). No lo reproduce:
+-- despues va Play (el elegido). Desde otra vista entra en F11 y va sin viaje
+ACT.rt_route_goto = function(arg)
+    local n, k = tostring(arg or ''):match('^(%d+),(%d+)$')
+    n, k = tonumber(n), tonumber(k)
+    if not (n and k and n >= 1 and k >= 1) then return end
+    local cut = double('rt_route_goto' .. n .. ',' .. k)
+    if not inFree() then enterFree({ routeGo = n .. ',' .. k }, 'recorrido ' .. n .. ', keyframe ' .. k); return end
+    if chaseOn() then CH().stop('recorrido') end
+    rtCmd('route_goto', n .. ',' .. k, cut)
+end
 local function rtKey(op, n)
     if not inFree() then notify('Recorridos: los keyframes se editan en la camara libre (F11)'); return end
     if chaseOn() then CH().stop('keyframe') end
@@ -497,6 +509,7 @@ function K.tick(now)
             if p.what.chase then chaseStart() end
             if p.what.track and C.BM and C.BM.forceTarget then pcall(C.BM.forceTarget, p.what.track) end
             if p.what.go then log('ir a marcador ' .. p.what.go .. ' (al entrar en F11)'); bm('goto', 'free', p.what.go, 0) end
+            if p.what.routeGo then log('recorrido y keyframe ' .. p.what.routeGo .. ' (al entrar en F11)'); rtCmd('route_goto', p.what.routeGo, true) end
             if p.what.route then
                 log('recorrido (al entrar en F11)')
                 if type(p.what.route) == 'number' then rtCmd('goto', p.what.route, true) else rtCmd('play_cut') end

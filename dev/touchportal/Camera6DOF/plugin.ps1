@@ -376,6 +376,14 @@ function On-Action($m, [string]$kind) {
             $n = [int][math]::Floor($x); if (-not $ok -or $n -lt 1) { Log ('ir a marcador: numero no valido: ' + $d['num']); return }
             foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p 'bm_goto' ([string]$n) }
         }
+        'routego' {
+            # v41: elegir el recorrido N y llevar la camara a su keyframe K ('rt_route_goto N K'; despues se reproduce con Play)
+            if ($kind -eq 'up') { return }
+            $n = Get-Num $d['num']; $k = Get-Num $d['kf']
+            if ($null -eq $n) { Log ('ir al recorrido N: numero no valido: ' + $d['num']); return }
+            if ($null -eq $k) { $k = 1 }
+            foreach ($p in (Get-TargetPorts $d['inst'])) { Send-Mod $p 'rt_route_goto' ([string]$n + ' ' + [string]$k) }
+        }
         'rtgoto' {
             if ($kind -eq 'up') { return }
             # v0.19.0: reproducir el recorrido N: el numero va en el lugar de la operacion ('rt_goto 3')

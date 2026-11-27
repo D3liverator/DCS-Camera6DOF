@@ -7,7 +7,7 @@
 # Uso: python3 dev/touchportal/gen.py   (lo llama build.sh)
 import json, os, sys, unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/Camera6DOF/'
-VERSION = 40
+VERSION = 41
 P = 'camera6dof'
 
 def fold(s):
@@ -161,6 +161,9 @@ def build_entry():
             [ch('bookmark', 'func', BM), num('bookmark'), inst('bookmark')]),
         act('route', 'rt', 'Route: keyframes, play, stop, loop', 'Route: %s (number %s, only for the "number" options) on %s' % (v('route', 'func'), v('route', 'num'), v('route', 'inst')),
             [ch('route', 'func', RT, 'Play'), num('route'), inst('route')]),
+        # v41: elegir el recorrido N y llevar la camara a su keyframe K (sin reproducirlo: despues, Play)
+        act('routego', 'rt', 'Route: go to route number (choose it and go to a keyframe)', 'Route: go to route %s, keyframe %s on %s' % (v('routego', 'num'), v('routego', 'kf'), v('routego', 'inst')),
+            [num('routego'), dict(num('routego'), id='%s.act.routego.kf' % P), inst('routego')]),
         act('dof', 'dof', 'Depth of field: focus, aperture, lens', 'Depth of field: %s on %s' % (v('dof', 'func'), v('dof', 'inst')), [ch('dof', 'func', DOF), inst('dof')]),
         act('dofset', 'dof', 'Depth of field: set a value', 'Depth of field: %s = %s (%s) on %s' % (v('dofset', 'key'), v('dofset', 'val'), v('dofset', 'mode'), v('dofset', 'inst')),
             [ch('dofset', 'key', DOFKEY, DOFKEY[1][0]), {'id': P + '.act.dofset.val', 'type': 'text', 'default': '2.8'}, ch('dofset', 'mode', DOFMODE), inst('dofset')]),
