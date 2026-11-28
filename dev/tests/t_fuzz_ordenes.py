@@ -9,6 +9,7 @@ for sub in ('Scripts/Hooks', 'Scripts/Camera6DOF', 'Logs', 'Config'): os.makedir
 copy_mod(SRC, DIR)
 lua = LuaRuntime(unpack_returned_tuples=True); lua.globals().DIR = DIR
 lua.globals().PYMK = lambda p: (os.makedirs(p, exist_ok=True), True)[1]
+lua.globals().SEED = os.environ.get('C6D_FUZZ_SEED')
 T = os.path.dirname(os.path.abspath(__file__))
 lua.execute(open(T + '/harness_net.lua').read()); lua.execute(open(T + '/harness_bm.lua').read())
 lua.execute(r"""
@@ -37,11 +38,12 @@ local CMDS={ 'boost_move','boost_turn','level','track','sticky','autozoom','grou
   'chase_leader','chase_orbit','speed_reset','take_orbit','take_onboard','take_free','take_orbit_free','take_track','take_cockpit','cockpit_swap',
   'sel_ac_next','sel_ac_prev','sel_view_next','sel_view_prev','sel_bm_next','sel_bm_prev',
   'rt_add','rt_del','rt_new','rt_next','rt_prev','rt_loop','rt_play','rt_stop','rt_kf_next','rt_kf_prev','rt_kf_set','rt_kf_ins','rt_kf_del',
+  'rt_kf_sel_next','rt_kf_sel_prev','rt_kf_take','rt_kf_spd_up','rt_kf_spd_down','dof_point_take',
   'dof_toggle','dof_mode','dof_osd','dof_ac_next','dof_ac_prev','dof_focus_take','dof_follow','dof_auto','dof_focus_toggle',
   'dof_f_open','dof_f_close','dof_f_take','dof_profile_next','dof_profile_prev','dof_profile_take','ping','no_existe' }
 local OPS={ 'tap','tap','tap','on','off','down','up','toggle' }
 local AXES={ 'JOY_X','JOY_Y','JOY_Z','JOY_RX','JOY_RY','JOY_RZ' }
-local seed=12345
+local seed=tonumber(SEED) or 12345                -- (otra semilla: C6D_FUZZ_SEED=n python3 t_fuzz_ordenes.py)
 local function rnd(n) seed=(seed*1103515245+12345)%2147483648; return math.floor(seed/65536)%n+1 end
 local gone={}
 local world0=world
@@ -62,7 +64,8 @@ local function run(tag, steps)
       local c=CMDS[rnd(#CMDS)]
       if c=='bm_goto' then BUS.send(47713, string.format('C6R1 %d bm_goto %d', os.time()*1000, rnd(6)-1))
       else send(c, OPS[rnd(#OPS)]) end
-    elseif r<=70 then BUS.send(47713, string.format('C6R1 %d %s %d', os.time()*1000, ({'bm_goto','rt_goto','rt_kf_goto'})[rnd(3)], rnd(7)-2))
+    elseif r<=68 then BUS.send(47713, string.format('C6R1 %d %s %d', os.time()*1000, ({'bm_goto','rt_goto','rt_kf_goto'})[rnd(3)], rnd(7)-2))
+    elseif r<=70 then BUS.send(47713, string.format('C6R1 %d rt_route_goto %d %d', os.time()*1000, rnd(5)-1, rnd(6)-1))
     elseif r<=74 then BUS.send(47713, string.format('C6R1 %d dof_set %d %s %s', os.time()*1000, rnd(2)-1, ({'strength','fnumber','profile','no_existe','focus_mode'})[rnd(5)], ({'3.5','-1','Helios 44-2','on','x;y','1e99'})[rnd(6)]))
     elseif r<=77 then BUS.send(47713, ({'C6R1','C6R1 x y','basura','C6R1 '..(os.time()*1000)..' dof_set','C6R1 '..(os.time()*1000)..' bm_goto x', string.rep('A',3000)})[rnd(6)])
     elseif r<=90 then W.axis(AXES[rnd(#AXES)], (rnd(21)-11)/10)

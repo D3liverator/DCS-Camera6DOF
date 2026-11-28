@@ -169,7 +169,8 @@ RT.load, RT.routesOf = load, routesOf
 --     (smootherstep) que dura unos `blend` s (del recorrido, o bookmarks.route_blend): la distancia recorrida en el tiempo sale de
 --     integrar 1 / v. Sin bucle arranca y frena en `blend` s; tambien para (y vuelve a arrancar) donde la forma da la vuelta
 --     (ida y vuelta, bucle de dos) y en un tramo que solo gira (menos de 1 m): ese dura sus segundos (t);
---   * giro (componentes del cuaternion, normalizado) y zoom: la misma B-spline, con el mismo parametro que la posicion.
+--   * giro (componentes del cuaternion, normalizado) y zoom: interpolacion monotona en el tiempo por los pasos por los keyframes
+--     (llegan a los de cada keyframe cuando la camara pasa por su sitio, sin pasarse).
 ---------------------------------------------------------------------------
 local function qdot(a, b) return a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z end
 local function vlen(v) return math.sqrt(dot(v, v)) end
@@ -188,6 +189,7 @@ local function bsw(u)                                 -- pesos de la B-spline cu
 end
 local ARC_N = 64                                      -- muestras por tramo de la B-spline para medir su longitud
 local HOLD_LEN = 1.0                                  -- m: un tramo mas corto solo gira (dura sus segundos)
+local curveOf
 local SPEEDS = { 1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 100, 120, 150, 200, 250, 300, 400, 500, 700, 1000, 1500, 2000 }
 RT.SPEEDS = SPEEDS
 -- pendiente monotona en un nodo (Fritsch-Butland: media armonica ponderada; 0 si cambia de sentido o falta un vecino)
@@ -225,7 +227,7 @@ function RT.curve(r)
     -- FORMA: puntos de control de cada tramo de la B-spline (sin bucle, los extremos tres veces). Un bucle de dos keyframes es
     -- una ida y vuelta (pp) por la forma sin bucle: la B-spline cerrada de dos puntos se quedaria en el tercio central
     local pp = loop and n == 2
-    local sloop = loop and not pp
+    local sloop = loop and not pp                      -- bucle cerrado (tres keyframes o mas)
     local nseg = sloop and n or (n + 1)
     local SEGC = {}
     for j = 1, nseg do
@@ -286,6 +288,7 @@ function RT.curve(r)
     -- en bucle la distancia se cuenta desde el punto de la curva mas cercano al keyframe 1 (SH)
     local SH = 0
     local function posOfS(s)                          -- distancia (sin dar la vuelta en bucle) -> punto de la curva
+        if Sl < 1e-6 then return posAt(1, 0) end       -- todos los keyframes en el mismo sitio (solo gira): x % 0 seria NaN
         if sloop then s = (s + SH) % Sl
         elseif pp then s = s % Stot; if s > Sl then s = Stot - s end end
         if s <= 0 then return posAt(1, 0) end
@@ -325,9 +328,20 @@ function RT.curve(r)
     local Sk = {}
     if pp then Sk[1], Sk[2], Sk[3] = 0, Sl, Stot
     elseif loop then
+        -- v0.45.1: cada keyframe, por delante del anterior (lo que avanza desde el, sin dar mas de una vuelta). Antes se media
+        -- desde el keyframe 1 y un keyframe en el mismo sitio que el 1 (o un pelo por detras de otro) caia al otro extremo de la
+        -- vuelta: la camara se paraba a girar en el keyframe anterior, lejos de su sitio
         SH = nearest(1)
         Sk[1] = 0
-        for i = 2, n do Sk[i] = (nearest(i) - SH) % Stot end
+        local tol = math.min(5, 0.02 * Stot)
+        for i = 2, n do
+            local d = 0
+            if Stot > 1e-6 then
+                d = (nearest(i) - SH - Sk[i - 1]) % Stot
+                if d > Stot - tol then d = 0 end       -- un pelo por detras del anterior: en el mismo sitio
+            end
+            Sk[i] = math.min(Stot, Sk[i - 1] + d)
+        end
         Sk[n + 1] = Stot
     else
         Sk[1] = 0
@@ -363,9 +377,9 @@ function RT.curve(r)
         local la, lc = prevLeg(b), nextLeg(b)
         local stop = not (la and lc) or HOLD[la] or HOLD[lc]
         if not stop then
-            local pp, pn = P[(b - 2) % n + 1], P[b % n + 1]
-            local around = vlen(sub(P[b], pp)) + vlen(sub(pn, P[b]))
-            if around > 1e-3 and vlen(sub(pn, pp)) < 0.1 * around then stop = true end
+            local pa, pn = P[(b - 2) % n + 1], P[b % n + 1]
+            local around = vlen(sub(P[b], pa)) + vlen(sub(pn, P[b]))
+            if around > 1e-3 and vlen(sub(pn, pa)) < 0.1 * around then stop = true end
         end
         STOP[b] = stop
         if not stop then
@@ -389,12 +403,19 @@ function RT.curve(r)
     local function moveRun(legs, offs, ramps)
         local run = { legs = legs, offs = offs, sa = offs[1], sb = offs[#offs] + LL[legs[#legs]] }
         local len = run.sb - run.sa
-        local M = math.max(64, math.min(4000, math.ceil(len)))
+        -- nodos de la tabla: cada 4 m, o mas juntos si alguna transicion de velocidad es corta (8 por transicion como poco)
+        local wmin = 32
+        for _, l in ipairs(legs) do
+            local bw = BW[l]
+            if bw and bw.h1 + bw.h2 > 0 and bw.h1 + bw.h2 < wmin then wmin = bw.h1 + bw.h2 end
+        end
+        local M = math.max(64, math.min(4000, math.ceil(len / math.max(0.25, wmin / 8))))
+        local kc = 1                                  -- (la tabla se hace de principio a fin: el tramo solo avanza)
         local function vRun(s)
-            local k = #legs
-            while k > 1 and s < offs[k] do k = k - 1 end
-            local l = legs[k]
-            return vLeg(l, LS[l] + (s - offs[k]))
+            while kc < #legs and s >= offs[kc + 1] do kc = kc + 1 end
+            while kc > 1 and s < offs[kc] do kc = kc - 1 end
+            local l = legs[kc]
+            return vLeg(l, LS[l] + (s - offs[kc]))
         end
         local Su, Uu, Vu = { [0] = run.sa }, { [0] = 0 }, { [0] = vRun(run.sa) }
         local ds = len / M
@@ -564,14 +585,15 @@ function RT.curve(r)
         for _, x in ipairs(pieces) do if tau < x.at + (x.tb - x.ta) then pc = x; break end end
         local s = pc.run.sAt(pc.ta + (tau - pc.at))
         local qq, fv = rotFov(tau)
-        if loop then s = s % Stot end
+        if loop and Stot > 1e-6 then s = s % Stot end
         return posOfS(s), qq, fv, legOf(s)
     end
     return cv
 end
--- curva de un recorrido para el estado (se guarda mientras no cambie el recorrido)
+-- curva de un recorrido para el estado y para reproducirlo (se guarda mientras no cambie el recorrido: al guardar un cambio el
+-- archivo se vuelve a leer y los recorridos son tablas nuevas)
 local CVC = setmetatable({}, { __mode = 'k' })
-local function curveOf(r)
+curveOf = function(r)
     local bk = C.cfg.bookmarks or {}
     local sig = string.format('%d %s %s %s %s', #r.keys, tostring(r.loop), tostring(r.blend), tostring(bk.route_blend), tostring(bk.route_speed))
     local c = CVC[r]
@@ -595,7 +617,7 @@ end
 local function start(r, now, cut)
     local BM = C.BM
     if not (BM and BM.routeStart and BM.readPose) then return false end
-    local cv = RT.curve(r)
+    local cv = curveOf(r)                                 -- (la del estado, ya hecha casi siempre: construirla tarda 10-25 ms en un recorrido largo)
     if cv.n == 0 then notify('Recorrido ' .. r.name .. ': no tiene keyframes (anadelos con Anadir keyframe)'); return false end
     local A = cut and 0 or r.keys[1].t
     local t0 = now + A                                    -- reloj del recorrido: 0 al llegar al primer keyframe
@@ -660,7 +682,11 @@ local function selIdx(map, list)
 end
 local function save(path, map, list, what)
     local ok, err = write(path, map, list)
-    if not ok then log('no se pudo escribir ' .. path .. ': ' .. tostring(err)); notify('Recorridos: no se puede escribir el archivo (mira el log)'); return false end
+    if not ok then
+        -- lo que se cambio en memoria no esta en el archivo: se vuelve a leer (v0.45.1; antes el estado ensenaba un cambio sin guardar)
+        RT.cache[path] = nil
+        log('no se pudo escribir ' .. path .. ': ' .. tostring(err)); notify('Recorridos: no se puede escribir el archivo (mira el log)'); return false
+    end
     log(what .. ' (' .. path .. ')')
     return true
 end

@@ -11,6 +11,7 @@ return function(B)
     -- piden varias funciones (seguimiento, datos de vista para el control remoto, marcadores) y en misiones grandes es cara.
     local objCache, frameNo = nil, 0
     function B.M.newFrame() frameNo = frameNo + 1 end
+    function B.frameNo() return frameNo end
     function B.eachObject(fn)
         if type(LoGetWorldObjects) ~= 'function' then return false end
         local objs

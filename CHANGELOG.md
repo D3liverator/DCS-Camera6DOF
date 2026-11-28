@@ -3,6 +3,21 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.45.1
+
+**Revisión del código: fallos en recorridos en bucle y menos trabajo con muchos aviones.** No cambia nada de cómo se usa el mod.
+
+- **Recorrido en bucle con el último keyframe en el sitio del primero** (para acabar la vuelta girando donde empezó): la cámara se paraba a girar en el keyframe anterior, lejos de allí, y después hacía el último tramo. Ahora llega hasta el sitio, para, gira y sigue la vuelta.
+- **Recorrido en bucle con todos los keyframes en el mismo sitio** (una panorámica que solo gira, tres keyframes o más): no se reproducía (la cámara se quedaba quieta y el recorrido figuraba «en marcha»). Ahora gira pasando por la orientación de cada keyframe.
+- **Sin tirón al pulsar Play en un recorrido largo:** la curva ya no se vuelve a calcular al reproducir (en un recorrido de 20-40 keyframes eran 10-25 ms en ese fotograma); se usa la que ya está calculada para el estado.
+- Si el archivo de recorridos no se puede escribir, el cambio que no se guardó ya no se queda «hecho» en memoria.
+- **Misiones con muchos aviones:** la lista de aviones ordenada por nombre (para Touch Portal y para el foco de DCS-Depth-of-Field) se hace una sola vez por fotograma y, si los aviones son los mismos, sin volver a ordenarla. Antes se ordenaba entre dos y seis veces por segundo. Medido en pruebas con 360 aviones: los fotogramas más cargados del mod bajan de ~1,7 a ~1,3 ms, y con DCS-Depth-of-Field de ~2,4 a ~1,3 ms (el resto de fotogramas, ~0,1 ms). Con pocos aviones no se nota.
+- La prueba de órdenes al azar incluye las órdenes nuevas de recorridos y se ha pasado con 12 semillas (18 600 órdenes): ni un error ni una cámara no válida.
+
+**Qué instalar:** solo el mod (`Actualizar.cmd`). Los plugins de Touch Portal y Stream Deck no cambian.
+
+**Qué probar:** nada en especial; si usas recorridos en bucle que terminan donde empiezan, comprueba que el final de la vuelta va como esperas.
+
 ## v0.45.0
 
 **Ir a un recorrido: dejar uno preparado en cada instancia.** Acción nueva *Route: go to route number* (Touch Portal, plugin v41; Stream Deck 1.4, *Go to route*), con dos números: recorrido y keyframe.

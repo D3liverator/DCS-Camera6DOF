@@ -129,19 +129,46 @@ local SEL = { id = nil, unit = nil, view = {}, bm = {}, viewSeen = {}, bmSeen = 
 local function acName(o) local u = o.UnitName; if type(u) ~= 'string' or u == '' then u = o.GroupName end; if type(u) ~= 'string' or u == '' then u = tostring(o.Name) end; return u end
 -- aviones de la mision en orden natural de sus nombres de unidad (YILDIZ-1, YILDIZ-2 ... YILDIZ-10)
 local NKC, NKN = {}, 0
+-- v0.45.1: la lista ordenada se hace una vez por fotograma (la piden el estado de Touch Portal, el foco de dof.lua y los botones) y,
+-- si los aviones son los mismos que la ultima vez, cada uno va a su puesto sin volver a ordenar (ORD: puesto de cada id). Con
+-- cientos de aviones, ordenar dos o cuatro veces por segundo era lo que mas tardaba de todo el mod
+local ORD = { n = -1, rank = {} }
+local AC = { src = nil, list = nil }
+local function byKey(a, b) if a.k ~= b.k then return a.k < b.k end return tostring(a.id) < tostring(b.id) end
 local function acList()
     if not CH() then return {} end
-    local list = (C.BM and C.BM.aircraftList) and C.BM.aircraftList() or CH().list()
+    local src = (C.BM and C.BM.aircraftList) and C.BM.aircraftList() or CH().list()
+    if AC.src == src and AC.list then return AC.list end       -- la misma lista del fotograma: ya esta ordenada
     local nk = CH().natKey
-    for _, e in ipairs(list) do
+    local n = #src
+    local list, rank, same = {}, ORD.rank, (n == ORD.n)
+    for i = 1, n do
+        local e = src[i]
         e.name = acName(e.o)
         local k = NKC[e.name]                       -- v0.33.8: la clave de orden de cada nombre se calcula una vez
         if not k then k = nk(e.name); NKN = NKN + 1; if NKN > 5000 then NKC, NKN = {}, 0 end; NKC[e.name] = k end
         e.k = k
+        if same then
+            local r = rank[e.id]
+            if r and not list[r] then list[r] = e else same = false end
+        end
     end
-    table.sort(list, function(a, b) if a.k ~= b.k then return a.k < b.k end return tostring(a.id) < tostring(b.id) end)
+    if same then
+        -- (los mismos ids pueden haber cambiado de nombre: se comprueba que sigue en orden)
+        for i = 2, n do if byKey(list[i], list[i - 1]) then same = false; break end end
+    end
+    if not same then
+        list = {}
+        for i = 1, n do list[i] = src[i] end
+        table.sort(list, byKey)
+        rank = {}
+        for i = 1, n do rank[list[i].id] = i end
+        ORD.n, ORD.rank = n, rank
+    end
+    AC.src, AC.list = src, list
     return list
 end
+K.acList = acList
 -- aviones en camara: con la vista de avion, el seguido (y su formacion con la orbita de grupo); en F11 con el seguimiento, el grupo
 -- seguido; si no, el avion al que mira la camara
 local function camIds(list)

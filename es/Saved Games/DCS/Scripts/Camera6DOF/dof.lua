@@ -86,6 +86,9 @@ local function unitName(o)
 end
 -- aviones de la mision en orden natural de su nombre de unidad (lista propia del foco)
 local function acList()
+    -- v0.45.1: la lista ya ordenada de control.lua (una vez por fotograma; mismo nombre y mismo orden): antes se calculaba aqui la
+    -- clave de cada avion y se ordenaba cuatro veces por segundo
+    if C.control and C.control.acList then return C.control.acList() end
     local CH = C.chase
     local list = (C.BM and C.BM.aircraftList) and C.BM.aircraftList() or (CH and CH.list and CH.list()) or {}
     local nk = CH and CH.natKey or function(s) return tostring(s) end

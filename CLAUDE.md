@@ -139,7 +139,10 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     arranque y frenada en tiempo virtual (`smootherI`, dura `blend`); en bucle con paradas se empieza a mitad de la carrera del
     keyframe 1. La tabla de arco (`ARC_N`) usa Simpson y Hermite con |B'| (con interpolación lineal la velocidad temblaba un 1,5 %).
     Giro y FOV: Fritsch-Butland en el tiempo por los pasos por los keyframes (`cv.T`). `curveOf` guarda la curva para el estado
-    (`rt` lleva la velocidad del tramo al elegido → `rt_spd`). `t_recorridos_curva.py`; la reproducción es un viaje de
+    (`rt` lleva la velocidad del tramo al elegido → `rt_spd`) y para reproducir (construirla tarda 10-25 ms en un recorrido largo;
+    vale mientras no cambie el recorrido: al guardar se relee el archivo y los recorridos son tablas nuevas). En bucle, `Sk` de cada
+    keyframe se mide por delante del anterior (v0.45.1: uno en el sitio del 1 caía al otro extremo de la vuelta) y con todos en el
+    mismo sitio (`Sl` = 0) no se hace `% 0`. Sin resolver: un bucle de 3 o más keyframes en línea recta da la vuelta sin frenar. `t_recorridos_curva.py`; la reproducción es un viaje de
     bookmarks.lua (`BM.routeStart`); zoom por el mensaje `rf`; estado `rt` / `rt_cur`. Se relee si cambia el archivo. En el
     configurador (`ui_rt.js`) la duración es aproximada (en línea recta, `rtLen`).
   - `recorder.lua` — grabador (`debug.record` o `Camera6DOF_Rec`): envuelve las `Lo*` y escribe `Logs\Camera6DOF_Rec_*.c6r` (formato
@@ -153,7 +156,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   simulación o posición del objetivo repetidos, salto de la posición medida frente a la prevista—, para diagnosticar tirones sin grabar), `bm_groups.lua` (grupos, salto de grupo, `viewInfo`, `bmPreview`; `airClusters` con rejilla de celdas de `radius` m: con cientos de
   aviones daba tirones cada 0,5 s; para los datos de la vista se calcula repartido entre fotogramas, `clustersCached` lo empieza y
   `B.clusterTick` —desde `B.M.step`— lo sigue con `coroutine`, 40 aviones por trozo; el salto de grupo lo calcula de golpe; `t_grupos.py`). La lista de objetos (`B.eachObject`, `BM.aircraftList`) se pide una vez por fotograma para todo el
-  motor (también la vista de avión); medir con muchos aviones: `dev/tests/` no tiene prueba de tiempos (el arnés es Lua sin JIT).
+  motor (también la vista de avión): `BM.aircraftList()` devuelve **la misma tabla** a todos en un fotograma (v0.45.1: no cambiarle el orden ni quitarle entradas) y `K.acList()` de `control.lua` da la lista ordenada por nombre, una vez por fotograma y sin volver a ordenar si los aviones son los mismos (`ORD`); la usa también `dof.lua`. Medido en el arnés (Lua sin JIT, como DCS) con 360 aviones: ~0,1 ms por fotograma y picos de ~1,3 ms dos veces por segundo (lo que se publica cada 0,5 s); con 30 aviones, picos de ~0,4 ms. `dev/tests/` no tiene prueba de tiempos.
 - `Scripts/Camera6DOF/shared.lua` — configuración y saneado, logs (`M.logger`: **nunca abrir un log del mod para leerlo**: en DCS eso lo deja bloqueado para las escrituras siguientes y acababa en `.alt1.log`; el tamaño se pide con `lfs.attributes`; `t_log_lectura.py`), `M.VERSION`, `M.ASPECT` (proporción de la imagen, leída de
   `Config\options.lua` de DCS al cargarse; 16:9 si no se puede).
 - `Scripts/Camera6DOF/switch_instance.ps1` + `Camera6DOF-SwitchHelper.cmd` — vigilante que cambia de ventana de DCS y publica la
@@ -341,7 +344,7 @@ prueba; el motor las busca ahí y luego en `_G`; `W.gsync()` pasa a `env` las su
 funciones. Las órdenes y mensajes en `__Camera6DOF_tap` / `__Camera6DOF_tapIn` (`BUS.msgs(tipo)`); lo enviado por UDP en `BUS.log`.
 Modo cabina: `t_cabina.py` (sin salida), `t_cabina_out.py`, `t_cabina_inercia.py`, `t_cabinas.py` (cabinas conocidas; `lfs.currentdir`
 y `lfs.attributes` de prueba). Configurador: Playwright con carpetas simuladas (`t_nx_cfg.py`, `t_nx_datos.py`; con el arnés antiguo, `t_hd_cfg.py`, `t_hd_cab.py`, `t_rt_cfg.py`…). `t_fuzz_ordenes.py`: órdenes del
-control remoto, ejes y aviones que desaparecen al azar (ni un ERROR en los logs ni una cámara no válida).
+control remoto, ejes y aviones que desaparecen al azar (ni un ERROR en los logs ni una cámara no válida); otra semilla con `C6D_FUZZ_SEED=n` (una orden remota nueva se añade a su lista `CMDS`).
 
 ## Entorno del usuario (para diagnosticar logs)
 

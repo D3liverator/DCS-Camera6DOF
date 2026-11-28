@@ -122,6 +122,20 @@ cvf = curve(KF)
 fv = samples(cvf, lambda t: ev(cvf, t)[2]); yv = samples(cvf, lambda t: yaw_of(ev(cvf, t)[1]))
 chk('C15. zoom y rumbo: sin saltos, entre el menor y el mayor, y exactos en los extremos', all(19.9 <= v <= 80.1 for v in fv) and max(abs(fv[i + 1] - fv[i]) for i in range(len(fv) - 1)) < 1
     and abs(fv[0] - 60) < 1e-6 and abs(fv[-1] - 80) < 0.01 and max(abs(yv[i + 1] - yv[i]) for i in range(len(yv) - 1)) < 1 and abs(yv[-1] - 60) < 0.05, (round(min(fv), 2), round(max(fv), 2), round(yv[-1], 3)))
+# v0.45.1: bucles con keyframes en el mismo sitio
+SQ = [[0, 100, 0, 4, 0, None, 30], [400, 100, 0, 4, 0, None, 30], [400, 100, 400, 4, 0, None, 30], [0, 100, 400, 4, 0, None, 30]]
+cvA = curve(SQ + [[0, 100, 0, 4, 90, None, 30]], True, 2)          # el ultimo keyframe, en el sitio del primero
+ts = samples(cvA, lambda t: t)
+yA = [(t, yaw_of(ev(cvA, t)[1])) for t in ts if dist(ev(cvA, t)[0], cvA.posOfS(0) and (cvA.posOfS(0).x, cvA.posOfS(0).y, cvA.posOfS(0).z)) < 0.3]
+chk('C17. bucle con el ultimo keyframe en el sitio del primero: llega hasta alli, para y gira alli (no en el keyframe anterior)',
+    abs(cvA.Sk[5] - cvA.Sk[6]) < 1 and cvA.Sk[5] - cvA.Sk[4] > 300 and len(yA) > 150 and max(y for _, y in yA) > 80, (round(cvA.Sk[4], 1), round(cvA.Sk[5], 1), round(cvA.Sk[6], 1), len(yA)))
+cvB = curve([SQ[0], [0, 100, 0, 4, 90, None, 30]] + SQ[1:], True, 2)   # el segundo, en el sitio del primero
+chk('C18. bucle con el segundo keyframe en el sitio del primero: gira al empezar y luego da la vuelta entera', cvB.Sk[2] < 1 and cvB.Sk[3] > 300 and abs(cvB.T[2] - 4) < 0.01, (round(cvB.Sk[2], 2), round(cvB.Sk[3], 1), cvB.T[2]))
+cvC = curve([[0, 100, 0, 4, a] for a in (0, 90, 180)], True, 2)        # todos en el mismo sitio: solo gira, en bucle
+pC = [ev(cvC, t) for t in (0.5, 3, 6, 9, 11.5)]
+chk('C19. bucle con todos los keyframes en el mismo sitio (solo gira): posicion valida y el rumbo va pasando por los de los keyframes',
+    abs(cvC.total - 12) < 1e-6 and all(dist(x[0], (0, 100, 0)) < 1e-6 for x in pC) and abs(yaw_of(ev(cvC, 4)[1]) - 90) < 0.5 and abs(abs(yaw_of(ev(cvC, 8)[1])) - 180) < 0.5,
+    (cvC.total, [round(yaw_of(x[1]), 1) for x in pC]))
 one = curve([[1, 2, 3, 5]])
 chk('C16. un solo keyframe: se queda en el', dist(ev(one, 2)[0], (1, 2, 3)) < 1e-9 and one.total == 0)
 print('RESULT %d fails' % fails); sys.exit(1 if fails else 0)

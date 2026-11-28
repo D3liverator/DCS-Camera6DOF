@@ -262,11 +262,17 @@ return function(B)
     B.M.cachedList = cachedList
     function B.M.curMap() return B.curMap end
     -- aeronaves del mundo { id, o } con la lista del fotograma (la misma que el salto de grupo y los datos de la vista)
+    -- v0.45.1: una sola vez por fotograma (la piden la vista de avion, la seleccion de Touch Portal y el foco): la misma tabla para
+    -- todos, que no deben cambiarle el orden ni quitarle entradas
+    local acFrame = { no = -1, t = -1e9, list = nil }
     function B.M.aircraftList()
+        local no, now = B.frameNo and B.frameNo() or nil, B.ctx.now()
+        if no and acFrame.list and acFrame.no == no and now - acFrame.t < 0.1 then return acFrame.list end
         local r = {}
         B.eachObject(function(k, o)
             if B.ctx.isAircraft(o) and B.finiteVec(o.Position) then r[#r + 1] = { id = k, o = o } end
         end)
+        acFrame.no, acFrame.t, acFrame.list = no or -1, now, r
         return r
     end
     function B.M.curIdx(key) return B.idx[key] end
