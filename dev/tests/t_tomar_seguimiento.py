@@ -43,6 +43,10 @@ send('track','off'); W.frame(60)
 selTo('ALFA-1'); send('take_track'); W.frame(200); snap('h')              -- tomado otra vez...
 send('track','toggle'); W.frame(90); snap('h2')                           -- ... y el boton del seguimiento automatico (alternar) lo apaga todo
 send('track','toggle'); W.frame(200); snap('h3')                          -- y otra vez: seguimiento automatico normal, sin el fijo
+-- v0.45.2: otra mision sin que DCS avisara del final de la anterior: ni el seguimiento tomado ni el modo grupo pasan a la nueva
+send('track','off'); W.frame(60)
+send('chase_orbit','on'); W.frame(30); selTo('ALFA-1'); send('take_track'); W.frame(200); snap('r0')
+W.cb.onSimulationStart(); W.frame(150); snap('r1')
 do local fh=io.open(DIR..'Logs/Camera6DOF_Engine.log','rb'); R.log=fh and fh:read('*a') or ''; if fh then fh:close() end end
 do local fh=io.open(DIR..'Logs/Camera6DOF_Hook.log','rb'); R.hlog=fh and fh:read('*a') or ''; if fh then fh:close() end end
 """
@@ -78,4 +82,5 @@ chk('T10. sin errores', 'ERROR' not in (R.get('log') or '') and 'ERROR' not in (
 chk('T11. con el seguimiento tomado, el boton del seguimiento automatico (alternar) apaga el seguimiento, el fijo y el tomado; pulsado otra vez, seguimiento automatico normal',
     S('h').get('take') == '1' and S('h2').get('track') == '0' and S('h2').get('sticky') == '0' and S('h2').get('take') == '0' and S('h2').get('tgt') in ('', None)
     and S('h3').get('track') == '1' and S('h3').get('sticky') == '0' and S('h3').get('take') == '0', (S('h'), S('h2'), S('h3')))
+chk('T20. v0.45.2: una mision nueva sin aviso del final de la anterior empieza sin seguimiento tomado y sin modo grupo', S('r0').get('take') == '1' and S('r0').get('orbit') == '1' and S('r1').get('take') == '0' and S('r1').get('orbit') == '0' and S('r1').get('track') == '0', (S('r0'), S('r1')))
 print('%d / %d' % (sum(res), len(res)))

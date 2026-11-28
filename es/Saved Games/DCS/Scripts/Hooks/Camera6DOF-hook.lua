@@ -503,7 +503,10 @@ local function tick()
     if H.axisWatch then pcall(H.axisWatch, now) end
     pcall(viewKindTick, now)
     bmTick(now)
-    H.remoteTick(now)
+    do                                          -- v0.45.2: un fallo del control remoto no deja a la camara sin ordenes
+        local okR, errR = pcall(H.remoteTick, now)
+        if not okR and (H.rmErrN or 0) < 5 then H.rmErrN = (H.rmErrN or 0) + 1; H.log('ERROR en el control remoto: ' .. tostring(errR)) end
+    end
     if not simOn then return end                -- en el menu (entre misiones) no hay Export: no se envian ordenes
     if not H.freecam then                       -- fuera de F11 el mod no mueve la camara (ni el zoom)...
         if H.CB and H.CB.on then                -- ...salvo en el modo cabina (v0.17.0): los ejes los usa hook_cabina.lua
@@ -616,6 +619,8 @@ local ok, err = pcall(function()
         -- puesta en marcha del motor para la mision (parametros del seguimiento, grabador con debug.record...)
         pcall(H.toExport, 'return Camera6DOF_Reload and Camera6DOF_Reload()')
         H.CHASE, H.REC, H.LK.last, H.LK.lastT = nil, nil, {}, {}      -- v0.16.2: nada de la mision anterior (aunque no hubiera Stop)
+        H.TAKE, H.GRPMODE = false, false                              -- v0.45.2: tampoco el seguimiento tomado ni el modo grupo
+        H.rmErrN = 0
         overlayFail, VK.logs, sentCount, sendFail, linkSeq, linkRecv = 0, 0, 0, 0, 0, 0   -- v0.16.2: cupos y cuentas por mision
         H.log('onSimulationStart: configuracion recargada' ..
             (H.S.lastError and ('  AVISO: ' .. H.S.lastError) or ''))

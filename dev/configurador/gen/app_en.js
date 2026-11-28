@@ -1252,7 +1252,12 @@ async function cfgScan(){
   await mirrorScan();
 }
 // Otras instancias: su puerto (lo unico que es de cada una) y si su configuracion es igual que la de la principal
-function mirrorText(port){ const c = clone(state); c.udp_port = port; return toLua(c); }
+// (v0.45.2: un remote.port escrito a mano tampoco puede ser el mismo en dos instancias: cada una lleva el suyo, a la misma distancia de su udp_port)
+function mirrorText(port){
+  const c = clone(state), rp = isObj(c.remote) ? Number(c.remote.port) : NaN;
+  if(Number.isFinite(rp)) c.remote.port = clamp(Math.round(rp + port - (Number(state.udp_port) || 0)), 1024, 65535);
+  c.udp_port = port; return toLua(c);
+}
 function mirrorPort(m, i){ return m.port != null ? m.port : Math.min(65535, (Number(state.udp_port) || 47613) + i + 1); }
 async function mirrorScan(){
   let main = null;
@@ -1264,7 +1269,7 @@ async function mirrorScan(){
       try{
         const c = mergeConfig(parseLua(t));
         if(Number.isFinite(Number(c.udp_port))) m.port = Number(c.udp_port);
-        if(main){ const a = clone(c), b = clone(main); a.udp_port = b.udp_port = 0; m.same = deq(a, b); }
+        if(main){ const a = clone(c), b = clone(main); for(const x of [a, b]){ x.udp_port = 0; if(isObj(x.remote)) delete x.remote.port; } m.same = deq(a, b); }
       }catch(e){ /* archivo que no se puede leer: se reescribira al guardar, con el puerto que le toque */ }
     }
   }
@@ -3471,7 +3476,7 @@ function nxMandos(){
     nxSub('Axes and buttons without their own controller use these. A different controller (for example pedals) is noted on its axis when you assign it.')];
 }
 /* ---------- primeros pasos ---------- */
-const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.45.1.';
+const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.45.2.';
 const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
 /* lo que el configurador ha reconocido en la carpeta conectada */
 function nxFound(){

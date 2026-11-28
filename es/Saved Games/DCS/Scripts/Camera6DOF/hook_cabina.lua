@@ -408,6 +408,7 @@ end
 local function goOut(now, fr, cam, k, dir)
     if CB.memDirty then memSave(now, 'al salir') end
     CB.phase, CB.outT, CB.outChase = 'out', now, false
+    CB.fovSet = nil                      -- v0.45.2: el FOV de la cabina se pone en cada salida (en la segunda ya no se ponia)
     CB.outL = { p = toL(fr, sub(cam.p, fr.p)), x = toL(fr, cam.x), y = toL(fr, cam.y), z = toL(fr, cam.z or cross(cam.x, cam.y)) }
     local okF, fov = pcall(DCS.getCurrentFOV)
     CB.outFov = okF and tonumber(fov) or nil

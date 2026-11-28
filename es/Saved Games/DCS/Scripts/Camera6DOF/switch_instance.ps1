@@ -22,6 +22,8 @@ function Note([string]$m) {
     try { Write-Host ((Get-Date -Format 'HH:mm:ss.fff') + '  ' + $m) } catch {}
     if ($Log -ne '') { try { Add-Content -LiteralPath $Log -Value ((Get-Date -Format 'HH:mm:ss.fff') + '  ps1: ' + $m) -Encoding ASCII } catch {} }
 }
+# el registro no crece sin fin: si pasa de 1 MB se empieza de cero (v0.45.2)
+if ($Log -ne '') { try { if ((Test-Path -LiteralPath $Log) -and (Get-Item -LiteralPath $Log).Length -gt 1MB) { Remove-Item -LiteralPath $Log } } catch {} }
 function ReadTrigger { try { return [IO.File]::ReadAllText($Trigger) } catch { return '' } }
 
 if ($Trigger -eq '' -or $Alive -eq '') { Note 'faltan -Trigger / -Alive: nada que hacer'; exit 1 }
@@ -123,7 +125,7 @@ public class C6DWin {
     # Trae la ventana h al frente Y la deja activa con el foco del teclado (no basta con dibujarla encima: DCS solo lee
     # teclado y raton en la ventana activa). Despues lleva el puntero del raton dentro de ella si estaba fuera.
     function BringToFront($h, $fg) {
-        if ($h -eq $fg -and -not [C6DWin]::IsIconic($h)) { Note 'ya esta en primer plano: no se toca (activa y con foco=' + (ActiveIn $h) + ')'; return }
+        if ($h -eq $fg -and -not [C6DWin]::IsIconic($h)) { Note ('ya esta en primer plano: no se toca (activa y con foco=' + (ActiveIn $h) + ')'); return }
         # se va a activar una ventana: los ejes de las dos se sueltan (el mod lo ve en act= del archivo de ventana activa)
         $script:actCount++; $script:focusForce = $true
         if ([C6DWin]::IsIconic($h)) { [void][C6DWin]::ShowWindowAsync($h, 9) }
@@ -307,6 +309,12 @@ public class C6DWin {
         }
         if ($t - $tProc -ge 3000) {
             $tProc = $t
+            # lo aprendido de un proceso DCS que ya no existe se olvida: Windows reutiliza los pid y otro DCS con el mismo numero
+            # se tomaria por la instancia anterior (v0.45.2)
+            try {
+                $livePids = @(Get-Process -Name DCS -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+                foreach ($k in @($cmdCache.Keys)) { if ($livePids -notcontains $k) { $cmdCache.Remove($k); $cmdKnown.Remove($k) } }
+            } catch {}
             if ($Parent -gt 0) {
                 if ($null -eq (Get-Process -Id $Parent -ErrorAction SilentlyContinue)) { Note 'el proceso que lanzo el vigilante (plugin de Touch Portal) ya no existe: el vigilante termina'; break }
             } elseif (-not $Persistent -and @(Get-Process -Name DCS -ErrorAction SilentlyContinue).Count -eq 0) { Note 'ya no hay procesos DCS: el vigilante termina'; break }

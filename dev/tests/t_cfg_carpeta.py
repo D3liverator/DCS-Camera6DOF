@@ -115,6 +115,13 @@ with sync_playwright() as pw:
     p.evaluate('window.__c6.state.deadzone = 0.2'); p.evaluate('saveFile()'); p.wait_for_timeout(300)
     chk('K8e. si despues se conecta una sola carpeta, se guarda solo en ella', p.evaluate('document.querySelectorAll("#nxInst").length') == 0 and 'deadzone = 0.2' in rd('SG3', 'DCS/Config/Camera6DOF.lua')
         and 'deadzone = 0.2' not in rd('SG3', 'DCS.instancia1/Config/Camera6DOF.lua'))
+    # v0.45.2: un remote.port escrito a mano no puede acabar igual en dos instancias (la segunda no podria abrirlo)
+    CR = CFG.replace('udp_port = 47613,', 'udp_port = 47613,\n    remote = { port = 47800 },'); assert CR != CFG
+    fresh(); put('SG4', {'DCS': tree(CR), 'DCS.instancia1': tree(C2)})
+    pick('__fs.dir("Saved Games", SG4)', '#nxConnect'); found()
+    p.evaluate('saveFile()'); p.wait_for_timeout(300); t0, t1 = rd('SG4', 'DCS/Config/Camera6DOF.lua'), rd('SG4', 'DCS.instancia1/Config/Camera6DOF.lua'); found(); L = inst()
+    chk('K8g. con remote.port escrito a mano: cada instancia lleva el suyo (a la misma distancia de su udp_port) y se dan por iguales',
+        'port = 47800' in t0 and 'port = 47801' in t1 and 'udp_port = 47614' in t1 and 'port = 47800' not in t1 and L[1][0] == 'ok', (t0[-120:], t1[-120:], L))
     fresh('en'); put('SG2', {'DCS.instancia1': tree(C2), 'DCS': tree(CFG)}); pick('__fs.dir("Saved Games", SG2)', '#nxConnect'); found(); L = inst()
     chk('K8f. en ingles', len(L) == 2 and 'DCS: port 47613' in L[0][1] and 'Same configuration' in L[1][1] and 'connected' in btn(), (L, btn()))
     fresh()

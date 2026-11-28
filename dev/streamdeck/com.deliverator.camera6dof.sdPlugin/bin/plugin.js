@@ -52,7 +52,7 @@ const TOGGLES = ['track', 'sticky', 'take_track', 'level', 'boost_move', 'boost_
     'dof_osd', 'rec', 'chase'];
 const TEXTKEYS = ['rt', 'bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw',
     'sel_bm', 'sel_ac_prev', 'sel_ac_next', 'sel_vw_prev', 'sel_vw_next', 'sel_bm_prev', 'sel_bm_next', 'dof_prof', 'dof_src', 'dof_prof_sel', 'dof_sel', 'dof_tgt',
-    'dof_sel_prev', 'dof_sel_next', 'dof_prof_prev', 'dof_prof_next'];
+    'dof_sel_prev', 'dof_sel_next', 'dof_prof_prev', 'dof_prof_next', 'rt_prev', 'rt_next'];
 let Target = 0;
 let FocusInst = -2;            // -2 = sin datos, -1 = otra ventana (no DCS), 0 / 1 = instancia
 let focusSeen = '';

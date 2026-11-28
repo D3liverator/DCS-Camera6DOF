@@ -24,6 +24,13 @@ return function(B)
         table.sort(t)
         return table.concat(t, ',')
     end
+    -- la firma de la lista seguida, calculada una vez por lista (v0.45.2: se calculaba en cada fotograma; las listas no se
+    -- cambian por dentro: cada cambio de grupo deja una tabla nueva en B.trk.ids)
+    local sigFor, sigVal = nil, nil
+    local function idSigOf(ids)
+        if sigFor ~= ids then sigFor, sigVal = ids, idSig(ids) end
+        return sigVal
+    end
     local function trackRefresh(camP, radius, now)
         now = now or B.ctx.now()
         local list = {}
@@ -178,19 +185,23 @@ return function(B)
         if now >= B.trk.nextT then B.trk.nextT = now + 0.5; trackRefresh(camP, radius, now) end
         if not B.trk.ids then return nil end
         local sx, sy, sz, n = 0, 0, 0, 0
-        local here, gone = {}, false
+        local gone = false
         for _, id in ipairs(B.trk.ids) do
             local o = B.getObject(id)
             if o and B.finiteVec(o.Position) then
                 local q = o.Position
                 sx, sy, sz, n = sx + q.x, sy + q.y, sz + q.z, n + 1
-                here[#here + 1] = id
             else gone = true end
         end
         if n == 0 then B.trk.nextT = math.min(B.trk.nextT, now + 0.25); return nil end
         -- v0.16.2: el que ya no esta (se estrello, se desconecto) sale del grupo en el acto: antes seguia en la lista hasta el refresco
         -- (y cada fotograma se pedia la lista entera de objetos buscandolo) y el salto del centro se tomaba por velocidad
         if gone then
+            local here = {}
+            for _, id in ipairs(B.trk.ids) do
+                local o = B.getObject(id)
+                if o and B.finiteVec(o.Position) then here[#here + 1] = id end
+            end
             B.trk.ids = here
             if B.trk.members then local m = {}; for _, id in ipairs(here) do m[id] = true end; B.trk.members = m end
         end
@@ -214,7 +225,7 @@ return function(B)
         -- pantalla. Se estima posicion y velocidad: entre medidas se predice con la velocidad y cada medida nueva corrige
         -- suavemente (constante de tiempo 'stab'). La anticipacion usa esa velocidad filtrada.
         local f = B.trk.flt
-        local sig = tostring(B.trk.seed) .. ':' .. idSig(B.trk.ids)
+        local sig = tostring(B.trk.seed) .. ':' .. idSigOf(B.trk.ids)
         -- v0.16.2: con el juego en pausa (el tiempo de simulacion no avanza) el filtro no predice nada ni da velocidad: antes seguia
         -- llevando el punto con la velocidad y la camara se adelantaba al avion parado (hasta 9 grados) y luego volvia
         local simT = B.ctx.simTime and B.ctx.simTime()

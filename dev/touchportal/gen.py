@@ -7,7 +7,7 @@
 # Uso: python3 dev/touchportal/gen.py   (lo llama build.sh)
 import json, os, sys, unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/Camera6DOF/'
-VERSION = 41
+VERSION = 42
 P = 'camera6dof'
 
 def fold(s):

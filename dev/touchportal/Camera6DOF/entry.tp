@@ -1,6 +1,6 @@
 {
   "api": 7,
-  "version": 41,
+  "version": 42,
   "name": "Camera6DOF",
   "id": "camera6dof",
   "configuration": {

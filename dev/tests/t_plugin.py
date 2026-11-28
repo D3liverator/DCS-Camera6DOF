@@ -125,11 +125,11 @@ st = ('inst=DCS mission=1 view=object track=1 sticky=0 level=1 boost_move=0 boos
       'chase_grp=%s bm=2/5 bm_name=%s grp=1/3 grp_name=%s msg=%s tgt=%s tgt_type=F-16C tgt_n=4 tgt_dist=812 tgt_alt=1500 tgt_agl=1200 tgt_spd=210.5 '
       'vmode=free veh=%s veh_unit=%s veh_type=F-16C veh_n=4 nxt=%s nxt_n=2 prv=%s prv_n=1 bmv_n=5 bmv_cur=2 bmv_ni=3 bmv_next=%s bmv_pi=1 bmv_prev=%s '
       'cam=%s sel_ac=%s sel_ac_i=2 sel_ac_n=6 sel_vw=%s sel_vw_i=1 sel_vw_n=3 sel_bm=%s sel_bm_i=2 sel_bm_n=5 sel_ac_pi=1 sel_ac_prev=%s sel_ac_ni=3 sel_ac_next=%s sel_vw_pi=3 sel_vw_prev=%s sel_vw_ni=2 sel_vw_next=%s sel_bm_pi=1 sel_bm_prev=%s sel_bm_ni=3 sel_bm_next=%s '
-      'rt=%s rt_i=1 rt_n=2 rt_keys=4 rt_play=1 rt_loop=0 rt_kf=2 rt_len=20.0 rt_cur=3 cockpit=2 '
+      'rt=%s rt_i=1 rt_n=2 rt_keys=4 rt_play=1 rt_loop=0 rt_kf=2 rt_len=20.0 rt_cur=3 rt_prev=%s rt_next=%s rt_spd=25 cockpit=2 '
       'dof=1 dof_prof=%s dof_prof_sel=%s dof_f=2.8 dof_f_sel=4.0 dof_focus=812 dof_src=externo dof_mode=1 dof_osd=1 dof_trans=2.0 dof_mm=690 dof_sel=%s dof_sel_i=2 dof_sel_n=6 dof_sel_dist=812 dof_phase=siguiendo dof_follow=1 dof_tgt=%s '
       'dof_sel_prev=%s dof_sel_next=%s dof_f_prev=2.8 dof_f_next=5.6 dof_prof_prev=%s dof_prof_next=%s') % tuple(enc(x) for x in (
       'YILDIZ', 'Torre norte', 'YILDIZ', 'Marcador 2/5: Torre norte', 'YILDIZ', 'YILDIZ', 'YILDIZ-2', 'ÁGUILA', 'PATRULLA', 'Pista 27', 'Torre sur',
-      '1-2-3-4', 'YILDIZ-2', 'Ala izquierda', 'Torre norte', 'YILDIZ-1', 'YILDIZ-3', 'Cola', 'Morro', 'Torre sur', 'Pista 27', 'Pasada baja',
+      '1-2-3-4', 'YILDIZ-2', 'Ala izquierda', 'Torre norte', 'YILDIZ-1', 'YILDIZ-3', 'Cola', 'Morro', 'Torre sur', 'Pista 27', 'Pasada baja', 'Vuelta sur', 'Pasada baja 2',
       'Helios 44-2', 'Jupiter-9', 'YILDIZ-2', 'YILDIZ-2', 'YILDIZ-1', 'YILDIZ-3', 'Moderno', 'Jupiter-9'))
 tx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 n0 = len(msgs)
@@ -165,6 +165,9 @@ ev = [m['value'] for m in msgs[n0:] if m.get('type') == 'stateUpdate' and m['id'
 chk('P7. evento de refresco de los textos de la profundidad de campo (A / B)', any(v.startswith('Instance 1: ') for v in ev) and any(v.startswith('Active instance: ') for v in ev), ev[:4])
 ev = [m['value'] for m in msgs[n0:] if m.get('type') == 'stateUpdate' and m['id'] == 'camera6dof.ev_rtinfo']
 evp = [m['value'] for m in msgs[n0:] if m.get('type') == 'stateUpdate' and m['id'] in ('camera6dof.ev_rt_play', 'camera6dof.ev_rt_loop')]
+chk('P7a2. v42: los nombres del recorrido anterior y siguiente llegan descodificados (salian con %20) y la velocidad del tramo',
+    S.get('camera6dof.cur.rt_prev_name') == 'Vuelta sur' and S.get('camera6dof.cur.rt_next_name') == 'Pasada baja 2' and S.get('camera6dof.i1.rt_spd') == '25 m/s',
+    (S.get('camera6dof.cur.rt_prev_name'), S.get('camera6dof.cur.rt_next_name'), S.get('camera6dof.i1.rt_spd')))
 chk('P7a. v38-39: recorridos (keyframe que elegirian las flechas: 2/4 y 4/4): evento de refresco de sus textos (A / B) y eventos de reproduciendo y bucle (On / Off), por instancia y de la activa',
     any(v.startswith('Instance 1: ') for v in ev) and any(v.startswith('Active instance: ') for v in ev) and 'Active instance: On' in evp and S.get('camera6dof.cur.rt_loop') == 'Off'
     and S.get('camera6dof.cur.rt_cur') == '3/4' and S.get('camera6dof.cur.rt_pos') == '[1/2]' and S.get('camera6dof.cur.rt_kf_next') == '4/4' and S.get('camera6dof.cur.rt_kf_prev') == '2/4', (ev[:3], evp[:4]))

@@ -3,6 +3,25 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.45.2
+
+**Revisión de todo el mod** (hook, motor, lectura de mandos, plugins de Touch Portal y de Stream Deck, vigilante de cambio de ventana, instalador y configurador), no solo de lo último. Salen seis fallos pequeños y dos mejoras; no cambia nada de cómo se usa.
+
+- **Touch Portal y Stream Deck: los nombres del recorrido anterior y del siguiente** (los de las flechas de la página de recorridos) salían con los espacios y los acentos codificados («Pasada%20baja»). Ya salen bien. **Plugin de Touch Portal v42 y de Stream Deck 1.5: hay que reimportarlos.**
+- **Plugin de Touch Portal, menos trabajo:** recalculaba todos los estados diez veces por segundo aunque no hubiera cambiado nada. Ahora solo cuando llega un estado distinto del mod, cambia la instancia de destino o la ventana activa, y de todos modos cada medio segundo. En la tablet debería notarse en el uso de procesador de PowerShell con DCS parado o en el menú.
+- **Modo cabina:** si se apagaba estando fuera (en la vista onboard) y se volvía a tomar, en la salida siguiente no se ponía el zoom de la cabina y la vista onboard se quedaba con el que tuviera F11.
+- **Seguimiento tomado y modo grupo al cambiar de misión:** si DCS empezaba una misión sin avisar del final de la anterior, los botones de «tomar seguimiento» y del modo grupo seguían encendidos en Touch Portal sin estarlo.
+- **Configurador, varias instancias:** con un `remote.port` escrito a mano en el archivo, al guardar se copiaba el mismo puerto a todas las instancias y la segunda no podía abrir su control remoto. Ahora cada una lleva el suyo, a la misma distancia de su `udp_port`.
+- **Vigilante de cambio de ventana:** olvida lo aprendido de un DCS que se ha cerrado (Windows reutiliza los números de proceso y, con mala suerte, otro DCS se podía tomar por la instancia anterior); su registro (`%TEMP%\Camera6DOF_SwitchHelper.log`) ya no crece sin fin (se empieza de cero al pasar de 1 MB) y una línea suya que salía cortada sale entera. Va también dentro de los dos plugins.
+- **Control remoto:** un error inesperado al atender sus órdenes ya no puede dejar a la cámara sin órdenes en ese fotograma (se anota en el log y se sigue).
+- **Seguimiento, algo menos de trabajo por fotograma:** la firma del grupo seguido se calculaba (ordenando sus aviones) en cada fotograma; ahora, una vez por cambio de grupo.
+
+Revisado sin encontrar nada que cambiar: el motor de la cámara libre y de la vista de avión, los marcadores, el grabador, la lectura directa de los mandos (`c6input.dll`, que no cambia) y el instalador. Dos cosas que se quedan como están, por si interesan: `Actualizar` guarda una copia de la versión anterior en `Saved Games\Camera6DOF_copias` cada vez y nunca borra las antiguas (se pueden borrar a mano), y con un mando desenchufado la DLL intenta recuperarlo en cada fotograma (no se ha podido medir aquí si eso cuesta algo).
+
+**Qué instalar:** `Actualizar.cmd` (cambian `Scripts`) y **reimportar el plugin de Touch Portal** (`Camera6DOF.tpp`, v42) o el de Stream Deck (1.5). El configurador es el del paquete. Las páginas de Touch Portal no cambian.
+
+**Qué probar:** en la página de recorridos, con recorridos cuyo nombre tenga espacios, los rótulos de las flechas de recorrido anterior / siguiente. Lo demás debe ir igual que en la v0.45.1.
+
 ## v0.45.1
 
 **Revisión del código: fallos en recorridos en bucle y menos trabajo con muchos aviones.** No cambia nada de cómo se usa el mod.

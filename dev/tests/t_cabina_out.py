@@ -148,10 +148,18 @@ R.farUp=W.toLocal(W.cam).p.y
 send('cockpit_swap'); W.frame(30)
 R.swIn=W.pit and W.stack[1]~='CameraFree'; R.cs3=cstate()
 R.inUp=W.toLocal(W.cam).p.y
+-- v0.45.2: el modo cabina se apaga estando fuera y se vuelve a tomar: en la salida siguiente tambien se pone el FOV de la cabina
+send('cockpit_swap'); W.frame(30); R.z1=cstate()
+send('take_cockpit'); W.frame(30); R.z2=cstate()
+send('take_cockpit'); W.frame(120); R.z3=cstate()
+W.fov=55; local nF=#W.fovSets
+send('cockpit_swap'); W.frame(30); R.z4=cstate()
+R.zN=#W.fovSets-nF; R.zF=W.fovSets[#W.fovSets]
 R.HL=slurp(DIR..'Logs/Camera6DOF_Hook.log'); R.EL=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 """)
 R = lua.globals().R
 HL, EL = R.HL, R.EL
+chk('O16. v0.45.2: tras apagar el modo cabina estando fuera y volver a tomarlo, la salida siguiente tambien pone el FOV de la cabina', R.z1 == '2' and R.z2 == '0' and R.z3 == '1' and R.z4 == '2' and R.zN >= 1 and R.zF == 55, (R.z1, R.z2, R.z3, R.z4, R.zN, R.zF))
 chk('O0. girando la cabeza y moviendose dentro de la caja no sale', R.noFalse)
 chk('O1. empujando contra el tope de arriba pasa a F11 en onboard', R.outF is not None and R.inFree and R.onboard, (R.outF, R.inFree, R.onboard))
 chk('O2. sin salto al salir (la camara se mueve poco de un fotograma a otro, en los ejes del avion)', R.maxJumpOut < 0.05, round(R.maxJumpOut, 4))

@@ -10,7 +10,7 @@ import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'touchportal'))
 import gen as TP
-VERSION = 4                                   # version del plugin de Stream Deck (manifest: 1.<VERSION>.0.0)
+VERSION = 5                                   # version del plugin de Stream Deck (manifest: 1.<VERSION>.0.0)
 UUID = 'com.deliverator.camera6dof'
 OUT = os.path.join(HERE, UUID + '.sdPlugin') + '/'
 

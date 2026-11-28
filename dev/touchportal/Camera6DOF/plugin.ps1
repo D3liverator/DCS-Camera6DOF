@@ -30,7 +30,7 @@ function Fold([string]$s) {
 # (en inglés; también entiende los textos en español de las páginas hechas con el plugin anterior)
 . (Join-Path $PSScriptRoot 'tablas.ps1')
 $TOGGLES = @('track', 'sticky', 'take_track', 'level', 'boost_move', 'boost_turn', 'autozoom', 'group_fit', 'shake', 'orbit', 'rt_play', 'rt_loop', 'dof_follow', 'dof_osd', 'dof_focus_on')
-$TEXTKEYS = @('rt', 'bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw', 'sel_bm', 'sel_ac_prev', 'sel_ac_next', 'sel_vw_prev', 'sel_vw_next', 'sel_bm_prev', 'sel_bm_next', 'dof_prof', 'dof_src', 'dof_prof_sel', 'dof_sel', 'dof_tgt', 'dof_sel_prev', 'dof_sel_next', 'dof_prof_prev', 'dof_prof_next')
+$TEXTKEYS = @('rt', 'bm_name', 'grp_name', 'msg', 'tgt', 'tgt_type', 'veh', 'veh_unit', 'veh_type', 'nxt', 'prv', 'bmv_next', 'bmv_prev', 'cam', 'sel_ac', 'sel_vw', 'sel_bm', 'sel_ac_prev', 'sel_ac_next', 'sel_vw_prev', 'sel_vw_next', 'sel_bm_prev', 'sel_bm_next', 'dof_prof', 'dof_src', 'dof_prof_sel', 'dof_sel', 'dof_tgt', 'dof_sel_prev', 'dof_sel_next', 'dof_prof_prev', 'dof_prof_next', 'rt_prev', 'rt_next')
 # carpeta de Saved Games de cada instancia (para pasarle el foco): la que publica el mod o, si aun no se sabe, la de los ajustes
 $Folders = @('DCS', '')
 $NamesPath = Join-Path $env:TEMP 'Camera6DOF_TouchPortal_names.txt'
@@ -58,6 +58,8 @@ $inst = @{}            # índice de instancia -> @{ t = última noticia; kv = cl
 $holds = @{}           # 'orden|puerto' -> @{ cmd; port; next } (órdenes mantenidas: se repite 'down' cada 0.5 s)
 $cache = @{}           # id de estado -> último valor enviado a Touch Portal
 $quit = $false
+$dirty = $true         # v42: los estados de Touch Portal solo se recalculan cuando algo ha cambiado (y, por si acaso, cada 0,5 s)
+$lastRaw = @('', '')
 $hinted = $false
 $stat = @{ tpIn = 0; sent = 0; rx1 = 0; rx2 = 0; rxOther = 0; errs = 0 }   # contadores para el registro
 
@@ -99,6 +101,7 @@ function Read-Mod {
         for ($j = 0; $j -lt $Ports.Count; $j++) { if ([int]$Ports[$j] -eq $p) { $i = $j } }
         if ($i -lt 0) { if ($stat.rxOther++ -lt 5) { Log ('estado de un puerto que no esta en los ajustes: ' + $p + ' (puertos: ' + ($Ports -join ' / ') + ')') }; continue }
         if ($i -eq 0) { $stat.rx1++ } else { $stat.rx2++ }
+        if ($lastRaw[$i] -cne $Matches[2]) { $lastRaw[$i] = $Matches[2]; $script:dirty = $true }
         $kv = @{}
         foreach ($pair in ($Matches[2] -split ' ')) {
             $a = $pair -split '=', 2
@@ -207,7 +210,7 @@ function Apply-Settings($list) {
             elseif (($n -like 'state*' -or $n -like '*estado*') -and $NotifyPort -ne $v) { $script:NotifyPort = $v; $script:udpReopen = $true; $changed = $true }
         }
     }
-    if ($changed) { $script:inst = @{}; $script:focusSeen = ''; Log ('ajustes: órdenes a ' + ($Ports -join ' / ') + ', estado en ' + $NotifyPort + '; destino = ventana activa: ' + $FollowFocus + '; arrancar el vigilante: ' + $AutoSwitcher + '; carpetas: ' + ($Folders -join ' / ')) }
+    if ($changed) { $script:inst = @{}; $script:lastRaw = @('', ''); $script:dirty = $true; $script:focusSeen = ''; Log ('ajustes: órdenes a ' + ($Ports -join ' / ') + ', estado en ' + $NotifyPort + '; destino = ventana activa: ' + $FollowFocus + '; arrancar el vigilante: ' + $AutoSwitcher + '; carpetas: ' + ($Folders -join ' / ')) }
 }
 
 function Get-Data($m) {
@@ -231,6 +234,7 @@ function Get-Num([string]$t) {
 }
 function Set-Target([int]$t, [string]$why = '') {
     $script:Target = $t
+    $script:dirty = $true
     Log ('instancia de destino: ' + ($t + 1) + ' (puerto ' + $Ports[$t] + ')' + $(if ($why -ne '') { ' - ' + $why } else { '' }))
 }
 # Lee la ventana activa que publica el vigilante y, si es una instancia de DCS conocida, la hace destino
@@ -239,6 +243,7 @@ function Read-Focus {
     try { $txt = [IO.File]::ReadAllText($FocusPath) } catch { return }
     if ($txt -ceq $script:focusSeen) { return }
     $script:focusSeen = $txt
+    $script:dirty = $true
     if ($txt -notmatch 'dcs=1') { $script:FocusInst = -1; return }
     $k = -1
     if ($txt -match 'ports=([\d,]*)') {
@@ -266,7 +271,7 @@ function Switcher-Alive {
 }
 function Ensure-Switcher {
     $on = Switcher-Alive
-    if ($on -ne $SwitcherOn) { $script:SwitcherOn = $on; Log ('vigilante de cambio de ventana: ' + $(if ($on) { 'en marcha' } else { 'NO esta en marcha' })) }
+    if ($on -ne $SwitcherOn) { $script:SwitcherOn = $on; $script:dirty = $true; Log ('vigilante de cambio de ventana: ' + $(if ($on) { 'en marcha' } else { 'NO esta en marcha' })) }
     if ($on -or -not $AutoSwitcher -or -not $TwoInst) { return }
     $now = Get-Date
     if (($now - $switcherLaunch).TotalSeconds -lt 20) { return }
@@ -451,7 +456,7 @@ function On-Message($m) {
                         $cache.Remove($id)
                     }
                 }
-                $script:nextStates = [DateTime]::MinValue
+                $script:nextStates = [DateTime]::MinValue; $script:dirty = $true
             }
         }
         default       { }
@@ -667,6 +672,7 @@ Tp-Send @{ type = 'pair'; id = $PluginId }
 $udpReopen = $false
 Open-Udp
 $nextStates = [DateTime]::MinValue
+$forceStates = [DateTime]::MinValue
 $nextPing = [DateTime]::MinValue
 $nextBeat = (Get-Date).AddSeconds(10)
 try {
@@ -694,7 +700,7 @@ try {
         }
         if ($now -ge $nextFocus) { $nextFocus = $now.AddMilliseconds(200); Read-Focus }
         if ($now -ge $nextSwitcher) { $nextSwitcher = $now.AddSeconds(3); Ensure-Switcher }
-        if ($now -ge $nextStates) { Update-States; $nextStates = $now.AddMilliseconds(100) }
+        if ($now -ge $nextStates -and ($dirty -or $now -ge $forceStates)) { $dirty = $false; Update-States; $nextStates = $now.AddMilliseconds(100); $forceStates = $now.AddMilliseconds(500) }
       } catch {
         if ($_.Exception.Message -like '*cerrado la conex*') { throw }
         if ($stat.errs++ -lt 50) { Log ('ERROR en el bucle: ' + $_.Exception.Message + ' | ' + $_.InvocationInfo.PositionMessage.Replace("`n", ' ')) }

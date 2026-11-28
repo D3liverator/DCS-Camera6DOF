@@ -15,11 +15,11 @@ t_bmnames.py pass=4 fail=0 err=0
 t_c6input.py pass=7 fail=0 err=0
 t_cabina.py pass=13 fail=0 err=0
 t_cabina_inercia.py pass=5 fail=0 err=0
-t_cabina_out.py pass=16 fail=0 err=0
+t_cabina_out.py pass=17 fail=0 err=0
 t_cabinas.py pass=8 fail=0 err=0
 t_canal.py pass=9 fail=0 err=0
 t_cfg38.py pass=12 fail=0 err=0
-t_cfg_carpeta.py pass=28 fail=0 err=0
+t_cfg_carpeta.py pass=29 fail=0 err=0
 t_cfgdef.py pass=2 fail=0 err=0
 t_cfgdef2.py pass=4 fail=0 err=0
 t_chase.py pass=13 fail=0 err=0
@@ -79,7 +79,7 @@ t_orbit_smooth.py pass=6 fail=0 err=0
 t_orbita_suelta.py pass=12 fail=0 err=0
 t_overlay.py pass=9 fail=0 err=0
 t_pagina_tp.py pass=13 fail=0 err=0
-t_plugin.py pass=18 fail=0 err=0
+t_plugin.py pass=19 fail=0 err=0
 t_rec_keep.py pass=4 fail=0 err=0
 t_rec_real.py pass=3 fail=0 err=0
 t_recorridos.py pass=31 fail=0 err=0
@@ -90,8 +90,8 @@ t_select.py pass=14 fail=0 err=0
 t_shift.py pass=15 fail=0 err=0
 t_ss_cfg.py pass=4 fail=0 err=0
 t_sticky.py pass=5 fail=0 err=0
-t_streamdeck.py pass=35 fail=0 err=0
-t_tomar_seguimiento.py pass=11 fail=0 err=0
+t_streamdeck.py pass=36 fail=0 err=0
+t_tomar_seguimiento.py pass=12 fail=0 err=0
 t_tp_botones.py pass=5 fail=0 err=0
 t_track13.py pass=8 fail=0 err=0
 t_track2.py pass=8 fail=0 err=0

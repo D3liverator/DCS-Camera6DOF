@@ -308,7 +308,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   de grabaciones antiguas (`oldCall`): si cambia el formato, añadir allí la conversión.
 - **Codificaciones:** `plugin.ps1` UTF-8 **con BOM** y **CRLF**; `entry.tp` UTF-8 sin BOM, sangría de 2; `switch_instance.ps1` ASCII;
   `*.cmd` CRLF (`.gitattributes`); `LEEME.md` UTF-8.
-- **Plugin de Touch Portal** (v41, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
+- **Plugin de Touch Portal** (v42, en inglés): **todo sale de la tabla de `dev/touchportal/gen.py`**, que genera `entry.tp` y
   `tablas.ps1` (texto de cada opción → orden del mod, en inglés y con los textos antiguos en español para las páginas viejas; textos
   de los estados; `$STATEDEFS`). `plugin.ps1` (a mano) carga `tablas.ps1`. Al cambiarlo: subir `VERSION` en `gen.py` y decir al
   usuario que lo reimporte. Estructura: subcategorías (`subCategoryId`, API 7) para acciones y eventos; `parentGroup` para los
@@ -316,7 +316,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   el plugin con `createState` (`Make-InstStates`): los de la 1 (`i1.*`) siempre, al arrancar —la página del paquete los usa y con una sola instancia no mostraba datos—, y los de la 2 (`i2.*`) cuando hay dos instancias (`Ensure-InstStates`). **No cambiar identificadores** (acciones, datos,
   estados, eventos): las páginas los guardan dentro. Un evento admite **un** solo desplegable (`$val`). Los ajustes se reconocen
   por su nombre (cambiarlo borra el valor del usuario). Se prueba con PowerShell 7 de Linux (`t_plugin.py`: un Touch Portal y un mod
-  de mentira) y la página con `t_pagina_tp.py`; lo que no se puede probar aquí es Touch Portal de verdad ni PowerShell 5.1.
+  de mentira) y la página con `t_pagina_tp.py`; lo que no se puede probar aquí es Touch Portal de verdad ni PowerShell 5.1. Los estados solo se recalculan (`Update-States`) cuando algo cambia (`$dirty`: estado distinto del mod, destino, ventana activa, ajustes, cambio de página) y cada 0,5 s. **Un texto nuevo del estado del mod (codificado %XX) hay que añadirlo a `$TEXTKEYS` de `plugin.ps1` y a `TEXTKEYS` de `plugin.js`** (v42 / 1.5: faltaban `rt_prev` y `rt_next`).
 - **LEEME:** describe el mod como es hoy, sin «(v0.x)» ni historial (eso va en el CHANGELOG).
 
 ## Datos conocidos de DCS

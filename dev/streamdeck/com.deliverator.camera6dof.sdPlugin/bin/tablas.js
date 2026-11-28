@@ -1,6 +1,6 @@
 // Camera6DOF: tablas del plugin de Stream Deck. GENERADO por dev/streamdeck/gen.py: no editar a mano.
 module.exports = {
- "version": 4,
+ "version": 5,
  "uuid": "com.deliverator.camera6dof",
  "actions": {
   "camera": {
