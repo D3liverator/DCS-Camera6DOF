@@ -1,4 +1,4 @@
-# Camera6DOF v0.45.2
+# Camera6DOF v0.46.0
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -95,7 +95,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.45.2 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.46.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 
@@ -359,6 +359,7 @@ clipped to the limit, both in the mod and in the configurator.
 | `debug.journal` | `true` / `false` | — | `true` | Boot journal in %TEMP%\Camera6DOF_boot_journal.log |
 | `debug.max_log_lines` | number from 100 to 100000 | — | 3000 | Maximum lines of each log of the mod |
 | `debug.overlay_period` | number from 0.1 to 10 | — | 0.5 | Seconds between updates of the indicator |
+| `debug.timing` | `true` / `false` | `false` | `false` | Measure how long the mod takes in each frame: every 30 s it writes in `Logs\Camera6DOF_Hook.log` a line `tiempos en 30 s:` with the mean and the worst frame of the hook and of the engine |
 | `debug.record` | `true` / `false` | `false` | `false` | Recorder: records each mission from its start in `Logs\Camera6DOF_Rec_*.c6r` (also turned on and off from Touch Portal or with the remote order `record`) |
 | `debug.record_minutes` | number from 1 to 120 | 10 | 10 | Maximum minutes of each recording (then it stops by itself) |
 | `debug.record_radius` | number from 1000 to 100000 | 20000 | 20000 | Metres around the camera within which aircraft are recorded (other objects, 3 km) |
@@ -1104,6 +1105,21 @@ with that the scene can be run through the code again outside DCS.
 - **File:** `Logs\Camera6DOF_Rec_<date>_<time>.c6r` (5 to 20 MB per minute). It stops by itself after `debug.record_minutes`
   minutes and when the mission ends; at most the `debug.record_keep` most recent are kept.
 - **What to do with it:** when something fails, stop the recording and send it with the logs, saying roughly when it happened.
+
+### How long the mod takes
+
+To know whether the mod costs frames: with `debug.timing = true` (configurator → *Advanced* → *Recorder* → *Measure how long the
+mod takes*) the mod measures how long it takes in each frame and every 30 s writes in `Logs\Camera6DOF_Hook.log` a line like this
+(the log is in Spanish):
+
+```
+tiempos en 30 s: 2700 fotogramas | hook media 0.031 ms, max 0.25 | motor media 0.082 ms, max 0.61 | total media 0.113 ms, max 0.80 | fotogramas de mas de 1 ms: 0, de mas de 3 ms: 0 | reloj preciso (c6input.dll)
+```
+
+*hook* = reading the devices, the remote control and cockpit mode; *motor* = moving the camera; *media* = mean, *max* = worst
+frame. At 90 fps each frame lasts 11 ms. The configurator shows the summary of the last session in *First steps* («Time the mod
+takes»). The precise clock is that of `c6input.dll`; with `input_source = 'dcs'` (no DLL) only the mean is valid. Measuring has no
+appreciable cost; when off, nothing is measured.
 
 **Boot journal** (for problems when launching several instances): `%TEMP%\Camera6DOF_boot_journal.log`, common to all the
 instances. Turn it off with `debug = { journal = false }`.

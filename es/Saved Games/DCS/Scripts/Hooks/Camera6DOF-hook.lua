@@ -646,6 +646,7 @@ local ok, err = pcall(function()
         H.S.journal('hook', 'onSimulationStop')
         H.log(string.format('onSimulationStop: ordenes=%d fallos=%d', sentCount, sendFail))
         if H.mandosSummary then H.mandosSummary() end
+        if H.timingFlush then H.timingFlush('el ultimo tramo') end
         H.log(string.format('motor: %s (ordenes=%d; mensajes del motor=%d)', linkLabel(), linkSeq, linkRecv))
         simOn = false                           -- fuera de mision no se manda nada (antes seguia mandando ordenes que fallaban en el menu)
         H.REC = nil                             -- Export para el grabador al terminar la mision
@@ -660,13 +661,56 @@ local ok, err = pcall(function()
         pcall(H.engineStop, 'fin de la mision')
     end)
     -- cada fotograma: lo del hook (mandos, botones, zoom, ordenes) y despues el motor (hook_engine.lua)
+    -- v0.46.0: lo que tarda el mod en cada fotograma (debug.timing): cada 30 s una linea 'tiempos en 30 s:' con la media y el
+    -- peor fotograma del hook (mandos, control remoto, modo cabina) y del motor (la camara). Reloj: el de c6input.dll
+    -- (QueryPerformanceCounter); sin la DLL, os.clock(), que en Windows va de 1 ms en 1 ms (las medias valen; los maximos, no)
+    local TM = { n = 0 }
+    H.TM = TM
+    local function tmClock()
+        local c = rawget(_G, 'C6Input')
+        if type(c) == 'table' and type(c.clock) == 'function' then
+            local okC, v = pcall(c.clock)
+            if okC and type(v) == 'number' then return v, true end
+        end
+        return os.clock(), false
+    end
+    local function tmReset(t) TM.n, TM.t0, TM.sh, TM.se, TM.mh, TM.me, TM.mt, TM.o1, TM.o3, TM.fine = 0, t, 0, 0, 0, 0, 0, 0, 0, true end
+    function H.timingFlush(why)
+        if TM.n > 0 then
+            local n = TM.n
+            H.log(string.format('tiempos en %s: %d fotogramas | hook media %.3f ms, max %.2f | motor media %.3f ms, max %.2f | total media %.3f ms, max %.2f'
+                .. ' | fotogramas de mas de 1 ms: %d, de mas de 3 ms: %d | %s', why, n, TM.sh / n * 1000, TM.mh * 1000, TM.se / n * 1000, TM.me * 1000,
+                (TM.sh + TM.se) / n * 1000, TM.mt * 1000, TM.o1, TM.o3,
+                TM.fine and 'reloj preciso (c6input.dll)' or 'reloj de 1 ms (sin c6input.dll: las medias valen, los maximos y las cuentas no)'))
+        end
+        TM.n, TM.t0 = 0, nil
+    end
+    local function tmNote(t0, t1, t2, t3, fine)
+        if not TM.t0 or t0 < TM.t0 then tmReset(t0) end
+        local dh, de = (t1 - t0) + (t3 - t2), t2 - t1
+        local dt = dh + de
+        TM.n, TM.sh, TM.se = TM.n + 1, TM.sh + dh, TM.se + de
+        if dh > TM.mh then TM.mh = dh end
+        if de > TM.me then TM.me = de end
+        if dt > TM.mt then TM.mt = dt end
+        if dt > 0.001 then TM.o1 = TM.o1 + 1 end
+        if dt > 0.003 then TM.o3 = TM.o3 + 1 end
+        if not fine then TM.fine = false end
+        if t3 - TM.t0 >= 30 then H.timingFlush('30 s') end
+    end
     cb.onSimulationFrame = safe('onSimulationFrame', function()
+        local tmOn = H.cfg and H.cfg.debug and H.cfg.debug.timing
+        local t0, t1, t2, t3, fine
+        if tmOn then t0, fine = tmClock() end
         local okT, errT = pcall(tick)
+        if tmOn then t1 = tmClock() end
         if H.EN and H.EN.env then H.engineFrame() end
+        if tmOn then t2 = tmClock() end
         if H.cockpitStep then                   -- modo cabina (v0.17.0): despues del motor, antes de que DCS dibuje
             local okP, errP = pcall(H.cockpitStep)
             if not okP and not H.cpErr then H.cpErr = true; H.log('ERROR modo cabina: ' .. tostring(errP)) end
         end
+        if tmOn then t3 = tmClock(); pcall(tmNote, t0, t1, t2, t3, fine) elseif TM.n > 0 then H.timingFlush('la medida (apagada)') end
         if not okT then error(errT, 0) end
     end)
     DCS.setUserCallbacks(cb)

@@ -138,4 +138,25 @@ chk('C19. bucle con todos los keyframes en el mismo sitio (solo gira): posicion 
     (cvC.total, [round(yaw_of(x[1]), 1) for x in pC]))
 one = curve([[1, 2, 3, 5]])
 chk('C16. un solo keyframe: se queda en el', dist(ev(one, 2)[0], (1, 2, 3)) < 1e-9 and one.total == 0)
+# v0.46.0: la curva hecha a trozos (para el estado: un poco en cada fotograma) es la misma que hecha de una vez
+sl = lua.eval('''function(RT, n, loop)
+  math.randomseed(11)
+  local r = { name = 'p', loop = loop, keys = {} }
+  for i = 1, n do
+    local a = i / n * 2 * math.pi
+    r.keys[i] = { p = { x = 2000 * math.cos(a) + math.random() * 80, y = 100 + math.random() * 40, z = 2000 * math.sin(a) + math.random() * 80 },
+      F = { x = math.cos(a), y = 0, z = math.sin(a) }, U = { x = 0, y = 1, z = 0 }, fov = 40 + math.random() * 40, t = 5, v = 10 + math.random() * 60 }
+  end
+  local a, b, k = RT.curve(r), RT.curveSliced(r)
+  local worst = math.abs(a.total - b.total)
+  for i = 0, 400 do
+    local t = a.total * i / 400
+    local pa, qa, fa = a.eval(t); local pb, qb, fb = b.eval(t)
+    worst = math.max(worst, math.abs(pa.x - pb.x), math.abs(pa.y - pb.y), math.abs(pa.z - pb.z), math.abs(qa.w - qb.w), math.abs(qa.x - qb.x), math.abs(fa - fb))
+  end
+  return worst, k, a.total
+end''')
+w40, k40, t40 = sl(RT, 40, True); w25, k25, _ = sl(RT, 25, False); w3, k3, _ = sl(RT, 3, False)
+chk('C20. v0.46.0: hecha a trozos sale la misma curva (bucle de 40 keyframes y abierta de 25), en muchos trozos; una de 3 keyframes, en muy pocos',
+    w40 == 0 and w25 == 0 and w3 == 0 and k40 >= 12 and k25 >= 8 and k3 <= 6 and t40 > 60, (w40, w25, w3, k40, k25, k3, round(t40, 1)))
 print('RESULT %d fails' % fails); sys.exit(1 if fails else 0)

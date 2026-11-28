@@ -193,6 +193,14 @@ with sync_playwright() as pw:
     g = logst(LOG, lang='en')
     chk('K18. en ingles', len(g) == 4 and 'DCS loaded the mod v' + VER in g[0][1] and 'Axes read from the controller: 3' in g[1][1] and 'Buttons read from the controller: 5 of 6' in g[1][1]
         and '1 time ' in g[2][1] and 'No warnings in the log' in g[3][1], g)
+    # v0.46.0: medida de tiempos (debug.timing): las lineas 'tiempos en' de la sesion, juntas
+    TM = ('11:21:00  tiempos en 30 s: 2700 fotogramas | hook media 0.030 ms, max 0.25 | motor media 0.080 ms, max 0.60 | total media 0.110 ms, max 0.80 | fotogramas de mas de 1 ms: 0, de mas de 3 ms: 0 | reloj preciso (c6input.dll)\n'
+          '11:21:30  tiempos en el ultimo tramo: 900 fotogramas | hook media 0.030 ms, max 0.25 | motor media 0.180 ms, max 4.10 | total media 0.210 ms, max 4.25 | fotogramas de mas de 1 ms: 3, de mas de 3 ms: 1 | reloj preciso (c6input.dll)\n')
+    g = logst(LOG + TM); ge = logst(LOG + TM, lang='en'); gc = logst(LOG + TM.replace('reloj preciso (c6input.dll)', 'reloj de 1 ms (sin c6input.dll: las medias valen, los maximos y las cuentas no)'))
+    chk('K20. con debug.timing: lo que tarda el mod en la sesion (media de todos los fotogramas, el peor y los que pasan de 1 y 3 ms); sin la DLL, solo la media; en ingles',
+        len(g) == 5 and g[4][0] == 'na' and '3600 fotogramas' in g[4][1] and '0,14 ms de media' in g[4][1] and '4,25 ms el peor' in g[4][1] and 'de más de 1 ms: 3, de más de 3 ms: 1' in g[4][1]
+        and '0.14 ms per frame on average' in ge[4][1] and '4.25 ms the worst' in ge[4][1] and 'over 3 ms: 1' in ge[4][1]
+        and '0,14 ms de media' in gc[4][1] and 'el peor;' not in gc[4][1] and 'no se puede medir' in gc[4][1], (g[4:], ge[4:], gc[4:]))
     # ---- v0.41.0 (fase 3 de la lectura directa): «Soltar ejes colgados» solo se ensena si los mandos no se leen directamente
     fresh(); nx_go(p, 'avanzado', 'mod'); p.wait_for_timeout(100)
     h1 = p.evaluate('document.querySelector("#nxRelease").hidden')

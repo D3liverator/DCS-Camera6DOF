@@ -3,6 +3,18 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.46.0
+
+**Sin tirón al elegir o editar un recorrido largo, y una medida de lo que tarda el mod en tu DCS.**
+
+- **Recorridos largos sin tirón:** calcular la curva de un recorrido de 20-40 keyframes tarda 10-25 ms, más que un fotograma a 90 fps, y se hacía de golpe al elegirlo o al cambiarle algo (añadir un keyframe, cambiar una velocidad). Ahora se hace a trozos de menos de 1 ms, uno por fotograma: en un cuarto de segundo está, y entonces salen en Touch Portal la duración y la velocidad del tramo. Si pulsas Play antes de que termine, se acaba en ese momento (como antes). La curva es exactamente la misma.
+- **Medir lo que tarda el mod** (`debug.timing`; en el configurador, *Avanzado* → *Grabador* → *Medir lo que tarda el mod*): cada 30 s el mod anota en `Logs\Camera6DOF_Hook.log` una línea `tiempos en 30 s:` con la media y el peor fotograma del hook (mandos, control remoto, modo cabina) y del motor (la cámara), y cuántos fotogramas pasaron de 1 y de 3 ms. El configurador enseña el resumen de la última sesión en *Primeros pasos* («Lo que tarda el mod»). Sirve para saber, con datos de tu PC y no de mis pruebas, si queda algo que valga la pena optimizar. Viene apagado.
+- **`c6input.dll`** lleva una función nueva, un reloj preciso para esa medida. No cambia nada de la lectura de los mandos y lo ya comprobado de tus mandos se conserva. Sin la DLL (`input_source = 'dcs'`) se mide con el reloj de Lua, que va de 1 ms en 1 ms: vale la media, no el peor fotograma.
+
+**Qué instalar:** `Actualizar.cmd` **con DCS cerrado** (cambia la DLL; si DCS la tiene abierta no se puede sustituir y la medida usaría el reloj de 1 ms). Los plugins y las páginas no cambian.
+
+**Qué probar:** (1) elegir y editar un recorrido largo: no debe notarse ningún tirón y la duración aparece un instante después; reproducirlo debe ir igual que antes. (2) Encender *Medir lo que tarda el mod*, guardar, volar una sesión normal (seguimiento, vista de avión, recorridos, las dos instancias si quieres) y mandarme `Logs\Camera6DOF_Hook.log`, o decirme lo que pone el configurador en «Lo que tarda el mod».
+
 ## v0.45.2
 
 **Revisión de todo el mod** (hook, motor, lectura de mandos, plugins de Touch Portal y de Stream Deck, vigilante de cambio de ventana, instalador y configurador), no solo de lo último. Salen seis fallos pequeños y dos mejoras; no cambia nada de cómo se usa.

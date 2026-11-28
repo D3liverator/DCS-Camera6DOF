@@ -5,7 +5,7 @@
 local lfs = require('lfs')
 
 local M = {}
-M.VERSION = '0.45.2'
+M.VERSION = '0.46.0'
 
 local CONFIG_REL = 'Config/Camera6DOF.lua'
 
@@ -184,6 +184,7 @@ local RULES = {
     { 'debug.journal', 'bool', true },
     { 'debug.max_log_lines', 'num', 3000, 100, 100000 },
     { 'debug.overlay_period', 'num', 0.5, 0.1, 10 },
+    { 'debug.timing', 'bool', false },
     { 'debug.record', 'bool', false },
     { 'debug.record_minutes', 'num', 10, 1, 120 },
     { 'debug.record_radius', 'num', 20000, 1000, 100000 },

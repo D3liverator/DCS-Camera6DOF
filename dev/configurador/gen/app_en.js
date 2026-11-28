@@ -34,7 +34,7 @@ const DEFAULTS = {
   view_transition: { duration: 10, duration_long: 15, max_distance: 20000 },
   instance: {},
   tp_buttons: {},
-  debug: { overlay: false, record: false, record_minutes: 10, record_radius: 20000, record_keep: 10 },
+  debug: { overlay: false, timing: false, record: false, record_minutes: 10, record_radius: 20000, record_keep: 10 },
   udp_port: 47613
 };
 /* Reglas de normalización (los mismos límites que sanitize() de shared.lua): [ruta, tipo, valor de seguridad, lo | valores, hi, ruta del valor de seguridad] */
@@ -206,6 +206,7 @@ const RULES = [
   ['debug.journal', 'bool', true],
   ['debug.max_log_lines', 'num', 3000, 100, 100000],
   ['debug.overlay_period', 'num', 0.5, 0.1, 10],
+  ['debug.timing', 'bool', false],
   ['debug.record', 'bool', false],
   ['debug.record_minutes', 'num', 10, 1, 120],
   ['debug.record_radius', 'num', 20000, 1000, 100000],
@@ -234,7 +235,7 @@ const ORDER = {
   "instance": ['switch', 'to1', 'to2', 'autostart'],
   "tp_buttons": ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8'],
   "remote": ['enabled', 'port', 'notify_port', 'notify_port2', 'state_hz'],
-  "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']
+  "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'timing', 'record', 'record_minutes', 'record_radius', 'record_keep']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
 const KNOWN_KEYS = ['enabled', 'language', 'device_patterns', 'cockpit_release', 'shift', 'udp_port', 'smoothing', 'deadzone', 'axis_release', 'input_source', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'tp_buttons', 'debug'];
@@ -1182,11 +1183,17 @@ function logParse(text, mtime){
   for(let i = all.length - 1; i >= 0; i--) if(/Camera6DOF-hook v[\d.]+ cargado/.test(all[i])){ i0 = i; break; }
   if(i0 < 0) return null;
   const L = all.slice(i0), dir = new Set(), viaDcs = new Set();
-  const R = { ver:(L[0].match(/hook v([\d.]+)/) || [])[1] || '?', at:L[0].slice(0, 5), mtime:mtime || 0, dll:null, devs:[], axDir:0, axDcs:0, btnDir:null, btnAll:null, stuck:0, mission:false, warns:[] };
+  const R = { ver:(L[0].match(/hook v([\d.]+)/) || [])[1] || '?', at:L[0].slice(0, 5), mtime:mtime || 0, dll:null, devs:[], axDir:0, axDcs:0, btnDir:null, btnAll:null, stuck:0, mission:false, warns:[], tm:null };
   for(const raw of L){
     const m = raw.replace(/^\d\d:\d\d:\d\d\s+/, '');
     if(m.includes('onSimulationStart')) R.mission = true;
     if(/AVISO|ERROR/.test(m)) R.warns.push(m);
+    // medida de tiempos (debug.timing): se juntan todas las lineas de la sesion
+    const tm = m.match(/^tiempos en [^:]+: (\d+) fotogramas \| hook media ([\d.]+) ms, max ([\d.]+) \| motor media ([\d.]+) ms, max ([\d.]+) \| total media ([\d.]+) ms, max ([\d.]+) \| fotogramas de mas de 1 ms: (\d+), de mas de 3 ms: (\d+) \| reloj (preciso|de 1 ms)/);
+    if(tm){
+      const T = R.tm || (R.tm = { n:0, sum:0, max:0, o1:0, o3:0, fine:true });
+      T.n += +tm[1]; T.sum += +tm[6] * +tm[1]; T.max = Math.max(T.max, +tm[7]); T.o1 += +tm[8]; T.o3 += +tm[9]; if(tm[10] !== 'preciso') T.fine = false;
+    }
     if(!m.startsWith('entrada directa: ')) continue;
     const e = m.slice(17);
     let a;
@@ -2641,6 +2648,7 @@ const FLD = {
   'cockpit_release': () => boolField('cockpit_release', 'Outside F11, leave the axes and buttons to DCS', 'The mod only moves the camera in the free camera (F11). Outside it (cockpit, F2 and other DCS views, map) it keeps «stealing» the axes and buttons of its controllers, unless this is on: half a second after leaving F11 it releases them and DCS receives them as if the mod were not there; on returning to F11 it takes them again. Meanwhile, the mod’s buttons do nothing (Touch Portal does work).', { on:'Yes', off:'No' }),
   'enabled': () => boolField('enabled', 'Mod enabled', 'Unticking disables the control without uninstalling anything.'),
   'debug.overlay': () => boolField('debug.overlay', 'On-screen overlay (debug)', 'Mod messages over the game (axis readings, warnings, speed, view…). When off, the mod shows no text on screen at all (for production); warnings go to the log. Off by default.', { on:'Visible', off:'Hidden' }),
+  'debug.timing': () => boolField('debug.timing', 'Measure how long the mod takes', 'Every 30 s it writes in Logs\\Camera6DOF_Hook.log a line «tiempos en 30 s:» with how long the mod takes in each frame: the mean and the worst, for the hook (devices, remote control) and for the engine (the camera). It tells whether the mod costs frames: turn it on, fly for a while as usual and send the log. Measuring has no appreciable cost.', { on:'Yes', off:'No' }),
   'debug.record': () => boolField('debug.record', 'Recorder: record every mission', 'Records, frame by frame, what the mod reads from DCS and what it does, in Logs\\Camera6DOF_Rec_<date>.c6r (useful to diagnose bugs: send it along with the logs). Can also be turned on and off from Touch Portal (Camera → Recorder action). About 5-20 MB per minute.', { on:'Yes', off:'No' }),
   'debug.record_minutes': () => numField('debug.record_minutes', 'Recorder: maximum minutes', 1, 60, 1, 'Each recording stops by itself when it reaches this time.', { unit:'min', hard:[1, 120] }),
   'debug.record_radius': () => numField('debug.record_radius', 'Recorder: aircraft radius', 1000, 50000, 500, 'Aircraft closer than this distance to the camera are recorded (other objects, within 3 km).', { unit:'m', hard:[1000, 100000] }),
@@ -3451,7 +3459,7 @@ const NXV = {
       { k:'perfiles', n:'Profiles', body: () => [h('h3', { class:'nxt' }, 'Profiles'), nxSub('Each profile is a full configuration saved under a name (in Config\\Camera6DOF profiles). Loading one does not change the DCS file until you press «Save».'), h('div', { id:'pfBody' })] },
       { k:'mod', n:'The mod', body: () => [h('h3', { class:'nxt' }, 'The mod'), nxF('enabled'), nxF('language'), nxF('input_source'), nxRelease(), nxF('cockpit_release'), nxF('debug.overlay'), nxF('udp_port'),
         extra.length ? note('', 'info', 'Options this configurator does not know, kept when saving: ', h('code', { class:'k' }, extra.join(', '))) : null] },
-      { k:'rec', n:'Recorder', body: () => [h('h3', { class:'nxt' }, 'Recorder'), nxSub('To diagnose a fault: it records what the mod reads from DCS and what it does.'), nxF('debug.record'), nxF('debug.record_minutes'), nxF('debug.record_radius'), nxF('debug.record_keep')] },
+      { k:'rec', n:'Recorder', body: () => [h('h3', { class:'nxt' }, 'Recorder'), nxSub('To diagnose a fault: it records what the mod reads from DCS and what it does.'), nxF('debug.record'), nxF('debug.record_minutes'), nxF('debug.record_radius'), nxF('debug.record_keep'), nxF('debug.timing')] },
       { k:'file', n:'File', body: () => [h('h3', { class:'nxt' }, 'Configuration file'), nxSub('Open another Camera6DOF.lua, download a copy or start from scratch.'),
         h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn', id:'btnOpen', onclick:openFile }, svg('open'), 'Open file…'), h('button', { type:'button', class:'btn', id:'btnDownload', onclick:download }, svg('down'), 'Download'),
           h('button', { type:'button', class:'btn', id:'btnReset', onclick:resetDefaults }, svg('reset'), 'Start from scratch'), h('button', { type:'button', class:'btn', onclick: () => openSheet(true) }, svg('curve'), 'See the file'))] },
@@ -3476,7 +3484,7 @@ function nxMandos(){
     nxSub('Axes and buttons without their own controller use these. A different controller (for example pedals) is noted on its axis when you assign it.')];
 }
 /* ---------- primeros pasos ---------- */
-const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.45.2.';
+const NX_CREDIT = 'Camera6DOF by Deliverator. It may be redistributed crediting the author; commercial use is not allowed without contacting the author first (CC BY-NC 4.0). Made for Camera6DOF v0.46.0.';
 const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
 /* lo que el configurador ha reconocido en la carpeta conectada */
 function nxFound(){
@@ -3521,6 +3529,12 @@ function nxLogInfo(I){
   if(G.stuck) L.push(li('ok', 'DCS left an axis or a button stuck ' + G.stuck + (G.stuck === 1 ? ' time' : ' times') + ' in that session' + (G.dll === 'on' ? '; with direct reading it had no effect.' : '.')));
   if(G.warns.length){ const w = G.warns[G.warns.length - 1]; L.push(li('no', 'Warnings in the log: ' + G.warns.length + '. The last one: «' + (w.length > 180 ? w.slice(0, 180) + '…' : w) + '»')); }
   else L.push(li('ok', 'No warnings in the log.'));
+  if(G.tm && G.tm.n){
+    const T = G.tm, f = x => x.toFixed(2).replace('.', C6D_LANG === 'en' ? '.' : ',');
+    L.push(li(T.o3 ? 'na' : 'ok', 'Time the mod takes (measured over ' + T.n + ' frames): ' + f(T.sum / T.n) + ' ms per frame on average'
+      + (T.fine ? ', ' + f(T.max) + ' ms the worst; frames over 1 ms: ' + T.o1 + ', over 3 ms: ' + T.o3 + '.' : ' (without c6input.dll the clock ticks every 1 ms and the worst frame cannot be measured).')
+      + ' At 90 fps each frame lasts 11 ms.'));
+  }
   return [h('div', { class:'nxlogt' }, h('b', {}, 'Last DCS session with the mod'), h('small', {}, ' (from Logs\\Camera6DOF_Hook.log)')), h('ul', { class:'nxfound', id:'nxLog' }, ...L)];
 }
 const NX_STEPS = [['DCS folder', 'where it is saved'], ['Your controller', 'which one you will use'], ['Axes', 'move them'], ['Done', 'let\'s fly']];

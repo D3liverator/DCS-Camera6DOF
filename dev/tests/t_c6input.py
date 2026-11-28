@@ -47,6 +47,7 @@ print('V=' .. tostring(C.version)); print('N=' .. tostring(n)); print('D=' .. to
 print('A=' .. table.concat(v, ' ')); print('B=' .. table.concat(bs, ' ')); print('P=' .. tostring(t.pov and t.pov[1]))
 print('R=' .. tostring(good) .. ' ' .. tostring(good2) .. ' ' .. tostring(tb == t.b and tp == t.pov) .. ' ' .. tostring(t.ok))
 print('X=' .. tostring(C.read(7, {})) .. ' ' .. tostring(C.device(7)) .. ' ' .. type(C.foreground()) .. ' ' .. type(C.messages()))
+local c1 = C.clock(); local c2 = C.clock(); print('K=' .. type(c1) .. ' ' .. tostring(c2 >= c1 and c2 - c1 < 1))
 """)
     env = dict(os.environ); env['C6INPUT_FAKE'] = os.path.join(D, 'fake.txt')
     r = subprocess.run([lua, os.path.join(D, 'p.lua'), D], capture_output=True, text=True, env=env, timeout=60)
@@ -57,5 +58,6 @@ print('X=' .. tostring(C.read(7, {})) .. ' ' .. tostring(C.device(7)) .. ' ' .. 
         o.get('A') == '0.99997 -1.00000 0.00000 0.50000 -0.50000 -0.00003 -1.00000 0.99997', o.get('A'))
     chk('C7. botones (mascara 5 = el 1 y el 3), seta en grados (9000 = 90), tablas reutilizadas entre lecturas, y un mando que no existe no rompe nada',
         o.get('B') == 'true false true false' and o.get('P') == '90' and o.get('R') == 'true true true true' and o.get('X', '').startswith('false nil boolean table'), (o.get('B'), o.get('P'), o.get('R'), o.get('X')))
+    chk('C8. v0.46.0: C6Input.clock() da los segundos de un reloj preciso que no retrocede (para debug.timing)', o.get('K') == 'number true', o.get('K'))
     shutil.rmtree(D, ignore_errors=True)
 print('%d / %d' % (sum(res), len(res)))

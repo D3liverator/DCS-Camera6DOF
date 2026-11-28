@@ -207,6 +207,7 @@ OPCIONES = [
     dict(p='debug.journal', t='bool', d=True, txt='Diario de arranque en %TEMP%\\Camera6DOF_boot_journal.log'),
     dict(p='debug.max_log_lines', t='num', d=3000, lo=100, hi=100000, txt='Líneas máximas de cada log del mod'),
     dict(p='debug.overlay_period', t='num', d=0.5, lo=0.1, hi=10, txt='Segundos entre actualizaciones del indicador'),
+    dict(p='debug.timing', t='bool', d=False, txt='Medir lo que tarda el mod en cada fotograma: cada 30 s anota en `Logs\\Camera6DOF_Hook.log` una línea `tiempos en 30 s:` con la media y el peor fotograma del hook y del motor'),
     dict(p='debug.record', t='bool', d=False, txt='Grabador: graba cada misión desde que empieza en `Logs\\Camera6DOF_Rec_*.c6r` (también se enciende y apaga con Touch Portal o el control remoto `record`)'),
     dict(p='debug.record_minutes', t='num', d=10, lo=1, hi=120, txt='Minutos máximos de cada grabación (después se para sola)'),
     dict(p='debug.record_radius', t='num', d=20000, lo=1000, hi=100000, txt='Metros alrededor de la cámara dentro de los que se graban las aeronaves (los demás objetos, a 3 km)'),

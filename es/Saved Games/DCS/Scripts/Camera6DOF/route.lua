@@ -190,6 +190,17 @@ end
 local ARC_N = 64                                      -- muestras por tramo de la B-spline para medir su longitud
 local HOLD_LEN = 1.0                                  -- m: un tramo mas corto solo gira (dura sus segundos)
 local curveOf
+-- v0.46.0: la curva de un recorrido largo tarda 10-25 ms: para el estado se hace a trozos, un poco en cada fotograma
+-- (coroutine, como los grupos de aviones). pace(n) cuenta el trabajo hecho (n = evaluaciones de la curva, mas o menos) y, si la
+-- curva se esta haciendo a trozos (PACE no es nil), cede al llegar a SLICE. Se cuenta trabajo, no tiempo: sale igual siempre
+local PACE = nil
+local SLICE = 1000
+local function pace(n)
+    if PACE then
+        PACE = PACE + n
+        if PACE >= SLICE then PACE = 0; coroutine.yield() end
+    end
+end
 local SPEEDS = { 1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 100, 120, 150, 200, 250, 300, 400, 500, 700, 1000, 1500, 2000 }
 RT.SPEEDS = SPEEDS
 -- pendiente monotona en un nodo (Fritsch-Butland: media armonica ponderada; 0 si cambia de sentido o falta un vecino)
@@ -266,6 +277,7 @@ function RT.curve(r)
             cum[m] = cum[m - 1] + (dl[m - 1] + 4 * velAt(j, (m - 0.5) / ARC_N) + dl[m]) / (6 * ARC_N)
         end
         SEG[j] = { cum = cum, pts = pts, dl = dl, len = cum[ARC_N] }
+        pace(3 * ARC_N)
         SS[j + 1] = SS[j] + cum[ARC_N]
     end
     local Sl = SS[nseg + 1]                           -- longitud de la forma
@@ -304,6 +316,7 @@ function RT.curve(r)
             local c = SEGC[j]
             if c[1] == i or c[2] == i or c[3] == i or c[4] == i then
                 local sg = SEG[j]
+                pace(ARC_N)
                 for m = 0, ARC_N do
                     local d = vlen(sub(sg.pts[m], P[i]))
                     if d < best - 1e-9 then
@@ -424,6 +437,7 @@ function RT.curve(r)
             local vm, v1 = vRun(s1 - ds / 2), vRun(s1)
             Su[i], Vu[i] = s1, v1
             Uu[i] = Uu[i - 1] + ds / 6 * (1 / Vu[i - 1] + 4 / vm + 1 / v1)
+            if i % 64 == 0 then pace(128) end
         end
         local U = Uu[M]
         local E = ramps and math.min(blend, U) or 0
@@ -593,14 +607,60 @@ end
 -- curva de un recorrido para el estado y para reproducirlo (se guarda mientras no cambie el recorrido: al guardar un cambio el
 -- archivo se vuelve a leer y los recorridos son tablas nuevas)
 local CVC = setmetatable({}, { __mode = 'k' })
-curveOf = function(r)
+local PEND = nil                                      -- la curva que se esta haciendo a trozos: { r, c }
+local function curveSig(r)
     local bk = C.cfg.bookmarks or {}
-    local sig = string.format('%d %s %s %s %s', #r.keys, tostring(r.loop), tostring(r.blend), tostring(bk.route_blend), tostring(bk.route_speed))
+    return string.format('%d %s %s %s %s', #r.keys, tostring(r.loop), tostring(r.blend), tostring(bk.route_blend), tostring(bk.route_speed))
+end
+-- lazy = para el estado: si no esta hecha se empieza (o se sigue) a trozos y devuelve nil hasta que este. Sin lazy (reproducir,
+-- cambiar la velocidad) hace falta ya: se hace, o se termina, de una vez
+curveOf = function(r, lazy)
+    local sig = curveSig(r)
     local c = CVC[r]
-    if c and c.sig == sig then return c.cv end
-    local cv = RT.curve(r)
-    CVC[r] = { sig = sig, cv = cv }
-    return cv
+    if c and c.sig == sig and c.cv then return c.cv end
+    if not lazy or (c and c.sig == sig and c.bad) then
+        if PEND and PEND.r == r then PEND = nil end
+        local cv = RT.curve(r)                        -- (PACE es nil: de una vez)
+        CVC[r] = { sig = sig, cv = cv }
+        return cv
+    end
+    if not (PEND and PEND.r == r and PEND.c.sig == sig) then
+        c = { sig = sig, co = coroutine.create(function() return RT.curve(r) end) }
+        PEND = { r = r, c = c }
+    end
+    return nil
+end
+-- un trozo de la curva pendiente (cada fotograma, desde RT.publish). Si falla, se olvida: quien la pida la hara de una vez y
+-- el error saldra como antes
+local function curveTick()
+    local pd = PEND
+    if not pd then return end
+    PACE = 0
+    local ok, res = coroutine.resume(pd.c.co)
+    PACE = nil
+    if not ok then PEND = nil; CVC[pd.r] = { sig = pd.c.sig, bad = true }; log('curva a trozos: ' .. tostring(res)); return end
+    if coroutine.status(pd.c.co) == 'dead' then
+        PEND = nil
+        if type(res) == 'table' and curveSig(pd.r) == pd.c.sig then
+            CVC[pd.r] = { sig = pd.c.sig, cv = res }
+            RT.force = true                           -- el estado, con la duracion y la velocidad ya calculadas
+        end
+    end
+end
+RT.curvePending = function() return PEND ~= nil end
+-- (pruebas) la curva hecha a trozos, de principio a fin, y cuantos trozos han sido
+function RT.curveSliced(r, each)
+    local co, n = coroutine.create(function() return RT.curve(r) end), 0
+    local res
+    repeat
+        PACE = 0
+        local ok, x = coroutine.resume(co)
+        PACE = nil
+        if not ok then error(x, 0) end
+        n, res = n + 1, x
+        if each then each(n) end
+    until coroutine.status(co) == 'dead'
+    return res, n
 end
 
 ---------------------------------------------------------------------------
@@ -906,6 +966,8 @@ end
 -- estado para el control remoto ('rt'): nombre, i, n, keyframes, reproduciendo, bucle, keyframe por el que va, duracion (s),
 -- keyframe actual (cursor de edicion, v0.19.0; 0 = ninguno), anterior y siguiente (v0.43.0), m/s del tramo al elegido (v0.44.0)
 function RT.publish(now, map)
+    local ticked = PEND ~= nil
+    if ticked then curveTick() end
     local p = RT.playing()
     if not (RT.force or now - RT.pubT >= 0.5) then return end
     RT.pubT, RT.force = now, false
@@ -918,7 +980,9 @@ function RT.publish(now, map)
     local total, spd = 0, ''
     local cur = r and cursor(map, i, r) or 0
     if r then
-        local cv = curveOf(r)
+        local cv = curveOf(r, true)
+        if not cv and not ticked then curveTick(); cv = curveOf(r, true) end   -- recien empezada: el primer trozo, ya (una corta sale entera)
+        if not cv then RT.force = true; return end   -- la curva se esta haciendo a trozos: el estado sale cuando este (v0.46.0)
         total = cv.total
         if cur and cur > 0 and cv.V[cur] then spd = string.format('%g', math.floor(cv.V[cur] * 10 + 0.5) / 10) end   -- v0.44.0
     end
@@ -928,7 +992,7 @@ function RT.publish(now, map)
     C.hookSend('rt', table.concat({ c(r and r.name or ''), i, #list, r and #r.keys or 0, p and 1 or 0, (r and r.loop) and 1 or 0,
         p and p.kf or 0, string.format('%.1f', total), cur or 0, c(pn), c(nn), spd }, '\t'))
 end
-function RT.reset() if RT.play then RT.play = nil end; RT.force = true; RT.cache = {}; RT.cur = {} end
+function RT.reset() if RT.play then RT.play = nil end; PEND = nil; RT.force = true; RT.cache = {}; RT.cur = {} end
 
 return RT
 end

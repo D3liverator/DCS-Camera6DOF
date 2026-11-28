@@ -33,7 +33,7 @@ const DEFAULTS = {
   view_transition: { duration: 10, duration_long: 15, max_distance: 20000 },
   instance: {},
   tp_buttons: {},
-  debug: { overlay: false, record: false, record_minutes: 10, record_radius: 20000, record_keep: 10 },
+  debug: { overlay: false, timing: false, record: false, record_minutes: 10, record_radius: 20000, record_keep: 10 },
   udp_port: 47613
 };
 /* Reglas de normalización (los mismos límites que sanitize() de shared.lua): [ruta, tipo, valor de seguridad, lo | valores, hi, ruta del valor de seguridad] */
@@ -205,6 +205,7 @@ const RULES = [
   ['debug.journal', 'bool', true],
   ['debug.max_log_lines', 'num', 3000, 100, 100000],
   ['debug.overlay_period', 'num', 0.5, 0.1, 10],
+  ['debug.timing', 'bool', false],
   ['debug.record', 'bool', false],
   ['debug.record_minutes', 'num', 10, 1, 120],
   ['debug.record_radius', 'num', 20000, 1000, 100000],
@@ -233,7 +234,7 @@ const ORDER = {
   "instance": ['switch', 'to1', 'to2', 'autostart'],
   "tp_buttons": ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8'],
   "remote": ['enabled', 'port', 'notify_port', 'notify_port2', 'state_hz'],
-  "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'record', 'record_minutes', 'record_radius', 'record_keep']
+  "debug": ['overlay', 'journal', 'max_log_lines', 'overlay_period', 'timing', 'record', 'record_minutes', 'record_radius', 'record_keep']
 };
 /* Claves de primer nivel que el configurador conoce (las demás se conservan tal cual) */
 const KNOWN_KEYS = ['enabled', 'language', 'device_patterns', 'cockpit_release', 'shift', 'udp_port', 'smoothing', 'deadzone', 'axis_release', 'input_source', 'expo', 'speed', 'axes', 'zoom', 'boost', 'speed_step', 'level', 'track', 'sticky', 'autozoom', 'group_fit', 'shake', 'chase', 'bookmarks', 'views', 'view_transition', 'instance', 'tp_buttons', 'debug'];

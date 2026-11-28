@@ -202,7 +202,7 @@ const NXV = {
       { k:'perfiles', n:'Perfiles', body: () => [h('h3', { class:'nxt' }, 'Perfiles'), nxSub('Cada perfil es una configuración completa guardada con un nombre (en Config\\Camera6DOF profiles). Cargar uno no cambia el archivo de DCS hasta que pulses «Guardar».'), h('div', { id:'pfBody' })] },
       { k:'mod', n:'El mod', body: () => [h('h3', { class:'nxt' }, 'El mod'), nxF('enabled'), nxF('language'), nxF('input_source'), nxRelease(), nxF('cockpit_release'), nxF('debug.overlay'), nxF('udp_port'),
         extra.length ? note('', 'info', 'Opciones que este configurador no conoce y se conservan al guardar: ', h('code', { class:'k' }, extra.join(', '))) : null] },
-      { k:'rec', n:'Grabador', body: () => [h('h3', { class:'nxt' }, 'Grabador'), nxSub('Para diagnosticar un fallo: graba lo que el mod lee de DCS y lo que hace.'), nxF('debug.record'), nxF('debug.record_minutes'), nxF('debug.record_radius'), nxF('debug.record_keep')] },
+      { k:'rec', n:'Grabador', body: () => [h('h3', { class:'nxt' }, 'Grabador'), nxSub('Para diagnosticar un fallo: graba lo que el mod lee de DCS y lo que hace.'), nxF('debug.record'), nxF('debug.record_minutes'), nxF('debug.record_radius'), nxF('debug.record_keep'), nxF('debug.timing')] },
       { k:'archivo', n:'Archivo', body: () => [h('h3', { class:'nxt' }, 'Archivo de configuración'), nxSub('Abrir otro Camera6DOF.lua, descargar una copia o empezar de cero.'),
         h('div', { class:'btnrow' }, h('button', { type:'button', class:'btn', id:'btnOpen', onclick:openFile }, svg('open'), 'Abrir archivo…'), h('button', { type:'button', class:'btn', id:'btnDownload', onclick:download }, svg('down'), 'Descargar'),
           h('button', { type:'button', class:'btn', id:'btnReset', onclick:resetDefaults }, svg('reset'), 'Empezar de cero'), h('button', { type:'button', class:'btn', onclick: () => openSheet(true) }, svg('curve'), 'Ver el archivo'))] },
@@ -227,7 +227,7 @@ function nxMandos(){
     nxSub('Los ejes y botones sin mando propio usan estos. Un mando distinto (por ejemplo unos pedales) queda apuntado en su eje al asignarlo.')];
 }
 /* ---------- primeros pasos ---------- */
-const NX_CREDIT = 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.45.2.';
+const NX_CREDIT = 'Camera6DOF por Deliverator. Se puede redistribuir citando la autoría; no se permite el uso comercial sin contacto previo con el autor (CC BY-NC 4.0). Hecho para Camera6DOF v0.46.0.';
 const NX_VER = (NX_CREDIT.match(/v(\d+\.\d+\.\d+)/) || [])[1];
 /* lo que el configurador ha reconocido en la carpeta conectada */
 function nxFound(){
@@ -272,6 +272,12 @@ function nxLogInfo(I){
   if(G.stuck) L.push(li('ok', 'DCS dejó colgado un eje o un botón ' + G.stuck + (G.stuck === 1 ? ' vez' : ' veces') + ' en esa sesión' + (G.dll === 'on' ? '; con la lectura directa no afectó.' : '.')));
   if(G.warns.length){ const w = G.warns[G.warns.length - 1]; L.push(li('no', 'Avisos en el log: ' + G.warns.length + '. El último: «' + (w.length > 180 ? w.slice(0, 180) + '…' : w) + '»')); }
   else L.push(li('ok', 'Sin avisos en el log.'));
+  if(G.tm && G.tm.n){
+    const T = G.tm, f = x => x.toFixed(2).replace('.', C6D_LANG === 'en' ? '.' : ',');
+    L.push(li(T.o3 ? 'na' : 'ok', 'Lo que tarda el mod (medido en ' + T.n + ' fotogramas): ' + f(T.sum / T.n) + ' ms de media por fotograma'
+      + (T.fine ? ', ' + f(T.max) + ' ms el peor; fotogramas de más de 1 ms: ' + T.o1 + ', de más de 3 ms: ' + T.o3 + '.' : ' (sin c6input.dll el reloj va de 1 ms en 1 ms y el peor fotograma no se puede medir).')
+      + ' A 90 fps cada fotograma dura 11 ms.'));
+  }
   return [h('div', { class:'nxlogt' }, h('b', {}, 'Última sesión de DCS con el mod'), h('small', {}, ' (según Logs\\Camera6DOF_Hook.log)')), h('ul', { class:'nxfound', id:'nxLog' }, ...L)];
 }
 const NX_STEPS = [['Carpeta de DCS', 'dónde se guarda'], ['Tu mando', 'cuál vas a usar'], ['Ejes', 'muévelos'], ['Listo', 'a volar']];

@@ -133,6 +133,7 @@ EN = {
     'debug.journal': 'Boot journal in %TEMP%\\Camera6DOF_boot_journal.log',
     'debug.max_log_lines': 'Maximum lines of each log of the mod',
     'debug.overlay_period': 'Seconds between updates of the indicator',
+    'debug.timing': 'Measure how long the mod takes in each frame: every 30 s it writes in `Logs\\Camera6DOF_Hook.log` a line `tiempos en 30 s:` with the mean and the worst frame of the hook and of the engine',
     'debug.record': 'Recorder: records each mission from its start in `Logs\\Camera6DOF_Rec_*.c6r` (also turned on and off from Touch Portal or with the remote order `record`)',
     'debug.record_minutes': 'Maximum minutes of each recording (then it stops by itself)',
     'debug.record_radius': 'Metres around the camera within which aircraft are recorded (other objects, 3 km)',

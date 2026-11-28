@@ -1118,5 +1118,14 @@
 "«Velocidad del cierre»: la del tramo que vuelve del último keyframe a este.": "«Closing speed»: the speed of the leg that comes back from the last keyframe to this one.",
 "«Velocidad»: la del tramo que llega aquí desde el keyframe": "«Speed»: the speed of the leg that arrives here from keyframe",
 "· cierre": "· closing",
-"· unos": "· about"
+"· unos": "· about",
+"Medir lo que tarda el mod": "Measure how long the mod takes",
+"Cada 30 s anota en Logs\\\\Camera6DOF_Hook.log una línea «tiempos en 30 s:» con lo que tarda el mod en cada fotograma: la media y el peor, del hook (mandos, control remoto) y del motor (la cámara). Sirve para saber si el mod quita fotogramas: enciéndelo, vuela un rato como siempre y manda el log. Medir no cuesta nada apreciable.": "Every 30 s it writes in Logs\\\\Camera6DOF_Hook.log a line «tiempos en 30 s:» with how long the mod takes in each frame: the mean and the worst, for the hook (devices, remote control) and for the engine (the camera). It tells whether the mod costs frames: turn it on, fly for a while as usual and send the log. Measuring has no appreciable cost.",
+"Lo que tarda el mod (medido en": "Time the mod takes (measured over",
+"fotogramas):": "frames):",
+"ms de media por fotograma": "ms per frame on average",
+"ms el peor; fotogramas de más de 1 ms:": "ms the worst; frames over 1 ms:",
+", de más de 3 ms:": ", over 3 ms:",
+"(sin c6input.dll el reloj va de 1 ms en 1 ms y el peor fotograma no se puede medir).": "(without c6input.dll the clock ticks every 1 ms and the worst frame cannot be measured).",
+"A 90 fps cada fotograma dura 11 ms.": "At 90 fps each frame lasts 11 ms."
 }

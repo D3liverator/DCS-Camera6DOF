@@ -106,11 +106,17 @@ function logParse(text, mtime){
   for(let i = all.length - 1; i >= 0; i--) if(/Camera6DOF-hook v[\d.]+ cargado/.test(all[i])){ i0 = i; break; }
   if(i0 < 0) return null;
   const L = all.slice(i0), dir = new Set(), viaDcs = new Set();
-  const R = { ver:(L[0].match(/hook v([\d.]+)/) || [])[1] || '?', at:L[0].slice(0, 5), mtime:mtime || 0, dll:null, devs:[], axDir:0, axDcs:0, btnDir:null, btnAll:null, stuck:0, mission:false, warns:[] };
+  const R = { ver:(L[0].match(/hook v([\d.]+)/) || [])[1] || '?', at:L[0].slice(0, 5), mtime:mtime || 0, dll:null, devs:[], axDir:0, axDcs:0, btnDir:null, btnAll:null, stuck:0, mission:false, warns:[], tm:null };
   for(const raw of L){
     const m = raw.replace(/^\d\d:\d\d:\d\d\s+/, '');
     if(m.includes('onSimulationStart')) R.mission = true;
     if(/AVISO|ERROR/.test(m)) R.warns.push(m);
+    // medida de tiempos (debug.timing): se juntan todas las lineas de la sesion
+    const tm = m.match(/^tiempos en [^:]+: (\d+) fotogramas \| hook media ([\d.]+) ms, max ([\d.]+) \| motor media ([\d.]+) ms, max ([\d.]+) \| total media ([\d.]+) ms, max ([\d.]+) \| fotogramas de mas de 1 ms: (\d+), de mas de 3 ms: (\d+) \| reloj (preciso|de 1 ms)/);
+    if(tm){
+      const T = R.tm || (R.tm = { n:0, sum:0, max:0, o1:0, o3:0, fine:true });
+      T.n += +tm[1]; T.sum += +tm[6] * +tm[1]; T.max = Math.max(T.max, +tm[7]); T.o1 += +tm[8]; T.o3 += +tm[9]; if(tm[10] !== 'preciso') T.fine = false;
+    }
     if(!m.startsWith('entrada directa: ')) continue;
     const e = m.slice(17);
     let a;

@@ -61,7 +61,7 @@ return {
     -- botones para Touch Portal (b1..b8): al pulsarlos el plugin dispara su evento Controller button (acciones de Touch Portal, OBS...)
     tp_buttons = {},
 
-    debug = { overlay = false, record = false, record_minutes = 10, record_radius = 20000, record_keep = 10 },
+    debug = { overlay = false, timing = false, record = false, record_minutes = 10, record_radius = 20000, record_keep = 10 },
 
     udp_port = 47613,
 }

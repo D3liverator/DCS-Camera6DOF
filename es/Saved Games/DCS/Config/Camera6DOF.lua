@@ -1,4 +1,4 @@
--- Camera6DOF v0.45.2 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua; la de partida: sin ejes ni botones, que se asignan con Camera6DOF-Configurador.html)
+-- Camera6DOF v0.46.0 - configuracion (Saved Games\DCS\Config\Camera6DOF.lua; la de partida: sin ejes ni botones, que se asignan con Camera6DOF-Configurador.html)
 -- Se vuelve a leer al iniciar cada mision (no hace falta reiniciar DCS).
 return {
     enabled = true,
@@ -52,7 +52,7 @@ return {
     -- botones para Touch Portal (b1..b8): al pulsarlos el plugin dispara su evento Controller button (acciones de Touch Portal, OBS...)
     tp_buttons = {},
 
-    debug = { overlay = false, record = false, record_minutes = 10, record_radius = 20000, record_keep = 10 },
+    debug = { overlay = false, timing = false, record = false, record_minutes = 10, record_radius = 20000, record_keep = 10 },
 
     udp_port = 47613,
 }

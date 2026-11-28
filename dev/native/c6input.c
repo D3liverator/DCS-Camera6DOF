@@ -13,6 +13,7 @@
  *                           grados o -1. Devuelve true si la lectura es buena
  *   C6Input.foreground()    true si la ventana que esta delante es de este proceso
  *   C6Input.messages()      los avisos acumulados de la DLL (una cadena por aviso), para el log del hook
+ *   C6Input.clock()         segundos de un reloj preciso (QueryPerformanceCounter), para medir lo que tarda el mod (debug.timing)
  *
  * No engancha nada de DCS, no crea hilos y no bloquea: cada llamada lee y vuelve. Los mandos se abren en segundo plano y sin
  * exclusividad (DISCL_BACKGROUND | DISCL_NONEXCLUSIVE): no se le quitan a DCS. Cualquier fallo deja el mando como no leido
@@ -339,6 +340,15 @@ static int l_foreground(lua_State *L) {
 	return 1;
 }
 
+static int l_clock(lua_State *L) {
+	static double inv = 0.0;
+	LARGE_INTEGER c;
+	if (inv == 0.0) { LARGE_INTEGER f; inv = (QueryPerformanceFrequency(&f) && f.QuadPart > 0) ? 1.0 / (double)f.QuadPart : -1.0; }
+	if (inv < 0.0 || !QueryPerformanceCounter(&c)) { LA.pushnil(L); return 1; }
+	LA.pushnumber(L, (double)c.QuadPart * inv);
+	return 1;
+}
+
 static int l_messages(lua_State *L) {
 	EnterCriticalSection(&g_cs);
 	LA.createtable(L, g_nmsg, 0);
@@ -356,6 +366,7 @@ static int luaRegister(lua_State *L, HMODULE m) {
 	LA.pushcclosure(L, l_read, 0); LA.setfield(L, -2, "read");
 	LA.pushcclosure(L, l_foreground, 0); LA.setfield(L, -2, "foreground");
 	LA.pushcclosure(L, l_messages, 0); LA.setfield(L, -2, "messages");
+	LA.pushcclosure(L, l_clock, 0); LA.setfield(L, -2, "clock");
 	LA.pushstring(L, C6INPUT_VERSION); LA.setfield(L, -2, "version");
 	LA.pushvalue(L, -1); LA.setfield(L, LUA_GLOBALSINDEX, "C6Input");
 	return 1;

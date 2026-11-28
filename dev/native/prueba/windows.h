@@ -45,5 +45,9 @@ static inline HWND GetWindow(HWND h, int c) { (void)h; (void)c; return NULL; }
 static inline HWND CreateWindowExA(DWORD a, const char *b, const char *c, DWORD d, int e, int f, int g, int h, HWND i, void *j, HINSTANCE k, void *l) { (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; (void)h; (void)i; (void)j; (void)k; (void)l; return (HWND)1; }
 static inline HWND GetForegroundWindow(void) { return NULL; }
 static inline int WideCharToMultiByte(int cp, DWORD f, const wchar_t *w, int n, char *o, int on, void *a, void *b) { (void)cp; (void)f; (void)w; (void)n; (void)a; (void)b; if (on) o[0] = 0; return 0; }
+#include <time.h>
+typedef union { int64_t QuadPart; } LARGE_INTEGER;
+static inline BOOL QueryPerformanceFrequency(LARGE_INTEGER *f) { f->QuadPart = 1000000000LL; return 1; }
+static inline BOOL QueryPerformanceCounter(LARGE_INTEGER *c) { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); c->QuadPart = (int64_t)ts.tv_sec * 1000000000LL + ts.tv_nsec; return 1; }
 static inline BOOL IsEqualGUID(const GUID *a, const GUID *b) { return memcmp(a, b, sizeof(GUID)) == 0; }
 #endif

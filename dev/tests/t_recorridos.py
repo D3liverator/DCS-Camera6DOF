@@ -141,6 +141,18 @@ W.frame(30); R.rgStill=dd(W.cam.p,{x=o.x,y=o.y+800,z=o.z})
 send('rt_play'); W.frame(20); R.rgPlay=st()
 send('rt_stop'); W.frame(5); sendNK(1,5); W.frame(15); R.rgBadK=st()
 sendNK(9,1); W.frame(15); R.rgBadR=st()
+-- v0.46.0: la curva de un recorrido largo se hace a trozos (un poco en cada fotograma) para el estado; al reproducir, de una vez
+send('rt_stop'); W.frame(5); send('rt_new'); W.frame(10)
+for i=1,30 do local a=i/30*2*math.pi
+  setcam({x=o.x+3000*math.cos(a),y=o.y+300+(i%3)*40,z=o.z+3000*math.sin(a)},{x=1,y=0,z=0},{x=0,y=1,z=0}); W.frame(3); send('rt_add'); W.frame(6) end
+local RTl=W.env.__Camera6DOF_C.route
+W.frame(80); R.lzIdle=not RTl.curvePending(); R.lzSt0=st()
+setcam({x=o.x+3200,y=o.y+500,z=o.z+200},{x=1,y=0,z=0},{x=0,y=1,z=0}); W.frame(3); send('rt_add')
+R.lzFrames=0; for _=1,150 do W.frame(1); if RTl.curvePending() then R.lzFrames=R.lzFrames+1 end end
+R.lzSt1=st(); R.lzIdle1=not RTl.curvePending()
+setcam({x=o.x+3300,y=o.y+500,z=o.z+600},{x=1,y=0,z=0},{x=0,y=1,z=0}); W.frame(3); send('rt_add'); W.frame(4); R.lzPend=RTl.curvePending()
+send('rt_play'); W.frame(4); R.lzPlay=W.env.__Camera6DOF_C.BM.active(); W.frame(40); R.lzSt2=st(); R.lzIdle2=not RTl.curvePending()
+send('rt_stop'); W.frame(5)
 R.hl=slurp(DIR..'Logs/Camera6DOF_Hook.log'); R.el=slurp(DIR..'Logs/Camera6DOF_Engine.log')
 """)
 R = lua.globals().R
@@ -195,5 +207,12 @@ chk('R30. v0.45.0: ir al recorrido 2, keyframe 1 (dos veces = corte): lo elige, 
     (R.rgCam, R.rgStill, R.rgSt[-200:], R.rgPlay[-200:]))
 chk('R31. ir a un keyframe que no existe elige el recorrido igual; a un recorrido que no existe no cambia nada', 'rt_i=1' in R.rgBadK and 'rt_i=1' in R.rgBadR,
     (R.rgBadK[-120:], R.rgBadR[-120:]))
+def sv(t, k):
+    m = re.search(r'(?:^| )%s=(\S*)' % k, t); return m.group(1) if m else None
+chk('R32. v0.46.0: la curva de un recorrido largo (31 keyframes) se hace a trozos, en varios fotogramas, y el estado sale con su duracion al terminar',
+    R.lzIdle and sv(R.lzSt0, 'rt_keys') == '30' and 5 <= R.lzFrames <= 80 and R.lzIdle1 and sv(R.lzSt1, 'rt_keys') == '31' and float(sv(R.lzSt1, 'rt_len') or 0) > 10,
+    (R.lzIdle, R.lzFrames, R.lzIdle1, sv(R.lzSt0, 'rt_keys'), sv(R.lzSt1, 'rt_keys'), sv(R.lzSt1, 'rt_len')))
+chk('R33. si se pulsa Play con la curva a medias, se termina en el acto y el recorrido se reproduce',
+    R.lzPend and R.lzPlay and R.lzIdle2 and sv(R.lzSt2, 'rt_play') == '1' and sv(R.lzSt2, 'rt_keys') == '32', (R.lzPend, R.lzPlay, R.lzIdle2, sv(R.lzSt2, 'rt_play'), sv(R.lzSt2, 'rt_keys')))
 chk('R17. sin errores', 'ERROR' not in el and 'ERROR' not in hl, (re.findall(r'ERROR[^\n]*', el + hl) or [''])[0])
 shutil.rmtree(DIR, ignore_errors=True)

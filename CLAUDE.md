@@ -44,7 +44,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     `H.poll()`). La DLL (**generada**, se versiona; fuente `dev/native/c6input.c`, `sh dev/native/build.sh` con MinGW-w64, sello
     `c6input.dll.sello`: `t_c6input.py` falla si no corresponde a la fuente) lee con DirectInput (segundo plano, no exclusivo,
     sin ganchos ni hilos) y crea la tabla global `C6Input` (`version`, `refresh()`, `device(i)`, `read(i, t)` —ejes 1-8 con la
-    escala de DCS, `t.b`, `t.pov`—, `foreground()`, `messages()`); busca la API de Lua en la lua.dll que la carga, como LensDOF.
+    escala de DCS, `t.b`, `t.pov`—, `foreground()`, `messages()`, `clock()` —segundos de QueryPerformanceCounter, para `debug.timing`; la versión sigue siendo la 1: no se pierde lo comprobado—); busca la API de Lua en la lua.dll que la carga, como LensDOF.
     El módulo empareja los mandos por el GUID del nombre de DCS (sin mirar mayúsculas; solo vuelve a enumerar si cambian los
     mandos de DCS: la capa se rehace en cada entrada en F11) y compara con lo que manda DCS. `input_source = 'auto'` (v0.39.0):
     un eje **comprobado** (`MD.val`: ≥ 12 lecturas con valor reciente de DCS, 0,25 de recorrido, diferencia media < 0,04) se
@@ -138,9 +138,12 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     carrera); **paradas** (extremos sin bucle, ida y vuelta, tramo < 1 m = solo gira durante su t) parten la curva en carreras con
     arranque y frenada en tiempo virtual (`smootherI`, dura `blend`); en bucle con paradas se empieza a mitad de la carrera del
     keyframe 1. La tabla de arco (`ARC_N`) usa Simpson y Hermite con |B'| (con interpolación lineal la velocidad temblaba un 1,5 %).
-    Giro y FOV: Fritsch-Butland en el tiempo por los pasos por los keyframes (`cv.T`). `curveOf` guarda la curva para el estado
-    (`rt` lleva la velocidad del tramo al elegido → `rt_spd`) y para reproducir (construirla tarda 10-25 ms en un recorrido largo;
-    vale mientras no cambie el recorrido: al guardar se relee el archivo y los recorridos son tablas nuevas). En bucle, `Sk` de cada
+    Giro y FOV: Fritsch-Butland en el tiempo por los pasos por los keyframes (`cv.T`). `curveOf(r, lazy)` guarda la curva (vale mientras no cambie el recorrido: al guardar se relee el archivo y los recorridos son
+    tablas nuevas). Construirla tarda 10-25 ms en un recorrido de 20-40 keyframes: **para el estado se hace a trozos** (v0.46.0;
+    `lazy`: una `coroutine` que `curveTick` —desde `RT.publish`, cada fotograma— sigue; `pace(n)` cuenta trabajo, no tiempo, y cede
+    cada `SLICE` = 1000, ~0,8 ms en el arnés; el estado `rt` no sale hasta que está y entonces lleva la duración y `rt_spd`); para
+    reproducir o cambiar la velocidad se hace, o se termina, de una vez. Un bucle nuevo dentro de `RT.curve` que crezca con el
+    recorrido necesita su `pace()`. `RT.curveSliced` (pruebas, C20; R32-R33 de `t_recorridos.py`). En bucle, `Sk` de cada
     keyframe se mide por delante del anterior (v0.45.1: uno en el sitio del 1 caía al otro extremo de la vuelta) y con todos en el
     mismo sitio (`Sl` = 0) no se hace `% 0`. Sin resolver: un bucle de 3 o más keyframes en línea recta da la vuelta sin frenar. `t_recorridos_curva.py`; la reproducción es un viaje de
     bookmarks.lua (`BM.routeStart`); zoom por el mensaje `rf`; estado `rt` / `rt_cur`. Se relee si cambia el archivo. En el
@@ -157,6 +160,11 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
   aviones daba tirones cada 0,5 s; para los datos de la vista se calcula repartido entre fotogramas, `clustersCached` lo empieza y
   `B.clusterTick` —desde `B.M.step`— lo sigue con `coroutine`, 40 aviones por trozo; el salto de grupo lo calcula de golpe; `t_grupos.py`). La lista de objetos (`B.eachObject`, `BM.aircraftList`) se pide una vez por fotograma para todo el
   motor (también la vista de avión): `BM.aircraftList()` devuelve **la misma tabla** a todos en un fotograma (v0.45.1: no cambiarle el orden ni quitarle entradas) y `K.acList()` de `control.lua` da la lista ordenada por nombre, una vez por fotograma y sin volver a ordenar si los aviones son los mismos (`ORD`); la usa también `dof.lua`. Medido en el arnés (Lua sin JIT, como DCS) con 360 aviones: ~0,1 ms por fotograma y picos de ~1,3 ms dos veces por segundo (lo que se publica cada 0,5 s); con 30 aviones, picos de ~0,4 ms. `dev/tests/` no tiene prueba de tiempos.
+- **Medida de tiempos** (`debug.timing`, v0.46.0; `H.TM`, `tmNote` / `H.timingFlush` en `Camera6DOF-hook.lua`): `onSimulationFrame`
+  lee el reloj (`C6Input.clock()`; sin la DLL, `os.clock()`, de 1 ms en Windows) antes y después de `tick()`, del motor y del modo
+  cabina, y cada 30 s (y al terminar la misión) anota `tiempos en 30 s: N fotogramas | hook media … | motor media … | total media …
+  | fotogramas de mas de 1 ms: …, de mas de 3 ms: … | reloj preciso|de 1 ms`. `logParse` del configurador lee esa línea
+  (`cfgInfo.log.tm`, K20): **si cambia su texto, cambiar `logParse`**. Prueba `t_tiempos.py`. Aún no hay medidas de DCS de verdad.
 - `Scripts/Camera6DOF/shared.lua` — configuración y saneado, logs (`M.logger`: **nunca abrir un log del mod para leerlo**: en DCS eso lo deja bloqueado para las escrituras siguientes y acababa en `.alt1.log`; el tamaño se pide con `lfs.attributes`; `t_log_lectura.py`), `M.VERSION`, `M.ASPECT` (proporción de la imagen, leída de
   `Config\options.lua` de DCS al cargarse; 16:9 si no se puede).
 - `Scripts/Camera6DOF/switch_instance.ps1` + `Camera6DOF-SwitchHelper.cmd` — vigilante que cambia de ventana de DCS y publica la
