@@ -1,4 +1,4 @@
-# Camera6DOF v0.46.0
+# Camera6DOF v0.46.1
 
 **Move the DCS World camera with a SpaceMouse, a gamepad or a joystick: an airshow camera.**
 
@@ -95,7 +95,7 @@ controller in the configuration, an error in `Camera6DOF.lua`, or the engine doe
 Everything else («ready», state, speed changes…) only appears with the **debug indicator** on (`debug = { overlay = true }`,
 configurator → Advanced → The mod); without it nothing appears during a production and the notices stay in
 `Camera6DOF_Hook.log` and in the *last notice* state of Touch Portal. With the indicator, 3 s after the mission loads you get
-*«Camera6DOF v0.46.0 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
+*«Camera6DOF v0.46.1 ready (input OK)»*; **NO DATA** = the mod sees no device (look at
 `Saved Games\DCS\Logs\Camera6DOF_Hook.log`). In multiplayer as a client DCS does not let the mod write on screen: only the log
 remains.
 

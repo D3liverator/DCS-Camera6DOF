@@ -112,6 +112,17 @@ local n1 = #HL()
 send('take_cockpit'); W.frame(40)
 R.log3 = HL():sub(n1+1)
 send('take_cockpit'); W.frame(10)
+-- 4) v0.46.1: las vistas del avion estan en otros archivos Views*.lua de su carpeta (F-104): tambien cuentan
+local function retake() W.pit=true; W.stack[1]=nil; W.frame(10); local n=#HL(); send('take_cockpit'); W.frame(40); local l=HL():sub(n+1); send('take_cockpit'); W.frame(10); return l end
+R.log4a = retake()                                   -- nada ha cambiado: valen los guardados
+local f=io.open(INST..'Mods/aircraft/C-101/ViewsC101Cmn.lua','w'); f:write('limit_x = 0.2\n'); f:close()
+R.log4b = retake()                                   -- aparece un Views*.lua: se miden de nuevo
+R.log4c = retake()                                   -- igual: valen
+f=io.open(INST..'Mods/aircraft/C-101/ViewsC101Cmn.lua','w'); f:write('limit_x = 0.80  -- ampliado\n'); f:close()
+R.log4d = retake()                                   -- cambia ese archivo: se miden de nuevo
+f=io.open(INST..'Mods/aircraft/C-101/otro.lua','w'); f:write('-- no es de vistas\n'); f:close()
+R.log4e = retake()                                   -- otro archivo cualquiera no cuenta
+R.file4 = slurp(DIR..'Config/Camera6DOF_Cabinas.lua')
 """)
 R = lua.globals().R
 f1 = R.file1 or ''
@@ -123,3 +134,11 @@ chk('C5. la segunda vez no calibra (ya es conocido) y carga los topes', 'ya es c
 chk('C6. la segunda vez la camara no se mueve al empezar (sin calibracion)', R.camMoves == 0, R.camMoves)
 chk('C7. la segunda vez sale por el tope de arriba sin pararse', R.out2 is not None and R.minV > 0.6 * R.full, (R.out2, R.minV))
 chk('C8. si cambia Server.lua, los topes se miden de nuevo (desfases y escala se conservan)', 'se miden de nuevo' in R.log3 and 'ya es conocido' in R.log3, R.log3[-300:])
+import re as _re
+fm1 = _re.search(r'\["firma"\] = "([^"]*)"', f1); fm4 = _re.search(r'\["firma"\] = "([^"]*)"', R.file4 or '')
+again = lambda l: 'se miden de nuevo' in l
+chk('C9. v0.46.1: con solo Views.lua la firma es la de siempre (tres partes) y sin cambios valen los topes guardados',
+    fm1 is not None and len(fm1.group(1).split(' ')) == 3 and not again(R.log4a) and 'topes guardados' in R.log4a, (fm1 and fm1.group(1), R.log4a[-200:]))
+chk('C10. los otros Views*.lua de la carpeta del avion cuentan: al aparecer uno o al cambiar, los topes se miden de nuevo; sin cambios, valen',
+    again(R.log4b) and not again(R.log4c) and again(R.log4d) and fm4 is not None and 'ViewsC101Cmn.lua=' in fm4.group(1), (again(R.log4b), again(R.log4c), again(R.log4d), fm4 and fm4.group(1)))
+chk('C11. un archivo que no es de vistas no cuenta', not again(R.log4e) and 'ERROR' not in (R.log4e or ''), R.log4e[-200:])

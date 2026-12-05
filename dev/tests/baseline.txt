@@ -16,7 +16,7 @@ t_c6input.py pass=8 fail=0 err=0
 t_cabina.py pass=13 fail=0 err=0
 t_cabina_inercia.py pass=5 fail=0 err=0
 t_cabina_out.py pass=17 fail=0 err=0
-t_cabinas.py pass=8 fail=0 err=0
+t_cabinas.py pass=11 fail=0 err=0
 t_canal.py pass=9 fail=0 err=0
 t_cfg38.py pass=12 fail=0 err=0
 t_cfg_carpeta.py pass=30 fail=0 err=0

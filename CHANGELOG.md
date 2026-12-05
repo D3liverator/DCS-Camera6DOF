@@ -3,6 +3,17 @@
 Versiones del mod Camera6DOF (paquete en español, `es/`). Las versiones desde la v0.3.49 se publican como
 [Releases](../../releases) con su tag `vX.Y.Z`.
 
+## v0.46.1
+
+**Modo cabina: los topes se vuelven a medir también en los aviones cuyas vistas no están en `Views.lua`.**
+
+- El mod recuerda los topes de la cabeza de cada avión (`Config\Camera6DOF_Cabinas.lua`) y los mide de nuevo si cambian los archivos de los que salen. Solo miraba `Server.lua` y un archivo llamado exactamente `Views.lua` en la carpeta del avión; hay mods que reparten sus vistas en otros archivos (el F-104: `ViewsF104A.lua` y `ViewsF104Cmn.lua`), y al ampliar ahí los límites el mod seguía con los topes antiguos hasta borrarlos a mano. Ahora cuentan todos los `Views*.lua` de la carpeta del avión.
+- En los aviones con solo `Views.lua` no cambia nada: lo ya medido se conserva. En los que tienen más archivos de vistas, los topes se miden de nuevo una vez (la primera vez que tomes su cabina con esta versión); la escala y los desfases se conservan.
+
+**Qué instalar:** `Actualizar.cmd` (cambia `Scripts`). Los plugins, las páginas y la DLL no cambian.
+
+**Qué probar:** con el F-104 y sus límites ampliados, tomar la cabina sin borrar nada de `Camera6DOF_Cabinas.lua`: en el log debe salir que los topes se miden de nuevo y la cabeza debe llegar hasta los límites nuevos.
+
 ## v0.46.0
 
 **Sin tirón al elegir o editar un recorrido largo, y una medida de lo que tarda el mod en tu DCS.**

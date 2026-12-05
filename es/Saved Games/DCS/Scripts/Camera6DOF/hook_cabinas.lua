@@ -123,7 +123,7 @@ local function scanRoot(root, label, name)
             local s = readFile(root .. sub .. '/entry.lua')
             if s then
                 for n in s:gmatch('make_flyable%s*%(%s*["\']([^"\']+)["\']') do
-                    if n == name then return { path = root .. sub .. '/Views.lua', label = label .. sub } end
+                    if n == name then return { path = root .. sub .. '/Views.lua', dir = root .. sub .. '/', label = label .. sub } end
                 end
             end
         end
@@ -154,6 +154,19 @@ function M.sig(name)
     parts[2] = one(i and (i .. 'Config/View/Server.lua'))
     local v = M.views(name)
     parts[3] = one(v and v.path)
+    -- v0.46.1: hay aviones cuyas vistas no estan en Views.lua sino en otros archivos de su carpeta (F-104: ViewsF104A.lua y
+    -- ViewsF104Cmn.lua): cuentan todos los Views*.lua. Con solo Views.lua la firma es la de siempre (no se pierde lo medido)
+    if v and v.dir and type(lfs.dir) == 'function' then
+        local extra = {}
+        pcall(function()
+            for f in lfs.dir(v.dir) do
+                local l = tostring(f):lower()
+                if l ~= 'views.lua' and l:match('^views.*%.lua$') then extra[#extra + 1] = f end
+            end
+        end)
+        table.sort(extra)
+        for _, f in ipairs(extra) do parts[#parts + 1] = f .. '=' .. one(v.dir .. f) end
+    end
     return table.concat(parts, ' ')
 end
 

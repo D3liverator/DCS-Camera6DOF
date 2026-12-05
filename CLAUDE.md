@@ -69,7 +69,7 @@ dibujar: la cámara va con los aviones del mismo fotograma y **no se prevé nada
     escala, retraso, neutra, topes = { atras, delante, abajo, arriba, derecha, izquierda } (convenio limits_6DOF, respecto a la cabeza
     neutra), desfases = { {casilla, px, py, pz} }, carpeta, views = [[texto del Views.lua]] } }`). `M.views(tipo)` busca la carpeta
     del avión por `make_flyable("<tipo>")` en `entry.lua` (instalación `Mods`/`CoreMods\aircraft` y Saved Games `Mods\aircraft`);
-    `M.sig(tipo)` = fecha:tamaño de `Server.lua` de Saved Games, el de la instalación y ese `Views.lua`. Lo lee el configurador.
+    `M.sig(tipo)` = fecha:tamaño de `Server.lua` de Saved Games, el de la instalación y ese `Views.lua`, más `<archivo>=fecha:tamaño` de cada otro `Views*.lua` de la carpeta del avión (v0.46.1: el F-104 tiene sus vistas en `ViewsF104A.lua` / `ViewsF104Cmn.lua`; con solo `Views.lua` la firma no cambia; `t_cabinas.py` C9-C11). Lo lee el configurador.
   - `hook_dof.lua` (`dof_focus_toggle` = tomar / automático en un botón, o pasar al avión elegido si es otro; plugin v28: estado `dof_focus_on`, anterior / siguiente de cada lista
     (`dof_sel_prev|next`, `dof_f_prev|next`, `dof_profile_prev|next`), eventos `ev.dof_focus_on` y `ev.dofinfo`; plugin v31: `dof_focal`, la distancia focal del zoom actual, de `dof_mm` del estado = sensor de LensDOF / 2 / tan(FOV / 2), redondeada; la página
     `Camera6DOF-Airshow.tpz2` lo usa en sus filas 6-8) — **profundidad de campo** con el mod aparte DCS-Depth-of-Field (tabla global `LensDOF` que crea su DLL en el
