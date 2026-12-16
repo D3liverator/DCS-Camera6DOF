@@ -41,3 +41,7 @@ without contacting the author first** (in spirit, Creative Commons Attribution-N
 It is provided “as is”, with no warranty of any kind.
 
 Camera6DOF is not affiliated with Eagle Dynamics. *DCS World* is a trademark of Eagle Dynamics SA.
+
+## Development note
+
+This project has been **fully developed by AI**, using **Claude Opus 5.5** and **Fable 5.2**.
