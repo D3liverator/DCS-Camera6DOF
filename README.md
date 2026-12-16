@@ -1,44 +1,43 @@
 # Camera6DOF
 
-**Mueve la cámara de DCS World con un SpaceMouse, un mando o un joystick: cámara de airshow.**
+**Move the DCS World camera with a SpaceMouse, gamepad or joystick: airshow camera.**
 
-Camera6DOF maneja la cámara libre (F11) de DCS World con seis ejes analógicos (adelante / atrás, lateral, arriba / abajo, giro,
-cabeceo y alabeo) y un séptimo de zoom, con movimiento suave, zona muerta y curva ajustables. Encima de eso trae lo necesario para
-realizar un airshow en directo:
+Camera6DOF drives the DCS World free camera (F11) with six analog axes (forward / back, lateral, up / down, yaw,
+pitch and roll) plus a seventh for zoom, with adjustable smoothing, dead zone and response curve. On top of that it
+includes everything needed to run a live airshow:
 
-- **Marcadores de cámara** con viaje suave y **recorridos** (la cámara pasa sola por una lista de keyframes).
-- **Seguimiento** del avión o de la formación, con zoom automático y encuadre de grupo.
-- **Vista de avión** dentro de F11: persecución, cámaras **onboard** y **órbita libre**.
-- **Modo cabina:** la cabeza en la cabina con los seis ejes; al llegar al borde sale a la vista onboard y vuelve.
-- **Cámara en mano**, nivelado con el horizonte y velocidad ajustable sobre la marcha.
-- **Touch Portal:** plugin con todas las funciones y su estado, y una página lista para usar. Dos instancias de DCS a la vez.
-- **Profundidad de campo** con el mod aparte DCS-Depth-of-Field (enfoque al avión, diafragma y lente desde Touch Portal).
-- **Configurador HTML** para todas las opciones, los marcadores, los recorridos y `View.lua` / `Server.lua` de DCS.
+- **Camera bookmarks** with smooth travel, and **routes** (the camera flies itself through a list of keyframes).
+- **Tracking** of an aircraft or a formation, with automatic zoom and group framing.
+- **Aircraft view** inside F11: chase, **onboard** cameras and **free orbit**.
+- **Cockpit mode:** your head in the cockpit on the six axes; at the limit it slides out to the onboard view and back.
+- **Hand-held camera** look, horizon-levelled, with speed adjustable on the fly.
+- **Touch Portal:** plugin exposing every function and its state, plus a ready-to-use page. Two DCS instances at once.
+- **Depth of field** via the separate DCS-Depth-of-Field mod (focus on the aircraft, aperture and lens from Touch Portal).
+- **HTML configurator** for all options, bookmarks, routes and DCS `View.lua` / `Server.lua`.
 
-Funciona **dentro de DCS** (en el hook): no necesita programas externos y no toca `Scripts\Export.lua`. La cámara se pone justo
-antes de que DCS dibuje, con los aviones de ese mismo fotograma, así que va rígida con ellos también en multijugador.
+It runs **inside DCS** (in the hook): no external programs, and it does not touch `Scripts\Export.lua`. The camera is
+set just before DCS draws, together with the aircraft of that same frame, so it stays locked to them in multiplayer too.
 
-## Descarga e instalación
+## Download & installation
 
-1. Descarga el zip de la última versión en **[Releases](../../releases)**.
-2. Descomprímelo y haz doble clic en **`Actualizar.cmd`** (mejor con DCS cerrado): instala o actualiza el mod en tus carpetas de DCS
-   de Saved Games, guardando antes una copia de lo que había. No toca tu configuración.
-3. Abre **`Camera6DOF-Configurador.html`** (Chrome o Edge) y asigna tus ejes y botones.
-4. Carga una misión y pulsa **F11**.
+1. Download the zip of the latest version from **[Releases](../../releases)**.
+2. Unzip it and double-click **`Actualizar.cmd`** (best with DCS closed): it installs or updates the mod in your DCS
+   Saved Games folders, first saving a backup of what was there. It does not touch your configuration.
+3. Open **`Camera6DOF-Configurador.html`** (Chrome or Edge) and map your axes and buttons.
+4. Load a mission and press **F11**.
 
-Las instrucciones completas, la configuración y la solución de problemas están en [`es/LEEME.md`](es/LEEME.md); los cambios de cada
-versión, en [`CHANGELOG.md`](CHANGELOG.md).
+Full instructions, configuration and troubleshooting are in [`es/LEEME.md`](es/LEEME.md) (Spanish); the changes in each
+version are in [`CHANGELOG.md`](CHANGELOG.md).
 
-| Carpeta | Qué es |
+| Folder | What it is |
 | --- | --- |
-| [`es/`](es/) | Lo que se publica (el zip de cada Release es esta carpeta), en español |
-| [`en/`](en/) | Traducción al inglés, provisional |
-| [`dev/`](dev/) | Fuentes del configurador y del plugin, pruebas y scripts de publicación |
+| [`es/`](es/) | What gets shipped (the zip of each Release is this folder), in Spanish |
+| [`dev/`](dev/) | Configurator and plugin sources, tests and release scripts |
 
-## Licencia y autoría
+## License & authorship
 
-Creado por **Deliverator**. Se permite redistribuirlo y modificarlo citando la autoría. **No se permite su uso
-comercial sin contacto previo con el autor** (en espíritu, Creative Commons Reconocimiento-NoComercial 4.0,
-CC BY-NC 4.0). Se ofrece «tal cual», sin garantía alguna.
+Created by **Deliverator**. You may redistribute and modify it with attribution. **Commercial use is not allowed
+without contacting the author first** (in spirit, Creative Commons Attribution-NonCommercial 4.0, CC BY-NC 4.0).
+It is provided “as is”, with no warranty of any kind.
 
-Camera6DOF no está afiliado a Eagle Dynamics. *DCS World* es una marca de Eagle Dynamics SA.
+Camera6DOF is not affiliated with Eagle Dynamics. *DCS World* is a trademark of Eagle Dynamics SA.
