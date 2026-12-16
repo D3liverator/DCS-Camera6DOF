@@ -38,10 +38,10 @@ version are in [`CHANGELOG.md`](CHANGELOG.md).
 
 Created by **Deliverator**. You may redistribute and modify it with attribution. **Commercial use is not allowed
 without contacting the author first** (in spirit, Creative Commons Attribution-NonCommercial 4.0, CC BY-NC 4.0).
-It is provided “as is”, with no warranty of any kind.
-
-Camera6DOF is not affiliated with Eagle Dynamics. *DCS World* is a trademark of Eagle Dynamics SA.
 
 ## Development note
 
-This project has been **fully developed by AI**, using **Claude Opus 5.5** and **Fable 5.2**.
+This project has been fully developed by AI, using Claude Opus 5.5 and Fable 5.2 with the author directing
+the design, testing and releases.
+It is provided "as is", with no warranty of any kind
+Camera6DOF is not affiliated with Eagle Dynamics. *DCS World* is a trademark of Eagle Dynamics SA.
